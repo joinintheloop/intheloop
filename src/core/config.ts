@@ -1,0 +1,61 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { z } from 'zod';
+
+const EffortSchema = z.enum(['low', 'medium', 'high', 'xhigh', 'max']);
+
+const AuthSchema = z.discriminatedUnion('mode', [
+  // Whatever the user's own Claude Code install is logged into. No auth code in this app (ADR-002).
+  z.object({ mode: z.literal('inherit-local-cli') }),
+  z.object({ mode: z.literal('api-key'), envVar: z.string().default('ANTHROPIC_API_KEY') }),
+  z.object({
+    mode: z.literal('gateway'),
+    baseUrl: z.string().url(),
+    tokenEnvVar: z.string().default('ANTHROPIC_AUTH_TOKEN'),
+  }),
+]);
+
+const CapsSchema = z.object({ maxTurns: z.number().int().positive(), maxBudgetUsd: z.number() });
+
+export const ConfigSchema = z.object({
+  auth: AuthSchema.default({ mode: 'inherit-local-cli' }),
+  models: z
+    .object({
+      host: z.string().default('claude-haiku-5-5'),
+      builder: z.string().default('claude-opus-5-5'),
+      prep: z.string().default('claude-haiku-5-5'),
+    })
+    .prefault({}),
+  effort: z
+    .object({
+      builder: EffortSchema.default('high'),
+      liveEdit: EffortSchema.default('medium'),
+    })
+    .prefault({}),
+  caps: z
+    .object({
+      build: CapsSchema.default({ maxTurns: 60, maxBudgetUsd: 5 }),
+      liveEdit: CapsSchema.default({ maxTurns: 10, maxBudgetUsd: 0.5 }),
+      // The host gets a soft meter instead of maxBudgetUsd: a hard cap would end the meeting
+      // mid-sentence. At warnAt the app tells the host; at the limit the app forces close.
+      meeting: z
+        .object({ softLimitUsd: z.number().default(1), warnAt: z.number().default(0.8) })
+        .prefault({}),
+    })
+    .prefault({}),
+});
+
+export type Config = z.infer<typeof ConfigSchema>;
+export type AuthProfile = Config['auth'];
+
+/** Root folder for projects. One git repo per project lives under it. */
+export function inloopHome(): string {
+  return process.env.INLOOP_HOME ?? join(homedir(), 'InTheLoop');
+}
+
+export function loadConfig(): Config {
+  const file = join(inloopHome(), 'config.json');
+  const raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  return ConfigSchema.parse(raw);
+}

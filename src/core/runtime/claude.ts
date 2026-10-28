@@ -1,0 +1,270 @@
+import {
+  type Options,
+  query,
+  type SDKMessage,
+  type SDKResultMessage,
+  type SDKUserMessage,
+} from '@anthropic-ai/claude-agent-sdk';
+import { promptManifest } from '../trace/prompt-version.js';
+import type { TraceWriter } from '../trace/writer.js';
+import { APP_VERSION, SDK_VERSION } from '../version.js';
+
+/**
+ * The one place that calls the Agent SDK's `query()`. Everything it sees becomes normalized trace
+ * events; nothing downstream reads SDK message shapes (ADR-001).
+ */
+
+export interface RunMeta {
+  model: string;
+  effort?: string;
+  authMode: string;
+  projectHead?: string;
+  inputs?: Record<string, unknown>;
+}
+
+export interface RunRequest {
+  trace: TraceWriter;
+  prompt: string | AsyncIterable<SDKUserMessage>;
+  options: Options;
+  meta: RunMeta;
+  /** Called for every SDK message, e.g. so a UI can stream text. Tracing doesn't depend on it. */
+  onMessage?: (message: SDKMessage) => void;
+}
+
+export interface RunOutcome {
+  subtype: string;
+  isError: boolean;
+  result?: string;
+  totalCostUsd: number;
+  numTurns: number;
+  durationMs: number;
+  sessionId?: string;
+  deniedToolUseIds: string[];
+  errors: string[];
+}
+
+export interface AgentRuntime {
+  run(request: RunRequest): Promise<RunOutcome>;
+}
+
+const MAX_RESULT_CHARS = 4000;
+
+export class ClaudeAgentRuntime implements AgentRuntime {
+  async run({ trace, prompt, options, meta, onMessage }: RunRequest): Promise<RunOutcome> {
+    trace.emit('run.start', {
+      model: meta.model,
+      ...(meta.effort && { effort: meta.effort }),
+      auth_mode: meta.authMode,
+      sdk_version: SDK_VERSION,
+      app_version: APP_VERSION,
+      prompts: promptManifest(),
+      ...(meta.projectHead && { project_head: meta.projectHead }),
+      options: snapshotOptions(options),
+      ...(meta.inputs && { inputs: meta.inputs }),
+    });
+
+    const started = Date.now();
+    const mapper = new MessageMapper(trace);
+    let last: SDKResultMessage | undefined;
+    let thrown: string | undefined;
+
+    try {
+      for await (const message of query({ prompt, options })) {
+        onMessage?.(message);
+        mapper.map(message);
+        if (message.type === 'result') last = message;
+      }
+    } catch (err) {
+      // query() throws after yielding an error result (max turns, budget). The result is what
+      // matters; only record the throw when there was no result at all.
+      thrown = err instanceof Error ? err.message : String(err);
+      if (!last) trace.emit('error', { message: thrown, where: 'query' });
+    }
+
+    const outcome: RunOutcome = last
+      ? {
+          subtype: last.subtype,
+          isError: last.is_error,
+          ...(last.subtype === 'success' && { result: last.result }),
+          totalCostUsd: last.total_cost_usd,
+          numTurns: last.num_turns,
+          durationMs: Date.now() - started,
+          sessionId: last.session_id,
+          deniedToolUseIds: last.permission_denials.map((d) => d.tool_use_id),
+          errors: last.subtype === 'success' ? [] : last.errors,
+        }
+      : {
+          subtype: 'error_exception',
+          isError: true,
+          totalCostUsd: 0,
+          numTurns: 0,
+          durationMs: Date.now() - started,
+          deniedToolUseIds: [],
+          errors: [thrown ?? 'query ended without a result'],
+        };
+
+    trace.emit('run.end', {
+      subtype: outcome.subtype,
+      is_error: outcome.isError,
+      num_turns: outcome.numTurns,
+      total_cost_usd: outcome.totalCostUsd,
+      duration_ms: outcome.durationMs,
+      ...(last && { model_usage: last.modelUsage as Record<string, unknown> }),
+      permission_denials: outcome.deniedToolUseIds.length,
+      ...(outcome.errors.length && { errors: outcome.errors }),
+      ...(outcome.result && { result: outcome.result.slice(0, MAX_RESULT_CHARS) }),
+    });
+    return outcome;
+  }
+}
+
+/** Turns SDK messages into trace events. Separate class so it can be unit tested on fixtures. */
+export class MessageMapper {
+  private toolStarted = new Map<string, number>();
+  private lastText = '';
+  private hookDenied = new Set<string>();
+
+  constructor(private trace: TraceWriter) {
+    trace.onEvent((e) => {
+      if (e.type === 'permission') {
+        const d = e.data as { decision: string; tool_use_id?: string };
+        if (d.decision === 'deny' && d.tool_use_id) this.hookDenied.add(d.tool_use_id);
+      }
+    });
+  }
+
+  map(message: SDKMessage): void {
+    if (message.type !== 'stream_event') this.trace.emit('sdk.message', { message });
+
+    switch (message.type) {
+      case 'system':
+        if (message.subtype === 'init') {
+          this.trace.setSessionId(message.session_id);
+          this.trace.emit('session.init', {
+            session_id: message.session_id,
+            model: message.model,
+            claude_code_version: message.claude_code_version,
+            api_key_source: message.apiKeySource,
+            permission_mode: message.permissionMode,
+            tools: message.tools,
+            mcp_servers: message.mcp_servers.map((s) => ({ name: s.name, status: s.status })),
+            skills: message.skills,
+          });
+        }
+        return;
+
+      case 'assistant': {
+        for (const block of message.message.content) {
+          if (block.type === 'text' && block.text.trim()) {
+            this.lastText = block.text;
+            this.trace.emit('assistant.text', { text: block.text });
+          } else if (block.type === 'tool_use') {
+            this.toolStarted.set(block.id, Date.now());
+            const input = block.input as Record<string, unknown> | undefined;
+            const argReason = typeof input?.reason === 'string' ? input.reason : undefined;
+            const textReason = extractReason(this.lastText);
+            this.trace.emit('tool.call', {
+              tool_use_id: block.id,
+              name: block.name,
+              input: block.input,
+              ...((argReason ?? textReason) && { reason: argReason ?? textReason }),
+              reason_source: argReason ? 'arg' : textReason ? 'preceding_text' : 'missing',
+            });
+            // A reason explains one action. The next call needs its own.
+            this.lastText = '';
+          }
+        }
+        return;
+      }
+
+      case 'user': {
+        const content = message.message.content;
+        if (typeof content === 'string') return;
+        for (const block of content) {
+          if (block.type !== 'tool_result') continue;
+          const startedAt = this.toolStarted.get(block.tool_use_id);
+          this.trace.emit('tool.result', {
+            tool_use_id: block.tool_use_id,
+            is_error: Boolean(block.is_error),
+            content: stringifyToolContent(block.content),
+            ...(startedAt && { latency_ms: Date.now() - startedAt }),
+          });
+        }
+        return;
+      }
+
+      case 'result': {
+        const u = message.usage;
+        this.trace.emit('turn.end', {
+          num_turns: message.num_turns,
+          total_cost_usd: message.total_cost_usd,
+          usage: {
+            input_tokens: u.input_tokens,
+            output_tokens: u.output_tokens,
+            cache_read_input_tokens: u.cache_read_input_tokens,
+            cache_creation_input_tokens: u.cache_creation_input_tokens,
+          },
+        });
+        // Denials the SDK settled itself (deny rules, dontAsk). Hook denials are already traced
+        // by the guard, with a better reason.
+        for (const d of message.permission_denials) {
+          if (this.hookDenied.has(d.tool_use_id)) continue;
+          this.hookDenied.add(d.tool_use_id);
+          this.trace.emit('permission', {
+            tool: d.tool_name,
+            tool_use_id: d.tool_use_id,
+            decision: 'deny',
+            mechanism: 'sdk',
+            reason: 'denied by SDK permission rules (deny rule or dontAsk)',
+          });
+        }
+        return;
+      }
+    }
+  }
+}
+
+/** Prefers an explicit `Reason:` line; otherwise the last line of the preceding text. */
+export function extractReason(text: string): string | undefined {
+  const t = text.trim();
+  if (!t) return undefined;
+  const explicit = t.match(/^\s*reason:\s*(.+)$/im);
+  const line = explicit?.[1] ?? t.split('\n').filter(Boolean).at(-1) ?? t;
+  return line.trim().slice(0, 300);
+}
+
+function stringifyToolContent(content: unknown): string {
+  if (typeof content === 'string') return content.slice(0, MAX_RESULT_CHARS);
+  if (!Array.isArray(content)) return '';
+  return content
+    .map((b: { type?: string; text?: string }) =>
+      b.type === 'text' ? (b.text ?? '') : `[${b.type ?? 'block'}]`,
+    )
+    .join('\n')
+    .slice(0, MAX_RESULT_CHARS);
+}
+
+/** The serializable parts of the options, so a trace shows exactly how the agent was set up. */
+function snapshotOptions(o: Options): Record<string, unknown> {
+  const sp = o.systemPrompt;
+  return {
+    model: o.model,
+    cwd: o.cwd,
+    tools: o.tools,
+    allowedTools: o.allowedTools,
+    disallowedTools: o.disallowedTools,
+    permissionMode: o.permissionMode,
+    settingSources: o.settingSources,
+    maxTurns: o.maxTurns,
+    maxBudgetUsd: o.maxBudgetUsd,
+    effort: o.effort,
+    mcpServers: o.mcpServers ? Object.keys(o.mcpServers) : [],
+    hooks: o.hooks ? Object.keys(o.hooks) : [],
+    systemPrompt:
+      typeof sp === 'string'
+        ? { type: 'custom', chars: sp.length }
+        : sp && !Array.isArray(sp)
+          ? { type: sp.type, ...('append' in sp && { appendChars: sp.append?.length ?? 0 }) }
+          : undefined,
+  };
+}

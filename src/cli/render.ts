@@ -1,0 +1,123 @@
+import type { TraceEvent } from '../core/trace/events.js';
+import { dataOf, type LintIssue } from '../core/trace/reader.js';
+
+const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
+const bold = (s: string) => `\x1b[1m${s}\x1b[0m`;
+const red = (s: string) => `\x1b[31m${s}\x1b[0m`;
+const green = (s: string) => `\x1b[32m${s}\x1b[0m`;
+const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
+
+export const color = { dim, bold, red, green, yellow };
+
+const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const usd = (n: number) => `$${n.toFixed(4)}`;
+
+/** One line per meaningful event. Raw SDK messages are skipped; they're for replay, not people. */
+export function formatTrace(events: TraceEvent[]): string {
+  const t0 = events[0] ? Date.parse(events[0].ts) : 0;
+  const lines: string[] = [];
+  for (const e of events) {
+    const at = dim(`+${((Date.parse(e.ts) - t0) / 1000).toFixed(1).padStart(6)}s`);
+    const line = formatEvent(e);
+    if (line) lines.push(`${at} ${line}`);
+  }
+  return lines.join('\n');
+}
+
+function formatEvent(e: TraceEvent): string | undefined {
+  switch (e.type) {
+    case 'run.start': {
+      const d = dataOf(e, 'run.start');
+      return bold(
+        `▶ ${e.role} run ${e.run_id}  model=${d.model}  prompts=${d.prompts.hash}${d.prompts.dirty ? '*' : ''}`,
+      );
+    }
+    case 'session.init': {
+      const d = dataOf(e, 'session.init');
+      return dim(`  session ${d.session_id}  auth=${d.api_key_source}  tools=${d.tools.length}`);
+    }
+    case 'input': {
+      const d = dataOf(e, 'input');
+      return `  ${yellow(`[${d.source}]`)} ${clip(d.text)}`;
+    }
+    case 'assistant.text':
+      return `  ${clip(dataOf(e, 'assistant.text').text.replace(/\s+/g, ' '))}`;
+    case 'tool.call': {
+      const d = dataOf(e, 'tool.call');
+      const why = d.reason ? dim(` — ${clip(d.reason, 90)}`) : red(' — (no reason)');
+      return `  → ${bold(d.name)}${why}`;
+    }
+    case 'tool.result': {
+      const d = dataOf(e, 'tool.result');
+      return d.is_error ? `    ${red('✗')} ${clip(d.content, 120)}` : undefined;
+    }
+    case 'permission': {
+      const d = dataOf(e, 'permission');
+      return d.decision === 'deny'
+        ? `  ${red('⛔ denied')} ${d.tool} (${d.mechanism}): ${d.reason}`
+        : undefined;
+    }
+    case 'phase.transition': {
+      const d = dataOf(e, 'phase.transition');
+      return d.accepted
+        ? `  ${green('◆')} phase ${d.from} → ${d.to}`
+        : `  ${yellow('◇')} phase ${d.from} → ${d.to} rejected: missing ${d.missing.join(', ')}`;
+    }
+    case 'feedback.captured': {
+      const d = dataOf(e, 'feedback.captured');
+      return `  ${green('✎')} ${d.feedback_id} ${clip(d.text, 100)}`;
+    }
+    case 'task.status': {
+      const d = dataOf(e, 'task.status');
+      return `  ${green('☑')} ${d.task_id} ${d.from ?? '?'} → ${d.to}`;
+    }
+    case 'question.queued':
+      return `  ${yellow('?')} ${clip(dataOf(e, 'question.queued').text, 110)}`;
+    case 'decision.recorded': {
+      const d = dataOf(e, 'decision.recorded');
+      return `  ${green('✔')} decided ${d.decision_id}: ${clip(d.choice, 80)} (${d.via})`;
+    }
+    case 'git.commit': {
+      const d = dataOf(e, 'git.commit');
+      return `  ${green('●')} commit ${d.sha.slice(0, 8)} ${clip(d.message.split('\n')[0] ?? '', 90)}`;
+    }
+    case 'builder.spawn': {
+      const d = dataOf(e, 'builder.spawn');
+      return `  ⇢ ${d.kind} ${d.child_run_id}`;
+    }
+    case 'contract_violation': {
+      const d = dataOf(e, 'contract_violation');
+      return `  ${red('! contract')} ${d.rule}: ${d.detail}`;
+    }
+    case 'error':
+      return `  ${red('error')} ${dataOf(e, 'error').message}`;
+    case 'run.end': {
+      const d = dataOf(e, 'run.end');
+      const status = d.is_error ? red(d.subtype) : green(d.subtype);
+      return bold(
+        `■ ${status}  turns=${d.num_turns}  est.cost=${usd(d.total_cost_usd)}  ${(d.duration_ms / 1000).toFixed(1)}s  denials=${d.permission_denials}`,
+      );
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The "why" view: the agent's stated reasons, in order, next to what it did. */
+export function formatWhy(events: TraceEvent[]): string {
+  return events
+    .filter((e) => e.type === 'tool.call')
+    .map((e, i) => {
+      const d = dataOf(e, 'tool.call');
+      return `${String(i + 1).padStart(3)}. ${bold(d.name)}  ${d.reason ?? red('(no reason)')}`;
+    })
+    .join('\n');
+}
+
+export function formatLint(issues: LintIssue[]): string {
+  if (!issues.length) return green('trace lint: ok');
+  return [
+    red(`trace lint: ${issues.length} issue(s)`),
+    ...issues.map((i) => `  #${i.seq} [${i.rule}] ${i.detail}`),
+  ].join('\n');
+}
