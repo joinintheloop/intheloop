@@ -317,7 +317,7 @@ app.whenReady().then(async () => {
   });
   session.defaultSession.setPermissionCheckHandler(
     (wc, permission, origin) =>
-      permission === 'media' && wc === win?.webContents && isAppUrl(origin),
+      permission === 'media' && wc === win?.webContents && isAppOrigin(origin),
   );
   const model = findWhisperModel(loadConfig().voice.whisperModel);
   if (model) {

@@ -152,8 +152,8 @@ export class Mic {
     const voiced = this.voicedMs;
     console.debug(`[mic] utterance ${Math.round(voiced)}ms voiced`);
     // Blips (a cough, a door) aren't turns. Push-to-talk is deliberate, so it always sends.
-    if (voiced < MIN_SPEECH_MS && this.mode === 'always') return this.reset();
     this.reset();
+    if (voiced < MIN_SPEECH_MS && this.mode === 'always') return;
     if (frames.length) this.onUtterance(encodeWav(frames));
   }
 

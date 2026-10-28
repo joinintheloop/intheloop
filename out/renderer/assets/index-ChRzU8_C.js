@@ -11537,8 +11537,8 @@ var Mic = class {
 		const frames = this.speech;
 		const voiced = this.voicedMs;
 		console.debug(`[mic] utterance ${Math.round(voiced)}ms voiced`);
-		if (voiced < MIN_SPEECH_MS && this.mode === "always") return this.reset();
 		this.reset();
+		if (voiced < MIN_SPEECH_MS && this.mode === "always") return;
 		if (frames.length) this.onUtterance(encodeWav(frames));
 	}
 	reset() {

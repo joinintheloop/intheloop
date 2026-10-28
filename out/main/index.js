@@ -3709,6 +3709,11 @@ function isAppUrl(url) {
 	const dev = process.env.ELECTRON_RENDERER_URL;
 	return dev ? url.startsWith(dev) : url.startsWith(pathToFileURL(join(import.meta.dirname, "../renderer/")).href);
 }
+/** Permission checks pass only an origin; for the packaged app's file:// page that's just "file:///". */
+function isAppOrigin(origin) {
+	const dev = process.env.ELECTRON_RENDERER_URL;
+	return dev ? origin === new URL(dev).origin : /^file:\/\/\/?$/.test(origin);
+}
 var MAX_AUDIO_BYTES = 2e6;
 var MAX_TEXT = 2e3;
 var str = (v, max) => typeof v === "string" ? v.slice(0, max) : void 0;
@@ -3790,7 +3795,7 @@ app.whenReady().then(async () => {
 		const audioOnly = (media.mediaTypes ?? []).every((t) => t === "audio");
 		cb(permission === "media" && audioOnly && wc === win?.webContents && isAppUrl(media.requestingUrl ?? ""));
 	});
-	session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => permission === "media" && wc === win?.webContents && isAppUrl(origin));
+	session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => permission === "media" && wc === win?.webContents && isAppOrigin(origin));
 	const model = findWhisperModel(loadConfig().voice.whisperModel);
 	if (model) {
 		stt = new WhisperCppSTT(model);
