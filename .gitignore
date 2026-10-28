@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+*.log
+.DS_Store
+# local dogfood output when a project lives inside the repo (normally ~/InTheLoop)
+/scratch/
