@@ -36,7 +36,7 @@ export const ConfigSchema = z.object({
   caps: z
     .object({
       build: CapsSchema.default({ maxTurns: 60, maxBudgetUsd: 5 }),
-      liveEdit: CapsSchema.default({ maxTurns: 10, maxBudgetUsd: 0.5 }),
+      liveEdit: CapsSchema.default({ maxTurns: 12, maxBudgetUsd: 1 }),
       // The host gets a soft meter instead of maxBudgetUsd: a hard cap would end the meeting
       // mid-sentence. At warnAt the app tells the host; at the limit the app forces close.
       meeting: z

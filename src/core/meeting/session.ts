@@ -163,8 +163,17 @@ export async function runMeeting(
   };
 
   const requestLiveEdit: HostContext['requestLiveEdit'] = opts.liveEdits
-    ? ({ instruction, feedbackIds, taskId }) => {
+    ? ({ instruction, feedbackIds, taskId: givenTask }) => {
         const editId = timeId('edit');
+        // Every commit belongs to a task, so a live edit without one gets its own, linked to the
+        // feedback that asked for it. The chain stays feedback → task → commit.
+        const taskId =
+          givenTask ??
+          store.updatePlan(
+            [{ op: 'add_task', phase: 'Live edits', text: instruction, feedback_ids: feedbackIds }],
+            `live edit ${editId}`,
+          ).added[0]!;
+        state.facts.currentPlanRevision = store.planRevision();
         const childRunId = timeId('run');
         state.liveEdits.set(editId, { instruction, status: 'queued' });
         state.facts.pendingEdits++;
@@ -172,7 +181,7 @@ export async function runMeeting(
         trace.emit('builder.spawn', {
           child_run_id: childRunId,
           kind: 'live_edit',
-          task_ids: taskId ? [taskId] : [],
+          task_ids: [taskId],
           feedback_ids: feedbackIds,
         });
         channel.note(`Builder started ${editId}: ${instruction}`);
@@ -183,7 +192,7 @@ export async function runMeeting(
           meetingId,
           instruction,
           feedbackIds,
-          ...(taskId && { taskIds: [taskId] }),
+          taskIds: [taskId],
         })
           .then((r) => {
             const done = r.state.commits.length > 0 && !r.outcome.isError;
@@ -271,6 +280,19 @@ export async function runMeeting(
     }
   };
 
+  // Start the session first so run.start is the trace's first event, then pump turns into it.
+  const running = new ClaudeAgentRuntime().run({
+    trace,
+    prompt: inbox,
+    options,
+    meta: {
+      model: config.models.host,
+      authMode: config.auth.mode,
+      ...(baseCommit && { projectHead: baseCommit }),
+      inputs: { meeting_id: meetingId, script_kind: script.kind, prep_status: script.prepStatus },
+    },
+    onMessage,
+  });
   const pump = (async () => {
     try {
       if (channel.kind === 'transcript') {
@@ -328,18 +350,7 @@ export async function runMeeting(
     }
   })();
 
-  const outcome = await new ClaudeAgentRuntime().run({
-    trace,
-    prompt: inbox,
-    options,
-    meta: {
-      model: config.models.host,
-      authMode: config.auth.mode,
-      ...(baseCommit && { projectHead: baseCommit }),
-      inputs: { meeting_id: meetingId, script_kind: script.kind, prep_status: script.prepStatus },
-    },
-    onMessage,
-  });
+  const outcome = await running;
   inbox.close();
   await pump;
 

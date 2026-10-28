@@ -11,6 +11,7 @@ import { createProject, openProject } from '../core/project/scaffold.js';
 import { findRun, lintTrace, readTrace } from '../core/trace/reader.js';
 import { APP_VERSION } from '../core/version.js';
 import { color, formatLint, formatTrace, formatWhy } from './render.js';
+import { TerminalChannel } from './terminal-channel.js';
 
 const program = new Command()
   .name('inloop')
@@ -156,4 +157,59 @@ program
     console.log(color.dim(`trace: inloop trace ${b.runId}`));
   });
 
-program.parseAsync(process.argv);
+program
+  .command('meet')
+  .description(
+    'Hold a meeting in the terminal. Type to talk; /point <selector> | <text> to point; /bye to leave.',
+  )
+  .argument('<name>')
+  .option('--voice', 'speak host replies with macOS say')
+  .option('--no-live-edits', "don't let the builder make changes during the meeting")
+  .option('--no-build', "don't start the builder after the meeting")
+  .option('--no-open', "don't open the site in the browser")
+  .action(
+    async (
+      name: string,
+      opts: { voice?: boolean; liveEdits: boolean; build: boolean; open: boolean },
+    ) => {
+      const store = openProject(name);
+      const config = loadConfig();
+      const channel = new TerminalChannel(store.dir, {
+        voice: Boolean(opts.voice),
+        openBrowser: opts.open,
+      });
+      console.log(
+        color.dim(
+          `host ${config.models.host} · live edits ${opts.liveEdits ? 'on' : 'off'} · /point <selector> | <text> · /bye to leave`,
+        ),
+      );
+      const m = await runMeeting(store, config, channel, { liveEdits: opts.liveEdits });
+      channel.close();
+      console.log(
+        `\n${color.bold('meeting')} ${m.meetingId} ended in ${m.endedIn}, est. $${m.outcome.totalCostUsd.toFixed(3)}${m.liveEditRuns.length ? `, ${m.liveEditRuns.length} live edit(s)` : ''}`,
+      );
+      console.log(color.dim(`transcript: ${m.transcriptPath}   trace: inloop trace ${m.runId}`));
+      if (!opts.build) return;
+      console.log(
+        color.dim(
+          `\nbuilding until the next meeting (${config.models.builder})… This only runs while this process is alive.`,
+        ),
+      );
+      const b = await runBuilder(store, config, {
+        kind: 'build',
+        parentRunId: m.runId,
+        meetingId: m.meetingId,
+      });
+      await closeBrowser();
+      console.log(b.outcome.result?.trim() ?? b.outcome.errors.join('; '));
+      console.log(
+        `\n${b.state.commits.length} commit(s), ${b.state.questions.length} question(s), est. $${b.outcome.totalCostUsd.toFixed(2)}`,
+      );
+      for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
+    },
+  );
+
+program
+  .parseAsync(process.argv)
+  // Live edits may have started a headless browser for screenshots; don't let it keep us alive.
+  .finally(() => closeBrowser());

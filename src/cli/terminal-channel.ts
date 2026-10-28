@@ -1,0 +1,186 @@
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createInterface, type Interface } from 'node:readline';
+import { pathToFileURL } from 'node:url';
+import type { Captured, Channel, UserTurn } from '../core/meeting/channels.js';
+import type { DecisionOptionT, StageItem } from '../core/meeting/stage.js';
+import { color } from './render.js';
+
+/**
+ * A meeting in the terminal. Type to talk. `/point <selector> | <what you want>` ties feedback to an
+ * element (the CLI stand-in for clicking the stage in M3), and `/bye` leaves. With `voice`, host
+ * replies are also spoken through macOS `say`.
+ *
+ * Input is buffered line by line, so the same code works interactively and with piped input
+ * (handy for scripted demos and smoke tests).
+ */
+export class TerminalChannel implements Channel {
+  readonly kind = 'terminal' as const;
+  readonly mode = 'live' as const;
+  private rl: Interface;
+  private lines: string[] = [];
+  private waiting: ((line: string | null) => void) | undefined;
+  private closed = false;
+  private turn = 0;
+  private opened = new Set<string>();
+
+  constructor(
+    private projectDir: string,
+    private opts: { voice?: boolean; openBrowser?: boolean } = {},
+  ) {
+    this.rl = createInterface({ input: process.stdin, terminal: process.stdin.isTTY });
+    this.rl.on('line', (line) => {
+      if (this.waiting) {
+        const w = this.waiting;
+        this.waiting = undefined;
+        w(line);
+      } else this.lines.push(line);
+    });
+    this.rl.on('close', () => {
+      this.closed = true;
+      this.waiting?.(null);
+    });
+  }
+
+  private readLine(prompt: string): Promise<string | null> {
+    process.stdout.write(prompt);
+    const next = this.lines.shift();
+    if (next !== undefined) {
+      if (!process.stdin.isTTY) process.stdout.write(`${next}\n`);
+      return Promise.resolve(next);
+    }
+    if (this.closed) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      this.waiting = (line) => {
+        if (line !== null && !process.stdin.isTTY) process.stdout.write(`${line}\n`);
+        resolve(line);
+      };
+    });
+  }
+
+  async nextTurn(): Promise<UserTurn | null> {
+    while (true) {
+      const raw = await this.readLine(color.bold('\nyou › '));
+      if (raw === null) return null;
+      const line = raw.trim();
+      if (!line) continue;
+      if (/^\/(bye|quit|exit)$/.test(line)) return null;
+      const lineId = `L${++this.turn}`;
+      // `/point .hero h1 | make it bigger`: selectors can contain spaces, so `|` separates them.
+      const point =
+        line.match(/^\/point\s+(.+?)\s*\|\s*(.+)$/) ?? line.match(/^\/point\s+(\S+)\s+(.+)$/);
+      if (point) return { text: point[2]!, lineId, target: point[1]!.trim() };
+      return { text: line, lineId };
+    }
+  }
+
+  async say(text: string): Promise<void> {
+    console.log(`\n${color.green('host ›')} ${text}`);
+    if (this.opts.voice) {
+      await new Promise<void>((resolve) => {
+        // Strip markdown so `say` doesn't read asterisks aloud.
+        const p = spawn('say', [text.replace(/[*_`#>]/g, '')], { stdio: 'ignore' });
+        p.on('close', () => resolve());
+        p.on('error', () => resolve());
+      });
+    }
+  }
+
+  async show(item: StageItem): Promise<void> {
+    const tag = color.dim('[stage]');
+    switch (item.kind) {
+      case 'agenda':
+        console.log(
+          `${tag} ${color.bold('Agenda')}\n${item.items.map((a, i) => `   ${i + 1}. ${a}`).join('\n')}`,
+        );
+        break;
+      case 'site':
+      case 'before_after': {
+        const page = item.page ?? 'index.html';
+        const where = item.kind === 'site' && item.selector ? ` → ${item.selector}` : '';
+        const before = item.kind === 'before_after' ? ` (compared with ${item.before})` : '';
+        console.log(
+          `${tag} site/${page}${where}${before}${item.caption ? `: ${item.caption}` : ''}`,
+        );
+        this.openPage(page);
+        break;
+      }
+      case 'slide':
+        console.log(
+          `${tag} ${color.bold(item.title)}\n${item.bullets.map((b) => `   • ${b}`).join('\n')}`,
+        );
+        break;
+      case 'decision':
+        console.log(`${tag} ${color.bold(item.question)}`);
+        for (const o of item.options) {
+          console.log(
+            `   ${color.bold(o.id)}  ${o.label}${o.detail ? color.dim(`, ${o.detail}`) : ''}`,
+          );
+        }
+        break;
+      case 'question':
+        console.log(`${tag} ${color.yellow('?')} ${item.text}`);
+        break;
+      case 'text':
+        console.log(
+          `${tag} ${item.title ? color.bold(item.title) : ''}${item.body ? `\n   ${item.body}` : ''}`,
+        );
+        break;
+    }
+  }
+
+  private openPage(page: string): void {
+    const file = join(this.projectDir, 'site', page);
+    if (this.opts.openBrowser === false || this.opened.has(page) || !existsSync(file)) return;
+    this.opened.add(page);
+    spawn('open', [pathToFileURL(file).href], { stdio: 'ignore', detached: true }).unref();
+  }
+
+  async choose(_q: string, options: DecisionOptionT[]): Promise<Captured<{ optionId: string }>> {
+    const ids = options.map((o) => o.id);
+    const raw = await this.readLine(color.bold(`choose ${ids.join('/')} or just answer › `));
+    if (raw === null || !raw.trim()) return { ok: false, error: 'the person did not choose' };
+    const answer = raw.trim();
+    const pick = options.find(
+      (o) =>
+        o.id.toLowerCase() === answer.toLowerCase() ||
+        o.label.toLowerCase() === answer.toLowerCase(),
+    );
+    if (pick) {
+      console.log(color.green(`   ✔ Decided: ${pick.id}, ${pick.label}`));
+      return { ok: true, via: 'terminal', optionId: pick.id };
+    }
+    // People answer in their own words ("neither, let's wait"). Hand that back rather than
+    // forcing a pick; nothing gets recorded as a decision.
+    this.turn++;
+    return { ok: false, error: `no option picked; the person said instead: "${answer}"` };
+  }
+
+  async confirm(summary: string): Promise<Captured<{ confirmed: boolean }>> {
+    console.log(`\n${color.bold('Next steps')}\n${summary}`);
+    const raw = await this.readLine(color.bold('OK? [y/n] › '));
+    if (raw === null) return { ok: false, error: 'the person left' };
+    const confirmed = /^y(es)?$/i.test(raw.trim());
+    console.log(confirmed ? color.green('   ✔ Confirmed') : color.yellow('   ✗ Not confirmed'));
+    return { ok: true, via: 'terminal', confirmed };
+  }
+
+  async rate(): Promise<{ score: number; note: string } | null> {
+    const raw = await this.readLine(
+      color.dim('\nHow useful was this meeting, 1–5? (enter to skip) › '),
+    );
+    const score = Number(raw?.trim());
+    if (!raw?.trim() || !(score >= 1 && score <= 5)) return null;
+    const note = (await this.readLine(color.dim('What should change? › '))) ?? '';
+    return { score, note: note.trim() };
+  }
+
+  note(text: string): void {
+    console.log(color.dim(`   · ${text}`));
+  }
+
+  close(): void {
+    this.rl.close();
+  }
+}

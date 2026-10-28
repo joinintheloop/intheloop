@@ -49,6 +49,18 @@ export interface AgentRuntime {
 
 const MAX_RESULT_CHARS = 4000;
 
+/**
+ * Applied to every session. When a run uses the person's own Claude login, Claude Code otherwise
+ * attaches their claude.ai connectors (Gmail, Slack, Drive…), skills and plugins. That's private
+ * to them, irrelevant to the project, and measured at 65–100k extra context tokens per session
+ * (ADR-005).
+ */
+export const ISOLATION_SETTINGS = {
+  disableClaudeAiConnectors: true,
+  syncClaudeAiSkills: false,
+  syncClaudeAiPlugins: false,
+} as const;
+
 export class ClaudeAgentRuntime implements AgentRuntime {
   async run({ trace, prompt, options, meta, onMessage }: RunRequest): Promise<RunOutcome> {
     trace.emit('run.start', {
@@ -69,7 +81,11 @@ export class ClaudeAgentRuntime implements AgentRuntime {
     let thrown: string | undefined;
 
     try {
-      for await (const message of query({ prompt, options })) {
+      const settings =
+        typeof options.settings === 'string'
+          ? options.settings
+          : { ...ISOLATION_SETTINGS, ...options.settings };
+      for await (const message of query({ prompt, options: { ...options, settings } })) {
         onMessage?.(message);
         mapper.map(message);
         if (message.type === 'result') last = message;
