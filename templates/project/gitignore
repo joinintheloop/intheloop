@@ -1,0 +1,4 @@
+runs/
+.inloop/
+*.tmp
+.DS_Store

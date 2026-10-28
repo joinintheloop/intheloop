@@ -1,0 +1,105 @@
+import { execa } from 'execa';
+
+/**
+ * App-owned git. Agents never run git themselves (ADR-003): hooks, filters, pagers, `-c` and
+ * `--output` all turn git commands into arbitrary code execution. Every call here uses fixed
+ * arguments, a scrubbed env, and config that disables executable integrations.
+ */
+
+const SAFE_CONFIG = [
+  'core.hooksPath=/dev/null',
+  'core.fsmonitor=false',
+  'core.pager=cat',
+  'commit.gpgsign=false',
+  'tag.gpgsign=false',
+  'gc.auto=0',
+  'init.defaultBranch=main',
+];
+
+export const BUILDER_IDENTITY = { name: 'In the Loop', email: 'builder@intheloop.local' };
+
+/** Drops variables that could redirect git (GIT_*) or leak agent context into it (CLAUDE_*). */
+export function gitEnv(base: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(base)) {
+    if (v === undefined || k.startsWith('GIT_') || k.startsWith('CLAUDE')) continue;
+    env[k] = v;
+  }
+  return {
+    ...env,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_AUTHOR_NAME: BUILDER_IDENTITY.name,
+    GIT_AUTHOR_EMAIL: BUILDER_IDENTITY.email,
+    GIT_COMMITTER_NAME: BUILDER_IDENTITY.name,
+    GIT_COMMITTER_EMAIL: BUILDER_IDENTITY.email,
+  };
+}
+
+async function git(dir: string, args: string[]): Promise<string> {
+  const config = SAFE_CONFIG.flatMap((c) => ['-c', c]);
+  const { stdout } = await execa('git', [...config, '-C', dir, ...args], {
+    env: gitEnv(),
+    extendEnv: false,
+  });
+  return stdout.trim();
+}
+
+export async function gitInit(dir: string): Promise<void> {
+  await git(dir, ['init', '-q']);
+}
+
+export async function head(dir: string): Promise<string | undefined> {
+  try {
+    return await git(dir, ['rev-parse', 'HEAD']);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function hasChanges(dir: string, paths: string[] = ['.']): Promise<boolean> {
+  return (await git(dir, ['status', '--porcelain', '--', ...paths])).length > 0;
+}
+
+export function formatTrailers(trailers: Record<string, string>): string {
+  return Object.entries(trailers)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n');
+}
+
+/**
+ * Stages exactly `paths` and commits with trailers. Returns the new sha, or undefined if there
+ * was nothing to commit. Paths are pathspecs relative to the project root and have already been
+ * checked by the caller.
+ */
+export async function commit(
+  dir: string,
+  message: string,
+  trailers: Record<string, string>,
+  paths: string[] = ['.'],
+): Promise<string | undefined> {
+  await git(dir, ['add', '-A', '--', ...paths]);
+  const staged = await git(dir, ['diff', '--cached', '--name-only']);
+  if (!staged) return undefined;
+  const t = formatTrailers(trailers);
+  await git(dir, ['commit', '-q', '-m', t ? `${message.trim()}\n\n${t}` : message.trim()]);
+  return head(dir);
+}
+
+export async function commitsSince(dir: string, since?: string): Promise<string[]> {
+  const range = since ? [`${since}..HEAD`] : ['-n', '20'];
+  const out = await git(dir, ['log', '--format=%H %s', ...range]);
+  return out ? out.split('\n') : [];
+}
+
+export async function trailersOf(dir: string, sha: string): Promise<Record<string, string>> {
+  const out = await git(dir, ['show', '-s', '--format=%(trailers:only,unfold)', sha]);
+  const trailers: Record<string, string> = {};
+  for (const line of out.split('\n')) {
+    const i = line.indexOf(':');
+    if (i > 0) trailers[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return trailers;
+}

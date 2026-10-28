@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { Command } from 'commander';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { runDoctor } from '../core/doctor.js';
+import { allTasks } from '../core/project/plan.js';
+import { createProject, openProject } from '../core/project/scaffold.js';
 import { findRun, lintTrace, readTrace } from '../core/trace/reader.js';
 import { APP_VERSION } from '../core/version.js';
 import { color, formatLint, formatTrace, formatWhy } from './render.js';
@@ -58,6 +60,39 @@ program
       return;
     }
     console.log(opts.why ? formatWhy(events) : formatTrace(events));
+  });
+
+program
+  .command('new')
+  .description('Create a project: a git repo under ~/InTheLoop/<name>')
+  .argument('<name>', 'lowercase-with-dashes')
+  .action(async (name: string) => {
+    const store = await createProject(name);
+    console.log(`${color.green('✓')} created ${store.dir}`);
+    console.log(
+      color.dim(`next: inloop meet ${name}   (or: inloop process ${name} <transcript.md>)`),
+    );
+  });
+
+program
+  .command('status')
+  .description('Show where a project stands')
+  .argument('<name>')
+  .action((name: string) => {
+    const store = openProject(name);
+    const plan = store.readPlan();
+    const tasks = allTasks(plan);
+    const count = (s: string) => tasks.filter((t) => t.status === s).length;
+    console.log(color.bold(plan.title));
+    console.log(
+      `  tasks: ${count('done')} done, ${count('doing')} doing, ${count('todo')} todo, ${count('blocked')} blocked`,
+    );
+    console.log(
+      `  open feedback: ${store.feedback().filter((f) => f.status === 'todo').length}   open questions: ${store.questions().filter((q) => q.status === 'todo').length}`,
+    );
+    const next = store.meetings().find((m) => m.status === 'scheduled');
+    console.log(`  next meeting: ${next?.scheduled_for ?? 'not scheduled'}`);
+    console.log(color.dim('  The builder only works while In the Loop is running on this Mac.'));
   });
 
 program.parseAsync(process.argv);

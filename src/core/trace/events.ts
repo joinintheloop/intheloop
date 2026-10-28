@@ -103,7 +103,7 @@ export const EVENT_DATA = {
     target: z.string().optional(),
   }),
   'task.status': z.object({ task_id: z.string(), from: z.string().optional(), to: z.string() }),
-  'plan.updated': z.object({ revision: z.number(), summary: z.string() }),
+  'plan.updated': z.object({ revision: z.string(), summary: z.string() }),
   'question.queued': z.object({ question_id: z.string(), text: z.string() }),
   'decision.recorded': z.object({
     decision_id: z.string(),
@@ -114,7 +114,7 @@ export const EVENT_DATA = {
   }),
   'confirmation.captured': z.object({
     confirmed: z.boolean(),
-    plan_revision: z.number(),
+    plan_revision: z.string(),
     via: z.string(),
   }),
   'memory.saved': z.object({ memory_id: z.string(), text: z.string(), evidence: z.string() }),

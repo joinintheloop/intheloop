@@ -1,0 +1,15 @@
+{
+  "meeting": {
+    "lengthMinutes": 25,
+    "frequency": "every 2 days",
+    "focus": "show what changed, get feedback, agree what's next"
+  },
+  "presenter": {
+    "style": "short and informative; lead with what changed; offer choices and let the user decide where to dive in",
+    "maxSentencesPerTurn": 2,
+    "slides": "only when a picture helps; never forced"
+  },
+  "visual": {
+    "presence": "orb"
+  }
+}

@@ -1,0 +1,375 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { z } from 'zod';
+import { shortId } from '../ids.js';
+import type { TraceWriter } from '../trace/writer.js';
+import { PACKAGE_ROOT } from '../version.js';
+import { formatItem, type Item, type ItemStatus, parseItem } from './items.js';
+import { findTask, formatPlan, type Plan, parsePlan } from './plan.js';
+
+/**
+ * The only writer of a project's managed files. Agents change them through typed operations
+ * (tools are thin wrappers over these methods), never by editing the files, so concurrent writers
+ * can't clobber each other and every change is traced (Codex review #6).
+ *
+ * Methods are synchronous on purpose: within one Node process, a sync read-modify-write can't
+ * interleave with another one.
+ */
+
+export const MANAGED_FILES = [
+  'plan.md',
+  'feedback.md',
+  'questions.md',
+  'decisions.md',
+  'sessions.json',
+  'preferences.json',
+  'memory.md',
+] as const;
+
+export const MeetingSchema = z.object({
+  id: z.string(),
+  mode: z.enum(['live', 'async']).default('live'),
+  status: z.enum(['scheduled', 'in_progress', 'held', 'missed', 'cancelled']),
+  scheduled_for: z.string().optional(),
+  started_at: z.string().optional(),
+  ended_at: z.string().optional(),
+  agenda: z.array(z.string()).default([]),
+  /** Did the planned work happen before this meeting? Set by prepare_meeting. */
+  prep_status: z.enum(['ready', 'partial', 'nothing_new']).optional(),
+  session_id: z.string().optional(),
+  run_id: z.string().optional(),
+  transcript: z.string().optional(),
+  base_commit: z.string().optional(),
+  rating: z.object({ score: z.number(), note: z.string() }).optional(),
+});
+export type Meeting = z.infer<typeof MeetingSchema>;
+const SessionsSchema = z.object({ meetings: z.array(MeetingSchema).default([]) });
+
+export type PlanOp =
+  | { op: 'set_title'; title: string }
+  | { op: 'set_goal'; text: string }
+  | { op: 'add_phase'; title: string }
+  | { op: 'add_task'; phase: string; text: string; feedback_ids?: string[] }
+  | { op: 'edit_task'; task_id: string; text: string }
+  | { op: 'drop_task'; task_id: string };
+
+export class RevisionConflict extends Error {}
+
+const DEFAULTS_FILE = join(PACKAGE_ROOT, 'templates', 'defaults', 'preferences.json');
+
+export class ProjectStore {
+  constructor(
+    readonly dir: string,
+    private trace?: TraceWriter,
+  ) {}
+
+  withTrace(trace: TraceWriter): ProjectStore {
+    return new ProjectStore(this.dir, trace);
+  }
+
+  path(file: string): string {
+    return join(this.dir, file);
+  }
+
+  // ── plan ───────────────────────────────────────────────────────────────────────────────
+
+  readPlan(): Plan {
+    return parsePlan(this.read('plan.md'));
+  }
+
+  /** A content hash. Confirmations are tied to it, so any later plan change invalidates them. */
+  planRevision(): string {
+    return createHash('sha256').update(this.read('plan.md')).digest('hex').slice(0, 12);
+  }
+
+  updatePlan(
+    ops: PlanOp[],
+    summary: string,
+    expectedRevision?: string,
+  ): { revision: string; added: string[] } {
+    if (expectedRevision && expectedRevision !== this.planRevision()) {
+      throw new RevisionConflict(`plan changed since revision ${expectedRevision}; re-read it`);
+    }
+    const plan = this.readPlan();
+    const added: string[] = [];
+    for (const op of ops) {
+      switch (op.op) {
+        case 'set_title':
+          plan.title = op.title;
+          break;
+        case 'set_goal':
+          plan.goal = op.text;
+          break;
+        case 'add_phase':
+          if (!plan.phases.some((p) => sameTitle(p.title, op.title))) {
+            plan.phases.push({ title: op.title, notes: [], tasks: [] });
+          }
+          break;
+        case 'add_task': {
+          let phase = plan.phases.find((p) => sameTitle(p.title, op.phase));
+          if (!phase) {
+            phase = { title: op.phase, notes: [], tasks: [] };
+            plan.phases.push(phase);
+          }
+          const id = shortId('task');
+          phase.tasks.push({
+            id,
+            status: 'todo',
+            text: op.text,
+            attrs: op.feedback_ids?.length ? { fb: op.feedback_ids.join(',') } : {},
+          });
+          added.push(id);
+          break;
+        }
+        case 'edit_task':
+          this.mustFindTask(plan, op.task_id).text = op.text;
+          break;
+        case 'drop_task':
+          this.mustFindTask(plan, op.task_id).status = 'dropped';
+          break;
+      }
+    }
+    this.write('plan.md', formatPlan(plan));
+    const revision = this.planRevision();
+    this.trace?.emit('plan.updated', { revision, summary });
+    return { revision, added };
+  }
+
+  setTaskStatus(taskId: string, to: ItemStatus, note?: string): Item {
+    const plan = this.readPlan();
+    const task = this.mustFindTask(plan, taskId);
+    const from = task.status;
+    task.status = to;
+    if (note) task.attrs.note = note;
+    this.write('plan.md', formatPlan(plan));
+    this.trace?.emit('task.status', { task_id: taskId, from, to });
+    return task;
+  }
+
+  private mustFindTask(plan: Plan, taskId: string): Item {
+    const task = findTask(plan, taskId);
+    if (!task) throw new Error(`no task ${taskId} in plan.md`);
+    return task;
+  }
+
+  // ── feedback & questions ───────────────────────────────────────────────────────────────
+
+  feedback(): Item[] {
+    return this.readItems('feedback.md');
+  }
+
+  addFeedback(input: { text: string; target?: string; lineId?: string; meetingId?: string }): Item {
+    const item: Item = {
+      id: shortId('fb'),
+      status: 'todo',
+      text: input.text,
+      attrs: compact({ target: input.target, line: input.lineId, mtg: input.meetingId }),
+    };
+    this.appendItem('feedback.md', '# Feedback', item);
+    this.trace?.emit('feedback.captured', {
+      feedback_id: item.id,
+      text: item.text,
+      ...(input.lineId && { line_id: input.lineId }),
+      ...(input.target && { target: input.target }),
+    });
+    return item;
+  }
+
+  setFeedbackStatus(id: string, status: ItemStatus, by?: string): void {
+    this.updateItem('feedback.md', id, (it) => {
+      it.status = status;
+      if (by) it.attrs.by = by;
+    });
+  }
+
+  questions(): Item[] {
+    return this.readItems('questions.md');
+  }
+
+  addQuestion(text: string, from: string): Item {
+    const item: Item = { id: shortId('q'), status: 'todo', text, attrs: { from } };
+    this.appendItem('questions.md', '# Open questions', item);
+    this.trace?.emit('question.queued', { question_id: item.id, text });
+    return item;
+  }
+
+  answerQuestion(id: string, answer: string): void {
+    this.updateItem('questions.md', id, (it) => {
+      it.status = 'done';
+      it.attrs.answer = answer;
+    });
+  }
+
+  // ── decisions ──────────────────────────────────────────────────────────────────────────
+
+  /** Only ever called with a choice the app captured from the user, never one the model asserts. */
+  addDecision(input: {
+    question: string;
+    choice: string;
+    via: 'terminal' | 'click' | 'voice' | 'transcript';
+    meetingId?: string;
+    lineId?: string;
+  }): Item {
+    const item: Item = {
+      id: shortId('dec'),
+      status: 'done',
+      text: `${input.question} → ${input.choice}`,
+      attrs: compact({
+        via: input.via,
+        mtg: input.meetingId,
+        line: input.lineId,
+        date: new Date().toISOString().slice(0, 10),
+      }),
+    };
+    this.appendItem('decisions.md', '# Decisions', item);
+    this.trace?.emit('decision.recorded', {
+      decision_id: item.id,
+      question: input.question,
+      choice: input.choice,
+      via: input.via,
+    });
+    return item;
+  }
+
+  decisions(): Item[] {
+    return this.readItems('decisions.md');
+  }
+
+  // ── sessions ───────────────────────────────────────────────────────────────────────────
+
+  meetings(): Meeting[] {
+    const raw = existsSync(this.path('sessions.json'))
+      ? JSON.parse(this.read('sessions.json'))
+      : {};
+    return SessionsSchema.parse(raw).meetings;
+  }
+
+  upsertMeeting(meeting: Meeting): void {
+    const meetings = this.meetings().filter((m) => m.id !== meeting.id);
+    meetings.push(MeetingSchema.parse(meeting));
+    meetings.sort((a, b) => a.id.localeCompare(b.id));
+    this.write('sessions.json', `${JSON.stringify({ meetings }, null, 2)}\n`);
+  }
+
+  lastHeldMeeting(): Meeting | undefined {
+    return this.meetings()
+      .filter((m) => m.status === 'held')
+      .at(-1);
+  }
+
+  // ── preferences & memory ───────────────────────────────────────────────────────────────
+
+  memories(): Item[] {
+    return this.readItems('memory.md').filter((m) => m.status !== 'dropped');
+  }
+
+  addMemory(input: {
+    text: string;
+    evidence: string;
+    key?: string;
+    value?: string;
+    meetingId?: string;
+  }): Item {
+    const item: Item = {
+      id: shortId('mem'),
+      status: 'todo',
+      text: input.text,
+      attrs: compact({
+        key: input.key,
+        value: input.value,
+        evidence: input.evidence,
+        mtg: input.meetingId,
+      }),
+    };
+    this.appendItem('memory.md', '# What I have learned about working with you', item);
+    this.trace?.emit('memory.saved', {
+      memory_id: item.id,
+      text: item.text,
+      evidence: input.evidence,
+    });
+    return item;
+  }
+
+  /**
+   * Resolves preferences: explicit user setting > learned memory (with a key) > shipped default.
+   * Keys are dotted paths, e.g. `meeting.lengthMinutes`.
+   */
+  preferences(): Record<string, unknown> {
+    const defaults = JSON.parse(readFileSync(DEFAULTS_FILE, 'utf8')) as Record<string, unknown>;
+    const resolved = flatten(defaults);
+    for (const m of this.memories()) {
+      if (m.attrs.key && m.attrs.value !== undefined) resolved[m.attrs.key] = coerce(m.attrs.value);
+    }
+    if (existsSync(this.path('preferences.json'))) {
+      Object.assign(resolved, flatten(JSON.parse(this.read('preferences.json'))));
+    }
+    return resolved;
+  }
+
+  // ── file helpers ───────────────────────────────────────────────────────────────────────
+
+  read(file: string): string {
+    const p = this.path(file);
+    return existsSync(p) ? readFileSync(p, 'utf8') : '';
+  }
+
+  /** Atomic: write a temp file then rename, so readers never see a half-written file. */
+  write(file: string, content: string): void {
+    const p = this.path(file);
+    mkdirSync(dirname(p), { recursive: true });
+    const tmp = `${p}.${process.pid}.tmp`;
+    writeFileSync(tmp, content);
+    renameSync(tmp, p);
+  }
+
+  private readItems(file: string): Item[] {
+    return this.read(file)
+      .split('\n')
+      .map(parseItem)
+      .filter((i): i is Item => Boolean(i));
+  }
+
+  private appendItem(file: string, heading: string, item: Item): void {
+    const current = this.read(file).trimEnd() || heading;
+    this.write(file, `${current}\n${current === heading ? '\n' : ''}${formatItem(item)}\n`);
+  }
+
+  private updateItem(file: string, id: string, fn: (item: Item) => void): void {
+    let found = false;
+    const lines = this.read(file)
+      .split('\n')
+      .map((line) => {
+        const item = parseItem(line);
+        if (!item || item.id !== id) return line;
+        found = true;
+        fn(item);
+        return formatItem(item);
+      });
+    if (!found) throw new Error(`no ${id} in ${file}`);
+    this.write(file, lines.join('\n'));
+  }
+}
+
+const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+function compact(o: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as Record<string, string>;
+}
+
+function flatten(o: Record<string, unknown>, prefix = ''): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v))
+      Object.assign(out, flatten(v as Record<string, unknown>, key));
+    else out[key] = v;
+  }
+  return out;
+}
+
+function coerce(v: string): unknown {
+  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  if (v === 'true' || v === 'false') return v === 'true';
+  return v;
+}
