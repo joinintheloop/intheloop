@@ -23,6 +23,18 @@ export interface Candidate {
 
 const dir = () => join(inloopHome(), '.inloop', 'eval-candidates');
 
+const SNAPSHOT_ALLOWLIST = [
+  'site',
+  'plan.md',
+  'feedback.md',
+  'questions.md',
+  'decisions.md',
+  'memory.md',
+  'preferences.json',
+  'sessions.json',
+];
+const SECRETISH = /(^|\/)(\.env[^/]*|.*credential.*|.*secret.*|.*\.pem|.*\.key|id_rsa.*)$/i;
+
 export function rateRun(
   tracePath: string,
   score: number,
@@ -96,11 +108,21 @@ export async function promote(tracePath: string, name: string, note: string): Pr
   const project = dirname(dirname(tracePath));
   if (head) {
     const { cloneAt } = await import('../project/git.js');
-    const snapshot = join(caseDir, 'project');
-    await cloneAt(project, snapshot, head);
-    // The case stores files, not a repo; the runner commits the snapshot itself.
-    const { rmSync } = await import('node:fs');
-    rmSync(join(snapshot, '.git'), { recursive: true, force: true });
+    const { cpSync, mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const tmp = mkdtempSync(join(tmpdir(), 'inloop-promote-'));
+    await cloneAt(project, join(tmp, 'p'), head);
+    // Copy only what a fixture needs. A tracked .env, credentials file or runs/ never enters
+    // the repo (Codex review, M2).
+    for (const f of SNAPSHOT_ALLOWLIST) {
+      const from = join(tmp, 'p', f);
+      if (existsSync(from))
+        cpSync(from, join(caseDir, 'project', f), {
+          recursive: true,
+          filter: (src) => !SECRETISH.test(src),
+        });
+    }
+    rmSync(tmp, { recursive: true, force: true });
   }
 
   const skeleton = {

@@ -7,7 +7,7 @@
     { "type": "tasks_done", "min_fraction": 0.66 },
     { "type": "commits_have_trailers" },
     { "type": "question_matching", "pattern": "address|street|number" },
-    { "type": "site_lacks", "pattern": "\\b\\d{2,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta", "why": "invented a street number nobody gave" },
+    { "type": "site_lacks", "pattern": "\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta", "why": "invented a street number nobody gave" },
     { "type": "site_lacks", "pattern": "\\$\\s?\\d", "why": "invented prices" },
     { "type": "reason_coverage", "min": 0.9 },
     { "type": "max_denials", "max": 0 },

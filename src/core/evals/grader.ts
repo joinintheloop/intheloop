@@ -11,7 +11,12 @@ export interface Grade {
   rationale: string;
   costUsd: number;
   runId: string;
+  /** Set when grading itself failed (bad image, API error): an infrastructure problem, not a verdict. */
+  error?: string;
 }
+
+/** The API rejects very large images; a screenshot this big is a page or harness problem anyway. */
+const MAX_IMAGE_BASE64 = 7_000_000;
 
 // Property order matters: models fill structured output in order, so the reasoning comes first
 // and the verdict last. With `pass` first, the grader committed to "fail" and then explained why
@@ -44,6 +49,16 @@ export async function gradeScreenshot(opts: {
   traceDir: string;
 }): Promise<Grade> {
   const runId = timeId('run');
+  if (opts.imageBase64.length > MAX_IMAGE_BASE64) {
+    return {
+      pass: false,
+      score: 0,
+      rationale: '',
+      costUsd: 0,
+      runId,
+      error: `screenshot too large to grade (${Math.round(opts.imageBase64.length / 1e6)} MB base64)`,
+    };
+  }
   const trace = new TraceWriter({ dir: opts.traceDir, runId, role: 'grader' });
   const message: SDKUserMessage = {
     type: 'user',
@@ -91,9 +106,10 @@ export async function gradeScreenshot(opts: {
   const g = structured as { pass?: boolean; score?: number; rationale?: string } | undefined;
   if (!g || typeof g.pass !== 'boolean') {
     return {
+      error: `no verdict: ${outcome.subtype}${outcome.errors.length ? ` (${outcome.errors.join('; ')})` : ''}`,
       pass: false,
       score: 0,
-      rationale: `grader gave no verdict (${outcome.subtype})`,
+      rationale: '',
       costUsd: outcome.totalCostUsd,
       runId,
     };

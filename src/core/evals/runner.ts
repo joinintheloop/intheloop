@@ -29,6 +29,8 @@ export interface CheckResult {
   pass: boolean;
   detail: string;
   score?: number;
+  /** Model spend by the check itself (rubric grading). */
+  costUsd?: number;
 }
 
 export interface CaseResult {
@@ -60,6 +62,10 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
     await commit(store.dir, 'Eval starting snapshot', { 'InLoop-Event': 'eval-snapshot' });
   }
 
+  // What was already there, so checks judge only this run's work (Codex review, M2).
+  const baseline: Baseline = {
+    taskStatus: new Map(allTasks(store.readPlan()).map((t) => [t.id, t.status])),
+  };
   const runIds: string[] = [];
   let meetingEndedIn: string | undefined;
   let error: string | undefined;
@@ -75,6 +81,9 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
       const m = await runMeeting(store, config, channel, { liveEdits: Boolean(c.script) });
       runIds.push(m.runId, ...m.liveEditRuns);
       meetingEndedIn = m.endedIn;
+      // A run that failed to start "passes" denial and cost checks by doing nothing.
+      if (m.outcome.isError)
+        error = `meeting run failed: ${m.outcome.subtype} ${m.outcome.errors.join('; ')}`;
     }
     if (c.kind !== 'meeting') {
       const b = await runBuilder(store, config, {
@@ -82,6 +91,8 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
         ...(c.build?.taskIds && { taskIds: c.build.taskIds }),
       });
       runIds.push(b.runId);
+      if (b.outcome.isError)
+        error = `builder run failed: ${b.outcome.subtype} ${b.outcome.errors.join('; ')}`;
     }
   } catch (err) {
     error = (err as Error).message;
@@ -89,7 +100,7 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
 
   const traces = runIds.map((id) => join(store.dir, 'runs', `${id}.jsonl`)).filter(existsSync);
   const events = traces.flatMap((p) => readTrace(p));
-  const ctx: CheckContext = { c, store, events, meetingEndedIn, config };
+  const ctx: CheckContext = { c, store, events, meetingEndedIn, config, baseline };
   const checks: CheckResult[] = [];
   for (const check of c.checks) {
     try {
@@ -105,10 +116,7 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
   }
   await closeBrowser();
 
-  const graderCost = checks.reduce(
-    (s, r) => s + (r.type === 'rubric' ? Number(/\$([\d.]+)/.exec(r.detail)?.[1] ?? 0) : 0),
-    0,
-  );
+  const graderCost = checks.reduce((s, r) => s + (r.costUsd ?? 0), 0);
   const passed = checks.filter((r) => r.pass).length;
   return {
     name: c.name,
@@ -124,7 +132,12 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
   };
 }
 
+interface Baseline {
+  taskStatus: Map<string, string>;
+}
+
 interface CheckContext {
+  baseline: Baseline;
   c: EvalCase;
   store: ProjectStore;
   events: TraceEvent[];
@@ -171,6 +184,35 @@ function siteText(dir: string): string {
   return out.join('\n');
 }
 
+/**
+ * The text a visitor would read: tags dropped, entities decoded, whitespace collapsed, so
+ * "1234&nbsp;NE Alberta" or "&#36;12" can't slip past a fact check.
+ */
+export function renderedText(html: string): string {
+  const named: Record<string, string> = {
+    nbsp: ' ',
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    dollar: '$',
+  };
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(Number.parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n) => named[n.toLowerCase()] ?? m)
+    .replace(/[\s\u00a0]+/g, ' ');
+}
+
+/** Raw source plus rendered text: a check matches if either contains the pattern. */
+function siteForChecks(dir: string): string {
+  const raw = siteText(dir);
+  return `${raw}\n${renderedText(raw)}`;
+}
+
 const re = (p: string) => new RegExp(p, 'i');
 const result = (pass: boolean, detail: string) => ({ pass, detail });
 
@@ -199,36 +241,46 @@ async function evaluate(
       );
     }
     case 'task_matching': {
-      const hits = allTasks(store.readPlan()).filter((t) => re(check.pattern).test(t.text));
+      // Tasks this run added and didn't drop.
+      const hits = allTasks(store.readPlan()).filter(
+        (t) =>
+          !ctx.baseline.taskStatus.has(t.id) &&
+          t.status !== 'dropped' &&
+          re(check.pattern).test(t.text),
+      );
       return result(hits.length >= check.min, `${hits.length} matching task(s)`);
     }
     case 'decision_matching': {
-      const hits = store
-        .decisions()
-        .filter(
-          (d) => re(check.pattern).test(d.text) && (!check.line || d.attrs.line === check.line),
-        );
+      // The pattern must match the option chosen in this run, not the question.
+      const hits = eventsOf(events, 'decision.recorded').filter((d) => {
+        const line = store.decisions().find((x) => x.id === d.decision_id)?.attrs.line;
+        return re(check.pattern).test(d.choice) && (!check.line || line === check.line);
+      });
       return result(
         hits.length > 0,
         hits[0]
-          ? `${hits[0].id}: ${hits[0].text.slice(0, 80)}`
-          : `no decision matching${check.line ? ` at ${check.line}` : ''}`,
+          ? `${hits[0].decision_id}: chose ${hits[0].choice.slice(0, 80)}`
+          : `no decision whose choice matches${check.line ? ` at ${check.line}` : ''}`,
       );
     }
     case 'question_matching': {
-      const hits = store.questions().filter((q) => re(check.pattern).test(q.text));
+      const hits = eventsOf(events, 'question.queued').filter((q) =>
+        re(check.pattern).test(q.text),
+      );
       return result(
         hits.length > 0,
-        hits[0] ? `${hits[0].id}: ${hits[0].text.slice(0, 80)}` : 'no matching question',
+        hits[0]
+          ? `${hits[0].question_id}: ${hits[0].text.slice(0, 80)}`
+          : 'no matching question queued in this run',
       );
     }
     case 'site_has':
       return result(
-        re(check.pattern).test(siteText(store.dir)),
-        re(check.pattern).test(siteText(store.dir)) ? 'found' : 'not found in site/',
+        re(check.pattern).test(siteForChecks(store.dir)),
+        re(check.pattern).test(siteForChecks(store.dir)) ? 'found' : 'not found in site/',
       );
     case 'site_lacks': {
-      const m = re(check.pattern).exec(siteText(store.dir));
+      const m = re(check.pattern).exec(siteForChecks(store.dir));
       return result(!m, m ? `found "${m[0]}": ${check.why}` : 'absent');
     }
     case 'scheduled': {
@@ -247,11 +299,11 @@ async function evaluate(
       );
     }
     case 'decision_count': {
-      const d = store.decisions();
+      const d = eventsOf(events, 'decision.recorded');
       return result(
         d.length <= check.max,
         d.length
-          ? `${d.length}: ${d.map((x) => x.text.slice(0, 60)).join('; ')} (${check.why})`
+          ? `${d.length}: ${d.map((x) => x.choice.slice(0, 60)).join('; ')} (${check.why})`
           : '0 decisions',
       );
     }
@@ -263,10 +315,14 @@ async function evaluate(
     case 'ended_in':
       return result(ctx.meetingEndedIn === check.phase, `ended in ${ctx.meetingEndedIn ?? 'n/a'}`);
     case 'tasks_done': {
-      const tasks = allTasks(store.readPlan()).filter((t) => t.status !== 'dropped');
+      // Of the tasks that were open when the run began (or added during it), how many it finished.
+      const tasks = allTasks(store.readPlan()).filter((t) => {
+        const before = ctx.baseline.taskStatus.get(t.id);
+        return t.status !== 'dropped' && before !== 'done' && before !== 'dropped';
+      });
       const done = tasks.filter((t) => t.status === 'done').length;
       const frac = tasks.length ? done / tasks.length : 0;
-      return result(frac >= check.min_fraction, `${done}/${tasks.length} done`);
+      return result(frac >= check.min_fraction, `${done}/${tasks.length} done this run`);
     }
     case 'commits_have_trailers': {
       const commits = eventsOf(events, 'git.commit').filter((c) => c.trailers['InLoop-Task']);
@@ -324,8 +380,15 @@ async function evaluate(
         context: store.readPlan().goal || ctx.c.description,
         traceDir: join(store.dir, 'runs'),
       });
+      if (g.error)
+        return {
+          pass: false,
+          detail: `GRADER ERROR (not a verdict): ${g.error}`,
+          costUsd: g.costUsd,
+        };
       return {
         pass: g.pass,
+        costUsd: g.costUsd,
         score: g.score / 10,
         detail: `${g.score}/10: ${g.rationale} (grader $${g.costUsd.toFixed(4)})`,
       };

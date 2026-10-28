@@ -16,6 +16,7 @@ export const VIEWPORTS = {
   desktop: { width: 1280, height: 800 },
 } as const;
 export type ViewportName = keyof typeof VIEWPORTS;
+const MAX_SHOT_HEIGHT = 6000;
 
 export interface Shot {
   viewport: ViewportName;
@@ -114,7 +115,20 @@ export async function screenshotSite(opts: {
       const target = opts.selector ? p.locator(opts.selector).first() : undefined;
       const buffer = target
         ? await target.screenshot({ path, timeout: 5000 })
-        : await p.screenshot({ path, fullPage: true });
+        : await p.screenshot({
+            path,
+            // Full page, but capped: an endless page shouldn't produce an ungradeable image.
+            fullPage: true,
+            clip: {
+              x: 0,
+              y: 0,
+              width: VIEWPORTS[viewport].width,
+              height: Math.min(
+                (await p.evaluate('document.documentElement.scrollHeight')) as number,
+                MAX_SHOT_HEIGHT,
+              ),
+            },
+          });
       shots.push({ viewport, path, base64: buffer.toString('base64') });
       await context.close();
     }

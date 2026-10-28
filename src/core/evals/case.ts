@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -76,24 +77,19 @@ export function loadCase(dir: string): EvalCase {
   return { ...c, dir };
 }
 
+/**
+ * A stable, unique label covering the whole assertion, so history comparisons never merge two
+ * different checks (Codex review, M2). Rubrics get a short hash of their full text.
+ */
 export function checkLabel(c: Check): string {
-  switch (c.type) {
-    case 'rubric':
-      return `rubric: ${c.rubric.replace(/\s+/g, ' ').slice(0, 60)}`;
-    case 'no_feedback_matching':
-    case 'site_lacks':
-      return `${c.type} /${c.pattern}/`;
-    case 'task_matching':
-    case 'decision_matching':
-    case 'question_matching':
-    case 'site_has':
-      return `${c.type} /${c.pattern}/`;
-    default: {
-      const { type, ...rest } = c;
-      const args = Object.entries(rest)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(' ');
-      return args ? `${type} ${args}` : type;
-    }
+  const { type, ...rest } = c;
+  if (c.type === 'rubric') {
+    const hash = createHash('sha256').update(c.rubric).digest('hex').slice(0, 6);
+    return `rubric#${hash} ${c.viewport}${c.page ? ` ${c.page}` : ''}: ${c.rubric.replace(/\s+/g, ' ').slice(0, 50)}`;
   }
+  const args = Object.entries(rest)
+    .filter(([k]) => k !== 'why')
+    .map(([k, v]) => (k === 'pattern' ? `/${v}/` : `${k}=${v}`))
+    .join(' ');
+  return args ? `${type} ${args}` : type;
 }

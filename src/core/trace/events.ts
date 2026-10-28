@@ -119,6 +119,8 @@ export const EVENT_DATA = {
     quote: z.string().optional(),
   }),
   'confirmation.captured': z.object({
+    /** What was confirmed: the next steps, or a meeting time. Replay matches on this. */
+    purpose: z.enum(['next_steps', 'booking']).optional(),
     confirmed: z.boolean(),
     plan_revision: z.string(),
     via: z.string(),

@@ -2,6 +2,7 @@ import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import type { ProjectStore } from '../project/store.js';
 import type { TraceWriter } from '../trace/writer.js';
+import { isBareAgreement } from './agreement.js';
 import type { Channel } from './channels.js';
 import { canTransition, type MeetingFacts, PHASES, type Phase } from './phase.js';
 import { type StageItem, StageItemSchema } from './stage.js';
@@ -35,10 +36,6 @@ export interface HostContext {
     taskId?: string;
   }) => string;
 }
-
-/** "Yes, that's exactly it." is an OK, not feedback (eval onboarding-bakery, 1 in 3 runs). */
-export const BARE_AGREEMENT =
-  /^\W*(yes|yeah|yep|yup|ok(ay)?|sure|sounds good|exactly|perfect|great|that'?s (it|right|exactly it|perfect))\b[^a-z]*(that'?s (it|exactly it|right))?[^a-z]*$/i;
 
 const reason = z
   .string()
@@ -105,7 +102,7 @@ export function hostServer(ctx: HostContext) {
           reason,
         },
         async (args) => {
-          if (BARE_AGREEMENT.test(args.text.trim())) {
+          if (isBareAgreement(args.text)) {
             return fail(
               'That is agreement, not feedback about the work. Use request_confirmation for a yes.',
             );
@@ -267,6 +264,7 @@ export function hostServer(ctx: HostContext) {
             planRevision: state.facts.currentPlanRevision,
           };
           trace.emit('confirmation.captured', {
+            purpose: 'next_steps',
             confirmed: r.confirmed,
             plan_revision: state.facts.currentPlanRevision,
             via: r.via,
@@ -337,8 +335,16 @@ export function hostServer(ctx: HostContext) {
             `Book the next meeting for ${when}?`,
             args.line_id ? { lineId: args.line_id } : undefined,
           );
-          if (!consent.ok)
+          if (!consent.ok) {
             return fail(`Not booked: ${consent.error}. Ask the person when suits them.`);
+          }
+          trace.emit('confirmation.captured', {
+            purpose: 'booking',
+            confirmed: consent.confirmed,
+            plan_revision: store.planRevision(),
+            via: consent.via,
+            ...(consent.quote && { quote: consent.quote }),
+          });
           if (!consent.confirmed)
             return fail('The person said no to that time. Ask what suits them.');
           store.upsertMeeting({

@@ -119,13 +119,17 @@ class ReplayChannel implements Channel {
   async say(): Promise<void> {}
   async show(): Promise<void> {}
   async choose(_q: string, options: DecisionOptionT[]): Promise<Captured<{ optionId: string }>> {
+    // Match the person's choice by meaning (its label), never by letter alone: if today's options
+    // are ordered differently, "B" could mean the opposite design (Codex review, M2).
     const wanted = this.choices.shift();
-    const o =
-      options.find((x) => x.id === wanted) ??
-      options.find((x) => wanted?.toLowerCase().includes(x.label.toLowerCase()));
+    const label = wanted?.split(':').slice(1).join(':').trim().toLowerCase();
+    const o = label ? options.find((x) => x.label.trim().toLowerCase() === label) : undefined;
     return o
       ? { ok: true, via: 'terminal', optionId: o.id }
-      : { ok: false, error: `recorded choice "${wanted ?? 'none'}" isn't an option now` };
+      : {
+          ok: false,
+          error: `the person's recorded choice "${wanted ?? 'none'}" isn't among today's options`,
+        };
   }
   async confirm(): Promise<Captured<{ confirmed: boolean }>> {
     const c = this.confirmations.shift();
@@ -164,14 +168,20 @@ export async function replayRun(
       ? new RecordedTranscript(transcript.text)
       : new ReplayChannel(
           inputs.filter((i) => i.source === 'user'),
-          eventsOf(events, 'decision.recorded').map((d) => d.choice.split(':')[0]!.trim()),
+          eventsOf(events, 'decision.recorded').map((d) => d.choice),
           eventsOf(events, 'confirmation.captured').map((c) => c.confirmed),
         );
     const m = await runMeeting(store, config, channel, {
       liveEdits: eventsOf(events, 'builder.spawn').length > 0,
     });
     newRunIds.push(m.runId, ...m.liveEditRuns);
-  } else if (start.role === 'builder' || start.role === 'live_edit') {
+  } else if (start.role === 'live_edit') {
+    // A live edit starts from records the meeting made but hadn't committed yet, so its starting
+    // state can't be restored on its own (Codex review, M2).
+    throw new Error(
+      `live edits can't be replayed alone; replay the meeting that started it: ${start.parent_run_id ?? '(unknown)'}`,
+    );
+  } else if (start.role === 'builder') {
     const inputs = (data.inputs ?? {}) as {
       kind?: 'build' | 'live_edit';
       task_ids?: string[];
@@ -179,7 +189,7 @@ export async function replayRun(
       instruction?: string;
     };
     const r = await runBuilder(store, config, {
-      kind: inputs.kind ?? (start.role === 'live_edit' ? 'live_edit' : 'build'),
+      kind: inputs.kind ?? 'build',
       ...(inputs.task_ids?.length && { taskIds: inputs.task_ids }),
       ...(inputs.feedback_ids?.length && { feedbackIds: inputs.feedback_ids }),
       ...(inputs.instruction && { instruction: inputs.instruction }),

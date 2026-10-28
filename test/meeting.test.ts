@@ -141,6 +141,11 @@ describe('transcript agreement guard', () => {
     ).toBe(false);
     expect(readsAsAgreement("I'll have to check my calendar and get back to you.")).toBe(false);
     expect(readsAsAgreement('The hours look right.')).toBe(false);
+    // Codex review (M2): clause-level negation, and positive idioms.
+    expect(readsAsAgreement('That is not okay.')).toBe(false);
+    expect(readsAsAgreement("Yes, I can't attend then.")).toBe(false);
+    expect(readsAsAgreement('Yes, no changes needed.')).toBe(true);
+    expect(readsAsAgreement('Yes, that’s exactly it.')).toBe(true);
     const t = new RecordedTranscript(
       "Maya: I'm not sure about the plan yet.\nMaya: Yes, let's do it.",
     );
@@ -222,11 +227,23 @@ describe('prepare meeting', () => {
 });
 
 describe('feedback guard', () => {
-  it('treats bare agreement as not-feedback', async () => {
-    const { BARE_AGREEMENT: re } = await import('../src/core/meeting/host-tools.js');
-    expect(re.test("Yes, that's exactly it.")).toBe(true);
-    expect(re.test('Exactly.')).toBe(true);
-    expect(re.test('Yes, but make the headline bigger')).toBe(false);
-    expect(re.test('The headline is too long')).toBe(false);
+  it('treats bare agreement as not-feedback, in any common form', async () => {
+    const { isBareAgreement } = await import('../src/core/meeting/agreement.js');
+    for (const t of [
+      "Yes, that's exactly it.",
+      'Exactly.',
+      'Yes, exactly.',
+      'Yes, that’s perfect!',
+      'Sounds good, yep',
+    ]) {
+      expect(isBareAgreement(t), t).toBe(true);
+    }
+    for (const t of [
+      'Yes, but make the headline bigger',
+      'The headline is too long',
+      'Perfect hours, wrong address',
+    ]) {
+      expect(isBareAgreement(t), t).toBe(false);
+    }
   });
 });

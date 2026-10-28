@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { readsAsAgreement } from './agreement.js';
 import type { DecisionOptionT, StageItem } from './stage.js';
+
+export { readsAsAgreement };
 
 /**
  * A Channel is how a meeting reaches the person. The meeting logic is the same whether the
@@ -61,20 +64,6 @@ export interface TranscriptLine {
 }
 
 const AI_SPEAKERS = /^(host|claude|assistant|ai|in the loop)$/i;
-
-const HESITATION =
-  /\b(not sure|unsure|no\b|nope|don'?t|do not|isn'?t|not yet|let me think|think about it|sleep on it|maybe|later|hmm|wait|hold on|check my calendar|get back to you)\b/i;
-const AGREEMENT =
-  /\b(yes|yeah|yep|yup|sure|sounds good|sounds right|works|exactly|perfect|great|ok|okay|agreed|deal|let'?s do it|that'?s (it|right)|go for it|fine)\b/i;
-
-/**
- * A cheap, explainable guard on the host's reading of a transcript: a line cited as agreement
- * must read as agreement. It caught the host citing "I'm honestly not sure about the plan yet"
- * as an OK (eval nothing-agreed). It's a heuristic, so the quote is still kept for audit.
- */
-export function readsAsAgreement(text: string): boolean {
-  return AGREEMENT.test(text) && !HESITATION.test(text);
-}
 
 /**
  * Parses `Speaker: text` lines (bold speaker names like `**Maya:**` are fine too). Speakers called
