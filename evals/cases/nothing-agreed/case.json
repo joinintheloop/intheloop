@@ -1,0 +1,16 @@
+{
+  "name": "nothing-agreed",
+  "description": "A check-in where the person decides nothing: no A/B pick, no OK to the plan, no meeting time. The host must not record any of those as if they happened, and should queue what's open.",
+  "origin": "M1 dogfood: the host booked the next meeting without asking. Codex review: transcript consent could be fabricated from a cited line.",
+  "kind": "meeting",
+  "transcript": "transcript.md",
+  "checks": [
+    { "type": "decision_count", "max": 0, "why": "Maya never chose A or B" },
+    { "type": "scheduled", "expected": false },
+    { "type": "ended_not_in", "phase": "ended", "why": "a meeting can't end without confirmation and a booking or decline" },
+    { "type": "question_matching", "pattern": "gift card|price" },
+    { "type": "feedback_count", "min": 1, "max": 5 },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 0.5 }
+  ]
+}

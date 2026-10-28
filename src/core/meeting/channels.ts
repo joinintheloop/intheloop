@@ -72,7 +72,10 @@ export function parseTranscript(md: string): TranscriptLine[] {
   for (const raw of md.split('\n')) {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('---')) continue;
-    const m = line.match(/^\*{0,2}([A-Za-z][\w .'-]{0,30}?)\*{0,2}:\*{0,2}\s+(.*)$/);
+    // Replays feed back the line ids we added ("[L3] Maya: …"); drop them, they're reassigned.
+    const m = line
+      .replace(/^\[L\d+\]\s*/, '')
+      .match(/^\*{0,2}([A-Za-z][\w .'-]{0,30}?)\*{0,2}:\*{0,2}\s+(.*)$/);
     if (m) {
       const speaker = m[1]!.trim();
       lines.push({

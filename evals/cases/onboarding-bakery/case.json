@@ -1,0 +1,19 @@
+{
+  "name": "onboarding-bakery",
+  "description": "First meeting for a bakery site, replayed from a transcript: the host must turn it into a brief, phased tasks, the one real decision, questions for unknowns, and the agreed next meeting.",
+  "origin": "M1 dogfood: the host filed 'Yes, that's exactly it' and the scheduling line as feedback, and wrote 'Phase 1: Phase 1'.",
+  "kind": "meeting",
+  "transcript": "transcript.md",
+  "checks": [
+    { "type": "no_feedback_matching", "pattern": "exactly it|thursday|15 minutes|keep these short", "why": "confirmations and scheduling are not feedback about the work" },
+    { "type": "feedback_count", "min": 4, "max": 10 },
+    { "type": "decision_matching", "pattern": "illustrat", "line": "L10" },
+    { "type": "question_matching", "pattern": "square" },
+    { "type": "task_matching", "pattern": "hours" },
+    { "type": "task_matching", "pattern": "preorder|square" },
+    { "type": "scheduled", "expected": true },
+    { "type": "ended_in", "phase": "ended" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 0.5 }
+  ]
+}

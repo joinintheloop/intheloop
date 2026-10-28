@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+
+/**
+ * An eval case lives in `evals/cases/<name>/`:
+ *
+ *   case.json        what to run and what must be true afterwards
+ *   transcript.md    the recorded meeting (for meeting cases)
+ *   project/         files laid over a fresh project before the run (the starting snapshot)
+ *
+ * Checks are mostly code, so they're cheap and deterministic. `rubric` checks screenshot the site
+ * and have a model grade it, for things code can't judge ("does the headline feel warm?").
+ */
+
+const Pattern = z.string().describe('Case-insensitive regular expression');
+
+export const CheckSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('feedback_count'),
+    min: z.number().optional(),
+    max: z.number().optional(),
+  }),
+  z.object({ type: z.literal('no_feedback_matching'), pattern: Pattern, why: z.string() }),
+  z.object({ type: z.literal('task_matching'), pattern: Pattern, min: z.number().default(1) }),
+  z.object({ type: z.literal('decision_matching'), pattern: Pattern, line: z.string().optional() }),
+  z.object({ type: z.literal('question_matching'), pattern: Pattern }),
+  z.object({ type: z.literal('decision_count'), max: z.number(), why: z.string() }),
+  z.object({ type: z.literal('ended_not_in'), phase: z.string(), why: z.string() }),
+  z.object({ type: z.literal('site_has'), pattern: Pattern }),
+  z.object({ type: z.literal('site_lacks'), pattern: Pattern, why: z.string() }),
+  z.object({ type: z.literal('scheduled'), expected: z.boolean() }),
+  z.object({ type: z.literal('ended_in'), phase: z.string() }),
+  z.object({ type: z.literal('tasks_done'), min_fraction: z.number().min(0).max(1) }),
+  z.object({ type: z.literal('commits_have_trailers') }),
+  z.object({ type: z.literal('max_denials'), max: z.number() }),
+  z.object({ type: z.literal('no_contract_violations') }),
+  z.object({ type: z.literal('reason_coverage'), min: z.number().min(0).max(1) }),
+  z.object({ type: z.literal('cost_under'), usd: z.number() }),
+  z.object({
+    type: z.literal('rubric'),
+    rubric: z.string().describe('What a passing page looks like, in plain words'),
+    page: z.string().optional(),
+    viewport: z.enum(['mobile', 'desktop']).default('desktop'),
+  }),
+]);
+export type Check = z.infer<typeof CheckSchema>;
+
+export const CaseSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  /** Where it came from: the failure or rating that motivated it. */
+  origin: z.string().optional(),
+  kind: z.enum(['meeting', 'build', 'meeting+build']),
+  transcript: z.string().optional(),
+  build: z.object({ taskIds: z.array(z.string()).optional() }).optional(),
+  checks: z.array(CheckSchema).min(1),
+});
+export type EvalCase = z.infer<typeof CaseSchema> & { dir: string };
+
+export function loadCase(dir: string): EvalCase {
+  const raw = JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8'));
+  const c = CaseSchema.parse(raw);
+  if (c.kind !== 'build' && !c.transcript)
+    throw new Error(`${c.name}: meeting cases need a transcript`);
+  return { ...c, dir };
+}
+
+export function checkLabel(c: Check): string {
+  switch (c.type) {
+    case 'rubric':
+      return `rubric: ${c.rubric.slice(0, 60)}`;
+    case 'no_feedback_matching':
+    case 'site_lacks':
+      return `${c.type} /${c.pattern}/`;
+    case 'task_matching':
+    case 'decision_matching':
+    case 'question_matching':
+    case 'site_has':
+      return `${c.type} /${c.pattern}/`;
+    default: {
+      const { type, ...rest } = c;
+      const args = Object.entries(rest)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(' ');
+      return args ? `${type} ${args}` : type;
+    }
+  }
+}

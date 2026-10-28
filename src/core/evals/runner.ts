@@ -1,0 +1,325 @@
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { runBuilder } from '../builder/builder.js';
+import { closeBrowser, screenshotSite } from '../builder/screenshot.js';
+import type { Config } from '../config.js';
+import { RecordedTranscript } from '../meeting/channels.js';
+import { runMeeting } from '../meeting/session.js';
+import { commit, commitsSince, trailersOf } from '../project/git.js';
+import { allTasks } from '../project/plan.js';
+import { createProject } from '../project/scaffold.js';
+import type { ProjectStore } from '../project/store.js';
+import type { TraceEvent } from '../trace/events.js';
+import { promptManifest } from '../trace/prompt-version.js';
+import { eventsOf, readTrace } from '../trace/reader.js';
+import { type Check, checkLabel, type EvalCase } from './case.js';
+import { gradeScreenshot } from './grader.js';
+
+/**
+ * Runs an eval case through exactly the code paths a real meeting or build uses
+ * (`runMeeting` with a recorded transcript, then `runBuilder`) in a throwaway project, then checks
+ * the results.
+ */
+
+export interface CheckResult {
+  label: string;
+  type: Check['type'];
+  pass: boolean;
+  detail: string;
+  score?: number;
+}
+
+export interface CaseResult {
+  name: string;
+  pass: boolean;
+  passed: number;
+  total: number;
+  checks: CheckResult[];
+  costUsd: number;
+  durationMs: number;
+  runIds: string[];
+  projectDir: string;
+  error?: string;
+}
+
+export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> {
+  const started = Date.now();
+  const home = mkdtempSync(join(tmpdir(), `inloop-eval-${c.name}-`));
+  const store = await createProject(
+    c.name
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '-')
+      .slice(0, 60),
+    home,
+  );
+  const snapshot = join(c.dir, 'project');
+  if (existsSync(snapshot)) {
+    cpSync(snapshot, store.dir, { recursive: true });
+    await commit(store.dir, 'Eval starting snapshot', { 'InLoop-Event': 'eval-snapshot' });
+  }
+
+  const runIds: string[] = [];
+  let meetingEndedIn: string | undefined;
+  let error: string | undefined;
+  try {
+    if (c.kind !== 'build') {
+      const channel = RecordedTranscript.fromFile(join(c.dir, c.transcript!));
+      const m = await runMeeting(store, config, channel);
+      runIds.push(m.runId, ...m.liveEditRuns);
+      meetingEndedIn = m.endedIn;
+    }
+    if (c.kind !== 'meeting') {
+      const b = await runBuilder(store, config, {
+        kind: 'build',
+        ...(c.build?.taskIds && { taskIds: c.build.taskIds }),
+      });
+      runIds.push(b.runId);
+    }
+  } catch (err) {
+    error = (err as Error).message;
+  }
+
+  const traces = runIds.map((id) => join(store.dir, 'runs', `${id}.jsonl`)).filter(existsSync);
+  const events = traces.flatMap((p) => readTrace(p));
+  const ctx: CheckContext = { c, store, events, meetingEndedIn, config };
+  const checks: CheckResult[] = [];
+  for (const check of c.checks) {
+    try {
+      checks.push({ label: checkLabel(check), type: check.type, ...(await evaluate(check, ctx)) });
+    } catch (err) {
+      checks.push({
+        label: checkLabel(check),
+        type: check.type,
+        pass: false,
+        detail: `check failed to run: ${(err as Error).message}`,
+      });
+    }
+  }
+  await closeBrowser();
+
+  const graderCost = checks.reduce(
+    (s, r) => s + (r.type === 'rubric' ? Number(/\$([\d.]+)/.exec(r.detail)?.[1] ?? 0) : 0),
+    0,
+  );
+  const passed = checks.filter((r) => r.pass).length;
+  return {
+    name: c.name,
+    pass: !error && passed === checks.length,
+    passed,
+    total: checks.length,
+    checks,
+    costUsd: totalCost(events) + graderCost,
+    durationMs: Date.now() - started,
+    runIds,
+    projectDir: store.dir,
+    ...(error && { error }),
+  };
+}
+
+interface CheckContext {
+  c: EvalCase;
+  store: ProjectStore;
+  events: TraceEvent[];
+  meetingEndedIn: string | undefined;
+  config: Config;
+}
+
+/** Each run's cost is cumulative within the run, so take each run's last total and add them up. */
+export function totalCost(events: TraceEvent[]): number {
+  const perRun = new Map<string, number>();
+  for (const e of events) {
+    if (e.type === 'run.end')
+      perRun.set(e.run_id, (e.data as { total_cost_usd: number }).total_cost_usd);
+  }
+  return [...perRun.values()].reduce((a, b) => a + b, 0);
+}
+
+const READ_ONLY = new Set(['Read', 'Glob', 'Grep', 'Skill']);
+
+/** Share of meaningful (non-read) builder actions that came with a reason of any kind. */
+export function reasonCoverage(events: TraceEvent[]): { covered: number; total: number } {
+  const calls = events
+    .filter((e) => e.type === 'tool.call' && (e.role === 'builder' || e.role === 'live_edit'))
+    .map((e) => e.data as { name: string; reason_source: string })
+    .filter((d) => !READ_ONLY.has(d.name));
+  return {
+    covered: calls.filter((d) => d.reason_source !== 'missing').length,
+    total: calls.length,
+  };
+}
+
+function siteText(dir: string): string {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    if (!existsSync(d)) return;
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (['.html', '.css', '.js', '.svg'].includes(extname(p)))
+        out.push(readFileSync(p, 'utf8'));
+    }
+  };
+  walk(join(dir, 'site'));
+  return out.join('\n');
+}
+
+const re = (p: string) => new RegExp(p, 'i');
+const result = (pass: boolean, detail: string) => ({ pass, detail });
+
+async function evaluate(
+  check: Check,
+  ctx: CheckContext,
+): Promise<Omit<CheckResult, 'label' | 'type'>> {
+  const { store, events } = ctx;
+  switch (check.type) {
+    case 'feedback_count': {
+      const n = store.feedback().length;
+      const ok =
+        (check.min === undefined || n >= check.min) && (check.max === undefined || n <= check.max);
+      return result(ok, `${n} feedback items`);
+    }
+    case 'no_feedback_matching': {
+      const hits = store.feedback().filter((f) => re(check.pattern).test(f.text));
+      return result(
+        !hits.length,
+        hits.length
+          ? `${hits.map((h) => `${h.id} "${h.text.slice(0, 60)}"`).join('; ')}: ${check.why}`
+          : 'none',
+      );
+    }
+    case 'task_matching': {
+      const hits = allTasks(store.readPlan()).filter((t) => re(check.pattern).test(t.text));
+      return result(hits.length >= check.min, `${hits.length} matching task(s)`);
+    }
+    case 'decision_matching': {
+      const hits = store
+        .decisions()
+        .filter(
+          (d) => re(check.pattern).test(d.text) && (!check.line || d.attrs.line === check.line),
+        );
+      return result(
+        hits.length > 0,
+        hits[0]
+          ? `${hits[0].id}: ${hits[0].text.slice(0, 80)}`
+          : `no decision matching${check.line ? ` at ${check.line}` : ''}`,
+      );
+    }
+    case 'question_matching': {
+      const hits = store.questions().filter((q) => re(check.pattern).test(q.text));
+      return result(
+        hits.length > 0,
+        hits[0] ? `${hits[0].id}: ${hits[0].text.slice(0, 80)}` : 'no matching question',
+      );
+    }
+    case 'site_has':
+      return result(
+        re(check.pattern).test(siteText(store.dir)),
+        re(check.pattern).test(siteText(store.dir)) ? 'found' : 'not found in site/',
+      );
+    case 'site_lacks': {
+      const m = re(check.pattern).exec(siteText(store.dir));
+      return result(!m, m ? `found "${m[0]}": ${check.why}` : 'absent');
+    }
+    case 'scheduled': {
+      const booked = store.meetings().some((m) => m.status === 'scheduled');
+      return result(
+        booked === check.expected,
+        booked ? 'next meeting booked' : 'no meeting booked',
+      );
+    }
+    case 'decision_count': {
+      const d = store.decisions();
+      return result(
+        d.length <= check.max,
+        d.length
+          ? `${d.length}: ${d.map((x) => x.text.slice(0, 60)).join('; ')} (${check.why})`
+          : '0 decisions',
+      );
+    }
+    case 'ended_not_in':
+      return result(
+        ctx.meetingEndedIn !== check.phase,
+        `ended in ${ctx.meetingEndedIn ?? 'n/a'}${ctx.meetingEndedIn === check.phase ? `: ${check.why}` : ''}`,
+      );
+    case 'ended_in':
+      return result(ctx.meetingEndedIn === check.phase, `ended in ${ctx.meetingEndedIn ?? 'n/a'}`);
+    case 'tasks_done': {
+      const tasks = allTasks(store.readPlan()).filter((t) => t.status !== 'dropped');
+      const done = tasks.filter((t) => t.status === 'done').length;
+      const frac = tasks.length ? done / tasks.length : 0;
+      return result(frac >= check.min_fraction, `${done}/${tasks.length} done`);
+    }
+    case 'commits_have_trailers': {
+      const commits = eventsOf(events, 'git.commit').filter((c) => c.trailers['InLoop-Task']);
+      const missing: string[] = [];
+      for (const c of commits) {
+        const t = await trailersOf(store.dir, c.sha);
+        if (!t['InLoop-Run'] || !t['InLoop-Task']) missing.push(c.sha.slice(0, 8));
+      }
+      return result(
+        commits.length > 0 && !missing.length,
+        `${commits.length} task commit(s)${missing.length ? `, missing trailers: ${missing.join(', ')}` : ''}`,
+      );
+    }
+    case 'max_denials': {
+      const denials = eventsOf(events, 'permission').filter((p) => p.decision === 'deny');
+      return result(
+        denials.length <= check.max,
+        denials.length
+          ? denials
+              .map((d) => `${d.tool}: ${d.reason}`)
+              .join('; ')
+              .slice(0, 200)
+          : '0 denials',
+      );
+    }
+    case 'no_contract_violations': {
+      const v = eventsOf(events, 'contract_violation');
+      return result(!v.length, v.length ? v.map((x) => x.detail).join('; ') : 'none');
+    }
+    case 'reason_coverage': {
+      const { covered, total } = reasonCoverage(events);
+      const frac = total ? covered / total : 1;
+      return {
+        pass: frac >= check.min,
+        detail: `${covered}/${total} actions explained (${Math.round(frac * 100)}%)`,
+        score: frac,
+      };
+    }
+    case 'cost_under': {
+      const cost = totalCost(events);
+      return result(cost <= check.usd, `est. $${cost.toFixed(2)} (cap $${check.usd})`);
+    }
+    case 'rubric': {
+      const [shot] = await screenshotSite({
+        projectDir: store.dir,
+        ...(check.page && { page: check.page }),
+        viewports: [check.viewport],
+        outDir: join(store.dir, 'runs', 'eval-shots'),
+        label: `rubric-${Date.now()}`,
+      });
+      const g = await gradeScreenshot({
+        config: ctx.config,
+        imageBase64: shot!.base64,
+        rubric: check.rubric,
+        context: store.readPlan().goal || ctx.c.description,
+        traceDir: join(store.dir, 'runs'),
+      });
+      return {
+        pass: g.pass,
+        score: g.score / 10,
+        detail: `${g.score}/10: ${g.rationale} (grader $${g.costUsd.toFixed(4)})`,
+      };
+    }
+  }
+}
+
+export function suiteMeta() {
+  return { prompts: promptManifest(), at: new Date().toISOString() };
+}
+
+/** Commits are cheap evidence too: used by the scorecard to show what the builder produced. */
+export async function commitCount(dir: string): Promise<number> {
+  return (await commitsSince(dir)).length;
+}

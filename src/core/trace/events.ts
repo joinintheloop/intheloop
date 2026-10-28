@@ -9,7 +9,7 @@ import { z } from 'zod';
  * reconstruct exactly what happened.
  */
 
-export const ROLES = ['host', 'builder', 'live_edit', 'prep', 'doctor'] as const;
+export const ROLES = ['host', 'builder', 'live_edit', 'prep', 'doctor', 'grader'] as const;
 export type Role = (typeof ROLES)[number];
 
 const PromptManifest = z.object({

@@ -46,6 +46,16 @@ async function git(dir: string, args: string[]): Promise<string> {
   return stdout.trim();
 }
 
+/** A fresh copy of a project repo, checked out at `sha` (for replays). */
+export async function cloneAt(src: string, dest: string, sha: string): Promise<void> {
+  const config = SAFE_CONFIG.flatMap((c) => ['-c', c]);
+  await execa('git', [...config, 'clone', '-q', '--no-hardlinks', src, dest], {
+    env: gitEnv(),
+    extendEnv: false,
+  });
+  await git(dest, ['checkout', '-q', '-B', 'main', sha]);
+}
+
 export async function gitInit(dir: string): Promise<void> {
   await git(dir, ['init', '-q']);
 }

@@ -25,6 +25,8 @@ export const ConfigSchema = z.object({
       host: z.string().default('claude-haiku-5-5'),
       builder: z.string().default('claude-opus-5-5'),
       prep: z.string().default('claude-haiku-5-5'),
+      // Grades screenshots against eval rubrics. Needs good vision; it's cheap per call.
+      grader: z.string().default('claude-sonnet-5-5'),
     })
     .prefault({}),
   effort: z

@@ -4,6 +4,8 @@ import { runBuilder } from '../core/builder/builder.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { runDoctor } from '../core/doctor.js';
+import { replayRun, rescore } from '../core/evals/replay.js';
+import { compare, listCases, loadHistory, runSuite, saveHistory } from '../core/evals/suite.js';
 import { RecordedTranscript } from '../core/meeting/channels.js';
 import { runMeeting } from '../core/meeting/session.js';
 import { allTasks } from '../core/project/plan.js';
@@ -11,6 +13,7 @@ import { createProject, openProject } from '../core/project/scaffold.js';
 import { findRun, lintTrace, readTrace } from '../core/trace/reader.js';
 import { APP_VERSION } from '../core/version.js';
 import { color, formatLint, formatTrace, formatWhy } from './render.js';
+import { formatCase, formatDeltas, formatRunDiff, formatScorecard } from './render-evals.js';
 import { TerminalChannel } from './terminal-channel.js';
 
 const program = new Command()
@@ -208,6 +211,67 @@ program
       for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
     },
   );
+
+const evalCmd = program
+  .command('eval')
+  .description(
+    'Run eval cases from evals/cases and print a scorecard (results saved to evals/history)',
+  )
+  .argument('[cases...]', 'case names (default: all)')
+  .option('--repeat <n>', 'run each case n times', '1')
+  .option('--label <label>', 'tag the history file, e.g. the prompt change being tested')
+  .option('--no-save', "don't write to evals/history")
+  .action(async (cases: string[], opts: { repeat: string; label?: string; save: boolean }) => {
+    const config = loadConfig();
+    const names = cases.length ? cases : listCases();
+    console.log(color.dim(`${names.length} case(s) × ${opts.repeat}: ${names.join(', ')}`));
+    const result = await runSuite(config, {
+      names,
+      repeat: Number(opts.repeat),
+      ...(opts.label && { label: opts.label }),
+      onCase: (r) => console.log(`\n${formatCase(r)}`),
+    });
+    console.log(formatScorecard(result));
+    if (opts.save) console.log(color.dim(`saved ${saveHistory(result)}`));
+    process.exitCode = result.cases.every((c) => c.pass) ? 0 : 1;
+  });
+
+evalCmd
+  .command('compare')
+  .description('Show which checks changed between two history files')
+  .argument('<before>')
+  .argument('<after>')
+  .action((a: string, b: string) => {
+    const before = loadHistory(a);
+    const after = loadHistory(b);
+    console.log(color.dim(`prompts ${before.prompts.hash} → ${after.prompts.hash}`));
+    console.log(formatDeltas(compare(before, after)));
+  });
+
+program
+  .command('replay')
+  .description(
+    'Re-run a past meeting or builder run against the current prompts and tools, and compare',
+  )
+  .argument('<run>', 'run id (run_…) or path to a .jsonl trace')
+  .option('--rescore', 'offline: re-map the recorded messages with the current trace code (free)')
+  .action(async (run: string, opts: { rescore?: boolean }) => {
+    const path = findRun(inloopHome(), run);
+    if (!path) {
+      console.error(`no trace found for ${run} under ${inloopHome()}`);
+      process.exitCode = 1;
+      return;
+    }
+    if (opts.rescore) {
+      const r = rescore(path);
+      console.log(formatRunDiff(r.before, r.after, 'recorded', 'rescored'));
+      console.log(color.dim(`rescored trace: ${r.path}`));
+      return;
+    }
+    const r = await replayRun(path, loadConfig());
+    console.log(formatRunDiff(r.before, r.after, 'original', 'replay'));
+    console.log(color.dim(`replay project: ${r.projectDir}  runs: ${r.newRunIds.join(', ')}`));
+  });
 
 program
   .parseAsync(process.argv)
