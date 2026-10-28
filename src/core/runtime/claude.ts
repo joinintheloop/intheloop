@@ -123,6 +123,7 @@ export class MessageMapper {
   private toolStarted = new Map<string, number>();
   private lastText = '';
   private reasonUses = 0;
+  private lastThinking = '';
   private hookDenied = new Set<string>();
 
   constructor(private trace: TraceWriter) {
@@ -160,11 +161,16 @@ export class MessageMapper {
             this.lastText = block.text;
             this.reasonUses = 0;
             this.trace.emit('assistant.text', { text: block.text });
+          } else if (block.type === 'thinking' && block.thinking.trim()) {
+            this.lastThinking = block.thinking;
           } else if (block.type === 'tool_use') {
             this.toolStarted.set(block.id, Date.now());
             const input = block.input as Record<string, unknown> | undefined;
             const argReason = typeof input?.reason === 'string' ? input.reason : undefined;
             const textReason = extractReason(this.lastText);
+            // Models with always-on thinking often reason there, not in visible text. The
+            // summarized thinking is kept as a labeled fallback, not passed off as a stated reason.
+            const thinkingReason = textReason ? undefined : firstSentences(this.lastThinking);
             // One stated reason covers every call in the same model response (parallel reads,
             // say). The first call gets it as 'preceding_text', later ones as 'shared'.
             const source = argReason
@@ -173,12 +179,15 @@ export class MessageMapper {
                 ? this.reasonUses++ === 0
                   ? 'preceding_text'
                   : 'shared'
-                : 'missing';
+                : thinkingReason
+                  ? 'thinking'
+                  : 'missing';
+            const why = argReason ?? textReason ?? thinkingReason;
             this.trace.emit('tool.call', {
               tool_use_id: block.id,
               name: block.name,
               input: block.input,
-              ...((argReason ?? textReason) && { reason: argReason ?? textReason }),
+              ...(why && { reason: why }),
               reason_source: source,
             });
           }
@@ -191,6 +200,7 @@ export class MessageMapper {
         if (typeof content === 'string') return;
         // Results are back, so the model's next action is a new decision and needs a new reason.
         this.lastText = '';
+        this.lastThinking = '';
         this.reasonUses = 0;
         for (const block of content) {
           if (block.type !== 'tool_result') continue;
@@ -243,6 +253,13 @@ export function extractReason(text: string): string | undefined {
   const explicit = t.match(/^\s*reason:\s*(.+)$/im);
   const line = explicit?.[1] ?? t.split('\n').filter(Boolean).at(-1) ?? t;
   return line.trim().slice(0, 300);
+}
+
+function firstSentences(text: string, max = 300): string | undefined {
+  const t = text.trim().replace(/\s+/g, ' ');
+  if (!t) return undefined;
+  const cut = t.match(/^(.{20,}?[.!?])(\s|$)/)?.[1] ?? t;
+  return cut.slice(0, max);
 }
 
 function stringifyToolContent(content: unknown): string {

@@ -103,13 +103,13 @@ export class ProjectStore {
           break;
         case 'add_phase':
           if (!plan.phases.some((p) => sameTitle(p.title, op.title))) {
-            plan.phases.push({ title: op.title, notes: [], tasks: [] });
+            plan.phases.push({ title: phaseTitle(op.title), notes: [], tasks: [] });
           }
           break;
         case 'add_task': {
           let phase = plan.phases.find((p) => sameTitle(p.title, op.phase));
           if (!phase) {
-            phase = { title: op.phase, notes: [], tasks: [] };
+            phase = { title: phaseTitle(op.phase), notes: [], tasks: [] };
             plan.phases.push(phase);
           }
           const id = shortId('task');
@@ -351,7 +351,10 @@ export class ProjectStore {
   }
 }
 
-const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Agents often write "Phase 1: Draft"; numbering is positional, so keep just "Draft". */
+const phaseTitle = (t: string) => t.trim().replace(/^phase\s*\d+\s*[:.-]\s*/i, '') || t.trim();
+const sameTitle = (a: string, b: string) =>
+  phaseTitle(a).toLowerCase() === phaseTitle(b).toLowerCase();
 
 function compact(o: Record<string, string | undefined>): Record<string, string> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as Record<string, string>;

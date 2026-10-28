@@ -29,16 +29,18 @@ export interface Item {
   attrs: Record<string, string>;
 }
 
-const LINE = /^- \[([ ~x?-])\] ([a-z]+_[0-9a-z]+): (.*?)(?:\s+\{([^{}]*)\})?\s*$/;
+const LINE =
+  /^- \[([ ~x?-])\] ([a-z]+_[0-9a-z]+): (.*?)(?:\s+\{((?:[^{}"]|"(?:[^"\\]|\\.)*")*)\})?\s*$/;
+// k=v or k="quoted value with spaces"
+const ATTR = /([\w.-]+)=(?:"((?:[^"\\]|\\.)*)"|(\S+))/g;
 
 export function parseItem(line: string): Item | undefined {
   const m = line.match(LINE);
   if (!m) return undefined;
   const [, mark, id, text, rawAttrs] = m;
   const attrs: Record<string, string> = {};
-  for (const pair of (rawAttrs ?? '').split(/\s+/).filter(Boolean)) {
-    const eq = pair.indexOf('=');
-    if (eq > 0) attrs[pair.slice(0, eq)] = decodeURIComponent(pair.slice(eq + 1));
+  for (const a of (rawAttrs ?? '').matchAll(ATTR)) {
+    attrs[a[1]!] = a[2] !== undefined ? a[2].replace(/\\(.)/g, '$1') : a[3]!;
   }
   return {
     id: id!,
@@ -51,7 +53,10 @@ export function parseItem(line: string): Item | undefined {
 export function formatItem(item: Item): string {
   const attrs = Object.entries(item.attrs)
     .filter(([, v]) => v !== '')
-    .map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ',')}`)
+    .map(([k, v]) => {
+      const flat = v.replace(/\s+/g, ' ').replace(/[{}]/g, '');
+      return /^[^\s"]+$/.test(flat) ? `${k}=${flat}` : `${k}="${flat.replace(/(["\\])/g, '\\$1')}"`;
+    })
     .join(' ');
   const text = item.text.replace(/\s+/g, ' ').replace(/[{}]/g, '').trim();
   return `- [${MARK_FOR[item.status]}] ${item.id}: ${text}${attrs ? ` {${attrs}}` : ''}`;

@@ -64,6 +64,16 @@ describe('message mapper', () => {
         { type: 'tool_use', id: 't5', name: 'Read', input: {} },
       ]),
     );
+    m.map(toolResult('t5', 'ok'));
+    m.map(
+      assistant([
+        {
+          type: 'thinking',
+          thinking: 'Adding hours for task_j23bmk since fb_8wf6b2 gives them. Also a stylesheet.',
+        },
+        { type: 'tool_use', id: 't6', name: 'Write', input: {} },
+      ]),
+    );
     const calls = eventsOf(readTrace(t.path), 'tool.call');
     expect(calls.map((c) => [c.name, c.reason_source, c.reason])).toEqual([
       ['Edit', 'preceding_text', 'hero copy is too long per fb_abc123'],
@@ -72,6 +82,7 @@ describe('message mapper', () => {
       ['Read', 'missing', undefined],
       ['Read', 'preceding_text', 'read the plan and decisions'],
       ['Read', 'shared', 'read the plan and decisions'],
+      ['Write', 'thinking', 'Adding hours for task_j23bmk since fb_8wf6b2 gives them.'],
     ]);
     const results = eventsOf(readTrace(t.path), 'tool.result');
     expect(results[0]?.latency_ms).toBeGreaterThanOrEqual(0);

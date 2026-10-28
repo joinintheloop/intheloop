@@ -33,6 +33,8 @@ export function findRun(home: string, runIdOrPath: string): string | undefined {
   return undefined;
 }
 
+const READ_ONLY_TOOLS = new Set(['Read', 'Glob', 'Grep', 'Skill']);
+
 export interface LintIssue {
   seq: number;
   rule: string;
@@ -62,7 +64,8 @@ export function lintTrace(events: TraceEvent[]): LintIssue[] {
   );
   for (const e of events.filter((ev) => ev.type === 'tool.call')) {
     const call = dataOf(e, 'tool.call');
-    if (call.reason_source === 'missing') {
+    // The spec asks for a reason before each *meaningful* action; a bare read isn't one.
+    if (call.reason_source === 'missing' && !READ_ONLY_TOOLS.has(call.name)) {
       issues.push({ seq: e.seq, rule: 'reason', detail: `${call.name} called with no reason` });
     }
     if (end && !results.has(call.tool_use_id)) {

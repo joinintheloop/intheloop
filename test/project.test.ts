@@ -12,13 +12,13 @@ import { tmp } from './helpers.js';
 describe('item lines', () => {
   it('round-trips status, id, text and attrs', () => {
     const line =
-      '- [~] task_k3m9xq: Shorten the hero headline {fb=fb_abc123,fb_def456 note=too%20long}';
+      '- [~] task_k3m9xq: Shorten the hero headline {fb=fb_abc123,fb_def456 note="too long, \\"really\\""}';
     const item = parseItem(line)!;
     expect(item).toEqual({
       id: 'task_k3m9xq',
       status: 'doing',
       text: 'Shorten the hero headline',
-      attrs: { fb: 'fb_abc123,fb_def456', note: 'too long' },
+      attrs: { fb: 'fb_abc123,fb_def456', note: 'too long, "really"' },
     });
     expect(formatItem(item)).toBe(line);
   });
@@ -83,6 +83,11 @@ describe('project store', async () => {
       'onboarding',
     );
     expect(added).toHaveLength(1);
+    store.updatePlan(
+      [{ op: 'add_task', phase: 'Phase 1: First draft', text: 'Menu' }],
+      'numbered title',
+    );
+    expect(store.readPlan().phases.map((p) => p.title)).toEqual(['First draft']);
     expect(store.readPlan().phases[0]?.tasks[0]?.attrs.fb).toBe('fb_aaaaaa');
     expect(() => store.updatePlan([{ op: 'set_goal', text: 'x' }], 'stale', rev0)).toThrow(
       RevisionConflict,

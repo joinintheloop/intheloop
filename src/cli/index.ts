@@ -4,6 +4,8 @@ import { runBuilder } from '../core/builder/builder.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { runDoctor } from '../core/doctor.js';
+import { RecordedTranscript } from '../core/meeting/channels.js';
+import { runMeeting } from '../core/meeting/session.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
 import { findRun, lintTrace, readTrace } from '../core/trace/reader.js';
@@ -121,6 +123,37 @@ program
     );
     for (const v of r.violations) console.log(color.red(`! contract: ${v}`));
     console.log(color.dim(`trace: inloop trace ${r.runId}`));
+  });
+
+program
+  .command('process')
+  .description(
+    'Turn a recorded meeting transcript into feedback, plan, decisions and questions, then build',
+  )
+  .argument('<name>')
+  .argument('<transcript>', 'markdown file of "Speaker: text" lines')
+  .option('--no-build', 'skip the builder run after processing')
+  .action(async (name: string, file: string, opts: { build: boolean }) => {
+    const store = openProject(name);
+    const config = loadConfig();
+    const channel = RecordedTranscript.fromFile(file);
+    console.log(color.dim(`host: ${config.models.host}, ${channel.lines.length} transcript lines`));
+    const m = await runMeeting(store, config, channel);
+    console.log(channel.said.at(-1)?.trim() ?? '');
+    console.log(
+      `\n${color.bold('meeting')} ${m.meetingId} ended in ${m.endedIn}, est. $${m.outcome.totalCostUsd.toFixed(3)}`,
+    );
+    console.log(color.dim(`trace: inloop trace ${m.runId}`));
+    if (!opts.build) return;
+    console.log(color.dim(`\nbuilder: ${config.models.builder}...`));
+    const b = await runBuilder(store, config, { kind: 'build', parentRunId: m.runId });
+    await closeBrowser();
+    console.log(b.outcome.result?.trim() ?? b.outcome.errors.join('; '));
+    console.log(
+      `\n${b.state.commits.length} commit(s), ${b.state.questions.length} question(s), est. $${b.outcome.totalCostUsd.toFixed(2)}`,
+    );
+    for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
+    console.log(color.dim(`trace: inloop trace ${b.runId}`));
   });
 
 program.parseAsync(process.argv);

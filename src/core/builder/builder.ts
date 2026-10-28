@@ -138,8 +138,12 @@ async function execute(
   const after = store.readPlan();
   for (const c of state.commits) {
     const status = findTask(after, c.taskId)?.status;
-    if (status !== 'done')
-      violations.push(`${c.taskId} was committed but is ${status ?? 'missing'}, not done`);
+    // Blocked is fine: partial work committed while waiting on a question (e.g. a placeholder).
+    if (status !== 'done' && status !== 'blocked') {
+      violations.push(
+        `${c.taskId} was committed but is ${status ?? 'missing'}, not done or blocked`,
+      );
+    }
   }
   if (await hasChanges(root, ['site'])) violations.push('uncommitted changes left in site/');
   for (const v of violations) trace.emit('contract_violation', { rule: 'builder-run', detail: v });
