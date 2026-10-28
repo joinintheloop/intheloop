@@ -4,6 +4,9 @@
  * events back.
  */
 import type { StageItem } from '../../core/meeting/stage.js';
+import type { RunGroup, RunInfo, TimelineItem, Why } from '../../core/trace/explore-types.js';
+
+export type { RunGroup, RunInfo, TimelineItem, Why };
 
 export type Presence = 'idle' | 'listening' | 'thinking' | 'speaking';
 export type ListeningMode = 'always' | 'push-to-talk';
@@ -71,6 +74,18 @@ export interface InLoopApi {
   leave(): Promise<void>;
   stopSpeaking(): Promise<void>;
   onEvent(fn: (e: UiEvent) => void): () => void;
+  /** The trace viewer: read-only views over a project's `runs/*.jsonl`. */
+  traceRuns(project: string): Promise<{ groups: RunGroup[]; billing: 'subscription' | 'api' }>;
+  traceRun(project: string, runId: string): Promise<{ info: RunInfo; items: TimelineItem[] }>;
+  traceWhy(project: string, ref: string): Promise<Why>;
+  rateRun(
+    project: string,
+    runId: string,
+    score: number,
+    note: string,
+  ): Promise<{ candidate: boolean }>;
+  /** Dev builds only: turn a run into an eval case skeleton under evals/cases. */
+  promoteRun(project: string, runId: string, name: string): Promise<string>;
   /** Tests only (INLOOP_FAKE_MIC): a WAV to feed the mic pipeline instead of the OS microphone. */
   fakeMic(): Promise<ArrayBuffer | null>;
 }

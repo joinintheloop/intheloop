@@ -129,3 +129,9 @@ export async function trailersOf(dir: string, sha: string): Promise<Record<strin
   }
   return trailers;
 }
+
+/** Files a commit touched, for the trace viewer's "why" view. */
+export async function changedFiles(dir: string, sha: string): Promise<string[]> {
+  const out = await git(dir, ['show', '--name-only', '--format=', sha]);
+  return out ? out.split('\n').filter(Boolean) : [];
+}

@@ -71,3 +71,29 @@ What got built, what broke, what we learned, one entry per work session. Newest 
 - **Lifecycle:** a failed start no longer locks meetings, "Back to projects" waits for the build, Esc and Leave drop queued speech, the mic releases if unmounted mid-start, and voice detection measures voiced time rather than buffer length.
 
 I also truncated `App.tsx` with a careless script line during the fixes and restored it from git. A reminder that `open(p, 'w')` runs before the read in the same expression.
+
+## 2026-10-28: Milestone 4, the trace viewer
+
+**Built:**
+- **A trace viewer in the app** (⌘⇧D, or Trace in the header). It opens over the lobby or a running meeting. Runs are grouped under the meeting that started them, and each run is a timeline where every tool call shows its reason, what came back, and whether the guard denied it. Filters pick out denials, errors, questions, contract violations and actions with no stated reason. A run that's still being written refreshes itself.
+- **"Why does this change exist?"** Click a commit and it walks back: the run's steps, the task, the feedback, and what the person said. `inloop why <project> <sha|fb_id>` does the same in the terminal, and a feedback id walks forward to its commits. It needed no new trace data: commit trailers and feedback events already carried every id (ADR-009).
+- **Rating and eval cases from the viewer:** rate a run (a 1 or 2 becomes a candidate eval case), promote it to a case skeleton, or copy the replay command.
+- **Roadmap:** an onboarding flow (permissions, a video-call-style device check where optional video stays local, how Claude should communicate, design context, connected tools).
+
+**Broke:**
+- Refused phase changes counted as errors, because the host's tool call returns an error result when the state machine says no. They're now shown as warnings: the guard working isn't a failure.
+- `task_id` (the argument name) was picked up as a task id by the id matcher.
+- I read `npm run check | tail` as passing; the exit code was `tail`'s. Lint was failing. This is the exact mistake CLAUDE.md warns about, so the rule earned its place.
+
+**Learned:** the viewer surfaced harness gaps on its first look. In `run_01m61rc06w3z5b57yk6ew2bf8z` the live edit made two edits back to back, and the second one has no recorded reason. And live meetings don't record which line a piece of feedback came from, so the viewer shows the nearest line and labels it as a guess.
+
+**Numbers:** the app smoke test (voice, typed turn, decision card, trace viewer mid-meeting) used about 1% of the 5-hour window. The trace smoke test is free. 97 unit tests.
+
+**Next:** M5, calendar invites, deep links, and the "what changed" opening.
+
+**M4 gate (Codex review):** 7 findings, all fixed. No path traversal, git argument injection or markup injection was found through the new IPC.
+- **Recorded meetings quoted the wrong words.** A transcript arrives as one input tagged with its first line, so the why view quoted line 1 (or the whole transcript) instead of the line the feedback cited. Transcript inputs are now split into their numbered lines, and a test pins it.
+- **Stale responses:** switching project or commit while a slow load was in flight could overwrite the newer selection. Responses for anything no longer selected are dropped.
+- **Polling stopped too early:** it watched only the selected run, so a build that started after the meeting, or the commit the harness writes just after `run.end`, didn't appear. It now polls while anything in the project is running, and for 15s after a run ends.
+- **Speed:** every refresh re-parsed every past run in the main process. Finished runs are cached by file size and modification time, and `why` runs git one commit at a time. Parsing still happens in the main process, which is fine at today's scale.
+- The inspector kept showing an old tool result, and reopening a run lost its saved rating.

@@ -13,10 +13,11 @@ import { RecordedTranscript } from '../core/meeting/channels.js';
 import { runMeeting } from '../core/meeting/session.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
+import { why } from '../core/trace/explore.js';
 import { findRun, lintTrace, readTrace } from '../core/trace/reader.js';
 import { billingMode, formatPlan, formatUsage, lastPlanUsage } from '../core/usage.js';
 import { APP_VERSION } from '../core/version.js';
-import { color, formatLint, formatTrace, formatWhy } from './render.js';
+import { color, formatLint, formatTrace, formatWhy, formatWhyChain } from './render.js';
 import { formatCase, formatDeltas, formatRunDiff, formatScorecard } from './render-evals.js';
 import { TerminalChannel } from './terminal-channel.js';
 
@@ -229,6 +230,20 @@ program
       for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
     },
   );
+
+program
+  .command('why')
+  .description(
+    'Why does this change exist? A commit leads back to the task, feedback and words behind it; a feedback id leads to its commits',
+  )
+  .argument('<project>')
+  .argument('<ref>', 'a commit sha (7+ characters) or a feedback id (fb_…)')
+  .action(async (project: string, ref: string) => {
+    const store = openProject(project);
+    const w = await why(store.dir, ref);
+    console.log(formatWhyChain(w, billingMode(loadConfig())));
+    if (!w.commits.length && !w.feedback) process.exitCode = 1;
+  });
 
 const evalCmd = program
   .command('eval')

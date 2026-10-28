@@ -28,7 +28,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 | Path | What it does |
 |---|---|
 | `src/core/runtime/claude.ts` | The only `query()` call site. Maps SDK messages to trace events, infers reasons, and applies session isolation (ADR-005). |
-| `src/core/trace/` | Event schema (zod), JSONL writer and reader, lint invariants, prompt manifest (ADR-004). |
+| `src/core/trace/` | Event schema (zod), JSONL writer and reader, lint invariants, prompt manifest (ADR-004). `explore.ts` builds the trace viewer's runs, timelines and why chains (ADR-009). |
 | `src/core/guards/` | `PreToolUse` guard, path containment, Stop hook, deny rules (ADR-003). |
 | `src/core/project/` | `ProjectStore` (the only writer of managed files), plan/item parsing, app-owned git, scaffolding. |
 | `src/core/builder/` | Builder role options, its 5 tools, headless screenshots (from a loopback server that serves only `site/`; every other request is blocked, including `file://`), the per-project queue and lock. |
@@ -114,6 +114,14 @@ On the person's Claude login, nothing is charged per call, so the app shows **pl
 - **IDs join everything:** transcript line `L12` → `fb_…` → `task_…` → `run_…` → commit trailers.
 - **Reasons:** custom tools require one as an argument. For built-in tools the reason is borrowed from the preceding text, shared across a parallel batch, or falls back to the model's summarized thinking; the trace labels which (`reason_source`).
 - **`inloop trace <run> [--why|--lint]`**, where lint enforces the harness's own invariants.
+
+## The trace viewer (ADR-009)
+⌘⇧D (or **Trace** in the header) opens it over the lobby or the meeting room; a meeting keeps running underneath.
+- **Runs** are grouped under the run that started them: a meeting, then its live edits and the build after it (`parent_run_id`).
+- **Timeline:** one row per meaningful event. Each tool call is merged with its result and any guard denial, with the reason in the speech serif and the source of the reason labelled. Filters show only denials, errors, questions, contract violations or actions without a reason. A run still being written refreshes every 2s.
+- **Why:** click a commit (or `inloop why <project> <sha|fb_id>`) to walk back from the commit to the run's steps, the task, the feedback and what the person said. From a feedback id it walks forward to every commit that addressed it. Built from commit trailers and feedback events; when a feedback event lacks a line id, the nearest preceding line is shown and labelled as such.
+- **Eval tie-in:** rate a run (a 1 or 2 makes it a candidate), promote it to an eval case (dev builds), or copy the replay command. Replays spend plan usage, so they aren't one click.
+- Everything is read on demand from `runs/*.jsonl`; there is no index.
 
 ## Evals and replay (ADR-006)
 ```

@@ -184,7 +184,6 @@ input {
 }
 .room-head button {
   -webkit-app-region: no-drag;
-  margin-left: auto;
   padding: 0.3rem 0.9rem;
   font-size: 13px;
 }
@@ -192,7 +191,8 @@ input {
   display: flex;
   gap: 20px;
   list-style: none;
-  margin: 0;
+  /* the auto right margin pushes the header's buttons to the right */
+  margin: 0 auto 0 0;
   padding: 0;
   font-size: 13px;
   color: var(--ink-3);
@@ -622,4 +622,543 @@ input {
 }
 .usage-num {
   text-align: right;
+}
+
+/* ── Trace viewer: the back of the room ─────────────────────────────────────────────────── */
+/* Darker than the room on purpose: it's backstage. Words people and agents said stay in the
+   speech serif, so a reason reads as the agent's voice; machinery (tools, ids) is monospace. */
+
+button.trace-open {
+  -webkit-app-region: no-drag;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.trace-open kbd,
+.trace-close kbd {
+  font: 11px / 1 var(--ui);
+  opacity: 0.6;
+  margin-left: 4px;
+}
+.room-head .trace-open {
+  border: 0;
+  background: none;
+  padding: 0.3rem 0.4rem;
+}
+.lobby-head .trace-open {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+}
+
+.trace {
+  --bs: #15231f;
+  --bs-2: #1c2e29;
+  --bs-3: #253b35;
+  --bs-line: #2f4740;
+  --bs-ink: #dfe7e1;
+  --bs-ink-2: #a3b5ac;
+  --bs-ink-3: #71867c;
+  --bs-pine: #67b8a4;
+  --bs-amber: #e8b54a;
+  --bs-red: #ec7680;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr) 400px;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--bs);
+  color: var(--bs-ink);
+  font-size: 13px;
+  color-scheme: dark;
+  animation: trace-in 180ms ease-out;
+}
+.trace fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+@keyframes trace-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace {
+    animation: none;
+  }
+}
+.trace button {
+  border: 0;
+  background: none;
+  color: inherit;
+  border-radius: 6px;
+  padding: 0;
+  text-align: left;
+}
+.trace :focus-visible {
+  outline-color: var(--bs-pine);
+}
+.trace .mono {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.trace .meta {
+  color: var(--bs-ink-3);
+  font-size: 12px;
+}
+.trace .said {
+  font-family: var(--speech);
+  font-size: 14px;
+  color: var(--bs-ink);
+}
+.trace .bad,
+.trace .denied,
+.trace .missing {
+  color: var(--bs-red);
+}
+.trace-empty {
+  color: var(--bs-ink-3);
+  padding: 16px;
+}
+.trace-error {
+  color: var(--bs-red);
+}
+
+.trace-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 20px 12px 88px;
+  border-bottom: 1px solid var(--bs-line);
+  -webkit-app-region: drag;
+}
+.trace-head h2 {
+  margin: 0;
+  font: 600 17px / 1 var(--speech);
+}
+.trace-project {
+  -webkit-app-region: no-drag;
+  background: var(--bs-2);
+  color: var(--bs-ink);
+  border: 1px solid var(--bs-line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+}
+.trace-hint {
+  margin: 0;
+  color: var(--bs-ink-3);
+}
+.trace .trace-close {
+  -webkit-app-region: no-drag;
+  margin-left: auto;
+  border: 1px solid var(--bs-line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  color: var(--bs-ink-2);
+}
+
+/* Runs, as a tree: a meeting, then what it started. */
+.trace-runs {
+  overflow-y: auto;
+  border-right: 1px solid var(--bs-line);
+  padding: 10px 8px;
+}
+.run-group {
+  margin-bottom: 10px;
+}
+.trace .run-row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+}
+.trace .run-row:hover {
+  background: var(--bs-2);
+}
+.trace .run-row.on {
+  background: var(--bs-3);
+}
+.trace .run-row.child {
+  margin-left: 14px;
+  width: calc(100% - 14px);
+  border-left: 1px solid var(--bs-line);
+  border-radius: 0 6px 6px 0;
+}
+.run-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-sub {
+  color: var(--bs-ink-3);
+  font-size: 12px;
+}
+.run-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 11px;
+}
+.mark.commit {
+  color: var(--bs-pine);
+}
+.mark.denial,
+.mark.violation {
+  color: var(--bs-red);
+}
+.mark.question,
+.mark.rating {
+  color: var(--bs-amber);
+}
+
+/* The timeline. */
+.trace-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.run-head {
+  padding: 14px 20px 10px;
+  border-bottom: 1px solid var(--bs-line);
+}
+.run-head h3 {
+  margin: 0;
+  font: 600 20px / 1.2 var(--speech);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.run-when {
+  font: 13px var(--ui);
+  color: var(--bs-ink-3);
+}
+.run-live {
+  font: 600 11px var(--ui);
+  color: var(--bs);
+  background: var(--bs-pine);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.run-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 12px;
+  color: var(--bs-ink-2);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.trace .filters button {
+  border: 1px solid var(--bs-line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  color: var(--bs-ink-2);
+}
+.trace .filters button[aria-pressed="true"] {
+  background: var(--bs-ink);
+  color: var(--bs);
+  border-color: var(--bs-ink);
+}
+.filters .count {
+  margin-left: 6px;
+  opacity: 0.7;
+}
+
+.spine {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px 40px 0;
+  overflow-y: auto;
+  position: relative;
+}
+.trace .ev {
+  display: grid;
+  grid-template-columns: 70px 22px minmax(0, 1fr) auto;
+  align-items: start;
+  width: 100%;
+  padding: 6px 12px 6px 0;
+  border-radius: 0 6px 6px 0;
+}
+.trace .ev:hover {
+  background: var(--bs-2);
+}
+.trace .ev.on {
+  background: var(--bs-3);
+}
+.ev-at {
+  font: 11px / 20px var(--mono);
+  color: var(--bs-ink-3);
+  text-align: right;
+  padding-right: 8px;
+}
+/* The spine itself: one continuous line through every dot. */
+.ev-dot {
+  position: relative;
+  align-self: stretch;
+}
+.ev-dot::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: -6px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--bs-line);
+}
+.ev-dot::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bs);
+  border: 1.5px solid var(--bs-ink-3);
+}
+.ev.heard .ev-dot::after,
+.ev.said .ev-dot::after {
+  border-color: var(--bs-ink);
+}
+.ev.commit .ev-dot::after {
+  background: var(--bs-pine);
+  border-color: var(--bs-pine);
+  width: 11px;
+  height: 11px;
+  left: 5px;
+  top: 5px;
+}
+.ev.tone-good .ev-dot::after {
+  border-color: var(--bs-pine);
+}
+.ev.tone-warn .ev-dot::after {
+  border-color: var(--bs-amber);
+}
+.ev.tone-bad .ev-dot::after {
+  background: var(--bs-red);
+  border-color: var(--bs-red);
+}
+.ev-body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding-left: 6px;
+}
+.ev-title {
+  font-weight: 500;
+}
+.ev.tool .ev-title {
+  font: 12px / 20px var(--mono);
+}
+.ev-detail {
+  color: var(--bs-ink-2);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ev.heard .ev-detail,
+.ev.said .ev-detail,
+.ev.tool .ev-detail {
+  font-family: var(--speech);
+  font-size: 14px;
+}
+.ev.tone-quiet .ev-title,
+.ev.tone-quiet .ev-detail {
+  color: var(--bs-ink-3);
+}
+.ev.commit .ev-title {
+  color: var(--bs-pine);
+}
+.ev-flags {
+  display: flex;
+  gap: 4px;
+  padding-left: 8px;
+}
+.flag {
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+}
+.flag.denial,
+.flag.error,
+.flag.violation,
+.flag.missing-reason {
+  color: var(--bs-red);
+}
+.flag.question {
+  color: var(--bs-amber);
+}
+
+/* Details and the why chain. */
+.trace-side {
+  overflow-y: auto;
+  border-left: 1px solid var(--bs-line);
+  padding: 18px 20px 40px;
+}
+.inspector h4,
+.why h4 {
+  margin: 0 0 10px;
+  font: 600 17px / 1.3 var(--speech);
+}
+.inspector h5 {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bs-ink-2);
+}
+.inspector p {
+  margin: 0 0 6px;
+}
+.inspector pre {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  background: var(--bs-2);
+  border-radius: 6px;
+  padding: 10px;
+  font: 11.5px / 1.5 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.inspector .facts {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  color: var(--bs-ink-2);
+}
+.inspector input {
+  background: var(--bs-2);
+  border-color: var(--bs-line);
+  color: var(--bs-ink);
+  margin: 8px 0;
+}
+.trace .inspector > button,
+.trace .row button {
+  background: var(--bs-ink);
+  color: var(--bs);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-weight: 500;
+}
+.trace .row .ghost {
+  background: none;
+  color: var(--bs-ink-2);
+  border: 1px solid var(--bs-line);
+}
+.trace .scores button {
+  width: 36px;
+  text-align: center;
+  border: 1px solid var(--bs-line);
+  border-radius: 999px;
+  padding: 4px 0;
+}
+.trace .scores button[aria-pressed="true"] {
+  background: var(--bs-amber);
+  color: var(--bs);
+  border-color: var(--bs-amber);
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.row input {
+  margin: 0;
+}
+.row code {
+  flex: 1;
+  background: var(--bs-2);
+  border-radius: 6px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.status {
+  margin-top: 14px;
+  color: var(--bs-pine);
+}
+.refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.trace .ref {
+  color: var(--bs-pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 12px;
+}
+
+/* From the words to the commit, read top to bottom. */
+.chain {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+}
+.link-step {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 0 0 16px 22px;
+}
+.link-step::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--bs-line);
+}
+.link-step::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bs-ink-2);
+  background: var(--bs);
+}
+.link-step.commit::before {
+  display: none;
+}
+.link-step.commit::after {
+  background: var(--bs-pine);
+  border-color: var(--bs-pine);
+}
+.step-kind {
+  font-size: 12px;
+  color: var(--bs-ink-3);
+}
+.link-step q.said {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.steps {
+  margin: 6px 0 8px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.steps li::marker {
+  color: var(--bs-ink-3);
+  font-size: 11px;
 }

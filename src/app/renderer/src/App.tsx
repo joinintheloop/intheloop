@@ -9,6 +9,7 @@ import type {
   VoiceSettings,
 } from '../../shared/ipc';
 import { Mic } from './mic';
+import { TracePanel } from './TracePanel';
 
 declare global {
   interface Window {
@@ -35,22 +36,55 @@ const PHASE_NAMES: Record<string, string> = {
 
 export function App() {
   const [view, setView] = useState<View>({ kind: 'lobby' });
-  if (view.kind === 'lobby')
-    return <Lobby onStart={(p) => setView({ kind: 'meeting', project: p })} />;
+  const [trace, setTrace] = useState(false);
+  const openTrace = useCallback(() => setTrace(true), []);
+  const closeTrace = useCallback(() => setTrace(false), []);
+
+  // ⌘⇧D opens the trace viewer from anywhere. It sits over the room, so a meeting keeps going.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setTrace((t) => !t);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
-    <Meeting
-      key={view.project.name}
-      project={view.project}
-      after={view.kind === 'after'}
-      onEnded={() => setView({ kind: 'after', project: view.project })}
-      onDone={() => setView({ kind: 'lobby' })}
-    />
+    <>
+      {view.kind === 'lobby' ? (
+        <Lobby onStart={(p) => setView({ kind: 'meeting', project: p })} onTrace={openTrace} />
+      ) : (
+        <Meeting
+          key={view.project.name}
+          project={view.project}
+          after={view.kind === 'after'}
+          onEnded={() => setView({ kind: 'after', project: view.project })}
+          onDone={() => setView({ kind: 'lobby' })}
+          onTrace={openTrace}
+        />
+      )}
+      {trace && (
+        <TracePanel
+          {...(view.kind !== 'lobby' && { project: view.project.name })}
+          onClose={closeTrace}
+        />
+      )}
+    </>
   );
 }
 
 // ── Lobby ────────────────────────────────────────────────────────────────────────────────
 
-function Lobby({ onStart }: { onStart: (p: ProjectSummary) => void }) {
+function Lobby({
+  onStart,
+  onTrace,
+}: {
+  onStart: (p: ProjectSummary) => void;
+  onTrace: () => void;
+}) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -82,6 +116,11 @@ function Lobby({ onStart }: { onStart: (p: ProjectSummary) => void }) {
       <div className="lobby-head">
         <h1>In the Loop</h1>
         <p className="lede">Meet about the work. Claude builds in between.</p>
+        {projects && projects.length > 0 && (
+          <button type="button" className="link trace-open" onClick={onTrace}>
+            Trace <kbd>⌘⇧D</kbd>
+          </button>
+        )}
       </div>
       <section className="lobby-list" aria-label="Your projects">
         {projects?.length === 0 && (
@@ -139,6 +178,7 @@ function Meeting(props: {
   after: boolean;
   onEnded: () => void;
   onDone: () => void;
+  onTrace: () => void;
 }) {
   const { project } = props;
   const [lines, setLines] = useState<Line[]>([]);
@@ -359,6 +399,9 @@ function Meeting(props: {
       <header className="room-head">
         <h1>{project.title}</h1>
         <PhaseRail phase={props.after ? 'ended' : phase} />
+        <button type="button" className="link trace-open" onClick={props.onTrace}>
+          Trace <kbd>⌘⇧D</kbd>
+        </button>
         {props.after ? (
           <button
             type="button"

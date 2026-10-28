@@ -32,6 +32,7 @@ npm run inloop -- meet bakery            # a live meeting in the terminal (add -
 npm run inloop -- process bakery fixtures/transcripts/onboarding-bakery.md
 npm run inloop -- status bakery
 npm run inloop -- trace <run_id> --why   # why did the agent do that?
+npm run inloop -- why bakery <sha|fb_id> # why does this change exist? commit → task → feedback → your words
 ```
 
 In a meeting, type to talk. Use `/point .hero h1 | make this bigger` to point at part of the site, and `/bye` to leave. When the meeting ends, the builder starts working through the plan, **as long as the process keeps running on your Mac**.
@@ -42,7 +43,7 @@ Two agents, both built on the [Claude Agent SDK](https://code.claude.com/docs/en
 - **The host** runs meetings. It has no file or shell access, only meeting tools, and the app (not the model) decides when the meeting moves between phases.
 - **The builder** edits the site. It has file tools but no shell: git commits and screenshots are done by the app on its behalf, and writes are limited to `site/`.
 
-Every action is traced to `runs/*.jsonl` with the agent's stated reason. Commits carry trailers, so any change can be traced back to the sentence in the meeting that caused it.
+Every action is traced to `runs/*.jsonl` with the agent's stated reason. Commits carry trailers, so any change can be traced back to the sentence in the meeting that caused it. In the app, press ⌘⇧D for the trace viewer: every meeting, live edit and build as a timeline, and a "why" view that walks from any commit back to what you said.
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how it works
 - [`docs/decisions/`](docs/decisions/): why it works that way, including where the build diverged from the original [`SPEC.md`](SPEC.md)

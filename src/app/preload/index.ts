@@ -12,6 +12,12 @@ const api: InLoopApi = {
   answer: (a) => ipcRenderer.invoke('meeting:answer', a),
   leave: () => ipcRenderer.invoke('meeting:leave'),
   stopSpeaking: () => ipcRenderer.invoke('tts:stop'),
+  traceRuns: (project) => ipcRenderer.invoke('trace:runs', project),
+  traceRun: (project, runId) => ipcRenderer.invoke('trace:run', project, runId),
+  traceWhy: (project, ref) => ipcRenderer.invoke('trace:why', project, ref),
+  rateRun: (project, runId, score, note) =>
+    ipcRenderer.invoke('trace:rate', project, runId, score, note),
+  promoteRun: (project, runId, name) => ipcRenderer.invoke('trace:promote', project, runId, name),
   fakeMic: () => ipcRenderer.invoke('test:fake-mic'),
   onEvent: (fn) => {
     const listener = (_: unknown, e: UiEvent) => fn(e);

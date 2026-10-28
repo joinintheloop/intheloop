@@ -11,6 +11,16 @@
 ## After v1
 These are deliberately not built yet, but v1 builds the seams they need (listed under each).
 
+### Onboarding in the app
+A first-run flow for the Electron app, in steps:
+- **Permissions:** the microphone first, explained before macOS asks.
+- **A device check** that looks like the pre-join screen of a modern video call: pick a mic and speaker, see a level meter, test the voice. You can optionally turn on your camera so the meeting feels like a call. If you do, it says plainly that **video stays on your Mac and is never sent, stored or used; only audio is**. You choose how you appear: camera, initials, or an avatar.
+- **How Claude should communicate:** pace, length, how much it explains, voice and speaking speed. These become explicit settings, which outrank learned memory.
+- **Context:** point to design assets, brand guides, example sites or docs to start from (this uses the read-only reference sources below).
+- **Connected tools:** which calendar to book meetings in (M5), and later Slack, email or a phone.
+
+*Seam:* `Preferences` (explicit settings > learned memory > defaults), the read-only roots in the path guard, and `VoiceSettings` in the app's IPC contract. The video preview needs only a local `getUserMedia` stream that's never recorded, but the permission handler currently allows audio only, and that stays the case until onboarding ships.
+
 ### "This could've been an email" mode
 Async check-ins instead of a live meeting. The loop is the same (what changed → feedback → next steps → next check-in), but it arrives as a message and you answer by replying. Email first, then Slack or other chat. The host can suggest downgrading ("nothing here needs a call, I'll send a recap") or upgrading (a reply raises something worth meeting about).
 *Seam:* the `Channel` port, plus `mode: 'live' | 'async'` on every session.

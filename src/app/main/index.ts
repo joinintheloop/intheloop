@@ -13,11 +13,21 @@ import {
 import { runBuilder } from '../../core/builder/builder.js';
 import { closeBrowser } from '../../core/builder/screenshot.js';
 import { inloopHome, loadConfig } from '../../core/config.js';
+import { promote, rateRun } from '../../core/evals/candidates.js';
 import { runMeeting } from '../../core/meeting/session.js';
 import { LivePreview } from '../../core/preview/live.js';
 import { allTasks } from '../../core/project/plan.js';
 import { createProject, openProject } from '../../core/project/scaffold.js';
 import type { TraceEvent } from '../../core/trace/events.js';
+import {
+  isRunId,
+  listRuns,
+  loadRun,
+  ratingOf,
+  runInfo,
+  timeline,
+  why,
+} from '../../core/trace/explore.js';
 import { billingMode, lastPlanUsage } from '../../core/usage.js';
 import {
   findWhisperModel,
@@ -255,6 +265,42 @@ function registerIpc(): void {
   handle('meeting:answer', (a) => channel?.answer(a as Answer));
   handle('meeting:leave', () => channel?.leave());
   handle('tts:stop', () => channel?.stopSpeaking());
+  // The trace viewer. Read-only, except rating a run (ratings.jsonl) and, in dev, promoting one
+  // to an eval case. Project names and run ids are validated before any path is built.
+  const runPath = (project: unknown, runId: unknown) => {
+    const store = openProject(str(project, 63) ?? '');
+    const id = str(runId, 64) ?? '';
+    if (!isRunId(id)) throw new Error('not a run id');
+    return { dir: store.dir, id, path: join(store.dir, 'runs', `${id}.jsonl`) };
+  };
+  handle('trace:runs', (project) => ({
+    groups: listRuns(openProject(str(project, 63) ?? '').dir),
+    billing: billingMode(loadConfig()),
+  }));
+  handle('trace:run', (project, runId) => {
+    const { dir, id } = runPath(project, runId);
+    const events = loadRun(dir, id);
+    const rating = ratingOf(dir, id);
+    return { info: { ...runInfo(events), ...(rating && { rating }) }, items: timeline(events) };
+  });
+  handle('trace:why', (project, ref) => {
+    const r = str(ref, 64) ?? '';
+    if (!/^(fb_[0-9a-z]+|[0-9a-f]{7,40})$/.test(r)) throw new Error('not a commit or feedback id');
+    return why(openProject(str(project, 63) ?? '').dir, r);
+  });
+  handle('trace:rate', (project, runId, score, note) => {
+    const { path } = runPath(project, runId);
+    const r = rateRun(path, Number(score), str(note, 500) ?? '');
+    return { candidate: Boolean(r.candidate) };
+  });
+  handle('trace:promote', (project, runId, name) => {
+    // Eval cases live in the source repo; a packaged app has nowhere sensible to put them.
+    if (app.isPackaged) throw new Error('Eval cases can only be made from a dev build.');
+    const n = str(name, 63) ?? '';
+    if (!/^[a-z0-9][a-z0-9-]{2,62}$/.test(n))
+      throw new Error('case names are lowercase-with-dashes');
+    return promote(runPath(project, runId).path, n, 'promoted from the trace viewer');
+  });
   // macOS's microphone permission can't be granted in an automated run, so tests feed a WAV
   // into the same capture pipeline (VAD, encoding, IPC, whisper.cpp) in place of the OS mic.
   handle('test:fake-mic', () => {

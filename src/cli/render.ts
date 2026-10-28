@@ -1,4 +1,5 @@
 import type { TraceEvent } from '../core/trace/events.js';
+import type { FeedbackOrigin, Why } from '../core/trace/explore.js';
 import { dataOf, type LintIssue } from '../core/trace/reader.js';
 import { formatTokens, tokensOf } from '../core/usage.js';
 
@@ -126,4 +127,60 @@ export function formatLint(issues: LintIssue[]): string {
     red(`trace lint: ${issues.length} issue(s)`),
     ...issues.map((i) => `  #${i.seq} [${i.rule}] ${i.detail}`),
   ].join('\n');
+}
+
+/** `inloop why`: from a commit back to the words that asked for it, or from feedback forward. */
+export function formatWhyChain(w: Why, billing: 'subscription' | 'api'): string {
+  const out: string[] = [];
+  const said = (f: FeedbackOrigin) =>
+    f.said
+      ? `  ${yellow('said')}     "${clip(f.said.text, 110)}"${f.said.lineId ? dim(` (${f.said.lineId}${f.said.match === 'nearest' ? ', nearest line' : ''})`) : ''}`
+      : `  ${yellow('said')}     ${dim('(no transcript line recorded)')}`;
+  const feedback = (f: FeedbackOrigin) => [
+    said(f),
+    `  ${green('feedback')} ${f.feedbackId} ${clip(f.text, 100)}${f.target ? dim(` at ${f.target}`) : ''}`,
+    dim(`           in meeting run ${f.meetingRunId}`),
+  ];
+  if (!w.commits.length) {
+    if (w.feedback)
+      out.push(...feedback(w.feedback), '', dim('  No commit has addressed this feedback yet.'));
+    else out.push(red(`nothing found for ${w.ref}`));
+    return out.join('\n');
+  }
+  for (const c of w.commits) {
+    out.push(
+      bold(`${green('●')} ${c.sha.slice(0, 8)} ${clip(c.message.split('\n')[0] ?? '', 100)}`),
+    );
+    for (const f of c.feedback) out.push(...feedback(f));
+    if (c.spawnedBy)
+      out.push(
+        dim(
+          `  started by ${c.spawnedBy.role} run ${c.spawnedBy.runId} as a ${(c.spawnedBy.kind ?? 'run').replace('_', ' ')}`,
+        ),
+      );
+    if (c.taskId)
+      out.push(`  ${green('task')}     ${c.taskId} ${c.taskText ? clip(c.taskText, 100) : ''}`);
+    out.push(`  ${green('run')}      ${c.role} ${c.runId}`);
+    c.steps.forEach((s, i) => {
+      const why = s.denied
+        ? red(`denied: ${s.denied}`)
+        : s.reason
+          ? dim(clip(s.reason, 90))
+          : s.readOnly
+            ? ''
+            : red('(no reason)');
+      out.push(
+        `    ${String(i + 1).padStart(2)}. ${s.tool}${s.target ? ` ${dim(s.target)}` : ''}  ${why}`,
+      );
+    });
+    if (c.files.length) out.push(`  ${green('files')}    ${c.files.join(', ')}`);
+    const u = c.usage;
+    out.push(
+      dim(
+        `  ${u.turns} turns${u.durationMs ? `, ${(u.durationMs / 1000).toFixed(0)}s` : ''}, ${billing === 'api' ? `est. ${usd(u.estUsd)}, ` : ''}${formatTokens(u.tokens)} for the whole run`,
+      ),
+    );
+    out.push('');
+  }
+  return out.join('\n').trimEnd();
 }

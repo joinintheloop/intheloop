@@ -86,6 +86,19 @@ if (option) {
   console.log('decision card: host did not offer one this run');
 }
 
+// The trace viewer opens over the meeting and follows the run as it's written.
+await page.keyboard.press('Meta+Shift+D');
+const live = await page
+  .waitForSelector('.trace .run-live', { timeout: 10_000 })
+  .then(() => true)
+  .catch(() => false);
+console.log(`trace viewer mid-meeting: ${live ? 'showing the live run' : 'no live run (FAIL)'}`);
+await page.waitForTimeout(400); // let the panel finish fading in
+await shot('6b-trace-live');
+await page.keyboard.press('Escape');
+if (!(await page.isVisible('.room')))
+  console.log('meeting room gone after closing the trace (FAIL)');
+
 const transcript = await page.$$eval('.line', (els) =>
   els.map((e) => `${e.className.replace('line ', '')}: ${e.textContent}`),
 );
