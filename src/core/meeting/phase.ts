@@ -67,6 +67,9 @@ function requirements(to: Phase, f: MeetingFacts): string[] {
       }
       break;
     case 'ended':
+      // Re-check: the plan may have changed (or an edit started) after entering schedule.
+      missing.push(...requirements('schedule', f));
+      if (f.pendingEdits > 0) missing.push(`wait for ${f.pendingEdits} live edit(s) to finish`);
       if (!f.scheduled && !f.scheduleDeclined) {
         missing.push(
           'schedule the next meeting, or record that the person declined (schedule_meeting)',

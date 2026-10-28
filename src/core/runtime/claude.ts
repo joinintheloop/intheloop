@@ -151,6 +151,12 @@ export class MessageMapper {
     });
   }
 
+  private resetReason(): void {
+    this.lastText = '';
+    this.lastThinking = '';
+    this.reasonUses = 0;
+  }
+
   map(message: SDKMessage): void {
     if (message.type !== 'stream_event') this.trace.emit('sdk.message', { message });
 
@@ -212,12 +218,11 @@ export class MessageMapper {
       }
 
       case 'user': {
+        // Tool results or a new user turn: the model's next action is a new decision and needs a
+        // new reason.
+        this.resetReason();
         const content = message.message.content;
         if (typeof content === 'string') return;
-        // Results are back, so the model's next action is a new decision and needs a new reason.
-        this.lastText = '';
-        this.lastThinking = '';
-        this.reasonUses = 0;
         for (const block of content) {
           if (block.type !== 'tool_result') continue;
           const startedAt = this.toolStarted.get(block.tool_use_id);
@@ -232,6 +237,7 @@ export class MessageMapper {
       }
 
       case 'result': {
+        this.resetReason();
         const u = message.usage;
         this.trace.emit('turn.end', {
           num_turns: message.num_turns,

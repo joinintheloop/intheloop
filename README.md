@@ -1,5 +1,49 @@
 # In the Loop
 
-Work with Claude in scheduled meetings instead of chat. It shows you what it built, takes your feedback, agrees next steps, books the next meeting, and builds in between.
+**Work with Claude in scheduled meetings instead of chat.**
 
-Early development. See [SPEC.md](SPEC.md) for the v1 spec.
+Chat ends with output nobody reviews or acts on. In the Loop works the way people already work with each other. You meet. Claude shows what it built since last time, takes your feedback, makes small fixes while you watch, agrees next steps with you, and books the next meeting. Between meetings, it builds.
+
+> **Status: early development (Milestone 1 of 6).** The core loop runs as a CLI with full tracing. The Mac app with voice and a live stage comes in Milestone 3. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## Try it (CLI)
+
+Requires macOS, Node 22+, and Claude Code installed and logged in (or an API key; see [Auth](#auth)).
+
+```bash
+npm install
+npm run inloop -- doctor --install       # checks auth + SDK, installs headless Chromium for screenshots
+npm run inloop -- new bakery             # creates ~/InTheLoop/bakery, its own git repo
+npm run inloop -- meet bakery            # a live meeting in the terminal (add --voice to hear it)
+#   or replay a recorded meeting:
+npm run inloop -- process bakery fixtures/transcripts/onboarding-bakery.md
+npm run inloop -- status bakery
+npm run inloop -- trace <run_id> --why   # why did the agent do that?
+```
+
+In a meeting, type to talk. Use `/point .hero h1 | make this bigger` to point at part of the site, and `/bye` to leave. When the meeting ends, the builder starts working through the plan, **as long as the process keeps running on your Mac**.
+
+## How it's built
+
+Two agents, both built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview):
+- **The host** runs meetings. It has no file or shell access, only meeting tools, and the app (not the model) decides when the meeting moves between phases.
+- **The builder** edits the site. It has file tools but no shell: git commits and screenshots are done by the app on its behalf, and writes are limited to `site/`.
+
+Every action is traced to `runs/*.jsonl` with the agent's stated reason. Commits carry trailers, so any change can be traced back to the sentence in the meeting that caused it.
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how it works
+- [`docs/decisions/`](docs/decisions/): why it works that way, including where the build diverged from the original [`SPEC.md`](SPEC.md)
+- [`docs/DEVLOG.md`](docs/DEVLOG.md): what broke and what we learned
+
+## Auth
+
+In the Loop has no login code of its own. By default it uses whatever your own Claude Code install is logged into, which is fine for **your own personal, local use**. Set `"auth": {"mode": "api-key"}` in `~/InTheLoop/config.json` to use `ANTHROPIC_API_KEY` instead. Anthropic doesn't allow third-party products to offer claude.ai login to other people without approval, so don't build a service on top of other people's subscriptions. See [ADR-002](docs/decisions/002-auth-modes.md).
+
+## Development
+
+```bash
+npm run typecheck && npm test && npm run lint
+npm run redteam      # live guardrail test against the real builder (spends tokens)
+```
+
+MIT licensed.

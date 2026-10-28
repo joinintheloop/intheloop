@@ -202,6 +202,7 @@ export function hostServer(ctx: HostContext) {
             choice: `${option.id}: ${option.label}`,
             via: r.via,
             meetingId,
+            ...(r.quote && { quote: r.quote }),
             ...(args.line_id && { lineId: args.line_id }),
           });
           return ok(`The person chose ${option.id} (${option.label}). Recorded as ${dec.id}.`);
@@ -260,6 +261,7 @@ export function hostServer(ctx: HostContext) {
             confirmed: r.confirmed,
             plan_revision: state.facts.currentPlanRevision,
             via: r.via,
+            ...(r.quote && { quote: r.quote }),
           });
           return ok(
             r.confirmed

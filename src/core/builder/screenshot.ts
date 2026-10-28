@@ -1,8 +1,9 @@
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join, sep } from 'node:path';
 import type { Browser } from 'playwright';
-import { checkPath } from '../guards/paths.js';
+import { canonicalize, checkPath } from '../guards/paths.js';
 
 /**
  * Screenshots run in the app process (headless Chromium via Playwright), not in the builder's
@@ -35,6 +36,54 @@ export async function closeBrowser(): Promise<void> {
   browser = undefined;
 }
 
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+/**
+ * Serves only `site/` on loopback. Pages are builder-written HTML, so loading them from file://
+ * would let an iframe or <img> render any local file into the screenshot (Codex review). Here every
+ * path is canonicalized (which resolves symlinks) and must stay inside site/, and dotfiles are
+ * refused.
+ */
+export function serveSite(siteDir: string): Promise<{ origin: string; server: Server }> {
+  const root = canonicalize(siteDir);
+  const server = createServer((req, res) => {
+    try {
+      const rel = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+      const target = canonicalize(join(root, rel.endsWith('/') ? `${rel}index.html` : rel));
+      const inside = target.startsWith(root + sep);
+      const dotfile = target
+        .slice(root.length)
+        .split(sep)
+        .some((p) => p.startsWith('.'));
+      if (!inside || dotfile || !existsSync(target) || !statSync(target).isFile()) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': TYPES[extname(target)] ?? 'application/octet-stream' });
+      res.end(readFileSync(target));
+    } catch {
+      res.writeHead(400).end();
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      resolve({ origin: `http://127.0.0.1:${port}`, server });
+    });
+  });
+}
+
 export async function screenshotSite(opts: {
   projectDir: string;
   page?: string;
@@ -49,21 +98,28 @@ export async function screenshotSite(opts: {
   mkdirSync(opts.outDir, { recursive: true });
 
   const b = await getBrowser();
+  const { origin, server } = await serveSite(join(opts.projectDir, 'site'));
   const shots: Shot[] = [];
-  for (const viewport of opts.viewports ?? ['mobile', 'desktop']) {
-    const context = await b.newContext({ viewport: VIEWPORTS[viewport] });
-    // The site is static and local. Any network request is either a mistake or a dependency the
-    // site-quality skill forbids, so block it and keep screenshots deterministic.
-    await context.route(/^https?:/, (route) => route.abort());
-    const p = await context.newPage();
-    await p.goto(pathToFileURL(verdict.canonical).href, { waitUntil: 'load' });
-    const path = join(opts.outDir, `${opts.label}-${viewport}.png`);
-    const target = opts.selector ? p.locator(opts.selector).first() : undefined;
-    const buffer = target
-      ? await target.screenshot({ path, timeout: 5000 })
-      : await p.screenshot({ path, fullPage: true });
-    shots.push({ viewport, path, base64: buffer.toString('base64') });
-    await context.close();
+  try {
+    for (const viewport of opts.viewports ?? ['mobile', 'desktop']) {
+      const context = await b.newContext({ viewport: VIEWPORTS[viewport] });
+      // Only our loopback site server. Everything else (remote URLs, file://, data from other
+      // origins) is blocked: it's either a forbidden dependency or a way to read local files.
+      await context.route('**/*', (route) =>
+        route.request().url().startsWith(`${origin}/`) ? route.continue() : route.abort(),
+      );
+      const p = await context.newPage();
+      await p.goto(`${origin}/${page.split(sep).join('/')}`, { waitUntil: 'load' });
+      const path = join(opts.outDir, `${opts.label}-${viewport}.png`);
+      const target = opts.selector ? p.locator(opts.selector).first() : undefined;
+      const buffer = target
+        ? await target.screenshot({ path, timeout: 5000 })
+        : await p.screenshot({ path, fullPage: true });
+      shots.push({ viewport, path, base64: buffer.toString('base64') });
+      await context.close();
+    }
+  } finally {
+    server.close();
   }
   return shots;
 }

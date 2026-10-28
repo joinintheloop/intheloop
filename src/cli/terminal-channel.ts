@@ -20,7 +20,8 @@ export class TerminalChannel implements Channel {
   readonly mode = 'live' as const;
   private rl: Interface;
   private lines: string[] = [];
-  private waiting: ((line: string | null) => void) | undefined;
+  // FIFO: if two reads overlap (a choice prompt during a turn), each gets its own line.
+  private waiting: ((line: string | null) => void)[] = [];
   private closed = false;
   private turn = 0;
   private opened = new Set<string>();
@@ -31,15 +32,13 @@ export class TerminalChannel implements Channel {
   ) {
     this.rl = createInterface({ input: process.stdin, terminal: process.stdin.isTTY });
     this.rl.on('line', (line) => {
-      if (this.waiting) {
-        const w = this.waiting;
-        this.waiting = undefined;
-        w(line);
-      } else this.lines.push(line);
+      const w = this.waiting.shift();
+      if (w) w(line);
+      else this.lines.push(line);
     });
     this.rl.on('close', () => {
       this.closed = true;
-      this.waiting?.(null);
+      for (const w of this.waiting.splice(0)) w(null);
     });
   }
 
@@ -52,10 +51,10 @@ export class TerminalChannel implements Channel {
     }
     if (this.closed) return Promise.resolve(null);
     return new Promise((resolve) => {
-      this.waiting = (line) => {
+      this.waiting.push((line) => {
         if (line !== null && !process.stdin.isTTY) process.stdout.write(`${line}\n`);
         resolve(line);
-      };
+      });
     });
   }
 

@@ -97,11 +97,26 @@ export async function runMeeting(
     busy = true;
     if (settleTimer) clearTimeout(settleTimer);
   };
+  let stopped = false;
+  const releaseIdle = () => {
+    const waiters = idleWaiters;
+    idleWaiters = [];
+    for (const w of waiters) w();
+  };
   const waitIdle = () =>
     new Promise<void>((resolve) => {
-      if (!busy) resolve();
+      if (!busy || stopped) resolve();
       else idleWaiters.push(resolve);
     });
+  const editsInFlight = () => state.facts.pendingEdits > 0;
+  /** Waits until no live edit is running and the host has answered every message, so nothing is
+   * lost when the inbox closes. Edits started while draining are waited for too. */
+  const drain = async () => {
+    while (!stopped && (editsInFlight() || busy)) {
+      await Promise.allSettled([...editPromises]);
+      await waitIdle();
+    }
+  };
   const push = (msg: InboxMessage, withContext = false) => {
     markBusy();
     inbox.push(msg, withContext ? `${stateBlock()}${contextBlock()}` : stateBlock());
@@ -208,6 +223,11 @@ export async function runMeeting(
             return `${editId} failed: ${err.message}`;
           })
           .then((summary) => {
+            // A task the app created just for this edit shouldn't outlive a failed attempt.
+            if (!givenTask && state.liveEdits.get(editId)?.status === 'failed') {
+              store.setTaskStatus(taskId, 'dropped', `live edit ${editId} failed`);
+              state.facts.currentPlanRevision = store.planRevision();
+            }
             state.facts.pendingEdits--;
             channel.note(`[builder] ${summary}`);
             if (!inbox.isClosed) push({ source: 'builder', text: summary });
@@ -268,12 +288,13 @@ export async function runMeeting(
       if (text) void recordingChannel.say(text);
     } else if (m.type === 'result') {
       costSoFar = m.total_cost_usd;
-      busy = false;
+      // A message queued during this turn (e.g. a builder completion) starts another turn, so the
+      // host isn't idle yet. Otherwise wait out a short settle period before handing the floor
+      // back to the person.
+      busy = inbox.pending > 0;
+      if (busy) return;
       settleTimer = setTimeout(() => {
-        if (busy) return;
-        const waiters = idleWaiters;
-        idleWaiters = [];
-        for (const w of waiters) w();
+        if (!busy) releaseIdle();
       }, SETTLE_MS);
     } else if (m.type !== 'system') {
       markBusy();
@@ -309,7 +330,7 @@ export async function runMeeting(
       }
       while (true) {
         await waitIdle();
-        if (state.phase === 'ended') break;
+        if (stopped || state.phase === 'ended') break;
         // Soft cost meter: warn once, then force the meeting toward close (never cut it off).
         const limit = config.caps.meeting.softLimitUsd;
         if (!warned && costSoFar >= limit * config.caps.meeting.warnAt) {
@@ -334,25 +355,31 @@ export async function runMeeting(
         }
         if (channel.kind === 'transcript') break;
         const turn = await channel.nextTurn();
-        if (!turn) {
-          // The person left. Let any live edits land before closing the session.
-          await Promise.allSettled(editPromises);
-          break;
-        }
+        if (!turn || stopped) break;
         transcript.push(`[${turn.lineId}] You: ${turn.text}`);
         trace.emit('transcript.line', { line_id: turn.lineId, speaker: 'person', text: turn.text });
         const pointing = turn.target ? ` (pointing at ${turn.target})` : '';
         push({ source: 'user', text: `${turn.text}${pointing}`, lineId: turn.lineId });
       }
-      await Promise.allSettled(editPromises);
+      // Let live edits land and the host respond to them before closing the session.
+      await drain();
     } finally {
       inbox.close();
     }
-  })();
+  })().catch((err: Error) => {
+    // Supervised from the start: a channel failure ends the meeting cleanly, not the process.
+    trace.emit('error', { message: err.message, where: 'meeting pump' });
+    inbox.close();
+  });
 
   const outcome = await running;
+  // The session is over (normally, or because it failed to start). Release anything the pump is
+  // waiting on. If it's blocked on the person typing, don't wait for them.
+  stopped = true;
+  if (settleTimer) clearTimeout(settleTimer);
+  releaseIdle();
   inbox.close();
-  await pump;
+  await Promise.race([pump, new Promise((r) => setTimeout(r, 2000))]);
 
   // ── close out ──────────────────────────────────────────────────────────────────────────
   const transcriptPath = writeTranscript(store, meetingId, channel, transcript);

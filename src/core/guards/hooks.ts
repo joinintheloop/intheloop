@@ -118,6 +118,10 @@ export function denyRules(projectRoot: string): string[] {
     `Edit(${r}/sessions.json)`,
     `Edit(${r}/memory.md)`,
     `Edit(${r}/preferences.json)`,
+    // Read rules also govern Grep and Glob, which search files the hook never sees by name.
     `Read(${r}/.env*)`,
+    `Read(${r}/**/.env*)`,
+    `Read(${r}/.git/**)`,
+    `Read(${r}/.inloop/**)`,
   ];
 }

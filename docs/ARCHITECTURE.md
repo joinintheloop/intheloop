@@ -1,5 +1,103 @@
 # Architecture
 
-How In the Loop works today. Updated in the same PR as any change it describes. The original intent is in `SPEC.md`; divergences are explained in `docs/decisions/`.
+How In the Loop works today. Updated in the same PR as any change it describes. The original intent is in `SPEC.md`; every divergence is explained in `docs/decisions/`.
 
-_Filled in as Milestone 1 lands._
+**Status:** Milestone 1, the core loop as a CLI with tracing.
+
+## The loop
+
+```
+          ┌─────────────── meeting (host) ───────────────┐
+ person ⇄ │ Channel ⇄ Inbox → host session → host tools  │ → ProjectStore (plan, feedback,
+          │ terminal │ transcript │ (voice M3, email…)   │   decisions, questions, memory)
+          └───────────────────────┬───────────────────────┘          │
+                       live edit  │ (queued)                          │
+                                  ▼                                   ▼
+                 builder session → builder tools → site/ + app-owned git commit
+                                  │                       (Run/Task/Feedback trailers)
+         every message → runs/<run_id>.jsonl (normalized trace events + raw SDK messages)
+```
+
+1. **Prepare.** `prepareMeeting` builds a presenter script in code (no model call) from builder commits since the last meeting, open questions and the plan. If nothing was built, the script says so and the host offers to reschedule.
+2. **Meet.** One streaming Agent SDK session per meeting. The host only has custom tools. The app owns the phases and prefixes each turn with a `<meeting-state>` block.
+3. **Close.** The app writes the transcript, asks for a rating (low ratings become eval candidates), records the meeting and commits.
+4. **Build.** The builder works plan.md task by task, verifies each change with screenshots, and commits each task through the app. Anything it can't decide becomes a question for the next agenda.
+
+## Code map
+
+| Path | What it does |
+|---|---|
+| `src/core/runtime/claude.ts` | The only `query()` call site. Maps SDK messages to trace events, infers reasons, and applies session isolation (ADR-005). |
+| `src/core/trace/` | Event schema (zod), JSONL writer and reader, lint invariants, prompt manifest (ADR-004). |
+| `src/core/guards/` | `PreToolUse` guard, path containment, Stop hook, deny rules (ADR-003). |
+| `src/core/project/` | `ProjectStore` (the only writer of managed files), plan/item parsing, app-owned git, scaffolding. |
+| `src/core/builder/` | Builder role options, its 5 tools, headless screenshots (from a loopback server that serves only `site/`; every other request is blocked, including `file://`), the per-project queue and lock. |
+| `src/core/meeting/` | Phase reducer, host tools, `Channel` port, inbox, prep, and the session orchestrator. |
+| `src/cli/` | Commander CLI and the terminal channel. Presentation only. |
+| `prompts/` | `host.md`, `host-transcript.md`, `builder.md`. Content-hashed into every run. |
+| `templates/project/` | What a new project starts with: builder `CLAUDE.md`, product skills, site stub. |
+
+`src/core` imports nothing from the CLI or Electron. The M3 Electron main process, the M2 eval runner, and future email or phone channels reuse it as is.
+
+## Roles
+
+| | Host | Builder |
+|---|---|---|
+| Model (default) | `claude-haiku-5-5` | `claude-opus-5-5`, effort high (live edits: medium) |
+| System prompt | custom: `prompts/host.md` (+ `host-transcript.md`) | `claude_code` preset + `prompts/builder.md` |
+| Settings sources | none | `project` (loads the project's CLAUDE.md), `skills` allowlist |
+| Built-in tools | none (`tools: []`) | `Read Write Edit Glob Grep Skill`. **No shell.** |
+| Custom tools | 11: stage, feedback, plan, questions, decisions, confirmation, live edit, memory, schedule, phases | 5: `screenshot_site`, `read_feedback`, `mark_task`, `queue_question`, `commit_task` |
+| Caps | soft meter: warn at 80%, force close at 100% | `maxTurns` / `maxBudgetUsd` per run, re-checked after the run |
+
+## Guardrails (ADR-003)
+Layered, and every layer is one the SDK always runs:
+1. `tools` decides which built-ins exist.
+2. A catch-all `PreToolUse` hook:
+   - rejects tools not on the role's list;
+   - allows writes only inside `site/` (resolving symlinks through the nearest existing ancestor);
+   - blocks `.git/`, `.env*` and app state;
+   - rejects escaping glob patterns.
+3. Absolute-form deny rules.
+4. `permissionMode: 'dontAsk'`.
+5. App-owned git, with hooks disabled, config ignored and the env scrubbed.
+6. A Stop hook plus a contract re-check in code.
+
+`canUseTool` isn't used: it never runs for pre-approved tools, and never at all in `dontAsk` mode.
+
+## State ownership
+- **ProjectStore** is the only writer of `plan.md`, `feedback.md`, `questions.md`, `decisions.md`, `sessions.json`, `memory.md` and `preferences.json`. Agents change them through typed tool operations. Writes are atomic and synchronous, and plan changes can carry an expected revision.
+- **One builder per project:** an in-process queue plus a pid lock file across processes. Live edits and the between-meetings build never overlap.
+- **Decisions and confirmations come from the channel,** not the model: a terminal answer or a click (M3). Confirmations are tied to the plan's content hash, so any later plan change invalidates them, even after entering `schedule`.
+- **Transcripts are the exception.** When processing a recorded meeting, the host *reads* the transcript and cites the line where the person chose or agreed. The app checks that the line exists and was said by the person, and stores the quote with the record (`quote=` in decisions.md, `quote` in the trace). The interpretation itself is still the model's, so it's auditable rather than captured. M2 evals check it.
+- **Cross-process safety:** managed-file mutations take a lock directory (`.inloop/store.lock`), so a meeting in one terminal and `inloop build` in another can't overwrite each other.
+
+## The meeting state machine
+`opening → review ⇄ feedback → close ⇄ feedback → schedule → ended`
+
+| Entering | Requires |
+|---|---|
+| review / feedback | the agenda has been shown |
+| close | the plan was updated, and no live edits are in flight |
+| schedule | a confirmation for the *current* plan revision |
+| ended | the next meeting is booked, or explicitly declined |
+
+The host requests transitions with `advance_phase`; a rejection lists what's missing. The app can force `close` when the cost meter runs out. Nothing ends on a timer.
+
+## Interaction model (building blocks for later phases)
+- **`Channel`** (`meeting/channels.ts`): `nextTurn`, `say`, `show`, `choose`, `confirm`, `rate`, `note`. Implementations: `RecordedTranscript` and `TerminalChannel`. Voice comes in M3; email and Slack check-ins later.
+- **`StageItem`**: site (with a selector), before_after, slide, decision (A/B/C), question, text, agenda. The stage is data. Slides are optional.
+- **Feedback targets:** `capture_feedback.target` comes from `/point <selector> | text` in the CLI, and from clicking the stage in M3.
+- **Preferences:** explicit setting > learned memory (`remember`) > shipped default (`templates/defaults/preferences.json`).
+- **Runs locally:** the builder only works while the app is running on the Mac. `prep_status` lets the host offer a reschedule when nothing got built.
+
+## Tracing (ADR-004)
+`<project>/runs/<run_id>.jsonl`, one event per line, using the envelope `{v, seq, ts, run_id, role, parent_run_id?, meeting_id?, session_id?, type, data}`.
+- **IDs join everything:** transcript line `L12` → `fb_…` → `task_…` → `run_…` → commit trailers.
+- **Reasons:** custom tools require one as an argument. For built-in tools the reason is borrowed from the preceding text, shared across a parallel batch, or falls back to the model's summarized thinking; the trace labels which (`reason_source`).
+- **`inloop trace <run> [--why|--lint]`**, where lint enforces the harness's own invariants.
+
+## Known limits (M1)
+- The site must be static: there's no shell, so there's no build step (Bash returns only with a verified sandbox).
+- Idle detection in streaming sessions: the host counts as idle after a result if nothing is queued in the inbox and nothing arrives within 400 ms. Before closing, the session drains: live edits land and the host answers them.
+- Every new SDK session costs about 5s of startup. That matters for voice latency in M3.

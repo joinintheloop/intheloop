@@ -60,6 +60,11 @@ export class Inbox implements AsyncIterable<SDKUserMessage> {
     }
   }
 
+  /** Messages pushed but not yet read by the session. */
+  get pending(): number {
+    return this.queue.length;
+  }
+
   get isClosed(): boolean {
     return this.closed;
   }

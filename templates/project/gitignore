@@ -2,3 +2,6 @@ runs/
 .inloop/
 *.tmp
 .DS_Store
+# never searchable by the builder (ripgrep skips ignored files)
+.env
+.env.*

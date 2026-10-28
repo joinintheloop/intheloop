@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { shortId } from '../ids.js';
@@ -88,63 +96,67 @@ export class ProjectStore {
     summary: string,
     expectedRevision?: string,
   ): { revision: string; added: string[] } {
-    if (expectedRevision && expectedRevision !== this.planRevision()) {
-      throw new RevisionConflict(`plan changed since revision ${expectedRevision}; re-read it`);
-    }
-    const plan = this.readPlan();
-    const added: string[] = [];
-    for (const op of ops) {
-      switch (op.op) {
-        case 'set_title':
-          plan.title = op.title;
-          break;
-        case 'set_goal':
-          plan.goal = op.text;
-          break;
-        case 'add_phase':
-          if (!plan.phases.some((p) => sameTitle(p.title, op.title))) {
-            plan.phases.push({ title: phaseTitle(op.title), notes: [], tasks: [] });
-          }
-          break;
-        case 'add_task': {
-          let phase = plan.phases.find((p) => sameTitle(p.title, op.phase));
-          if (!phase) {
-            phase = { title: phaseTitle(op.phase), notes: [], tasks: [] };
-            plan.phases.push(phase);
-          }
-          const id = shortId('task');
-          phase.tasks.push({
-            id,
-            status: 'todo',
-            text: op.text,
-            attrs: op.feedback_ids?.length ? { fb: op.feedback_ids.join(',') } : {},
-          });
-          added.push(id);
-          break;
-        }
-        case 'edit_task':
-          this.mustFindTask(plan, op.task_id).text = op.text;
-          break;
-        case 'drop_task':
-          this.mustFindTask(plan, op.task_id).status = 'dropped';
-          break;
+    return this.locked(() => {
+      if (expectedRevision && expectedRevision !== this.planRevision()) {
+        throw new RevisionConflict(`plan changed since revision ${expectedRevision}; re-read it`);
       }
-    }
-    this.write('plan.md', formatPlan(plan));
-    const revision = this.planRevision();
-    this.trace?.emit('plan.updated', { revision, summary });
-    return { revision, added };
+      const plan = this.readPlan();
+      const added: string[] = [];
+      for (const op of ops) {
+        switch (op.op) {
+          case 'set_title':
+            plan.title = flatText(op.title).split('\n')[0]!;
+            break;
+          case 'set_goal':
+            plan.goal = flatText(op.text);
+            break;
+          case 'add_phase':
+            if (!plan.phases.some((p) => sameTitle(p.title, op.title))) {
+              plan.phases.push({ title: phaseTitle(op.title), notes: [], tasks: [] });
+            }
+            break;
+          case 'add_task': {
+            let phase = plan.phases.find((p) => sameTitle(p.title, op.phase));
+            if (!phase) {
+              phase = { title: phaseTitle(op.phase), notes: [], tasks: [] };
+              plan.phases.push(phase);
+            }
+            const id = shortId('task');
+            phase.tasks.push({
+              id,
+              status: 'todo',
+              text: op.text,
+              attrs: op.feedback_ids?.length ? { fb: op.feedback_ids.join(',') } : {},
+            });
+            added.push(id);
+            break;
+          }
+          case 'edit_task':
+            this.mustFindTask(plan, op.task_id).text = op.text;
+            break;
+          case 'drop_task':
+            this.mustFindTask(plan, op.task_id).status = 'dropped';
+            break;
+        }
+      }
+      this.write('plan.md', formatPlan(plan));
+      const revision = this.planRevision();
+      this.trace?.emit('plan.updated', { revision, summary });
+      return { revision, added };
+    });
   }
 
   setTaskStatus(taskId: string, to: ItemStatus, note?: string): Item {
-    const plan = this.readPlan();
-    const task = this.mustFindTask(plan, taskId);
-    const from = task.status;
-    task.status = to;
-    if (note) task.attrs.note = note;
-    this.write('plan.md', formatPlan(plan));
-    this.trace?.emit('task.status', { task_id: taskId, from, to });
-    return task;
+    return this.locked(() => {
+      const plan = this.readPlan();
+      const task = this.mustFindTask(plan, taskId);
+      const from = task.status;
+      task.status = to;
+      if (note) task.attrs.note = note;
+      this.write('plan.md', formatPlan(plan));
+      this.trace?.emit('task.status', { task_id: taskId, from, to });
+      return task;
+    });
   }
 
   private mustFindTask(plan: Plan, taskId: string): Item {
@@ -210,6 +222,7 @@ export class ProjectStore {
     via: 'terminal' | 'click' | 'voice' | 'transcript';
     meetingId?: string;
     lineId?: string;
+    quote?: string;
   }): Item {
     const item: Item = {
       id: shortId('dec'),
@@ -219,6 +232,7 @@ export class ProjectStore {
         via: input.via,
         mtg: input.meetingId,
         line: input.lineId,
+        quote: input.quote,
         date: new Date().toISOString().slice(0, 10),
       }),
     };
@@ -228,6 +242,7 @@ export class ProjectStore {
       question: input.question,
       choice: input.choice,
       via: input.via,
+      ...(input.quote && { quote: input.quote }),
     });
     return item;
   }
@@ -246,10 +261,12 @@ export class ProjectStore {
   }
 
   upsertMeeting(meeting: Meeting): void {
-    const meetings = this.meetings().filter((m) => m.id !== meeting.id);
-    meetings.push(MeetingSchema.parse(meeting));
-    meetings.sort((a, b) => a.id.localeCompare(b.id));
-    this.write('sessions.json', `${JSON.stringify({ meetings }, null, 2)}\n`);
+    this.locked(() => {
+      const meetings = this.meetings().filter((m) => m.id !== meeting.id);
+      meetings.push(MeetingSchema.parse(meeting));
+      meetings.sort((a, b) => a.id.localeCompare(b.id));
+      this.write('sessions.json', `${JSON.stringify({ meetings }, null, 2)}\n`);
+    });
   }
 
   lastHeldMeeting(): Meeting | undefined {
@@ -307,6 +324,44 @@ export class ProjectStore {
     return resolved;
   }
 
+  // ── locking ────────────────────────────────────────────────────────────────────────────
+
+  private depth = 0;
+
+  /**
+   * Serializes read-modify-write across processes (a meeting in one terminal and `inloop build`
+   * in another). It's a lock directory: mkdir is atomic, and a lock older than 10s is treated
+   * as stale. Re-entrant within one call chain.
+   */
+  private locked<T>(fn: () => T): T {
+    if (this.depth > 0) return fn();
+    const lock = this.path('.inloop/store.lock');
+    mkdirSync(dirname(lock), { recursive: true });
+    const deadline = Date.now() + 5000;
+    while (true) {
+      try {
+        mkdirSync(lock);
+        break;
+      } catch {
+        try {
+          if (Date.now() - statSync(lock).mtimeMs > 10_000)
+            rmSync(lock, { recursive: true, force: true });
+        } catch {
+          // Released between the failed mkdir and the stat; just retry.
+        }
+        if (Date.now() > deadline) throw new Error('project files are locked by another process');
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      }
+    }
+    this.depth++;
+    try {
+      return fn();
+    } finally {
+      this.depth--;
+      rmSync(lock, { recursive: true, force: true });
+    }
+  }
+
   // ── file helpers ───────────────────────────────────────────────────────────────────────
 
   read(file: string): string {
@@ -331,28 +386,34 @@ export class ProjectStore {
   }
 
   private appendItem(file: string, heading: string, item: Item): void {
-    const current = this.read(file).trimEnd() || heading;
-    this.write(file, `${current}\n${current === heading ? '\n' : ''}${formatItem(item)}\n`);
+    this.locked(() => {
+      const current = this.read(file).trimEnd() || heading;
+      this.write(file, `${current}\n${current === heading ? '\n' : ''}${formatItem(item)}\n`);
+    });
   }
 
   private updateItem(file: string, id: string, fn: (item: Item) => void): void {
-    let found = false;
-    const lines = this.read(file)
-      .split('\n')
-      .map((line) => {
-        const item = parseItem(line);
-        if (!item || item.id !== id) return line;
-        found = true;
-        fn(item);
-        return formatItem(item);
-      });
-    if (!found) throw new Error(`no ${id} in ${file}`);
-    this.write(file, lines.join('\n'));
+    this.locked(() => {
+      let found = false;
+      const lines = this.read(file)
+        .split('\n')
+        .map((line) => {
+          const item = parseItem(line);
+          if (!item || item.id !== id) return line;
+          found = true;
+          fn(item);
+          return formatItem(item);
+        });
+      if (!found) throw new Error(`no ${id} in ${file}`);
+      this.write(file, lines.join('\n'));
+    });
   }
 }
 
 /** Agents often write "Phase 1: Draft"; numbering is positional, so keep just "Draft". */
 const phaseTitle = (t: string) => t.trim().replace(/^phase\s*\d+\s*[:.-]\s*/i, '') || t.trim();
+/** Free text must not contain markdown headings, or it would split plan.md into new sections. */
+const flatText = (t: string) => t.replace(/^\s*#+\s*/gm, '').trim();
 const sameTitle = (a: string, b: string) =>
   phaseTitle(a).toLowerCase() === phaseTitle(b).toLowerCase();
 

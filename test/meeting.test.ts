@@ -61,10 +61,24 @@ describe('phase machine', () => {
     ).toBe(false);
   });
 
-  it('ended needs a booking or an explicit decline', () => {
-    expect(canTransition('schedule', 'ended', facts()).ok).toBe(false);
-    expect(canTransition('schedule', 'ended', facts({ scheduled: true })).ok).toBe(true);
-    expect(canTransition('schedule', 'ended', facts({ scheduleDeclined: true })).ok).toBe(true);
+  it('ended needs a booking or an explicit decline, and a still-valid confirmation', () => {
+    const ok = { confirmation: { confirmed: true, planRevision: 'rev1' } };
+    expect(canTransition('schedule', 'ended', facts(ok)).ok).toBe(false);
+    expect(canTransition('schedule', 'ended', facts({ ...ok, scheduled: true })).ok).toBe(true);
+    expect(canTransition('schedule', 'ended', facts({ ...ok, scheduleDeclined: true })).ok).toBe(
+      true,
+    );
+    // Codex review: plan edited after entering schedule, or an edit still running.
+    expect(
+      canTransition(
+        'schedule',
+        'ended',
+        facts({ scheduled: true, confirmation: { confirmed: true, planRevision: 'rev0' } }),
+      ).ok,
+    ).toBe(false);
+    expect(
+      canTransition('schedule', 'ended', facts({ ...ok, scheduled: true, pendingEdits: 1 })).ok,
+    ).toBe(false);
   });
 
   it('can go back from close to feedback', () => {
@@ -105,6 +119,7 @@ describe('recorded transcript', () => {
       ok: true,
       via: 'transcript',
       optionId: 'B',
+      quote: 'L3 Maya: B please.',
     });
     expect(await t.confirm('next steps', { lineId: 'L9' })).toMatchObject({ ok: false });
   });

@@ -81,10 +81,18 @@ export async function commit(
   paths: string[] = ['.'],
 ): Promise<string | undefined> {
   await git(dir, ['add', '-A', '--', ...paths]);
-  const staged = await git(dir, ['diff', '--cached', '--name-only']);
+  const staged = await git(dir, ['diff', '--cached', '--name-only', '--', ...paths]);
   if (!staged) return undefined;
   const t = formatTrailers(trailers);
-  await git(dir, ['commit', '-q', '-m', t ? `${message.trim()}\n\n${t}` : message.trim()]);
+  // The pathspec limits the commit to `paths`, even if something else was already staged.
+  await git(dir, [
+    'commit',
+    '-q',
+    '-m',
+    t ? `${message.trim()}\n\n${t}` : message.trim(),
+    '--',
+    ...paths,
+  ]);
   return head(dir);
 }
 

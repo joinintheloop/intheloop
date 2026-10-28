@@ -17,8 +17,13 @@ export interface UserTurn {
   target?: string;
 }
 
+/**
+ * `quote` is set for transcripts: the cited line, kept with the record. Transcript decisions are
+ * the host model's reading of what was said, so they stay auditable rather than being treated as
+ * captured input (Codex review).
+ */
 export type Captured<T> =
-  | ({ ok: true; via: 'terminal' | 'click' | 'voice' | 'transcript' } & T)
+  | ({ ok: true; via: 'terminal' | 'click' | 'voice' | 'transcript'; quote?: string } & T)
   | { ok: false; error: string };
 
 export interface Evidence {
@@ -137,13 +142,23 @@ export class RecordedTranscript implements Channel {
         ok: false,
         error: `option_id must be one of ${options.map((o) => o.id).join(', ')}`,
       };
-    return { ok: true, via: 'transcript', optionId: option.id };
+    return {
+      ok: true,
+      via: 'transcript',
+      optionId: option.id,
+      quote: `${line.lineId} ${line.speaker}: ${line.text}`,
+    };
   }
 
   async confirm(_summary: string, evidence?: Evidence): Promise<Captured<{ confirmed: boolean }>> {
     const line = this.personLine(evidence?.lineId);
     if (typeof line === 'string') return { ok: false, error: line };
-    return { ok: true, via: 'transcript', confirmed: true };
+    return {
+      ok: true,
+      via: 'transcript',
+      confirmed: true,
+      quote: `${line.lineId} ${line.speaker}: ${line.text}`,
+    };
   }
 
   async rate(): Promise<null> {

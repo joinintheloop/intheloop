@@ -115,11 +115,14 @@ export const EVENT_DATA = {
     choice: z.string(),
     /** Who actually made the choice: always the user, captured by the app, never the model. */
     via: z.enum(['terminal', 'click', 'voice', 'transcript']),
+    /** Transcript mode: the cited line, so the host's reading of it can be audited. */
+    quote: z.string().optional(),
   }),
   'confirmation.captured': z.object({
     confirmed: z.boolean(),
     plan_revision: z.string(),
     via: z.string(),
+    quote: z.string().optional(),
   }),
   'memory.saved': z.object({ memory_id: z.string(), text: z.string(), evidence: z.string() }),
   'builder.spawn': z.object({
