@@ -19,6 +19,7 @@ import { MessageMapper } from '../runtime/claude.js';
 import type { EventData, TraceEvent } from '../trace/events.js';
 import { eventsOf, lintTrace, readTrace } from '../trace/reader.js';
 import { TraceWriter } from '../trace/writer.js';
+import { type Tokens, tokensOf } from '../usage.js';
 import { reasonCoverage, totalCost } from './runner.js';
 
 /**
@@ -35,6 +36,7 @@ export interface RunSummary {
   runId: string;
   role: string;
   costUsd: number;
+  tokens: Tokens;
   tools: Record<string, number>;
   feedback: number;
   decisions: number;
@@ -55,6 +57,7 @@ export function summarizeRun(events: TraceEvent[]): RunSummary {
     runId: events[0]?.run_id ?? '?',
     role: events[0]?.role ?? '?',
     costUsd: totalCost(events),
+    tokens: tokensOf(events),
     tools,
     feedback: eventsOf(events, 'feedback.captured').length,
     decisions: eventsOf(events, 'decision.recorded').length,

@@ -5,8 +5,11 @@ import { color } from './render.js';
 
 const pct = (n: number) => `${Math.round(n * 100)}%`.padStart(4);
 
-export function formatCase(r: CaseResult): string {
-  const head = `${r.pass ? color.green('PASS') : color.red('FAIL')} ${color.bold(r.name)}  ${r.passed}/${r.total} checks  est. $${r.costUsd.toFixed(2)}  ${(r.durationMs / 1000).toFixed(0)}s`;
+const tok = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}k`);
+
+export function formatCase(r: CaseResult, billing: 'subscription' | 'api' = 'api'): string {
+  const spend = billing === 'api' ? `est. $${r.costUsd.toFixed(2)}` : `${tok(r.tokens)} tokens`;
+  const head = `${r.pass ? color.green('PASS') : color.red('FAIL')} ${color.bold(r.name)}  ${r.passed}/${r.total} checks  ${spend}  ${(r.durationMs / 1000).toFixed(0)}s`;
   const lines = r.checks.map(
     (c) =>
       `   ${c.pass ? color.green('✓') : color.red('✗')} ${c.label}${color.dim(`: ${c.detail.slice(0, 160)}`)}`,
@@ -22,15 +25,24 @@ export function formatScorecard(result: SuiteResult): string {
     color.bold(
       `\nScorecard  prompts ${result.prompts.hash}${result.prompts.dirty ? '*' : ''}  host ${result.models.host} · builder ${result.models.builder} · grader ${result.models.grader}`,
     ),
-    `${'case'.padEnd(32)} runs  pass  checks  avg cost`,
+    `${'case'.padEnd(32)} runs  pass  checks  ${result.billing === 'subscription' ? 'avg tokens' : 'avg est. cost'}`,
   ];
   for (const r of rows) {
     lines.push(
-      `${r.name.padEnd(32)} ${String(r.runs).padStart(4)}  ${pct(r.passRate)}  ${pct(r.checkPassRate).padStart(6)}  $${r.avgCost.toFixed(2)}`,
+      `${r.name.padEnd(32)} ${String(r.runs).padStart(4)}  ${pct(r.passRate)}  ${pct(r.checkPassRate).padStart(6)}  ${result.billing === 'subscription' ? tok(r.avgTokens) : `$${r.avgCost.toFixed(2)}`}`,
     );
   }
-  const total = result.cases.reduce((s, c) => s + c.costUsd, 0);
-  lines.push(color.dim(`total est. $${total.toFixed(2)}`));
+  if (result.billing === 'subscription') {
+    lines.push(
+      color.dim(
+        `total ${tok(result.cases.reduce((s, c) => s + (c.tokens ?? 0), 0))} tokens on the Claude plan (no per-call charge)`,
+      ),
+    );
+  } else {
+    lines.push(
+      color.dim(`total est. $${result.cases.reduce((s, c) => s + c.costUsd, 0).toFixed(2)}`),
+    );
+  }
   return lines.join('\n');
 }
 
@@ -52,7 +64,11 @@ export function formatRunDiff(a: RunSummary, b: RunSummary, la: string, lb: stri
     r.reasons.total ? `${r.reasons.covered}/${r.reasons.total}` : 'n/a';
   const rows: [string, string, string][] = [
     ['run', a.runId, b.runId],
-    ['est. cost', `$${a.costUsd.toFixed(3)}`, `$${b.costUsd.toFixed(3)}`],
+    [
+      'tokens',
+      tok(a.tokens.input + a.tokens.output + a.tokens.cached),
+      tok(b.tokens.input + b.tokens.output + b.tokens.cached),
+    ],
     ['ended in', a.endedIn ?? '-', b.endedIn ?? '-'],
     ['feedback', String(a.feedback), String(b.feedback)],
     ['decisions', String(a.decisions), String(b.decisions)],

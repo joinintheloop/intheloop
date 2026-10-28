@@ -35,6 +35,10 @@ Every action is traced to `runs/*.jsonl` with the agent's stated reason. Commits
 - [`docs/decisions/`](docs/decisions/): why it works that way, including where the build diverged from the original [`SPEC.md`](SPEC.md)
 - [`docs/DEVLOG.md`](docs/DEVLOG.md): what broke and what we learned
 
+## Usage
+
+On your Claude login, In the Loop shows how much of your plan's 5-hour and weekly limits you've used (`inloop status`), not dollar estimates, because nothing is charged per call. Most usage comes from building between meetings. With an API key it shows estimated spend instead.
+
 ## Auth
 
 In the Loop has no login code of its own. By default it uses whatever your own Claude Code install is logged into, which is fine for **your own personal, local use**. Set `"auth": {"mode": "api-key"}` in `~/InTheLoop/config.json` to use `ANTHROPIC_API_KEY` instead. Anthropic doesn't allow third-party products to offer claude.ai login to other people without approval, so don't build a service on top of other people's subscriptions. See [ADR-002](docs/decisions/002-auth-modes.md).

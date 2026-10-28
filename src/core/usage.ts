@@ -1,0 +1,128 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { type Config, inloopHome } from './config.js';
+import type { TraceEvent } from './trace/events.js';
+
+/**
+ * How usage is shown depends on how the person pays.
+ *
+ * - **Subscription** (their own Claude login): nothing is charged per call, so dollar figures
+ *   would mislead. Show plan usage instead: how much of the 5-hour and weekly windows is used
+ *   (reported by the SDK's rate_limit_event), plus tokens per run.
+ * - **API key / gateway**: show estimated dollars.
+ *
+ * Plan usage is account-wide, so it also counts the builder's work between meetings, which is
+ * where most usage goes. Traces still record the SDK's dollar estimate for budget guards.
+ */
+
+export type Billing = 'subscription' | 'api';
+
+export function billingMode(config: Config): Billing {
+  return config.auth.mode === 'inherit-local-cli' ? 'subscription' : 'api';
+}
+
+export interface PlanWindow {
+  utilization: number;
+  resetsAt?: number;
+}
+
+export interface PlanUsage {
+  fiveHour?: PlanWindow;
+  week?: PlanWindow;
+  status?: string;
+  at: string;
+}
+
+const usageFile = () => join(inloopHome(), '.inloop', 'plan-usage.json');
+
+/** Reads the SDK's rate_limit_event shape (its window details aren't in the published types). */
+export function planUsageFromEvent(info: unknown): PlanUsage | undefined {
+  const i = info as {
+    status?: string;
+    unifiedWindows?: Record<string, { utilization?: number; resetsAt?: number }>;
+    rateLimitType?: string;
+    utilization?: number;
+    resetsAt?: number;
+  };
+  const w = i?.unifiedWindows;
+  const win = (x?: { utilization?: number; resetsAt?: number }) =>
+    x?.utilization === undefined
+      ? undefined
+      : { utilization: x.utilization, ...(x.resetsAt && { resetsAt: x.resetsAt }) };
+  const fiveHour = win(w?.five_hour) ?? (i?.rateLimitType === 'five_hour' ? win(i) : undefined);
+  const week = win(w?.seven_day) ?? (i?.rateLimitType === 'seven_day' ? win(i) : undefined);
+  if (!fiveHour && !week) return undefined;
+  return {
+    ...(fiveHour && { fiveHour }),
+    ...(week && { week }),
+    ...(i.status && { status: i.status }),
+    at: new Date().toISOString(),
+  };
+}
+
+export function savePlanUsage(u: PlanUsage): void {
+  mkdirSync(dirname(usageFile()), { recursive: true });
+  writeFileSync(usageFile(), `${JSON.stringify(u, null, 2)}\n`);
+}
+
+export function lastPlanUsage(): PlanUsage | undefined {
+  try {
+    return existsSync(usageFile())
+      ? (JSON.parse(readFileSync(usageFile(), 'utf8')) as PlanUsage)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export interface Tokens {
+  input: number;
+  output: number;
+  cached: number;
+}
+
+/** Tokens across every model a set of runs used, from each run's final model_usage. */
+export function tokensOf(events: TraceEvent[]): Tokens {
+  const t: Tokens = { input: 0, output: 0, cached: 0 };
+  for (const e of events) {
+    if (e.type !== 'run.end') continue;
+    const mu =
+      (e.data as { model_usage?: Record<string, Record<string, number>> }).model_usage ?? {};
+    for (const m of Object.values(mu)) {
+      t.input += (m.inputTokens ?? 0) + (m.cacheCreationInputTokens ?? 0);
+      t.output += m.outputTokens ?? 0;
+      t.cached += m.cacheReadInputTokens ?? 0;
+    }
+  }
+  return t;
+}
+
+const k = (n: number) =>
+  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n);
+const pct = (u: number) => `${Math.round(u * 100)}%`;
+
+function resets(at?: number): string {
+  if (!at) return '';
+  const d = new Date(at * 1000);
+  return ` (resets ${d.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })})`;
+}
+
+export function formatPlan(u: PlanUsage | undefined): string {
+  if (!u) return 'plan usage not reported yet';
+  const parts: string[] = [];
+  if (u.fiveHour)
+    parts.push(`5-hour window ${pct(u.fiveHour.utilization)}${resets(u.fiveHour.resetsAt)}`);
+  if (u.week) parts.push(`week ${pct(u.week.utilization)}${resets(u.week.resetsAt)}`);
+  return parts.join(' · ');
+}
+
+export function formatTokens(t: Tokens): string {
+  return `${k(t.input + t.output + t.cached)} tokens (${k(t.output)} out, ${k(t.cached)} cached)`;
+}
+
+/** One line for a finished run or set of runs, in the right currency for how the person pays. */
+export function formatUsage(config: Config, events: TraceEvent[], estUsd: number): string {
+  if (billingMode(config) === 'api')
+    return `est. $${estUsd.toFixed(2)} · ${formatTokens(tokensOf(events))}`;
+  return `${formatTokens(tokensOf(events))} · plan: ${formatPlan(lastPlanUsage())}`;
+}

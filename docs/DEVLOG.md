@@ -1,5 +1,7 @@
 # Devlog
 
+> The dollar figures in the M1 and M2 entries are the SDK's API-equivalent estimates. Those runs used a Claude subscription, so nothing was charged; from M3 on, usage is reported as plan usage (ADR-007).
+
 What got built, what broke, what we learned, one entry per work session. Newest at the bottom.
 
 ## 2026-10-28: Milestone 1, the core loop as a CLI

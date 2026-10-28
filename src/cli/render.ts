@@ -1,5 +1,6 @@
 import type { TraceEvent } from '../core/trace/events.js';
 import { dataOf, type LintIssue } from '../core/trace/reader.js';
+import { formatTokens, tokensOf } from '../core/usage.js';
 
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 const bold = (s: string) => `\x1b[1m${s}\x1b[0m`;
@@ -13,18 +14,18 @@ const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` :
 const usd = (n: number) => `$${n.toFixed(4)}`;
 
 /** One line per meaningful event. Raw SDK messages are skipped; they're for replay, not people. */
-export function formatTrace(events: TraceEvent[]): string {
+export function formatTrace(events: TraceEvent[], billing: 'subscription' | 'api' = 'api'): string {
   const t0 = events[0] ? Date.parse(events[0].ts) : 0;
   const lines: string[] = [];
   for (const e of events) {
     const at = dim(`+${((Date.parse(e.ts) - t0) / 1000).toFixed(1).padStart(6)}s`);
-    const line = formatEvent(e);
+    const line = formatEvent(e, billing);
     if (line) lines.push(`${at} ${line}`);
   }
   return lines.join('\n');
 }
 
-function formatEvent(e: TraceEvent): string | undefined {
+function formatEvent(e: TraceEvent, billing: 'subscription' | 'api'): string | undefined {
   switch (e.type) {
     case 'run.start': {
       const d = dataOf(e, 'run.start');
@@ -89,13 +90,18 @@ function formatEvent(e: TraceEvent): string | undefined {
       const d = dataOf(e, 'contract_violation');
       return `  ${red('! contract')} ${d.rule}: ${d.detail}`;
     }
+    case 'usage.plan': {
+      const d = dataOf(e, 'usage.plan');
+      const p = (n?: number) => (n === undefined ? '?' : `${Math.round(n * 100)}%`);
+      return dim(`  plan usage: 5-hour ${p(d.five_hour)} · week ${p(d.week)}`);
+    }
     case 'error':
       return `  ${red('error')} ${dataOf(e, 'error').message}`;
     case 'run.end': {
       const d = dataOf(e, 'run.end');
       const status = d.is_error ? red(d.subtype) : green(d.subtype);
       return bold(
-        `■ ${status}  turns=${d.num_turns}  est.cost=${usd(d.total_cost_usd)}  ${(d.duration_ms / 1000).toFixed(1)}s  denials=${d.permission_denials}`,
+        `■ ${status}  turns=${d.num_turns}  ${billing === 'api' ? `est.cost=${usd(d.total_cost_usd)}` : formatTokens(tokensOf([e]))}  ${(d.duration_ms / 1000).toFixed(1)}s  denials=${d.permission_denials}`,
       );
     }
     default:

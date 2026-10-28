@@ -64,12 +64,14 @@ describe('scorecard and compare', () => {
     at: 'x',
     prompts: { files: {}, hash: 'h' },
     models: { host: 'h', builder: 'b', prep: 'p', grader: 'g' },
+    billing: 'subscription',
     cases: passes.map((p) => ({
       name: 'c1',
       pass: p,
       passed: p ? 2 : 1,
       total: 2,
       costUsd: 1,
+      tokens: 1000,
       durationMs: 1,
       runIds: [],
       projectDir: '',
@@ -101,5 +103,45 @@ describe('replayed transcripts', () => {
       ['Maya', 'hi'],
       ['Host', 'hello'],
     ]);
+  });
+});
+
+describe('usage display', () => {
+  it('reads plan windows from the SDK rate limit event', async () => {
+    const { planUsageFromEvent, billingMode } = await import('../src/core/usage.js');
+    const u = planUsageFromEvent({
+      status: 'allowed',
+      unifiedWindows: {
+        five_hour: { utilization: 0.05, resetsAt: 1 },
+        seven_day: { utilization: 0.21, resetsAt: 2 },
+      },
+    });
+    expect(u).toMatchObject({ fiveHour: { utilization: 0.05 }, week: { utilization: 0.21 } });
+    expect(planUsageFromEvent({ status: 'allowed' })).toBeUndefined();
+    expect(billingMode({ auth: { mode: 'inherit-local-cli' } } as never)).toBe('subscription');
+    expect(billingMode({ auth: { mode: 'api-key', envVar: 'X' } } as never)).toBe('api');
+  });
+
+  it('never shows dollars on a subscription', async () => {
+    const { formatUsage } = await import('../src/core/usage.js');
+    const events = [
+      ev('r', 'builder', 'run.end', {
+        total_cost_usd: 1.5,
+        model_usage: {
+          m: {
+            inputTokens: 10,
+            outputTokens: 2000,
+            cacheReadInputTokens: 50000,
+            cacheCreationInputTokens: 0,
+          },
+        },
+      }),
+    ];
+    expect(formatUsage({ auth: { mode: 'inherit-local-cli' } } as never, events, 1.5)).not.toMatch(
+      /\$/,
+    );
+    expect(formatUsage({ auth: { mode: 'api-key', envVar: 'X' } } as never, events, 1.5)).toMatch(
+      /\$1\.50/,
+    );
   });
 });

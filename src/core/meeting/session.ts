@@ -12,6 +12,7 @@ import type { ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
 import { loadPrompt } from '../trace/prompt-version.js';
 import { TraceWriter } from '../trace/writer.js';
+import { billingMode, formatPlan, lastPlanUsage } from '../usage.js';
 import type { Channel } from './channels.js';
 import { type HostContext, hostServer, type MeetingState } from './host-tools.js';
 import { Inbox, type InboxMessage } from './inbox.js';
@@ -134,7 +135,9 @@ export async function runMeeting(
       `on stage: ${state.stage ? JSON.stringify(state.stage) : 'nothing'}`,
       `live edits in progress: ${pending.join(', ') || 'none'}`,
       blocked ? `not yet possible:\n${blocked}` : 'all next phases are available',
-      `cost so far: $${costSoFar.toFixed(2)} of a $${config.caps.meeting.softLimitUsd.toFixed(2)} soft limit`,
+      billingMode(config) === 'subscription'
+        ? `plan usage (account-wide, includes building): ${formatPlan(lastPlanUsage())}`
+        : `est. spend this meeting: $${costSoFar.toFixed(2)} of a $${config.caps.meeting.softLimitUsd.toFixed(2)} soft limit`,
       '</meeting-state>\n\n',
     ].join('\n');
   };
@@ -331,25 +334,46 @@ export async function runMeeting(
       while (true) {
         await waitIdle();
         if (stopped || state.phase === 'ended') break;
-        // Soft cost meter: warn once, then force the meeting toward close (never cut it off).
+        // Soft meter, never a hard cut-off. On a subscription it watches the plan's 5-hour window
+        // (which the builder's work also uses); on an API key, this meeting's estimated spend.
         const limit = config.caps.meeting.softLimitUsd;
-        if (!warned && costSoFar >= limit * config.caps.meeting.warnAt) {
+        const window = lastPlanUsage()?.fiveHour?.utilization;
+        const subscription = billingMode(config) === 'subscription';
+        const near = subscription
+          ? (window ?? 0) >= config.caps.meeting.warnAt
+          : costSoFar >= limit * config.caps.meeting.warnAt;
+        const over = subscription ? (window ?? 0) >= 0.97 : costSoFar >= limit;
+        if (!warned && near) {
           warned = true;
-          trace.emit('meter.warning', { total_cost_usd: costSoFar, limit_usd: limit });
+          trace.emit('meter.warning', {
+            kind: subscription ? 'plan_window' : 'api_budget',
+            total_cost_usd: costSoFar,
+            limit_usd: limit,
+            ...(window !== undefined && { utilization: window }),
+          });
+          if (subscription) {
+            push({
+              source: 'app',
+              text: `Heads-up: ${Math.round((window ?? 0) * 100)}% of the 5-hour plan window is used. Keep the rest of the meeting short.`,
+            });
+            continue;
+          }
         }
-        if (costSoFar >= limit && !['close', 'schedule'].includes(state.phase)) {
+        if (over && !['close', 'schedule'].includes(state.phase)) {
           trace.emit('phase.transition', {
             from: state.phase,
             to: 'close',
             accepted: true,
             missing: [],
-            reason: 'meeting budget used up',
+            reason: subscription ? '5-hour plan window nearly used up' : 'meeting budget used up',
             forced: true,
           });
           state.phase = 'close';
           push({
             source: 'app',
-            text: 'The meeting budget is used up. Wrap up now: recap, confirm, schedule.',
+            text: subscription
+              ? 'The 5-hour plan window is almost used up, and the builder needs room to work after this. Wrap up now: recap, confirm, schedule.'
+              : 'The meeting budget is used up. Wrap up now: recap, confirm, schedule.',
           });
           continue;
         }

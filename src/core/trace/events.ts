@@ -144,7 +144,18 @@ export const EVENT_DATA = {
     total_cost_usd: z.number(),
     usage: Usage.optional(),
   }),
-  'meter.warning': z.object({ total_cost_usd: z.number(), limit_usd: z.number() }),
+  'meter.warning': z.object({
+    kind: z.enum(['api_budget', 'plan_window']).optional(),
+    total_cost_usd: z.number(),
+    limit_usd: z.number(),
+    utilization: z.number().optional(),
+  }),
+  /** Subscription plan usage as reported by the SDK (5-hour and weekly windows, 0..1). */
+  'usage.plan': z.object({
+    five_hour: z.number().optional(),
+    week: z.number().optional(),
+    status: z.string().optional(),
+  }),
   contract_violation: z.object({ rule: z.string(), detail: z.string() }),
   error: z.object({ message: z.string(), where: z.string().optional() }),
   'run.end': z.object({

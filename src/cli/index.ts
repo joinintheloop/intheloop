@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { Command } from 'commander';
 import { runBuilder } from '../core/builder/builder.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
@@ -12,10 +14,21 @@ import { runMeeting } from '../core/meeting/session.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
 import { findRun, lintTrace, readTrace } from '../core/trace/reader.js';
+import { billingMode, formatPlan, formatUsage, lastPlanUsage } from '../core/usage.js';
 import { APP_VERSION } from '../core/version.js';
 import { color, formatLint, formatTrace, formatWhy } from './render.js';
 import { formatCase, formatDeltas, formatRunDiff, formatScorecard } from './render-evals.js';
 import { TerminalChannel } from './terminal-channel.js';
+
+/** The usage line for finished runs: plan usage on a subscription, estimated dollars on an API key. */
+function usage(
+  config: ReturnType<typeof loadConfig>,
+  tracePaths: string[],
+  estUsd: number,
+): string {
+  const events = tracePaths.filter((p) => existsSync(p)).flatMap((p) => readTrace(p));
+  return formatUsage(config, events, estUsd);
+}
 
 const program = new Command()
   .name('inloop')
@@ -37,7 +50,8 @@ program
     console.log(
       `  model ${r.model ?? '?'}  claude code ${r.claudeCodeVersion ?? '?'}  credential ${r.apiKeySource ?? '?'}`,
     );
-    console.log(`  est. cost $${r.outcome.totalCostUsd.toFixed(4)}  trace ${r.tracePath}`);
+    console.log(`  ${usage(config, [r.tracePath], r.outcome.totalCostUsd)}`);
+    console.log(color.dim(`  trace ${r.tracePath}`));
     if (r.chromium.installed) {
       console.log(`${color.green('✓')} chromium for screenshots`);
     } else if (opts.install) {
@@ -68,7 +82,7 @@ program
       process.exitCode = issues.length ? 1 : 0;
       return;
     }
-    console.log(opts.why ? formatWhy(events) : formatTrace(events));
+    console.log(opts.why ? formatWhy(events) : formatTrace(events, billingMode(loadConfig())));
   });
 
 program
@@ -101,6 +115,9 @@ program
     );
     const next = store.meetings().find((m) => m.status === 'scheduled');
     console.log(`  next meeting: ${next?.scheduled_for ?? 'not scheduled'}`);
+    const config = loadConfig();
+    if (billingMode(config) === 'subscription')
+      console.log(`  plan usage: ${formatPlan(lastPlanUsage())}`);
     console.log(color.dim('  The builder only works while In the Loop is running on this Mac.'));
   });
 
@@ -114,7 +131,7 @@ program
     const config = loadConfig();
     console.log(
       color.dim(
-        `builder: ${config.models.builder}, budget $${config.caps.build.maxBudgetUsd}, ${config.caps.build.maxTurns} turns`,
+        `builder: ${config.models.builder}, up to ${config.caps.build.maxTurns} turns${billingMode(config) === 'api' ? `, budget $${config.caps.build.maxBudgetUsd}` : ''}`,
       ),
     );
     const r = await runBuilder(store, config, {
@@ -124,7 +141,7 @@ program
     await closeBrowser();
     console.log(r.outcome.result?.trim() ?? r.outcome.errors.join('; '));
     console.log(
-      `\n${r.state.commits.length} commit(s), ${r.state.questions.length} question(s), est. $${r.outcome.totalCostUsd.toFixed(2)}`,
+      `\n${r.state.commits.length} commit(s), ${r.state.questions.length} question(s) · ${usage(config, [r.tracePath], r.outcome.totalCostUsd)}`,
     );
     for (const v of r.violations) console.log(color.red(`! contract: ${v}`));
     console.log(color.dim(`trace: inloop trace ${r.runId}`));
@@ -146,7 +163,7 @@ program
     const m = await runMeeting(store, config, channel);
     console.log(channel.said.at(-1)?.trim() ?? '');
     console.log(
-      `\n${color.bold('meeting')} ${m.meetingId} ended in ${m.endedIn}, est. $${m.outcome.totalCostUsd.toFixed(3)}`,
+      `\n${color.bold('meeting')} ${m.meetingId} ended in ${m.endedIn} · ${usage(config, [m.tracePath], m.outcome.totalCostUsd)}`,
     );
     console.log(color.dim(`trace: inloop trace ${m.runId}`));
     if (!opts.build) return;
@@ -155,7 +172,7 @@ program
     await closeBrowser();
     console.log(b.outcome.result?.trim() ?? b.outcome.errors.join('; '));
     console.log(
-      `\n${b.state.commits.length} commit(s), ${b.state.questions.length} question(s), est. $${b.outcome.totalCostUsd.toFixed(2)}`,
+      `\n${b.state.commits.length} commit(s), ${b.state.questions.length} question(s) · ${usage(config, [b.tracePath], b.outcome.totalCostUsd)}`,
     );
     for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
     console.log(color.dim(`trace: inloop trace ${b.runId}`));
@@ -190,7 +207,7 @@ program
       const m = await runMeeting(store, config, channel, { liveEdits: opts.liveEdits });
       channel.close();
       console.log(
-        `\n${color.bold('meeting')} ${m.meetingId} ended in ${m.endedIn}, est. $${m.outcome.totalCostUsd.toFixed(3)}${m.liveEditRuns.length ? `, ${m.liveEditRuns.length} live edit(s)` : ''}`,
+        `\n${color.bold('meeting')} ${m.meetingId} ended in ${m.endedIn}${m.liveEditRuns.length ? `, ${m.liveEditRuns.length} live edit(s)` : ''} · ${usage(config, [m.tracePath, ...m.liveEditRuns.map((id) => join(store.dir, 'runs', `${id}.jsonl`))], m.outcome.totalCostUsd)}`,
       );
       console.log(color.dim(`transcript: ${m.transcriptPath}   trace: inloop trace ${m.runId}`));
       if (!opts.build) return;
@@ -207,7 +224,7 @@ program
       await closeBrowser();
       console.log(b.outcome.result?.trim() ?? b.outcome.errors.join('; '));
       console.log(
-        `\n${b.state.commits.length} commit(s), ${b.state.questions.length} question(s), est. $${b.outcome.totalCostUsd.toFixed(2)}`,
+        `\n${b.state.commits.length} commit(s), ${b.state.questions.length} question(s) · ${usage(config, [b.tracePath], b.outcome.totalCostUsd)}`,
       );
       for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
     },
@@ -230,7 +247,7 @@ const evalCmd = program
       names,
       repeat: Number(opts.repeat),
       ...(opts.label && { label: opts.label }),
-      onCase: (r) => console.log(`\n${formatCase(r)}`),
+      onCase: (r) => console.log(`\n${formatCase(r, billingMode(config))}`),
     });
     console.log(formatScorecard(result));
     if (opts.save) console.log(color.dim(`saved ${saveHistory(result)}`));

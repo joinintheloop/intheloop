@@ -13,6 +13,7 @@ import type { ProjectStore } from '../project/store.js';
 import type { TraceEvent } from '../trace/events.js';
 import { promptManifest } from '../trace/prompt-version.js';
 import { eventsOf, readTrace } from '../trace/reader.js';
+import { tokensOf } from '../usage.js';
 import { type Check, checkLabel, type EvalCase } from './case.js';
 import { gradeScreenshot } from './grader.js';
 import { ScriptedPerson } from './scripted.js';
@@ -39,7 +40,9 @@ export interface CaseResult {
   passed: number;
   total: number;
   checks: CheckResult[];
+  /** The SDK's dollar estimate. Shown only for API billing; on a subscription, tokens are shown. */
   costUsd: number;
+  tokens: number;
   durationMs: number;
   runIds: string[];
   projectDir: string;
@@ -125,6 +128,10 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
     total: checks.length,
     checks,
     costUsd: totalCost(events) + graderCost,
+    tokens: (() => {
+      const t = tokensOf(events);
+      return t.input + t.output + t.cached;
+    })(),
     durationMs: Date.now() - started,
     runIds,
     projectDir: store.dir,

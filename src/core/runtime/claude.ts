@@ -7,6 +7,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import { promptManifest } from '../trace/prompt-version.js';
 import type { TraceWriter } from '../trace/writer.js';
+import { planUsageFromEvent, savePlanUsage } from '../usage.js';
 import { APP_VERSION, SDK_VERSION } from '../version.js';
 
 /**
@@ -231,6 +232,19 @@ export class MessageMapper {
             is_error: Boolean(block.is_error),
             content: stringifyToolContent(block.content),
             ...(startedAt && { latency_ms: Date.now() - startedAt }),
+          });
+        }
+        return;
+      }
+
+      case 'rate_limit_event': {
+        const u = planUsageFromEvent(message.rate_limit_info);
+        if (u) {
+          savePlanUsage(u);
+          this.trace.emit('usage.plan', {
+            ...(u.fiveHour && { five_hour: u.fiveHour.utilization }),
+            ...(u.week && { week: u.week.utilization }),
+            ...(u.status && { status: u.status }),
           });
         }
         return;

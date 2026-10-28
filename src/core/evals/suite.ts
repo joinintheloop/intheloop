@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Config } from '../config.js';
 import type { PromptManifestT } from '../trace/events.js';
 import { promptManifest } from '../trace/prompt-version.js';
+import { type Billing, billingMode } from '../usage.js';
 import { PACKAGE_ROOT } from '../version.js';
 import { loadCase } from './case.js';
 import { type CaseResult, runCase } from './runner.js';
@@ -14,6 +15,7 @@ export interface SuiteResult {
   at: string;
   prompts: PromptManifestT;
   models: Config['models'];
+  billing: Billing;
   label?: string;
   cases: CaseResult[];
 }
@@ -54,6 +56,7 @@ export async function runSuite(
     at: new Date().toISOString(),
     prompts: promptManifest(),
     models: config.models,
+    billing: billingMode(config),
     ...(opts.label && { label: opts.label }),
     cases,
   };
@@ -84,6 +87,7 @@ export interface CaseSummary {
   passRate: number;
   checkPassRate: number;
   avgCost: number;
+  avgTokens: number;
   checks: Record<string, number>;
 }
 
@@ -103,6 +107,7 @@ export function summarize(result: SuiteResult): CaseSummary[] {
       passRate: runs.filter((r) => r.pass).length / runs.length,
       checkPassRate: totalChecks ? runs.reduce((s, r) => s + r.passed, 0) / totalChecks : 0,
       avgCost: runs.reduce((s, r) => s + r.costUsd, 0) / runs.length,
+      avgTokens: runs.reduce((s, r) => s + (r.tokens ?? 0), 0) / runs.length,
       checks,
     };
   });

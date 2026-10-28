@@ -48,7 +48,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 | Settings sources | none | `project` (loads the project's CLAUDE.md), `skills` allowlist |
 | Built-in tools | none (`tools: []`) | `Read Write Edit Glob Grep Skill`. **No shell.** |
 | Custom tools | 11: stage, feedback, plan, questions, decisions, confirmation, live edit, memory, schedule, phases | 5: `screenshot_site`, `read_feedback`, `mark_task`, `queue_question`, `commit_task` |
-| Caps | soft meter: warn at 80%, force close at 100% | `maxTurns` / `maxBudgetUsd` per run, re-checked after the run |
+| Caps | soft meter: on a subscription, the plan's 5-hour window (warn at 80%, wrap up at 97%); on an API key, est. meeting spend | `maxTurns` / `maxBudgetUsd` per run (the SDK's estimate, as a runaway guard), re-checked after the run |
 
 ## Guardrails (ADR-003)
 Layered, and every layer is one the SDK always runs:
@@ -90,6 +90,9 @@ The host requests transitions with `advance_phase`; a rejection lists what's mis
 - **Feedback targets:** `capture_feedback.target` comes from `/point <selector> | text` in the CLI, and from clicking the stage in M3.
 - **Preferences:** explicit setting > learned memory (`remember`) > shipped default (`templates/defaults/preferences.json`).
 - **Runs locally:** the builder only works while the app is running on the Mac. `prep_status` lets the host offer a reschedule when nothing got built.
+
+## Usage display (ADR-007)
+On the person's Claude login, nothing is charged per call, so the app shows **plan usage** (the 5-hour and weekly windows, from the SDK's `rate_limit_event`) plus tokens, and never dollars. Plan usage is account-wide, so it includes the builder's work between meetings. Dollars appear only with an API key or gateway.
 
 ## Tracing (ADR-004)
 `<project>/runs/<run_id>.jsonl`, one event per line, using the envelope `{v, seq, ts, run_id, role, parent_run_id?, meeting_id?, session_id?, type, data}`.
