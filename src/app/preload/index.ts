@@ -1,0 +1,23 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { InLoopApi, UiEvent } from '../shared/ipc.js';
+
+const api: InLoopApi = {
+  listProjects: () => ipcRenderer.invoke('projects:list'),
+  createProject: (name) => ipcRenderer.invoke('projects:create', name),
+  getVoice: () => ipcRenderer.invoke('voice:get'),
+  setVoice: (v) => ipcRenderer.invoke('voice:set', v),
+  startMeeting: (project) => ipcRenderer.invoke('meeting:start', project),
+  say: (text, target) => ipcRenderer.invoke('meeting:say', text, target),
+  audio: (wav, target) => ipcRenderer.invoke('meeting:audio', wav, target),
+  answer: (a) => ipcRenderer.invoke('meeting:answer', a),
+  leave: () => ipcRenderer.invoke('meeting:leave'),
+  stopSpeaking: () => ipcRenderer.invoke('tts:stop'),
+  fakeMic: () => ipcRenderer.invoke('test:fake-mic'),
+  onEvent: (fn) => {
+    const listener = (_: unknown, e: UiEvent) => fn(e);
+    ipcRenderer.on('event', listener);
+    return () => ipcRenderer.off('event', listener);
+  },
+};
+
+contextBridge.exposeInMainWorld('inloop', api);

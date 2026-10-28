@@ -41,3 +41,33 @@ What got built, what broke, what we learned, one entry per work session. Newest 
 **Numbers:** 4 cases × 3 repeats, all green. The builder case went from 1/3 to 3/3 (reason coverage now ≥90%), host-books from 0/3 to 3/3, nothing-agreed from 2/3 to 3/3, onboarding from 2/3 to 3/3. A full suite run costs about $1.50 (the builder case is most of it). M2 spent about $3.70 estimated in total, on the Claude Code login.
 
 **Next:** M3, the Electron shell: stage, live preview, push-to-talk, and voice through the `Channel` port.
+
+## 2026-10-28: Milestone 3, the app
+
+**Built:**
+- **Usage display:** before M3, the app stopped showing dollars on a subscription and now shows the plan's 5-hour and weekly usage. Most usage comes from building between meetings, so a per-meeting dollar meter was doubly misleading (ADR-007).
+- **The Electron app,** which runs the *same* meeting core through a new `AppChannel` (ADR-008):
+  - a live stage of the site (reloads when files change, click to point at an element);
+  - decision and confirmation cards you can click or answer aloud;
+  - a presence that listens, thinks and speaks;
+  - a phase rail, transcript, and plan usage;
+  - a building view after the meeting.
+- **Voice:** whisper.cpp locally (0.4s per utterance once warm) and macOS `say`. Listening is always-on by default with a simple voice-activity detector; push-to-talk is a toggle.
+
+**Broke:**
+- The first run showed no host text at all. The renderer crashed on "destroy_ is not a function", because this Chromium returns a Promise from `scrollIntoView` and an arrow-expression effect handed it to React as a cleanup.
+- Always-listening heard nothing in tests. macOS hadn't decided on microphone permission for the Electron binary, and Chromium waits on that even for its fake capture device. Tests now feed a WAV through the real pipeline in place of the OS mic.
+- The mic started recording while the host was still mid-opening.
+
+**Learned:** the `Channel` seam from M1 paid off: the app needed no meeting changes, only a new channel. End-to-end UI tests with Playwright's Electron driver found three real bugs in an hour.
+
+**Numbers:** the smoke test (voice turn, typed turn, two host replies) used about 2% of the 5-hour window. 89 unit tests.
+
+**Next:** trace viewer panel (M4).
+
+**M3 gate (Codex review):** 13 findings, all fixed. The serious ones:
+- **Decision and confirmation cards never resolved in the app.** The session's transcript wrapper was built with `Object.create(channel)`, so a stateful channel kept its pending choice on the wrapper, and answers went to the real object. The smoke test hadn't clicked a card. It does now, and a unit test pins the wrapper's behavior.
+- **A page in the preview could navigate the whole app window,** handing itself the preload bridge, or forge "pointed" messages. Now the window refuses navigation away from the app, the iframe is sandboxed, IPC accepts only the app's own frame, point messages are accepted only from our iframe while pointing, external links are http(s) only, and only audio capture for the app page is permitted.
+- **Lifecycle:** a failed start no longer locks meetings, "Back to projects" waits for the build, Esc and Leave drop queued speech, the mic releases if unmounted mid-start, and voice detection measures voiced time rather than buffer length.
+
+I also truncated `App.tsx` with a careless script line during the fixes and restored it from git. A reminder that `open(p, 'w')` runs before the read in the same expression.

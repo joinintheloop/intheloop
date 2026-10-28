@@ -19,6 +19,16 @@ const AuthSchema = z.discriminatedUnion('mode', [
 const CapsSchema = z.object({ maxTurns: z.number().int().positive(), maxBudgetUsd: z.number() });
 
 export const ConfigSchema = z.object({
+  voice: z
+    .object({
+      // Like a normal meeting, the app listens all the time; push-to-talk (hold space) is optional.
+      listening: z.enum(['always', 'push-to-talk']).default('always'),
+      speak: z.boolean().default(true),
+      /** A macOS voice name for `say` (see `say -v ?`); the system voice when unset. */
+      ttsVoice: z.string().optional(),
+      whisperModel: z.string().optional(),
+    })
+    .prefault({}),
   auth: AuthSchema.default({ mode: 'inherit-local-cli' }),
   models: z
     .object({

@@ -13,16 +13,19 @@
   },
   "scripts": {
     "inloop": "tsx src/cli/index.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/app/renderer",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",
     "format": "biome check --write .",
     "redteam": "tsx scripts/redteam.ts",
-    "eval": "tsx src/cli/index.ts eval"
+    "eval": "tsx src/cli/index.ts eval",
+    "app": "electron-vite dev",
+    "app:build": "electron-vite build"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.312",
+    "chokidar": "^6.0.0",
     "commander": "^15.0.0",
     "execa": "^10.2.1",
     "playwright": "^1.64.1",
@@ -32,8 +35,17 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",
     "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "electron": "^45.1.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vite": "^8.3.5",
     "vitest": "^5.0.5"
-  }
+  },
+  "main": "out/main/index.js"
 }

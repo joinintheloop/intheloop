@@ -10,6 +10,7 @@ import { timeId } from '../ids.js';
 import { commit, head } from '../project/git.js';
 import type { ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
+import type { TraceEvent } from '../trace/events.js';
 import { loadPrompt } from '../trace/prompt-version.js';
 import { TraceWriter } from '../trace/writer.js';
 import { billingMode, formatPlan, lastPlanUsage } from '../usage.js';
@@ -41,6 +42,8 @@ export interface MeetingOptions {
   liveEdits?: boolean;
   /** Called with every SDK message, e.g. to stream text in a UI. */
   onMessage?: (m: SDKMessage) => void;
+  /** Called with every trace event (phase changes, feedback, decisions, usage) for a UI. */
+  onEvent?: (e: TraceEvent) => void;
 }
 
 /** How long the session must stay quiet after a result before we treat the host as done. */
@@ -60,6 +63,7 @@ export async function runMeeting(
     role: 'host',
     meetingId,
   });
+  if (opts.onEvent) trace.onEvent(opts.onEvent);
   const store = baseStore.withTrace(trace);
   const root = canonicalize(store.dir);
   const baseCommit = await head(root);
@@ -240,13 +244,7 @@ export async function runMeeting(
       }
     : undefined;
 
-  const say = channel.say.bind(channel);
-  const recordingChannel: Channel = Object.assign(Object.create(channel), {
-    say: async (text: string) => {
-      transcript.push(`Host: ${text}`);
-      await say(text);
-    },
-  });
+  const recordingChannel = withTranscript(channel, (text) => transcript.push(`Host: ${text}`));
 
   const ctx: HostContext = {
     store,
@@ -440,6 +438,28 @@ export async function runMeeting(
     transcriptPath,
     ...(sha && { commit: sha }),
     liveEditRuns,
+  };
+}
+
+/**
+ * Wraps a channel to record what the host says. Every method delegates with the *original*
+ * channel as `this`: a prototype-based wrapper made channels that keep state between calls (the
+ * app's pending choice) store it on the wrapper, so answers never arrived (Codex review, M3).
+ */
+export function withTranscript(channel: Channel, onSay: (text: string) => void): Channel {
+  return {
+    kind: channel.kind,
+    mode: channel.mode,
+    nextTurn: () => channel.nextTurn(),
+    say: async (text) => {
+      onSay(text);
+      await channel.say(text);
+    },
+    show: (item) => channel.show(item),
+    choose: (q, options, evidence) => channel.choose(q, options, evidence),
+    confirm: (summary, evidence) => channel.confirm(summary, evidence),
+    rate: () => channel.rate(),
+    note: (text) => channel.note(text),
   };
 }
 

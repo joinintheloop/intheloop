@@ -247,3 +247,43 @@ describe('feedback guard', () => {
     }
   });
 });
+
+describe('channel wrapper', () => {
+  it('keeps state on the real channel, so answers reach a pending choice', async () => {
+    const { withTranscript } = await import('../src/core/meeting/session.js');
+    class Stateful {
+      readonly kind = 'voice' as const;
+      readonly mode = 'live' as const;
+      pending: ((id: string) => void) | undefined;
+      async nextTurn() {
+        return null;
+      }
+      async say() {}
+      async show() {}
+      choose() {
+        return new Promise<{ ok: true; via: 'click'; optionId: string }>((resolve) => {
+          this.pending = (id) => resolve({ ok: true, via: 'click', optionId: id });
+        });
+      }
+      async confirm() {
+        return { ok: false as const, error: 'n/a' };
+      }
+      async rate() {
+        return null;
+      }
+      note() {}
+    }
+    const real = new Stateful();
+    const said: string[] = [];
+    const wrapped = withTranscript(real, (t) => said.push(t));
+    const answer = wrapped.choose('A or B?', [
+      { id: 'A', label: 'a' },
+      { id: 'B', label: 'b' },
+    ]);
+    expect(real.pending).toBeTypeOf('function');
+    real.pending!('B');
+    await expect(answer).resolves.toMatchObject({ optionId: 'B' });
+    await wrapped.say('hello');
+    expect(said).toEqual(['hello']);
+  });
+});

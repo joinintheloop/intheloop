@@ -13,12 +13,23 @@ export const APP_VERSION = pkg.version;
 export const APP_ID = `intheloop/${APP_VERSION}`;
 
 function readSdkVersion(): string {
+  const direct = join(
+    PACKAGE_ROOT,
+    'node_modules',
+    '@anthropic-ai',
+    'claude-agent-sdk',
+    'package.json',
+  );
   try {
-    const require = createRequire(import.meta.url);
-    const sdkPkg = require.resolve('@anthropic-ai/claude-agent-sdk/package.json');
-    return (JSON.parse(readFileSync(sdkPkg, 'utf8')) as { version: string }).version;
+    return (JSON.parse(readFileSync(direct, 'utf8')) as { version: string }).version;
   } catch {
-    return 'unknown';
+    try {
+      const require = createRequire(import.meta.url);
+      const sdkPkg = require.resolve('@anthropic-ai/claude-agent-sdk/package.json');
+      return (JSON.parse(readFileSync(sdkPkg, 'utf8')) as { version: string }).version;
+    } catch {
+      return 'unknown';
+    }
   }
 }
 export const SDK_VERSION = readSdkVersion();

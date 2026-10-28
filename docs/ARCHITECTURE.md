@@ -2,7 +2,7 @@
 
 How In the Loop works today. Updated in the same PR as any change it describes. The original intent is in `SPEC.md`; every divergence is explained in `docs/decisions/`.
 
-**Status:** Milestone 2, evals and replay on the CLI.
+**Status:** Milestone 3, the Electron app with voice and a live stage.
 
 ## The loop
 
@@ -38,6 +38,21 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 | `templates/project/` | What a new project starts with: builder `CLAUDE.md`, product skills, site stub. |
 
 `src/core` imports nothing from the CLI or Electron. The M3 Electron main process, the M2 eval runner, and future email or phone channels reuse it as is.
+
+## The app (ADR-008)
+```
+src/app/main/       Electron main: window, IPC, runs runMeeting/runBuilder, voice, LivePreview
+src/app/preload/    contextBridge API (window.inloop); the renderer has no Node access
+src/app/renderer/   React: lobby, meeting room (stage, presence, phases, transcript, cards, usage), building view
+src/app/shared/     the typed IPC contract
+src/core/preview/   LivePreview: contained site server + live reload + click-to-point client
+src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) interfaces
+```
+- **`AppChannel`** is just another `Channel`, so the meeting code is identical to the CLI and evals.
+- Listening is **always-on by default**, using an energy-based voice-activity detector at 16 kHz, with push-to-talk (hold space) as a setting. The mic pauses while the host thinks or speaks.
+- **Pointing:** click "Point at something", then click the page. The selector is attached to your next turn as `capture_feedback.target`.
+- **After a meeting,** the app runs the builder and shows progress. Building only happens while the app is open.
+- **Security:** context isolation, no Node in the renderer, a CSP that allows frames only from the loopback preview, and the microphone as the only permission granted.
 
 ## Roles
 

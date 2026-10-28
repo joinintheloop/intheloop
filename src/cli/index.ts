@@ -277,7 +277,7 @@ evalCmd
     if (!path) throw new Error(`no trace for ${run}`);
     const dir = await promote(path, name, opts.note);
     console.log(
-      `${color.green('✓')} ${dir}\n${color.dim('next: write the checks in case.json, then npm run eval -- ' + name)}`,
+      `${color.green('✓')} ${dir}\n${color.dim(`next: write the checks in case.json, then npm run eval -- ${name}`)}`,
     );
   });
 

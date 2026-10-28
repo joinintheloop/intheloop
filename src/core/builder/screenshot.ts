@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, sep } from 'node:path';
 import type { Browser } from 'playwright';
@@ -56,11 +56,26 @@ const TYPES: Record<string, string> = {
  * path is canonicalized (which resolves symlinks) and must stay inside site/, and dotfiles are
  * refused.
  */
-export function serveSite(siteDir: string): Promise<{ origin: string; server: Server }> {
+export interface SiteServerOptions {
+  /**
+   * Extra routes under /__inloop/ and a script injected into HTML pages. Only the app's live
+   * preview uses this; screenshots get the plain site.
+   */
+  extras?: {
+    handle: (path: string, req: IncomingMessage, res: ServerResponse) => boolean;
+    inject: string;
+  };
+}
+
+export function serveSite(
+  siteDir: string,
+  opts: SiteServerOptions = {},
+): Promise<{ origin: string; server: Server }> {
   const root = canonicalize(siteDir);
   const server = createServer((req, res) => {
     try {
       const rel = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+      if (opts.extras && rel.startsWith('/__inloop/') && opts.extras.handle(rel, req, res)) return;
       const target = canonicalize(join(root, rel.endsWith('/') ? `${rel}index.html` : rel));
       const inside = target.startsWith(root + sep);
       const dotfile = target
@@ -71,8 +86,18 @@ export function serveSite(siteDir: string): Promise<{ origin: string; server: Se
         res.writeHead(404).end();
         return;
       }
-      res.writeHead(200, { 'content-type': TYPES[extname(target)] ?? 'application/octet-stream' });
-      res.end(readFileSync(target));
+      const type = TYPES[extname(target)] ?? 'application/octet-stream';
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+      if (opts.extras && extname(target) === '.html') {
+        const html = readFileSync(target, 'utf8');
+        res.end(
+          html.includes('</body>')
+            ? html.replace('</body>', `${opts.extras.inject}</body>`)
+            : html + opts.extras.inject,
+        );
+      } else {
+        res.end(readFileSync(target));
+      }
     } catch {
       res.writeHead(400).end();
     }

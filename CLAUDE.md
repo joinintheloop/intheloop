@@ -7,6 +7,7 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 
 ## Commands
 - `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `meet`, `trace`)
+- `npm run app`: the Electron app in dev mode. `npx electron-vite build && npx tsx scripts/app-smoke.ts scratch/fakemic.wav` drives it end to end with a WAV in place of the microphone
 - `npm run typecheck && npm test && npm run lint`: must be green before any PR
 - `npm run eval [-- <case> --repeat 3]`: the eval suite (spends tokens; the builder case is about $0.30 per run). Use `--repeat` before believing a change helped
 - `npm run inloop -- replay <run> [--rescore]`: re-run a past run against current prompts, or re-map it offline
@@ -29,6 +30,8 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 Run the affected eval cases with `--repeat 3` before and after, then `inloop eval compare`. Don't edit `prompts/` while an eval is running: sessions read prompts from disk when they start, so a mid-run edit contaminates the results.
 
 ## Gotchas
+- In the renderer, give effects braces. Newer Chromium returns a Promise from `scrollIntoView`, and an arrow-expression effect hands that Promise to React as its "cleanup" ("destroy_ is not a function").
+- macOS waits on microphone permission even for Chromium's fake capture device, so automated runs can't use getUserMedia. Use `INLOOP_FAKE_MIC`.
 - `canUseTool` is never called for tools that an allow rule or the permission mode already approved, and `dontAsk` mode never calls it at all. All guards live in the `PreToolUse` hook (`src/core/guards/`). Why: ADR-003.
 - `total_cost_usd` and `modelUsage` on result messages are **cumulative** in streaming sessions. Take the latest value; never sum them.
 - `options.env` **replaces** `process.env` for the Claude Code subprocess. Always spread `process.env`.

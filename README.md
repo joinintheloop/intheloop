@@ -6,6 +6,19 @@ Chat ends with output nobody reviews or acts on. In the Loop works the way peopl
 
 > **Status: early development (Milestone 1 of 6).** The core loop runs as a CLI with full tracing. The Mac app with voice and a live stage comes in Milestone 3. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+## Try the app
+
+```bash
+npm install
+npm run inloop -- doctor --install   # auth, SDK, and headless Chromium
+brew install whisper-cpp             # local speech-to-text
+mkdir -p ~/InTheLoop/.inloop/models && curl -L -o ~/InTheLoop/.inloop/models/ggml-base.en.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+npm run app
+```
+
+Pick or create a project and the meeting starts. It listens the whole time, like a normal meeting (switch to push-to-talk in the side panel if you prefer). Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
+
 ## Try it (CLI)
 
 Requires macOS, Node 22+, and Claude Code installed and logged in (or an API key; see [Auth](#auth)).

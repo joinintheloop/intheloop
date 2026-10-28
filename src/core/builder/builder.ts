@@ -9,6 +9,7 @@ import { hasChanges, head } from '../project/git.js';
 import { allTasks, findTask, nextTask } from '../project/plan.js';
 import type { ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
+import type { TraceEvent } from '../trace/events.js';
 import { loadPrompt } from '../trace/prompt-version.js';
 import { TraceWriter } from '../trace/writer.js';
 import { type BuilderRunState, builderServer } from './builder-tools.js';
@@ -27,6 +28,8 @@ export interface BuilderJob {
   meetingId?: string;
   runId?: string;
   abortController?: AbortController;
+  /** Called with every trace event, e.g. so the app can show progress between meetings. */
+  onEvent?: (e: TraceEvent) => void;
 }
 
 export interface BuilderResult {
@@ -60,6 +63,7 @@ async function execute(
     ...(job.parentRunId && { parentRunId: job.parentRunId }),
     ...(job.meetingId && { meetingId: job.meetingId }),
   });
+  if (job.onEvent) trace.onEvent(job.onEvent);
   const store = baseStore.withTrace(trace);
   const state: BuilderRunState = { commits: [], statusChanges: [], questions: [] };
   const caps = job.kind === 'live_edit' ? config.caps.liveEdit : config.caps.build;
