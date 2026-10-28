@@ -1,0 +1,30 @@
+# In the Loop: developing this repo
+
+This file is for agents (and people) working **on** In the Loop. It is not the prompt the product's own agents get; those live in `prompts/` and `templates/project/CLAUDE.md`.
+
+## What this is
+A Mac app where you work with Claude in scheduled meetings instead of chat. `SPEC.md` is the original v1 spec, `docs/ARCHITECTURE.md` is how it actually works now, `docs/decisions/` explains every place the two differ, and `docs/ROADMAP.md` lists what comes after v1.
+
+## Commands
+- `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `meet`, `trace`)
+- `npm run typecheck && npm test && npm run lint`: must be green before any PR
+- `INLOOP_LIVE=1 npm test`: also runs the live tests, which call the real model and spend tokens
+
+## Layout
+- `src/core/`: everything headless. **No CLI or Electron imports here.** The Electron main process (M3), the eval runner (M2) and a future phone or email channel all reuse it, so anything UI-specific goes behind the `Channel` port.
+- `src/cli/`: the commander CLI. Thin; it parses arguments and renders, and holds no logic.
+- `prompts/`: versioned prompts. Every run records a content hash of these, so changing one is a harness change that shows up in traces and evals.
+- `templates/project/`: copied into each new project at `~/InTheLoop/<name>/`. Product skills live at `templates/project/.claude/skills/`, **not** in this repo's `.claude/skills/`, because skills there would load into dev sessions on this repo.
+
+## Rules of the road
+- **Real architecture decisions get an ADR** in `docs/decisions/NNN-title.md` (use the `adr` skill): context, options, choice, why. A decision is "real" if someone could reasonably have picked differently.
+- **Keep `docs/ARCHITECTURE.md` current** in the same PR as the change.
+- **End of a work session:** append to `docs/DEVLOG.md` with the `devlog` skill. Plain language, since parts get published.
+- **Branch + small PR per slice, squash-merged.** The squash message explains *why*. Never commit to `main`.
+- **Read the SDK, not memory.** The installed `.d.ts` at `node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts` is the source of truth for Agent SDK options. Several spec assumptions turned out wrong (see ADR-003).
+
+## Gotchas
+- `canUseTool` is never called for tools that an allow rule or the permission mode already approved, and `dontAsk` mode never calls it at all. All guards live in the `PreToolUse` hook (`src/core/guards/`). Why: ADR-003.
+- `total_cost_usd` and `modelUsage` on result messages are **cumulative** in streaming sessions. Take the latest value; never sum them.
+- `options.env` **replaces** `process.env` for the Claude Code subprocess. Always spread `process.env`.
+- A single-shot `query()` throws *after* yielding an error result (`error_max_turns`, `error_max_budget_usd`). Catch it, and still record the result.

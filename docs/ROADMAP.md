@@ -1,0 +1,40 @@
+# Roadmap
+
+## v1 milestones (from `SPEC.md`)
+1. **Core loop as a CLI with tracing.** A transcript or a live text meeting goes in; a plan update, a builder run, commits and questions come out. `runs/*.jsonl` from the start.
+2. **Evals and replay on the CLI,** with 3 seed cases.
+3. **Electron shell:** stage, live preview, push-to-talk voice, host/builder split, state machine.
+4. **Trace viewer panel.**
+5. **Calendar invites, deep links, "what changed" opening.**
+6. **Polish:** README with GIF, ARCHITECTURE.md, demo script, harness write-up. The repo goes public.
+
+## After v1
+These are deliberately not built yet, but v1 builds the seams they need (listed under each).
+
+### "This could've been an email" mode
+Async check-ins instead of a live meeting. The loop is the same (what changed → feedback → next steps → next check-in), but it arrives as a message and you answer by replying. Email first, then Slack or other chat. The host can suggest downgrading ("nothing here needs a call, I'll send a recap") or upgrading (a reply raises something worth meeting about).
+*Seam:* the `Channel` port, plus `mode: 'live' | 'async'` on every session.
+
+### Customizable AI presence
+The visual for the AI side of the meeting: an orb, waveform, avatar or character. It ships with 1–3 simple defaults, and you can use In the Loop itself to design and build your own, in a meeting whose project is the app's own skin.
+*Seam:* the stage renders `StageItem` data behind a component boundary, so the presenter visual is swappable.
+
+### Companion phone app
+Take meetings, change the schedule, and steer work between meetings from your phone. The Mac still does the work.
+*Seam:* a headless `core` that emits typed events and accepts input through `Channel`. It needs a relay or tunnel to the Mac.
+
+### Reference sources
+Start a project from a Google Drive folder, docs, or local files.
+*Seam:* the path guard supports read-only roots (Read allowed, Write denied).
+
+### Beyond websites
+Coaching, learning, business planning, party planning, games. The harness is the same, with different defaults, skills and stage item types.
+*Seam:* `Preferences` (shipped defaults → user settings → learned memory) and `StageItem` as data.
+
+### Other model providers
+A second builder runtime, for example the OpenAI Codex SDK with ChatGPT sign-in.
+*Seam:* the `AgentRuntime` interface and a provider-neutral trace schema (ADR-001).
+
+## Constraints that shape all of this
+- **It runs on your Mac, while your Mac is on.** The builder only works while In the Loop is running. If the planned work didn't happen before a meeting, the host offers to reschedule or switch to an async check-in, rather than presenting nothing.
+- **Meetings are joined from the computer** until the phone app exists.
