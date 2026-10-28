@@ -1,0 +1,348 @@
+import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
+import { z } from 'zod';
+import type { ProjectStore } from '../project/store.js';
+import type { TraceWriter } from '../trace/writer.js';
+import type { Channel } from './channels.js';
+import { canTransition, type MeetingFacts, PHASES, type Phase } from './phase.js';
+import { type StageItem, StageItemSchema } from './stage.js';
+
+/**
+ * The host's tools. It has no file or shell access: everything it does goes through these, and
+ * each one requires a `reason` that lands in the trace.
+ *
+ * Tools that record what the *person* decided (ask_decision, request_confirmation) don't take the
+ * model's word for it: the channel captures the answer from real input, or, for a recorded
+ * transcript, checks the cited line was said by the person.
+ */
+
+export interface MeetingState {
+  phase: Phase;
+  facts: MeetingFacts;
+  stage?: StageItem;
+  liveEdits: Map<string, { instruction: string; status: 'queued' | 'done' | 'failed' }>;
+}
+
+export interface HostContext {
+  store: ProjectStore;
+  trace: TraceWriter;
+  channel: Channel;
+  meetingId: string;
+  state: MeetingState;
+  /** Starts a live edit in the background. Absent when live edits aren't available. */
+  requestLiveEdit?: (req: {
+    instruction: string;
+    feedbackIds: string[];
+    taskId?: string;
+  }) => string;
+}
+
+const reason = z
+  .string()
+  .min(3)
+  .describe('One line: why, tied to what is on stage or what the person said');
+const lineId = z
+  .string()
+  .optional()
+  .describe('Transcript line id (e.g. "L12") where the person said this');
+const ok = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
+const fail = (t: string) => ({ content: [{ type: 'text' as const, text: t }], isError: true });
+
+const PlanOpSchema = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('set_title'), title: z.string() }),
+  z.object({
+    op: z.literal('set_goal'),
+    text: z.string().describe('The brief: who it’s for, what it must do, what done looks like'),
+  }),
+  z.object({ op: z.literal('add_phase'), title: z.string() }),
+  z.object({
+    op: z.literal('add_task'),
+    phase: z.string(),
+    text: z.string().describe('One concrete, checkable change'),
+    feedback_ids: z.array(z.string()).optional(),
+  }),
+  z.object({ op: z.literal('edit_task'), task_id: z.string(), text: z.string() }),
+  z.object({ op: z.literal('drop_task'), task_id: z.string() }),
+]);
+
+export function hostServer(ctx: HostContext) {
+  const { store, trace, channel, state, meetingId } = ctx;
+  const syncRevision = () => {
+    state.facts.currentPlanRevision = store.planRevision();
+  };
+
+  return createSdkMcpServer({
+    name: 'host',
+    version: '1.0.0',
+    alwaysLoad: true,
+    tools: [
+      tool(
+        'show_on_stage',
+        'Put something on the stage: the site (optionally pointing at one element), a before/after, an agenda, a decision with options, a question, a short slide, or text. Show before you talk about it.',
+        { item: StageItemSchema, reason },
+        async (args) => {
+          state.stage = args.item;
+          state.facts.agendaShown = true;
+          trace.emit('stage.show', { item: args.item, reason: args.reason });
+          await channel.show(args.item);
+          return ok('On stage.');
+        },
+      ),
+
+      tool(
+        'capture_feedback',
+        'Record one piece of feedback from the person, in their words, tied to what was on stage. One call per distinct point.',
+        {
+          text: z.string().min(3),
+          target: z
+            .string()
+            .optional()
+            .describe('What it’s about: a CSS selector, page, or segment id'),
+          line_id: lineId,
+          reason,
+        },
+        async (args) => {
+          const target =
+            args.target ??
+            (state.stage?.kind === 'site'
+              ? (state.stage.selector ?? state.stage.page ?? 'site')
+              : undefined);
+          const fb = store.addFeedback({
+            text: args.text,
+            meetingId,
+            ...(target && { target }),
+            ...(args.line_id && { lineId: args.line_id }),
+          });
+          return ok(`Captured ${fb.id}.`);
+        },
+      ),
+
+      tool(
+        'update_plan',
+        'Change plan.md: set the title or goal, add phases, or add, edit or drop tasks. Link tasks to the feedback that caused them. Returns new task ids.',
+        {
+          ops: z.array(PlanOpSchema).min(1),
+          summary: z.string().describe('What changed, in one line'),
+          reason,
+        },
+        async (args) => {
+          try {
+            const { added, revision } = store.updatePlan(args.ops, args.summary);
+            state.facts.planUpdated = true;
+            syncRevision();
+            return ok(
+              `Plan updated (revision ${revision}).${added.length ? ` New tasks: ${added.join(', ')}.` : ''}`,
+            );
+          } catch (err) {
+            return fail((err as Error).message);
+          }
+        },
+      ),
+
+      tool(
+        'queue_question',
+        'Save a question for later, when it can’t be answered now. It goes on the next agenda.',
+        { text: z.string().min(5), reason },
+        async (args) => ok(`Queued ${store.addQuestion(args.text, meetingId).id}.`),
+      ),
+
+      tool(
+        'answer_question',
+        'Record the person’s answer to an open question (from questions.md).',
+        { question_id: z.string(), answer: z.string(), line_id: lineId, reason },
+        async (args) => {
+          try {
+            store.answerQuestion(args.question_id, args.answer);
+            return ok(`Recorded the answer to ${args.question_id}.`);
+          } catch (err) {
+            return fail((err as Error).message);
+          }
+        },
+      ),
+
+      tool(
+        'ask_decision',
+        'Offer the person a choice (2–4 options, labeled A, B, …) and record what they pick. They can click or say it. Live, this waits for their answer. For a transcript, give line_id and option_id for where they chose.',
+        {
+          question: z.string(),
+          options: z
+            .array(
+              z.object({
+                id: z.string(),
+                label: z.string(),
+                detail: z.string().optional(),
+                page: z.string().optional(),
+              }),
+            )
+            .min(2)
+            .max(4),
+          line_id: lineId,
+          option_id: z
+            .string()
+            .optional()
+            .describe('Transcript mode only: the option the person chose'),
+          reason,
+        },
+        async (args) => {
+          const item: StageItem = {
+            kind: 'decision',
+            question: args.question,
+            options: args.options,
+          };
+          state.stage = item;
+          trace.emit('stage.show', { item, reason: args.reason });
+          await channel.show(item);
+          const r = await channel.choose(args.question, args.options, {
+            ...(args.line_id && { lineId: args.line_id }),
+            ...(args.option_id && { optionId: args.option_id }),
+          });
+          if (!r.ok) return fail(`No decision recorded: ${r.error}`);
+          const option = args.options.find((o) => o.id === r.optionId)!;
+          const dec = store.addDecision({
+            question: args.question,
+            choice: `${option.id}: ${option.label}`,
+            via: r.via,
+            meetingId,
+            ...(args.line_id && { lineId: args.line_id }),
+          });
+          return ok(`The person chose ${option.id} (${option.label}). Recorded as ${dec.id}.`);
+        },
+      ),
+
+      tool(
+        'request_live_edit',
+        'Ask the builder to make a small change now, while you keep talking. Returns immediately with an edit id; you’ll get a "[builder]" message when it’s done. Never say it’s done before that message arrives.',
+        {
+          instruction: z.string().min(5).describe('Exactly what to change, and where'),
+          feedback_ids: z
+            .array(z.string())
+            .min(1)
+            .describe('Capture the feedback first, then pass its id'),
+          task_id: z.string().optional(),
+          reason,
+        },
+        async (args) => {
+          if (!ctx.requestLiveEdit) {
+            return fail(
+              'Live edits aren’t available in this mode. Add a task with update_plan instead.',
+            );
+          }
+          const editId = ctx.requestLiveEdit({
+            instruction: args.instruction,
+            feedbackIds: args.feedback_ids,
+            ...(args.task_id && { taskId: args.task_id }),
+          });
+          return ok(
+            `Queued ${editId}. Tell the person it's underway; I'll message you when it's done.`,
+          );
+        },
+      ),
+
+      tool(
+        'request_confirmation',
+        'Read the next steps back and ask the person to confirm. The app captures their yes or no. Required before scheduling; any plan change after this invalidates it. For a transcript, give the line_id where they agreed.',
+        {
+          summary: z.string().describe('Decisions and next steps, exactly as you read them back'),
+          line_id: lineId,
+          reason,
+        },
+        async (args) => {
+          syncRevision();
+          const r = await channel.confirm(
+            args.summary,
+            args.line_id ? { lineId: args.line_id } : undefined,
+          );
+          if (!r.ok) return fail(`Not confirmed: ${r.error}`);
+          state.facts.confirmation = {
+            confirmed: r.confirmed,
+            planRevision: state.facts.currentPlanRevision,
+          };
+          trace.emit('confirmation.captured', {
+            confirmed: r.confirmed,
+            plan_revision: state.facts.currentPlanRevision,
+            via: r.via,
+          });
+          return ok(
+            r.confirmed
+              ? 'The person confirmed.'
+              : 'The person did not confirm. Ask what to change.',
+          );
+        },
+      ),
+
+      tool(
+        'remember',
+        'Save something about how this person likes to work, so future meetings adapt (for example "keep meetings to 15 minutes"). Use key and value only for a known preference (e.g. meeting.lengthMinutes). Tell the person what you saved.',
+        {
+          text: z.string(),
+          evidence: z.string().describe('What they said that shows this'),
+          key: z.string().optional(),
+          value: z.string().optional(),
+          reason,
+        },
+        async (args) => {
+          const m = store.addMemory({
+            text: args.text,
+            evidence: args.evidence,
+            meetingId,
+            ...(args.key && { key: args.key }),
+            ...(args.value && { value: args.value }),
+          });
+          return ok(`Saved ${m.id}.`);
+        },
+      ),
+
+      tool(
+        'schedule_meeting',
+        'Book the next meeting (ISO 8601 date-time with timezone) with a short agenda, or record that the person declined to book one.',
+        {
+          when: z.string().optional().describe('e.g. 2026-10-30T10:00:00-07:00'),
+          agenda: z.array(z.string()).max(6).optional(),
+          declined: z.boolean().optional(),
+          reason,
+        },
+        async (args) => {
+          if (args.declined) {
+            state.facts.scheduleDeclined = true;
+            return ok('Recorded: no next meeting booked.');
+          }
+          if (!args.when || Number.isNaN(Date.parse(args.when))) {
+            return fail('Give `when` as an ISO 8601 date-time, e.g. 2026-10-30T10:00:00-07:00.');
+          }
+          if (Date.parse(args.when) < Date.now()) return fail(`${args.when} is in the past.`);
+          store.upsertMeeting({
+            id: `mtg_next_${meetingId.slice(4)}`,
+            mode: 'live',
+            status: 'scheduled',
+            scheduled_for: args.when,
+            agenda: args.agenda ?? [],
+          });
+          state.facts.scheduled = true;
+          return ok(`Booked for ${args.when}. (Calendar invites come in a later version.)`);
+        },
+      ),
+
+      tool(
+        'advance_phase',
+        `Move the meeting to another phase (${PHASES.join(', ')}). The app checks the conditions and tells you what's missing.`,
+        { to: z.enum(PHASES), reason },
+        async (args) => {
+          syncRevision();
+          const from = state.phase;
+          const r = canTransition(from, args.to, state.facts);
+          trace.emit('phase.transition', {
+            from,
+            to: args.to,
+            accepted: r.ok,
+            missing: r.ok ? [] : r.missing,
+            reason: args.reason,
+          });
+          if (!r.ok) return fail(`Still in ${from}. Before ${args.to}: ${r.missing.join('; ')}.`);
+          state.phase = args.to;
+          return ok(
+            args.to === 'ended' ? 'Meeting ended. Say a short goodbye.' : `Now in ${args.to}.`,
+          );
+        },
+      ),
+    ],
+  });
+}

@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { parseTranscript, RecordedTranscript } from '../src/core/meeting/channels.js';
+import { Inbox } from '../src/core/meeting/inbox.js';
+import {
+  blockers,
+  canTransition,
+  initialFacts,
+  type MeetingFacts,
+} from '../src/core/meeting/phase.js';
+import { prepareMeeting } from '../src/core/meeting/prepare.js';
+import { commit } from '../src/core/project/git.js';
+import { createProject } from '../src/core/project/scaffold.js';
+import { eventsOf, readTrace } from '../src/core/trace/reader.js';
+import { testTrace, tmp } from './helpers.js';
+
+const facts = (over: Partial<MeetingFacts> = {}): MeetingFacts => ({
+  ...initialFacts('rev1'),
+  ...over,
+});
+
+describe('phase machine', () => {
+  it('requires the agenda before leaving opening', () => {
+    expect(canTransition('opening', 'review', facts())).toMatchObject({ ok: false });
+    expect(canTransition('opening', 'review', facts({ agendaShown: true }))).toEqual({ ok: true });
+    expect(canTransition('opening', 'feedback', facts({ agendaShown: true }))).toEqual({
+      ok: true,
+    });
+  });
+
+  it('rejects skipping phases and going back to opening', () => {
+    const r = canTransition('opening', 'schedule', facts({ agendaShown: true }));
+    expect(r.ok).toBe(false);
+    expect(canTransition('feedback', 'opening', facts()).ok).toBe(false);
+    expect(canTransition('ended', 'close', facts()).ok).toBe(false);
+  });
+
+  it('close needs an updated plan and no live edits in flight', () => {
+    const r = canTransition('feedback', 'close', facts({ pendingEdits: 1 }));
+    expect(!r.ok && r.missing).toHaveLength(2);
+    expect(canTransition('feedback', 'close', facts({ planUpdated: true })).ok).toBe(true);
+  });
+
+  it('schedule needs a confirmation for the current plan revision', () => {
+    expect(canTransition('close', 'schedule', facts()).ok).toBe(false);
+    const stale = facts({ confirmation: { confirmed: true, planRevision: 'rev0' } });
+    const r = canTransition('close', 'schedule', stale);
+    expect(!r.ok && r.missing[0]).toMatch(/plan changed/);
+    expect(
+      canTransition(
+        'close',
+        'schedule',
+        facts({ confirmation: { confirmed: true, planRevision: 'rev1' } }),
+      ).ok,
+    ).toBe(true);
+    expect(
+      canTransition(
+        'close',
+        'schedule',
+        facts({ confirmation: { confirmed: false, planRevision: 'rev1' } }),
+      ).ok,
+    ).toBe(false);
+  });
+
+  it('ended needs a booking or an explicit decline', () => {
+    expect(canTransition('schedule', 'ended', facts()).ok).toBe(false);
+    expect(canTransition('schedule', 'ended', facts({ scheduled: true })).ok).toBe(true);
+    expect(canTransition('schedule', 'ended', facts({ scheduleDeclined: true })).ok).toBe(true);
+  });
+
+  it('can go back from close to feedback', () => {
+    expect(canTransition('close', 'feedback', facts({ agendaShown: true })).ok).toBe(true);
+  });
+
+  it('lists blockers for the host every turn', () => {
+    expect(Object.keys(blockers('opening', facts()))).toEqual(['review', 'feedback']);
+    expect(blockers('opening', facts({ agendaShown: true }))).toEqual({});
+  });
+});
+
+describe('recorded transcript', () => {
+  const md = `# Onboarding\n\n**Maya:** I run a bakery.\nIt's called Crumb.\nHost: Option A or B?\nMaya: B please.\n`;
+  it('parses speakers, continuation lines and who is the person', () => {
+    expect(parseTranscript(md)).toEqual([
+      { lineId: 'L1', speaker: 'Maya', text: "I run a bakery. It's called Crumb.", isPerson: true },
+      { lineId: 'L2', speaker: 'Host', text: 'Option A or B?', isPerson: false },
+      { lineId: 'L3', speaker: 'Maya', text: 'B please.', isPerson: true },
+    ]);
+  });
+
+  it('records a choice only when it cites a line the person said', async () => {
+    const t = new RecordedTranscript(md);
+    const options = [
+      { id: 'A', label: 'Photo' },
+      { id: 'B', label: 'Illustration' },
+    ];
+    expect(await t.choose('Hero?', options)).toMatchObject({ ok: false });
+    expect(await t.choose('Hero?', options, { lineId: 'L2', optionId: 'B' })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/not the person/),
+    });
+    expect(await t.choose('Hero?', options, { lineId: 'L3', optionId: 'C' })).toMatchObject({
+      ok: false,
+    });
+    expect(await t.choose('Hero?', options, { lineId: 'L3', optionId: 'B' })).toEqual({
+      ok: true,
+      via: 'transcript',
+      optionId: 'B',
+    });
+    expect(await t.confirm('next steps', { lineId: 'L9' })).toMatchObject({ ok: false });
+  });
+
+  it('delivers the transcript once, with line ids', async () => {
+    const t = new RecordedTranscript(md);
+    expect((await t.nextTurn())?.text).toContain('[L3] Maya: B please.');
+    expect(await t.nextTurn()).toBeNull();
+  });
+});
+
+describe('inbox', () => {
+  it('stamps only user input as human and traces every message', async () => {
+    const trace = testTrace('host');
+    const inbox = new Inbox(trace);
+    inbox.push({ source: 'user', text: 'hi', lineId: 'L1' });
+    inbox.push({ source: 'builder', text: 'edit_1 done' });
+    inbox.close();
+    const msgs = [];
+    for await (const m of inbox) msgs.push(m);
+    expect(msgs.map((m) => m.origin)).toEqual([
+      { kind: 'human' },
+      { kind: 'channel', server: 'inloop' },
+    ]);
+    expect(msgs[1]?.message.content).toBe('[builder] edit_1 done');
+    expect(eventsOf(readTrace(trace.path), 'input').map((i) => i.source)).toEqual([
+      'user',
+      'builder',
+    ]);
+  });
+});
+
+describe('prepare meeting', () => {
+  it('scripts an onboarding for a new project', async () => {
+    const store = await createProject('prep1', tmp());
+    const script = await prepareMeeting(store, 'mtg_1');
+    expect(script.kind).toBe('onboarding');
+    expect(script.segments[0]?.stage.kind).toBe('agenda');
+  });
+
+  it('says plainly when nothing was built, so the host can offer to reschedule', async () => {
+    const store = await createProject('prep2', tmp());
+    store.upsertMeeting({
+      id: 'mtg_a',
+      mode: 'live',
+      status: 'held',
+      agenda: [],
+      base_commit: (await import('../src/core/project/git.js').then((g) => g.head(store.dir)))!,
+    });
+    const script = await prepareMeeting(store, 'mtg_b');
+    expect(script.prepStatus).toBe('nothing_new');
+    expect(script.segments[0]?.say).toMatch(/reschedule/);
+  });
+
+  it('presents builder commits since the last meeting', async () => {
+    const store = await createProject('prep3', tmp());
+    const { head } = await import('../src/core/project/git.js');
+    const base = (await head(store.dir))!;
+    store.upsertMeeting({
+      id: 'mtg_a',
+      mode: 'live',
+      status: 'held',
+      agenda: [],
+      base_commit: base,
+    });
+    const { added } = store.updatePlan(
+      [
+        { op: 'add_task', phase: 'Draft', text: 'Hero' },
+        { op: 'add_task', phase: 'Draft', text: 'Menu' },
+      ],
+      'x',
+    );
+    store.write('site/index.html', '<h1>Crumb</h1>');
+    await commit(store.dir, 'Add hero', { 'InLoop-Run': 'run_x', 'InLoop-Task': added[0]! }, [
+      'site',
+      'plan.md',
+    ]);
+    const script = await prepareMeeting(store, 'mtg_b');
+    expect(script.prepStatus).toBe('partial');
+    expect(script.segments.map((s) => s.title)).toContain('Hero');
+  });
+});

@@ -1,0 +1,425 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import { authEnv } from '../auth.js';
+import { runBuilder } from '../builder/builder.js';
+import { type Config, inloopHome } from '../config.js';
+import { guardHook } from '../guards/hooks.js';
+import { canonicalize } from '../guards/paths.js';
+import { timeId } from '../ids.js';
+import { commit, head } from '../project/git.js';
+import type { ProjectStore } from '../project/store.js';
+import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
+import { loadPrompt } from '../trace/prompt-version.js';
+import { TraceWriter } from '../trace/writer.js';
+import type { Channel } from './channels.js';
+import { type HostContext, hostServer, type MeetingState } from './host-tools.js';
+import { Inbox, type InboxMessage } from './inbox.js';
+import { blockers, initialFacts } from './phase.js';
+import { prepareMeeting } from './prepare.js';
+import type { MeetingScript } from './stage.js';
+
+/**
+ * Runs one meeting: prepares the script, opens one streaming host session, pumps turns between
+ * the channel and the session, and closes out (transcript, record, commit). The between-meetings
+ * build is left to the caller, so the CLI or app decides when it runs.
+ */
+
+export interface MeetingResult {
+  meetingId: string;
+  runId: string;
+  tracePath: string;
+  outcome: RunOutcome;
+  endedIn: string;
+  transcriptPath: string;
+  commit?: string;
+  liveEditRuns: string[];
+}
+
+export interface MeetingOptions {
+  liveEdits?: boolean;
+  /** Called with every SDK message, e.g. to stream text in a UI. */
+  onMessage?: (m: SDKMessage) => void;
+}
+
+/** How long the session must stay quiet after a result before we treat the host as done. */
+const SETTLE_MS = 400;
+
+export async function runMeeting(
+  baseStore: ProjectStore,
+  config: Config,
+  channel: Channel,
+  opts: MeetingOptions = {},
+): Promise<MeetingResult> {
+  const meetingId = timeId('mtg');
+  const runId = timeId('run');
+  const trace = new TraceWriter({
+    dir: join(baseStore.dir, 'runs'),
+    runId,
+    role: 'host',
+    meetingId,
+  });
+  const store = baseStore.withTrace(trace);
+  const root = canonicalize(store.dir);
+  const baseCommit = await head(root);
+  const startedAt = new Date().toISOString();
+
+  const script = await prepareMeeting(store, meetingId);
+  store.write(`meetings/${meetingId}/script.json`, `${JSON.stringify(script, null, 2)}\n`);
+  store.upsertMeeting({
+    id: meetingId,
+    mode: channel.mode,
+    status: 'in_progress',
+    started_at: startedAt,
+    agenda: script.segments.map((s) => s.title),
+    prep_status: script.prepStatus,
+    run_id: runId,
+    ...(baseCommit && { base_commit: baseCommit }),
+  });
+
+  const state: MeetingState = {
+    phase: 'opening',
+    facts: initialFacts(store.planRevision()),
+    liveEdits: new Map(),
+  };
+  const inbox = new Inbox(trace);
+  const transcript: string[] = [];
+  const liveEditRuns: string[] = [];
+  const editPromises: Promise<unknown>[] = [];
+  let costSoFar = 0;
+  let warned = false;
+
+  // ── idle detection: the host is done when a result arrives and nothing follows it ──────
+  let busy = false;
+  let settleTimer: NodeJS.Timeout | undefined;
+  let idleWaiters: (() => void)[] = [];
+  const markBusy = () => {
+    busy = true;
+    if (settleTimer) clearTimeout(settleTimer);
+  };
+  const waitIdle = () =>
+    new Promise<void>((resolve) => {
+      if (!busy) resolve();
+      else idleWaiters.push(resolve);
+    });
+  const push = (msg: InboxMessage, withContext = false) => {
+    markBusy();
+    inbox.push(msg, withContext ? `${stateBlock()}${contextBlock()}` : stateBlock());
+  };
+
+  const stateBlock = () => {
+    const pending = [...state.liveEdits].filter(([, e]) => e.status === 'queued').map(([id]) => id);
+    const blocked = Object.entries(blockers(state.phase, state.facts))
+      .map(([to, m]) => `  to ${to}: ${m.join('; ')}`)
+      .join('\n');
+    return [
+      '<meeting-state>',
+      `now: ${new Date().toString()}`,
+      `phase: ${state.phase}`,
+      `on stage: ${state.stage ? JSON.stringify(state.stage) : 'nothing'}`,
+      `live edits in progress: ${pending.join(', ') || 'none'}`,
+      blocked ? `not yet possible:\n${blocked}` : 'all next phases are available',
+      `cost so far: $${costSoFar.toFixed(2)} of a $${config.caps.meeting.softLimitUsd.toFixed(2)} soft limit`,
+      '</meeting-state>\n\n',
+    ].join('\n');
+  };
+
+  const contextBlock = () => {
+    const prefs = Object.entries(store.preferences())
+      .map(([k, v]) => `- ${k}: ${v}`)
+      .join('\n');
+    const memories =
+      store
+        .memories()
+        .map((m) => `- ${m.text}`)
+        .join('\n') || '(none yet)';
+    const questions = store.questions().filter((q) => q.status === 'todo');
+    return [
+      '<context>',
+      `Meeting ${meetingId} (${script.kind}, ${channel.mode}). Prep status: ${script.prepStatus}.`,
+      '',
+      '## plan.md',
+      store.read('plan.md').trim(),
+      '',
+      '## Open questions',
+      questions.map((q) => `- ${q.id}: ${q.text}`).join('\n') || '(none)',
+      '',
+      '## Decisions so far',
+      store
+        .decisions()
+        .map((d) => `- ${d.text}`)
+        .join('\n') || '(none)',
+      '',
+      '## Preferences (defaults, adjusted by what we learned)',
+      prefs,
+      '',
+      '## What I have learned about working with this person',
+      memories,
+      '',
+      '## Presenter script (hints; say it in your own words, in whatever order they choose)',
+      renderScript(script),
+      '</context>\n\n',
+    ].join('\n');
+  };
+
+  const requestLiveEdit: HostContext['requestLiveEdit'] = opts.liveEdits
+    ? ({ instruction, feedbackIds, taskId }) => {
+        const editId = timeId('edit');
+        const childRunId = timeId('run');
+        state.liveEdits.set(editId, { instruction, status: 'queued' });
+        state.facts.pendingEdits++;
+        liveEditRuns.push(childRunId);
+        trace.emit('builder.spawn', {
+          child_run_id: childRunId,
+          kind: 'live_edit',
+          task_ids: taskId ? [taskId] : [],
+          feedback_ids: feedbackIds,
+        });
+        channel.note(`Builder started ${editId}: ${instruction}`);
+        const job = runBuilder(baseStore, config, {
+          kind: 'live_edit',
+          runId: childRunId,
+          parentRunId: runId,
+          meetingId,
+          instruction,
+          feedbackIds,
+          ...(taskId && { taskIds: [taskId] }),
+        })
+          .then((r) => {
+            const done = r.state.commits.length > 0 && !r.outcome.isError;
+            state.liveEdits.set(editId, { instruction, status: done ? 'done' : 'failed' });
+            // The message reflects verified run state (commits, errors), not the builder's claims.
+            const summary = done
+              ? `${editId} done: committed ${r.state.commits.map((c) => c.sha.slice(0, 8)).join(', ')}. Builder says: ${r.outcome.result?.trim().slice(0, 400) ?? ''}`
+              : `${editId} did not finish (${r.outcome.subtype}${r.violations.length ? `; ${r.violations.join('; ')}` : ''}). Nothing was committed.`;
+            return summary;
+          })
+          .catch((err: Error) => {
+            state.liveEdits.set(editId, { instruction, status: 'failed' });
+            return `${editId} failed: ${err.message}`;
+          })
+          .then((summary) => {
+            state.facts.pendingEdits--;
+            channel.note(`[builder] ${summary}`);
+            if (!inbox.isClosed) push({ source: 'builder', text: summary });
+          });
+        editPromises.push(job);
+        return editId;
+      }
+    : undefined;
+
+  const say = channel.say.bind(channel);
+  const recordingChannel: Channel = Object.assign(Object.create(channel), {
+    say: async (text: string) => {
+      transcript.push(`Host: ${text}`);
+      await say(text);
+    },
+  });
+
+  const ctx: HostContext = {
+    store,
+    trace,
+    channel: recordingChannel,
+    meetingId,
+    state,
+    ...(requestLiveEdit && { requestLiveEdit }),
+  };
+  const systemPrompt =
+    loadPrompt('host.md') + (channel.kind === 'transcript' ? loadPrompt('host-transcript.md') : '');
+  const options: Options = {
+    model: config.models.host,
+    systemPrompt,
+    tools: [],
+    settingSources: [],
+    skills: [],
+    mcpServers: { host: hostServer(ctx) },
+    allowedTools: ['mcp__host__*'],
+    permissionMode: 'dontAsk',
+    hooks: {
+      PreToolUse: [
+        {
+          hooks: [
+            guardHook({ role: 'host', projectRoot: root, allowedTools: ['mcp__host__'], trace }),
+          ],
+        },
+      ],
+    },
+    env: authEnv(config.auth),
+  };
+
+  const onMessage = (m: SDKMessage) => {
+    opts.onMessage?.(m);
+    if (m.type === 'assistant' && m.parent_tool_use_id === null) {
+      markBusy();
+      const text = m.message.content
+        .filter((b) => b.type === 'text')
+        .map((b) => (b as { text: string }).text)
+        .join('\n')
+        .trim();
+      if (text) void recordingChannel.say(text);
+    } else if (m.type === 'result') {
+      costSoFar = m.total_cost_usd;
+      busy = false;
+      settleTimer = setTimeout(() => {
+        if (busy) return;
+        const waiters = idleWaiters;
+        idleWaiters = [];
+        for (const w of waiters) w();
+      }, SETTLE_MS);
+    } else if (m.type !== 'system') {
+      markBusy();
+    }
+  };
+
+  const pump = (async () => {
+    try {
+      if (channel.kind === 'transcript') {
+        const turn = await channel.nextTurn();
+        if (turn) push({ source: 'transcript', text: turn.text, lineId: turn.lineId }, true);
+      } else {
+        push(
+          {
+            source: 'app',
+            text: 'The meeting has started and the person is here. Open the meeting.',
+          },
+          true,
+        );
+      }
+      while (true) {
+        await waitIdle();
+        if (state.phase === 'ended') break;
+        // Soft cost meter: warn once, then force the meeting toward close (never cut it off).
+        const limit = config.caps.meeting.softLimitUsd;
+        if (!warned && costSoFar >= limit * config.caps.meeting.warnAt) {
+          warned = true;
+          trace.emit('meter.warning', { total_cost_usd: costSoFar, limit_usd: limit });
+        }
+        if (costSoFar >= limit && !['close', 'schedule'].includes(state.phase)) {
+          trace.emit('phase.transition', {
+            from: state.phase,
+            to: 'close',
+            accepted: true,
+            missing: [],
+            reason: 'meeting budget used up',
+            forced: true,
+          });
+          state.phase = 'close';
+          push({
+            source: 'app',
+            text: 'The meeting budget is used up. Wrap up now: recap, confirm, schedule.',
+          });
+          continue;
+        }
+        if (channel.kind === 'transcript') break;
+        const turn = await channel.nextTurn();
+        if (!turn) {
+          // The person left. Let any live edits land before closing the session.
+          await Promise.allSettled(editPromises);
+          break;
+        }
+        transcript.push(`[${turn.lineId}] You: ${turn.text}`);
+        trace.emit('transcript.line', { line_id: turn.lineId, speaker: 'person', text: turn.text });
+        const pointing = turn.target ? ` (pointing at ${turn.target})` : '';
+        push({ source: 'user', text: `${turn.text}${pointing}`, lineId: turn.lineId });
+      }
+      await Promise.allSettled(editPromises);
+    } finally {
+      inbox.close();
+    }
+  })();
+
+  const outcome = await new ClaudeAgentRuntime().run({
+    trace,
+    prompt: inbox,
+    options,
+    meta: {
+      model: config.models.host,
+      authMode: config.auth.mode,
+      ...(baseCommit && { projectHead: baseCommit }),
+      inputs: { meeting_id: meetingId, script_kind: script.kind, prep_status: script.prepStatus },
+    },
+    onMessage,
+  });
+  inbox.close();
+  await pump;
+
+  // ── close out ──────────────────────────────────────────────────────────────────────────
+  const transcriptPath = writeTranscript(store, meetingId, channel, transcript);
+  const rating = state.phase === 'ended' ? await channel.rate() : null;
+  if (rating && rating.score <= 2) saveEvalCandidate(store.dir, meetingId, runId, rating);
+  const record = store.meetings().find((m) => m.id === meetingId)!;
+  store.upsertMeeting({
+    ...record,
+    status: 'held',
+    ended_at: new Date().toISOString(),
+    transcript: transcriptPath,
+    ...(outcome.sessionId && { session_id: outcome.sessionId }),
+    ...(rating && { rating }),
+  });
+  const feedbackCount = store.feedback().filter((f) => f.attrs.mtg === meetingId).length;
+  const sha = await commit(
+    root,
+    `Meeting ${startedAt.slice(0, 10)}: ${feedbackCount} feedback item(s), ended in ${state.phase}`,
+    { 'InLoop-Meeting': meetingId, 'InLoop-Run': runId },
+  );
+  if (sha)
+    trace.emit('git.commit', {
+      sha,
+      message: `Meeting ${meetingId}`,
+      trailers: { 'InLoop-Meeting': meetingId },
+    });
+
+  return {
+    meetingId,
+    runId,
+    tracePath: trace.path,
+    outcome,
+    endedIn: state.phase,
+    transcriptPath,
+    ...(sha && { commit: sha }),
+    liveEditRuns,
+  };
+}
+
+function renderScript(script: MeetingScript): string {
+  return script.segments
+    .map(
+      (s) =>
+        `- [${s.id}] ${s.title}: ${s.say}${s.prompt ? ` Ask: "${s.prompt}"` : ''} (stage: ${s.stage.kind})`,
+    )
+    .join('\n');
+}
+
+function writeTranscript(
+  store: ProjectStore,
+  meetingId: string,
+  channel: Channel,
+  lines: string[],
+): string {
+  const date = new Date().toISOString().slice(0, 10);
+  let rel = `transcripts/${date}.md`;
+  for (let n = 2; existsSync(store.path(rel)); n++) rel = `transcripts/${date}-${n}.md`;
+  const body =
+    channel.kind === 'transcript' && 'lines' in channel
+      ? (channel as unknown as { lines: { lineId: string; speaker: string; text: string }[] }).lines
+          .map((l) => `[${l.lineId}] ${l.speaker}: ${l.text}`)
+          .join('\n')
+      : lines.join('\n');
+  store.write(rel, `# Meeting ${meetingId}\n\n${body}\n`);
+  return rel;
+}
+
+/** A bad rating is a candidate eval case for M2: the meeting, its trace, and the note. */
+function saveEvalCandidate(
+  projectDir: string,
+  meetingId: string,
+  runId: string,
+  rating: { score: number; note: string },
+) {
+  const dir = join(inloopHome(), '.inloop', 'eval-candidates');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, `${meetingId}.json`),
+    `${JSON.stringify({ projectDir, meetingId, runId, rating }, null, 2)}\n`,
+  );
+}
