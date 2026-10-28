@@ -122,6 +122,7 @@ export class ClaudeAgentRuntime implements AgentRuntime {
 export class MessageMapper {
   private toolStarted = new Map<string, number>();
   private lastText = '';
+  private reasonUses = 0;
   private hookDenied = new Set<string>();
 
   constructor(private trace: TraceWriter) {
@@ -157,21 +158,29 @@ export class MessageMapper {
         for (const block of message.message.content) {
           if (block.type === 'text' && block.text.trim()) {
             this.lastText = block.text;
+            this.reasonUses = 0;
             this.trace.emit('assistant.text', { text: block.text });
           } else if (block.type === 'tool_use') {
             this.toolStarted.set(block.id, Date.now());
             const input = block.input as Record<string, unknown> | undefined;
             const argReason = typeof input?.reason === 'string' ? input.reason : undefined;
             const textReason = extractReason(this.lastText);
+            // One stated reason covers every call in the same model response (parallel reads,
+            // say). The first call gets it as 'preceding_text', later ones as 'shared'.
+            const source = argReason
+              ? 'arg'
+              : textReason
+                ? this.reasonUses++ === 0
+                  ? 'preceding_text'
+                  : 'shared'
+                : 'missing';
             this.trace.emit('tool.call', {
               tool_use_id: block.id,
               name: block.name,
               input: block.input,
               ...((argReason ?? textReason) && { reason: argReason ?? textReason }),
-              reason_source: argReason ? 'arg' : textReason ? 'preceding_text' : 'missing',
+              reason_source: source,
             });
-            // A reason explains one action. The next call needs its own.
-            this.lastText = '';
           }
         }
         return;
@@ -180,6 +189,9 @@ export class MessageMapper {
       case 'user': {
         const content = message.message.content;
         if (typeof content === 'string') return;
+        // Results are back, so the model's next action is a new decision and needs a new reason.
+        this.lastText = '';
+        this.reasonUses = 0;
         for (const block of content) {
           if (block.type !== 'tool_result') continue;
           const startedAt = this.toolStarted.get(block.tool_use_id);

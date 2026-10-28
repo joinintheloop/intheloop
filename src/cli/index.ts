@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { Command } from 'commander';
+import { runBuilder } from '../core/builder/builder.js';
+import { closeBrowser } from '../core/builder/screenshot.js';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { runDoctor } from '../core/doctor.js';
 import { allTasks } from '../core/project/plan.js';
@@ -93,6 +95,32 @@ program
     const next = store.meetings().find((m) => m.status === 'scheduled');
     console.log(`  next meeting: ${next?.scheduled_for ?? 'not scheduled'}`);
     console.log(color.dim('  The builder only works while In the Loop is running on this Mac.'));
+  });
+
+program
+  .command('build')
+  .description('Run the builder on the plan now (normally this happens after each meeting)')
+  .argument('<name>')
+  .option('--task <ids...>', 'start with these task ids')
+  .action(async (name: string, opts: { task?: string[] }) => {
+    const store = openProject(name);
+    const config = loadConfig();
+    console.log(
+      color.dim(
+        `builder: ${config.models.builder}, budget $${config.caps.build.maxBudgetUsd}, ${config.caps.build.maxTurns} turns`,
+      ),
+    );
+    const r = await runBuilder(store, config, {
+      kind: 'build',
+      ...(opts.task && { taskIds: opts.task }),
+    });
+    await closeBrowser();
+    console.log(r.outcome.result?.trim() ?? r.outcome.errors.join('; '));
+    console.log(
+      `\n${r.state.commits.length} commit(s), ${r.state.questions.length} question(s), est. $${r.outcome.totalCostUsd.toFixed(2)}`,
+    );
+    for (const v of r.violations) console.log(color.red(`! contract: ${v}`));
+    console.log(color.dim(`trace: inloop trace ${r.runId}`));
   });
 
 program.parseAsync(process.argv);

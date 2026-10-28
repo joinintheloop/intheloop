@@ -56,12 +56,22 @@ describe('message mapper', () => {
       ]),
     );
     m.map(assistant([{ type: 'tool_use', id: 't3', name: 'Read', input: {} }]));
+    // A parallel batch: one reason, two calls, before any results come back.
+    m.map(
+      assistant([
+        { type: 'text', text: 'Reason: read the plan and decisions' },
+        { type: 'tool_use', id: 't4', name: 'Read', input: {} },
+        { type: 'tool_use', id: 't5', name: 'Read', input: {} },
+      ]),
+    );
     const calls = eventsOf(readTrace(t.path), 'tool.call');
     expect(calls.map((c) => [c.name, c.reason_source, c.reason])).toEqual([
       ['Edit', 'preceding_text', 'hero copy is too long per fb_abc123'],
       ['mcp__builder__mark_task', 'arg', 'task done'],
-      // The previous reason was used up; a bare call is flagged.
+      // Results came back in between, so the old reason no longer applies.
       ['Read', 'missing', undefined],
+      ['Read', 'preceding_text', 'read the plan and decisions'],
+      ['Read', 'shared', 'read the plan and decisions'],
     ]);
     const results = eventsOf(readTrace(t.path), 'tool.result');
     expect(results[0]?.latency_ms).toBeGreaterThanOrEqual(0);

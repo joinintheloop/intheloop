@@ -65,8 +65,11 @@ export const EVENT_DATA = {
     name: z.string(),
     input: z.unknown(),
     reason: z.string().optional(),
-    /** Custom tools carry `reason` as an argument; built-in tools borrow the text just before. */
-    reason_source: z.enum(['arg', 'preceding_text', 'missing']),
+    /**
+     * Custom tools carry `reason` as an argument. Built-in tools borrow the text just before the
+     * call (`preceding_text`), or share it with an earlier call in the same response (`shared`).
+     */
+    reason_source: z.enum(['arg', 'preceding_text', 'shared', 'missing']),
   }),
   'tool.result': z.object({
     tool_use_id: z.string(),
