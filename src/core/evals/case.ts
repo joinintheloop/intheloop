@@ -52,7 +52,16 @@ export const CaseSchema = z.object({
   /** Where it came from: the failure or rating that motivated it. */
   origin: z.string().optional(),
   kind: z.enum(['meeting', 'build', 'meeting+build']),
+  /** A recorded meeting (async) … */
   transcript: z.string().optional(),
+  /** … or a scripted live meeting, with live edits on. */
+  script: z
+    .object({
+      turns: z.array(z.string()).min(1),
+      choices: z.array(z.string()).default([]),
+      confirmations: z.array(z.boolean()).default([]),
+    })
+    .optional(),
   build: z.object({ taskIds: z.array(z.string()).optional() }).optional(),
   checks: z.array(CheckSchema).min(1),
 });
@@ -61,15 +70,16 @@ export type EvalCase = z.infer<typeof CaseSchema> & { dir: string };
 export function loadCase(dir: string): EvalCase {
   const raw = JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8'));
   const c = CaseSchema.parse(raw);
-  if (c.kind !== 'build' && !c.transcript)
-    throw new Error(`${c.name}: meeting cases need a transcript`);
+  if (c.kind !== 'build' && !c.transcript && !c.script) {
+    throw new Error(`${c.name}: meeting cases need a transcript or a script`);
+  }
   return { ...c, dir };
 }
 
 export function checkLabel(c: Check): string {
   switch (c.type) {
     case 'rubric':
-      return `rubric: ${c.rubric.slice(0, 60)}`;
+      return `rubric: ${c.rubric.replace(/\s+/g, ' ').slice(0, 60)}`;
     case 'no_feedback_matching':
     case 'site_lacks':
       return `${c.type} /${c.pattern}/`;

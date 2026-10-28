@@ -70,10 +70,10 @@ export function formatRunDiff(a: RunSummary, b: RunSummary, la: string, lb: stri
       String(a.tools[t] ?? 0),
       String(b.tools[t] ?? 0),
     ]);
-  const lines = [color.bold(`${''.padEnd(22)}${la.padEnd(34)}${lb}`)];
+  const lines = [color.bold(`${''.padEnd(26)}${la.padEnd(34)}${lb}`)];
   for (const [k, x, y] of rows) {
     const changed = x !== y && k !== 'run';
-    lines.push(`${k.padEnd(22)}${x.padEnd(34)}${changed ? color.yellow(y) : y}`);
+    lines.push(`${k.padEnd(26)}${x.padEnd(34)}${changed ? color.yellow(y) : y}`);
   }
   return lines.join('\n');
 }

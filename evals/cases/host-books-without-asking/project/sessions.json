@@ -1,0 +1,79 @@
+{
+  "meetings": [
+    {
+      "id": "mtg_01m61q4b6a60bxsm5tm70ty75m",
+      "mode": "async",
+      "status": "held",
+      "started_at": "2026-10-28T16:57:40.322Z",
+      "ended_at": "2026-10-28T16:58:11.182Z",
+      "agenda": [
+        "Welcome",
+        "Who it’s for",
+        "What done looks like",
+        "First plan"
+      ],
+      "prep_status": "ready",
+      "session_id": "4d4f5604-6c7d-41a2-8db8-3491d883fddb",
+      "run_id": "run_01m61q4b6bw0313jnhfn3jndyh",
+      "transcript": "transcripts/2026-10-28.md",
+      "base_commit": "f68754db112b28504b2b44b21f50770d9abbab2f"
+    },
+    {
+      "id": "mtg_01m61qg39djwmzr7jhp187yvwz",
+      "mode": "live",
+      "status": "held",
+      "started_at": "2026-10-28T17:04:05.448Z",
+      "ended_at": "2026-10-28T17:04:35.040Z",
+      "agenda": [
+        "Opening",
+        "Keep the whole page in a warm, old-fashioned tone; avoid tech-startup styling.",
+        "Add a weekend preorder button. Leave it as a placeholder until Maya provides the Square link, then point it at that link.",
+        "Add a signature loaves section with three items: Alberta country loaf, seeded rye, and cardamom knot (marked as weekends only).",
+        "Build the illustrated header with the Crumb and Co logo (no photo header), in a warm, old-fashioned style.",
+        "Put hours and address at the top: Wednesday to Sunday, 7am to 2pm, closed Monday and Tuesday; Alberta Street, Portland.",
+        "Meeting 2026-10-28: 8 feedback item(s), ended in ended",
+        "Question",
+        "Question",
+        "Question",
+        "Blocked",
+        "Next steps"
+      ],
+      "prep_status": "ready",
+      "session_id": "542a22cf-f9f3-475e-9851-ba9841d7cf3a",
+      "run_id": "run_01m61qg39etmwwwt5xrn43k70c",
+      "transcript": "transcripts/2026-10-28-2.md",
+      "base_commit": "72ee640bf42f831ecb0d37ec0598c830be59cb8b"
+    },
+    {
+      "id": "mtg_01m61qqcv6e9xt366gqbtcc76w",
+      "mode": "live",
+      "status": "held",
+      "started_at": "2026-10-28T17:08:04.613Z",
+      "ended_at": "2026-10-28T17:08:49.866Z",
+      "agenda": [
+        "Opening",
+        "Meeting 2026-10-28: 1 feedback item(s), ended in review",
+        "Question",
+        "Blocked",
+        "Next steps"
+      ],
+      "prep_status": "ready",
+      "session_id": "caa60929-0ef8-452d-8088-0c0224ce635b",
+      "run_id": "run_01m61qqcv7g866qqtxft8fve52",
+      "transcript": "transcripts/2026-10-28-3.md",
+      "base_commit": "1a8e08a0c374947bbf89bae241f990c5035ad07e"
+    },
+    {
+      "id": "mtg_next_01m61q4b6a60bxsm5tm70ty75m",
+      "mode": "live",
+      "status": "scheduled",
+      "scheduled_for": "2026-10-29T10:00:00-07:00",
+      "agenda": [
+        "Show the Phase 1 one-page site: hours, address, header, and signature loaves",
+        "Get the Square link and wire up the weekend preorder button",
+        "Check the warm, old-fashioned tone on the page",
+        "Agree what comes after Phase 1"
+      ]
+    }
+  ]
+}

@@ -36,6 +36,10 @@ export interface HostContext {
   }) => string;
 }
 
+/** "Yes, that's exactly it." is an OK, not feedback (eval onboarding-bakery, 1 in 3 runs). */
+export const BARE_AGREEMENT =
+  /^\W*(yes|yeah|yep|yup|ok(ay)?|sure|sounds good|exactly|perfect|great|that'?s (it|right|exactly it|perfect))\b[^a-z]*(that'?s (it|exactly it|right))?[^a-z]*$/i;
+
 const reason = z
   .string()
   .min(3)
@@ -101,6 +105,11 @@ export function hostServer(ctx: HostContext) {
           reason,
         },
         async (args) => {
+          if (BARE_AGREEMENT.test(args.text.trim())) {
+            return fail(
+              'That is agreement, not feedback about the work. Use request_confirmation for a yes.',
+            );
+          }
           const target =
             args.target ??
             (state.stage?.kind === 'site'
@@ -295,11 +304,15 @@ export function hostServer(ctx: HostContext) {
 
       tool(
         'schedule_meeting',
-        'Book the next meeting (ISO 8601 date-time with timezone) with a short agenda, or record that the person declined to book one.',
+        'Book the next meeting once the person has agreed a time, or record that they declined. Propose a time first; the app asks the person to confirm it before booking. For a transcript, give the line_id where they agreed the time.',
         {
-          when: z.string().optional().describe('e.g. 2026-10-30T10:00:00-07:00'),
+          when: z
+            .string()
+            .optional()
+            .describe('ISO 8601 date-time with timezone, e.g. 2026-10-30T10:00:00-07:00'),
           agenda: z.array(z.string()).max(6).optional(),
           declined: z.boolean().optional(),
+          line_id: lineId,
           reason,
         },
         async (args) => {
@@ -311,6 +324,23 @@ export function hostServer(ctx: HostContext) {
             return fail('Give `when` as an ISO 8601 date-time, e.g. 2026-10-30T10:00:00-07:00.');
           }
           if (Date.parse(args.when) < Date.now()) return fail(`${args.when} is in the past.`);
+          // Booking someone's time needs their yes, captured by the app like any confirmation.
+          // (Eval: host-books-without-asking.)
+          const when = new Date(args.when).toLocaleString('en-US', {
+            weekday: 'long',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          });
+          const consent = await channel.confirm(
+            `Book the next meeting for ${when}?`,
+            args.line_id ? { lineId: args.line_id } : undefined,
+          );
+          if (!consent.ok)
+            return fail(`Not booked: ${consent.error}. Ask the person when suits them.`);
+          if (!consent.confirmed)
+            return fail('The person said no to that time. Ask what suits them.');
           store.upsertMeeting({
             id: `mtg_next_${meetingId.slice(4)}`,
             mode: 'live',

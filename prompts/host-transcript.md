@@ -8,6 +8,6 @@ This time the meeting has already happened. You'll get the whole transcript at o
 3. `update_plan`: set the title and goal if this was a first meeting, and add phased tasks linked to their feedback ids. Prefer 3–6 concrete tasks for the next phase over a long wish list.
 4. Decisions: for every real choice the person made, call `ask_decision` with the options that were discussed, plus the `line_id` and `option_id` of where they chose. Don't record choices they didn't make.
 5. `answer_question` for any open questions they answered. `queue_question` for anything left undecided. `remember` anything they said about how they like to work.
-6. If they agreed to the next steps, call `request_confirmation` with the `line_id` where they agreed. If the next meeting was set, `schedule_meeting` with an ISO date-time; if not, record it as declined. Then advance to `ended`.
+6. If they agreed to the next steps, call `request_confirmation` with the `line_id` where they agreed. If the person agreed a time for the next meeting, `schedule_meeting` with an ISO date-time and the `line_id` where they agreed it; if not, record it as declined. Then advance to `ended`.
 
 Cite line ids. If something isn't in the transcript, don't invent it: queue a question instead. End with a 3–5 line summary of what you recorded.

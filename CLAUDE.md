@@ -8,7 +8,9 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 ## Commands
 - `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `meet`, `trace`)
 - `npm run typecheck && npm test && npm run lint`: must be green before any PR
-- `INLOOP_LIVE=1 npm test`: also runs the live tests, which call the real model and spend tokens
+- `npm run eval [-- <case> --repeat 3]`: the eval suite (spends tokens; the builder case is about $0.30 per run). Use `--repeat` before believing a change helped
+- `npm run inloop -- replay <run> [--rescore]`: re-run a past run against current prompts, or re-map it offline
+- `npm run redteam`: live guardrail check
 
 ## Layout
 - `src/core/`: everything headless. **No CLI or Electron imports here.** The Electron main process (M3), the eval runner (M2) and a future phone or email channel all reuse it, so anything UI-specific goes behind the `Channel` port.
@@ -22,6 +24,9 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 - **End of a work session:** append to `docs/DEVLOG.md` with the `devlog` skill. Plain language, since parts get published.
 - **Branch + small PR per slice, squash-merged.** The squash message explains *why*. Never commit to `main`.
 - **Read the SDK, not memory.** The installed `.d.ts` at `node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts` is the source of truth for Agent SDK options. Several spec assumptions turned out wrong (see ADR-003).
+
+## Changing prompts or tools
+Run the affected eval cases with `--repeat 3` before and after, then `inloop eval compare`. Don't edit `prompts/` while an eval is running: sessions read prompts from disk when they start, so a mid-run edit contaminates the results.
 
 ## Gotchas
 - `canUseTool` is never called for tools that an allow rule or the permission mode already approved, and `dontAsk` mode never calls it at all. All guards live in the `PreToolUse` hook (`src/core/guards/`). Why: ADR-003.

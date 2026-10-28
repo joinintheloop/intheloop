@@ -65,6 +65,14 @@ export class TerminalChannel implements Channel {
       const line = raw.trim();
       if (!line) continue;
       if (/^\/(bye|quit|exit)$/.test(line)) return null;
+      // `/rate 2 the host talked too much`: a quick harness rating mid-meeting, kept for the
+      // end-of-meeting rating (the CLI stand-in for the rating hotkey).
+      const rate = line.match(/^\/rate\s+([1-5])\s*(.*)$/);
+      if (rate) {
+        this.pendingRating = { score: Number(rate[1]), note: rate[2] ?? '' };
+        console.log(color.dim(`   rating noted: ${rate[1]}/5`));
+        continue;
+      }
       const lineId = `L${++this.turn}`;
       // `/point .hero h1 | make it bigger`: selectors can contain spaces, so `|` separates them.
       const point =
@@ -157,7 +165,7 @@ export class TerminalChannel implements Channel {
   }
 
   async confirm(summary: string): Promise<Captured<{ confirmed: boolean }>> {
-    console.log(`\n${color.bold('Next steps')}\n${summary}`);
+    console.log(`\n${color.bold('Please confirm')}\n${summary}`);
     const raw = await this.readLine(color.bold('OK? [y/n] › '));
     if (raw === null) return { ok: false, error: 'the person left' };
     const confirmed = /^y(es)?$/i.test(raw.trim());
@@ -165,7 +173,10 @@ export class TerminalChannel implements Channel {
     return { ok: true, via: 'terminal', confirmed };
   }
 
+  private pendingRating: { score: number; note: string } | undefined;
+
   async rate(): Promise<{ score: number; note: string } | null> {
+    if (this.pendingRating) return this.pendingRating;
     const raw = await this.readLine(
       color.dim('\nHow useful was this meeting, 1–5? (enter to skip) › '),
     );

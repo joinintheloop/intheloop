@@ -13,17 +13,23 @@ export interface Grade {
   runId: string;
 }
 
+// Property order matters: models fill structured output in order, so the reasoning comes first
+// and the verdict last. With `pass` first, the grader committed to "fail" and then explained why
+// every point was met (eval run, 2026-10-28).
 const SCHEMA = {
   type: 'object',
   properties: {
-    pass: {
-      type: 'boolean',
-      description: 'true only if the page clearly meets every point in the rubric',
+    rationale: {
+      type: 'string',
+      description: 'Go through the rubric point by point, citing what is visible',
     },
     score: { type: 'number', description: '0 to 10' },
-    rationale: { type: 'string', description: 'One or two sentences citing what is visible' },
+    pass: {
+      type: 'boolean',
+      description: 'true if and only if every rubric point holds, per your rationale',
+    },
   },
-  required: ['pass', 'score', 'rationale'],
+  required: ['rationale', 'score', 'pass'],
 } as const;
 
 /**
@@ -51,7 +57,7 @@ export async function gradeScreenshot(opts: {
         },
         {
           type: 'text',
-          text: `You are grading one screenshot of a website for an automated eval. Be strict and literal: grade only what is visible.\n\nContext: ${opts.context}\n\nRubric (all points must hold to pass):\n${opts.rubric}`,
+          text: `You are grading one screenshot of a website for an automated eval. Be strict and literal: grade only what is visible. Reason through each rubric point first, then give the verdict that follows from it.\n\nContext: ${opts.context}\n\nRubric (all points must hold to pass):\n${opts.rubric}`,
         },
       ],
     },

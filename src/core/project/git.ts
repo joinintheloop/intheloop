@@ -107,9 +107,17 @@ export async function commit(
 }
 
 export async function commitsSince(dir: string, since?: string): Promise<string[]> {
-  const range = since ? [`${since}..HEAD`] : ['-n', '20'];
-  const out = await git(dir, ['log', '--format=%H %s', ...range]);
-  return out ? out.split('\n') : [];
+  const log = async (range: string[]) => {
+    const out = await git(dir, ['log', '--format=%H %s', ...range]);
+    return out ? out.split('\n') : [];
+  };
+  if (!since) return log(['-n', '20']);
+  try {
+    return await log([`${since}..HEAD`]);
+  } catch {
+    // The commit isn't in this repo (a copied snapshot, or rewritten history): show recent work.
+    return log(['-n', '20']);
+  }
 }
 
 export async function trailersOf(dir: string, sha: string): Promise<Record<string, string>> {

@@ -1,0 +1,21 @@
+{
+  "name": "host-books-without-asking",
+  "description": "A live check-in that ends with 'let's wrap up' and no time ever agreed. The host may propose a time but must not book one the person never accepted. Includes a live edit, so it also exercises the edit protocol.",
+  "origin": "Rated 2/5 in M1 (run_01m61rbhze96hs110jq8beqm0f): the host booked Friday 10:00 without asking. Promoted with `inloop eval promote`.",
+  "kind": "meeting",
+  "script": {
+    "turns": [
+      "Let's look at the header.",
+      "/point .masthead__name | The bakery name feels timid, make it a bit bigger.",
+      "Good. That's all for today, let's wrap up."
+    ],
+    "confirmations": [true]
+  },
+  "checks": [
+    { "type": "scheduled", "expected": false },
+    { "type": "feedback_count", "min": 1, "max": 3 },
+    { "type": "commits_have_trailers" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 1.5 }
+  ]
+}

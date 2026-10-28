@@ -62,6 +62,20 @@ export interface TranscriptLine {
 
 const AI_SPEAKERS = /^(host|claude|assistant|ai|in the loop)$/i;
 
+const HESITATION =
+  /\b(not sure|unsure|no\b|nope|don'?t|do not|isn'?t|not yet|let me think|think about it|sleep on it|maybe|later|hmm|wait|hold on|check my calendar|get back to you)\b/i;
+const AGREEMENT =
+  /\b(yes|yeah|yep|yup|sure|sounds good|sounds right|works|exactly|perfect|great|ok|okay|agreed|deal|let'?s do it|that'?s (it|right)|go for it|fine)\b/i;
+
+/**
+ * A cheap, explainable guard on the host's reading of a transcript: a line cited as agreement
+ * must read as agreement. It caught the host citing "I'm honestly not sure about the plan yet"
+ * as an OK (eval nothing-agreed). It's a heuristic, so the quote is still kept for audit.
+ */
+export function readsAsAgreement(text: string): boolean {
+  return AGREEMENT.test(text) && !HESITATION.test(text);
+}
+
 /**
  * Parses `Speaker: text` lines (bold speaker names like `**Maya:**` are fine too). Speakers called
  * Host/Claude/Assistant are the AI; everyone else is the person. Lines without a speaker continue
@@ -156,6 +170,9 @@ export class RecordedTranscript implements Channel {
   async confirm(_summary: string, evidence?: Evidence): Promise<Captured<{ confirmed: boolean }>> {
     const line = this.personLine(evidence?.lineId);
     if (typeof line === 'string') return { ok: false, error: line };
+    if (!readsAsAgreement(line.text)) {
+      return { ok: false, error: `${line.lineId} doesn't read as agreement: "${line.text}"` };
+    }
     return {
       ok: true,
       via: 'transcript',

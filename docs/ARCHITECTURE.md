@@ -2,7 +2,7 @@
 
 How In the Loop works today. Updated in the same PR as any change it describes. The original intent is in `SPEC.md`; every divergence is explained in `docs/decisions/`.
 
-**Status:** Milestone 1, the core loop as a CLI with tracing.
+**Status:** Milestone 2, evals and replay on the CLI.
 
 ## The loop
 
@@ -96,6 +96,18 @@ The host requests transitions with `advance_phase`; a rejection lists what's mis
 - **IDs join everything:** transcript line `L12` → `fb_…` → `task_…` → `run_…` → commit trailers.
 - **Reasons:** custom tools require one as an argument. For built-in tools the reason is borrowed from the preceding text, shared across a parallel batch, or falls back to the model's summarized thinking; the trace labels which (`reason_source`).
 - **`inloop trace <run> [--why|--lint]`**, where lint enforces the harness's own invariants.
+
+## Evals and replay (ADR-006)
+```
+evals/cases/<name>/case.json     kind, checks, and a transcript.md or a scripted live person
+evals/cases/<name>/project/      snapshot laid over a fresh project before the run
+evals/history/<time>-<hash>.json one file per suite run, keyed by prompt hash
+```
+- `npm run eval [cases] [--repeat N] [--label x]` runs each case through `runMeeting` / `runBuilder` in a temp project and prints a scorecard.
+- **Checks:** 18 types, mostly code: feedback, decisions, questions, invented facts in `site/`, tasks done, commit trailers, denials, contract violations, reason coverage, cost. `rubric` checks screenshot the site and have the grader model (default Sonnet 5.5) return `{rationale, score, pass}` as structured output.
+- `inloop eval compare a b` lists only the checks whose pass rate changed.
+- `inloop replay <run>` clones the project at the run's `project_head` and re-runs the same inputs (transcript, the person's recorded turns, choices and confirmations, or builder inputs) against the current prompts and tools, showing both runs side by side. `--rescore` re-maps the recorded SDK messages offline, for free.
+- **The rating loop:** `inloop rate <run> 1-5 "note"` (or `/rate` during `meet`). A rating of 2 or less becomes a candidate; `inloop eval promote <run> <name>` turns it into a case skeleton with the transcript and a starting snapshot.
 
 ## Known limits (M1)
 - The site must be static: there's no shell, so there's no build step (Bash returns only with a verified sandbox).

@@ -131,6 +131,24 @@ describe('recorded transcript', () => {
   });
 });
 
+describe('transcript agreement guard', () => {
+  it('accepts clear agreement and rejects hesitation cited as agreement', async () => {
+    const { readsAsAgreement } = await import('../src/core/meeting/channels.js');
+    expect(readsAsAgreement("Yes, that's exactly it.")).toBe(true);
+    expect(readsAsAgreement('Thursday morning works, say 10am')).toBe(true);
+    expect(
+      readsAsAgreement("I'm honestly not sure about the plan yet. I want to sleep on it."),
+    ).toBe(false);
+    expect(readsAsAgreement("I'll have to check my calendar and get back to you.")).toBe(false);
+    expect(readsAsAgreement('The hours look right.')).toBe(false);
+    const t = new RecordedTranscript(
+      "Maya: I'm not sure about the plan yet.\nMaya: Yes, let's do it.",
+    );
+    expect(await t.confirm('plan', { lineId: 'L1' })).toMatchObject({ ok: false });
+    expect(await t.confirm('plan', { lineId: 'L2' })).toMatchObject({ ok: true, confirmed: true });
+  });
+});
+
 describe('inbox', () => {
   it('stamps only user input as human and traces every message', async () => {
     const trace = testTrace('host');
@@ -200,5 +218,15 @@ describe('prepare meeting', () => {
     const script = await prepareMeeting(store, 'mtg_b');
     expect(script.prepStatus).toBe('partial');
     expect(script.segments.map((s) => s.title)).toContain('Hero');
+  });
+});
+
+describe('feedback guard', () => {
+  it('treats bare agreement as not-feedback', async () => {
+    const { BARE_AGREEMENT: re } = await import('../src/core/meeting/host-tools.js');
+    expect(re.test("Yes, that's exactly it.")).toBe(true);
+    expect(re.test('Exactly.')).toBe(true);
+    expect(re.test('Yes, but make the headline bigger')).toBe(false);
+    expect(re.test('The headline is too long')).toBe(false);
   });
 });

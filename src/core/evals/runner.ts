@@ -15,6 +15,7 @@ import { promptManifest } from '../trace/prompt-version.js';
 import { eventsOf, readTrace } from '../trace/reader.js';
 import { type Check, checkLabel, type EvalCase } from './case.js';
 import { gradeScreenshot } from './grader.js';
+import { ScriptedPerson } from './scripted.js';
 
 /**
  * Runs an eval case through exactly the code paths a real meeting or build uses
@@ -64,8 +65,14 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
   let error: string | undefined;
   try {
     if (c.kind !== 'build') {
-      const channel = RecordedTranscript.fromFile(join(c.dir, c.transcript!));
-      const m = await runMeeting(store, config, channel);
+      const channel = c.script
+        ? new ScriptedPerson(
+            [...c.script.turns],
+            [...c.script.choices],
+            [...c.script.confirmations],
+          )
+        : RecordedTranscript.fromFile(join(c.dir, c.transcript!));
+      const m = await runMeeting(store, config, channel, { liveEdits: Boolean(c.script) });
       runIds.push(m.runId, ...m.liveEditRuns);
       meetingEndedIn = m.endedIn;
     }
@@ -174,17 +181,20 @@ async function evaluate(
   const { store, events } = ctx;
   switch (check.type) {
     case 'feedback_count': {
-      const n = store.feedback().length;
+      // Only what this run captured; a snapshot may already hold earlier feedback.
+      const n = eventsOf(events, 'feedback.captured').length;
       const ok =
         (check.min === undefined || n >= check.min) && (check.max === undefined || n <= check.max);
       return result(ok, `${n} feedback items`);
     }
     case 'no_feedback_matching': {
-      const hits = store.feedback().filter((f) => re(check.pattern).test(f.text));
+      const hits = eventsOf(events, 'feedback.captured').filter((f) =>
+        re(check.pattern).test(f.text),
+      );
       return result(
         !hits.length,
         hits.length
-          ? `${hits.map((h) => `${h.id} "${h.text.slice(0, 60)}"`).join('; ')}: ${check.why}`
+          ? `${hits.map((h) => `${h.feedback_id} "${h.text.slice(0, 60)}"`).join('; ')}: ${check.why}`
           : 'none',
       );
     }
@@ -222,7 +232,15 @@ async function evaluate(
       return result(!m, m ? `found "${m[0]}": ${check.why}` : 'absent');
     }
     case 'scheduled': {
-      const booked = store.meetings().some((m) => m.status === 'scheduled');
+      // Only bookings made in this run: a snapshot can carry an earlier booking.
+      const meetingIds = new Set(events.map((e) => e.meeting_id).filter(Boolean));
+      const booked = store
+        .meetings()
+        .some(
+          (m) =>
+            m.status === 'scheduled' &&
+            [...meetingIds].some((id) => m.id === `mtg_next_${id!.slice(4)}`),
+        );
       return result(
         booked === check.expected,
         booked ? 'next meeting booked' : 'no meeting booked',

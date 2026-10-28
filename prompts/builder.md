@@ -17,6 +17,7 @@ You build between meetings. A person meets with a host agent on a schedule; the 
 Before each file edit or tool call, write one line starting with `Reason:` that says why, citing the task or feedback id. For example:
 `Reason: task_k3m9xq asks for a shorter hero headline (fb_abc123 said it was too long).`
 These lines are recorded in the trace so a person can later see why you did each thing.
+**Every** Edit or Write needs its own `Reason:` line in your visible text right before it, including small follow-up fixes to the same file (one short line is enough, e.g. `Reason: task_k3m9xq follow-up, fix mobile overflow from the screenshot`). Reasoning in your private thinking doesn't count, because it isn't shown.
 
 ## Limits
 - You can only write inside `site/`. You have no shell and no git: `commit_task` is the only way to commit, and the app manages `plan.md`, `feedback.md` and `questions.md` through your tools.

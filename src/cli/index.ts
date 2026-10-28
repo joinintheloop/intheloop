@@ -4,6 +4,7 @@ import { runBuilder } from '../core/builder/builder.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { runDoctor } from '../core/doctor.js';
+import { listCandidates, promote, rateRun } from '../core/evals/candidates.js';
 import { replayRun, rescore } from '../core/evals/replay.js';
 import { compare, listCases, loadHistory, runSuite, saveHistory } from '../core/evals/suite.js';
 import { RecordedTranscript } from '../core/meeting/channels.js';
@@ -237,6 +238,33 @@ const evalCmd = program
   });
 
 evalCmd
+  .command('candidates')
+  .description('List badly rated runs waiting to become eval cases')
+  .action(() => {
+    const list = listCandidates();
+    if (!list.length)
+      console.log(color.dim('no candidates. Rate runs with: inloop rate <run> <1-5> "note"'));
+    for (const c of list) console.log(`${c.runId}  ${c.role}  ${c.score}/5  ${c.note}`);
+  });
+
+evalCmd
+  .command('promote')
+  .description(
+    'Turn a run into an eval case skeleton (transcript + starting snapshot); you write the checks',
+  )
+  .argument('<run>')
+  .argument('<name>', 'case name, e.g. host-books-without-asking')
+  .option('--note <note>', 'why this case exists', '')
+  .action(async (run: string, name: string, opts: { note: string }) => {
+    const path = findRun(inloopHome(), run);
+    if (!path) throw new Error(`no trace for ${run}`);
+    const dir = await promote(path, name, opts.note);
+    console.log(
+      `${color.green('✓')} ${dir}\n${color.dim('next: write the checks in case.json, then npm run eval -- ' + name)}`,
+    );
+  });
+
+evalCmd
   .command('compare')
   .description('Show which checks changed between two history files')
   .argument('<before>')
@@ -246,6 +274,23 @@ evalCmd
     const after = loadHistory(b);
     console.log(color.dim(`prompts ${before.prompts.hash} → ${after.prompts.hash}`));
     console.log(formatDeltas(compare(before, after)));
+  });
+
+program
+  .command('rate')
+  .description('Rate a meeting or build, 1-5. Ratings of 2 or less become candidate eval cases.')
+  .argument('<run>')
+  .argument('<score>')
+  .argument('[note...]')
+  .action((run: string, score: string, note: string[]) => {
+    const path = findRun(inloopHome(), run);
+    if (!path) throw new Error(`no trace for ${run}`);
+    const r = rateRun(path, Number(score), note.join(' '));
+    console.log(
+      r.candidate
+        ? `${color.yellow('!')} saved as an eval candidate: ${r.path}`
+        : color.dim(`rated, saved to ${r.path}`),
+    );
   });
 
 program
