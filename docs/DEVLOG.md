@@ -267,3 +267,34 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 - Native smoke test: 7/7 on Apple Silicon, using a Claude-written plan.
 
 **Next:** Kokoro voices, notarizing, and a Codex security review before going public.
+
+## 2026-10-29 (later): A brain, a natural voice, pins, and a face for any AI
+
+**Built:**
+- **A brain** for the repo ([#28](https://github.com/jackinthesandbox/intheloop/pull/28)) and for the app ([#29](https://github.com/jackinthesandbox/intheloop/pull/29), ADR-017):
+  - About me, shared memory, notes per project, sub-projects;
+  - five starters (website, event, business, hobby, coaching), each with its own meeting defaults and first questions.
+- **Claude speaks with Kokoro** ([#31](https://github.com/jackinthesandbox/intheloop/pull/31), ADR-018), an open voice model that runs on the Mac. The owner picked Heart after listening to samples. Each voice has a soft-clay portrait drawn by Codex.
+- **Pins** ([#32](https://github.com/jackinthesandbox/intheloop/pull/32)): click anything on the stage and your next words go to Claude with a screenshot of that element. Without a click, every line still says what was under your pointer.
+- **A face for any AI** ([#33](https://github.com/jackinthesandbox/intheloop/pull/33)): five clay presence styles with idle, listening, thinking and speaking motion, the clay orb by default.
+
+**Broke:**
+- **The disk filled up, twice,** mid-build and mid-review. Test runs had left about 700 temp folders (~5 GB) behind. Tests and smoke runs now clean up after themselves ([#34](https://github.com/jackinthesandbox/intheloop/pull/34)).
+- **Codex reviews found 18 more real bugs.** Two examples:
+  - page text from the (builder-written) site could slip instructions to the host;
+  - talking in the gap between two spoken sentences didn't interrupt Claude.
+
+  All are fixed, with tests.
+
+**Learned:**
+- Don't switch branches while a reviewer reads the working tree. Reviews now read from git objects.
+- Untrusted page text needs flattening before it goes into a prompt (`src/core/meeting/anchor.ts`).
+
+**Numbers:**
+- Kokoro (fp16) starts a first sentence in ~0.9 s and a short reply in ~0.4 s, on Apple Silicon.
+- The native smoke test passes 10/10, including a pinned line with its screenshot.
+
+**Next:**
+- Publish the design system (it needs the owner's permission).
+- Google Docs, Slides and Sheets on the stage.
+- Comments between meetings.
