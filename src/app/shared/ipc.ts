@@ -86,7 +86,8 @@ export type UiEvent =
   | { type: 'error'; message: string };
 
 export interface AudioStatus {
-  mic: 'on' | 'off' | 'muted' | 'denied' | 'error';
+  /** prompt: macOS hasn't asked yet; the window explains before asking (`MediaApi.allowMic`). */
+  mic: 'on' | 'off' | 'muted' | 'denied' | 'error' | 'prompt';
   /** Echo cancellation: you can talk while Claude is speaking. */
   echoCancellation: boolean;
   /**
@@ -124,6 +125,18 @@ export interface MediaApi {
   setMuted(muted: boolean): Promise<void>;
   /** Opens System Settings at the microphone or camera privacy pane. */
   openSettings(pane: 'microphone' | 'camera'): Promise<void>;
+  /** Asks macOS for the microphone (after the window has said why), then starts the preview. */
+  allowMic?(): Promise<AudioStatus>;
+  voices?(): Promise<VoiceList>;
+  selectVoice?(id: string): Promise<VoiceList>;
+  /** System Settings, where the free natural-sounding voices are downloaded. */
+  openVoiceSettings?(): Promise<void>;
+}
+
+export interface VoiceList {
+  voices: { id: string; name: string; quality: 'premium' | 'enhanced' | 'basic' }[];
+  selected: string;
+  quality: 'premium' | 'enhanced' | 'basic';
 }
 
 export type Answer =

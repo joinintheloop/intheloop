@@ -10,7 +10,8 @@ import type {
   UiEvent,
   VoiceSettings,
 } from '../../shared/ipc';
-import { cameraPrefs, media, startCamera, stopCamera, useUiEvents, webMicId } from './media';
+import { CcIcon, ChatIcon, LeaveIcon, PointIcon, TraceIcon } from './icons';
+import { cameraPrefs, media, startCamera, stopCamera, webMicId } from './media';
 import { Mic } from './mic';
 import { AudioLine, Bars, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
 import { TracePanel } from './TracePanel';
@@ -245,6 +246,35 @@ function Meeting(props: {
   const [audio, setAudio] = useState<AudioStatus | null>(null);
   const [camOn, setCamOn] = useState(cameraPrefs.on);
   const selfView = useRef<HTMLVideoElement>(null);
+  const typeBox = useRef<HTMLInputElement>(null);
+  const [panelOpen, setPanelOpen] = useState(() => {
+    try {
+      // Captions carry the conversation, so the panel starts closed, as in a call.
+      return localStorage.getItem('inloop.panel') === 'open';
+    } catch {
+      return false;
+    }
+  });
+  const setPanel = (open: boolean) => {
+    setPanelOpen(open);
+    try {
+      localStorage.setItem('inloop.panel', open ? 'open' : 'closed');
+    } catch {
+      // Not remembered; fine.
+    }
+  };
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [clock, setClock] = useState(() =>
+    new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
+  );
+  useEffect(() => {
+    const t = setInterval(
+      () =>
+        setClock(new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })),
+      15_000,
+    );
+    return () => clearInterval(t);
+  }, []);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [decided, setDecided] = useState<string>('');
   const [phase, setPhase] = useState('opening');
@@ -310,6 +340,8 @@ function Meeting(props: {
           break;
         case 'audio':
           setAudio(e);
+          // No microphone: typing is the way to talk, so open the panel with the type box.
+          if (e.mic === 'denied' || e.mic === 'error') setPanelOpen(true);
           break;
         case 'ask':
           setAsk(e.ask);
@@ -436,7 +468,10 @@ function Meeting(props: {
       .fakeMic()
       .then((fake) => m.start(fake ?? undefined, webMicId() || undefined))
       .then(() => setAudio({ mic: 'on', echoCancellation: false }))
-      .catch(() => setAudio({ mic: 'denied', echoCancellation: false }));
+      .catch(() => {
+        setAudio({ mic: 'denied', echoCancellation: false });
+        setPanelOpen(true);
+      });
     return () => m.stop();
   }, [voice, props.after]);
   useEffect(() => {
@@ -528,34 +563,19 @@ function Meeting(props: {
     return hearing ? 'Hearing you' : 'Listening';
   }, [presence, hearing, voice, props.after, build.status, muted]);
 
+  const lastHost = [...lines].reverse().find((l) => l.who === 'host');
+  const lastYou = [...lines].reverse().find((l) => l.who === 'you');
+  const caption =
+    lines.length && lines[lines.length - 1]!.who === 'you' ? lastYou : (lastHost ?? lastYou);
+
   return (
-    <div className="room">
+    <div className={`room call${panelOpen ? ' with-panel' : ''}`}>
       <header className="room-head">
         <h1>{project.title}</h1>
         <PhaseRail phase={props.after ? 'ended' : phase} />
-        <button type="button" className="link trace-open" onClick={() => props.onTrace()}>
-          Trace <kbd>⌘⇧D</kbd>
-        </button>
-        {props.after ? (
-          <button
-            type="button"
-            className="quiet"
-            onClick={props.onDone}
-            // Another meeting can't start until this build finishes.
-            disabled={build.status !== 'done' && build.status !== 'failed'}
-          >
-            {build.status === 'done' || build.status === 'failed'
-              ? 'Back to projects'
-              : 'Building…'}
-          </button>
-        ) : (
-          <button type="button" className="quiet" onClick={() => void api.leave()}>
-            Leave meeting
-          </button>
-        )}
       </header>
 
-      <section className="stage" aria-label="Stage">
+      <section className="stage" aria-label="What Claude is showing">
         {props.after ? (
           <AfterView
             build={build}
@@ -573,9 +593,23 @@ function Meeting(props: {
             }
           />
         )}
+        {!props.after && (pointed || pointing) && (
+          <div className="stage-chip top">
+            {pointing ? (
+              'Click the part of the page you mean'
+            ) : (
+              <>
+                Pointing at <q>{pointed?.text || pointed?.selector}</q>
+                <button type="button" className="link" onClick={() => setPointed(null)}>
+                  Clear
+                </button>
+              </>
+            )}
+          </div>
+        )}
         {!props.after && stage?.item.kind === 'before_after' && (
-          <div className="stage-bar">
-            {stage.item.caption && <span className="caption left">{stage.item.caption}</span>}
+          <div className="stage-chip bottom-left">
+            {stage.item.caption && <span className="chip-caption">{stage.item.caption}</span>}
             {stage.item.after && /^[0-9a-f]{7,40}$/.test(stage.item.after) && (
               <button
                 type="button"
@@ -589,89 +623,64 @@ function Meeting(props: {
             )}
           </div>
         )}
-        {!props.after && stage?.url && (
-          <div className="stage-bar">
-            <button
-              type="button"
-              className={pointing ? 'point on' : 'point'}
-              onClick={() => setPointing((p) => !p)}
-            >
-              {pointing ? 'Click something on the page' : 'Point at something'}
-            </button>
-            {pointed && (
-              <span className="pointed">
-                Pointing at <q>{pointed.text || pointed.selector}</q>
-                <button type="button" className="link" onClick={() => setPointed(null)}>
-                  Clear
-                </button>
-              </span>
-            )}
-            {stage.item.kind === 'site' && stage.item.caption && (
-              <span className="caption">{stage.item.caption}</span>
-            )}
+        {!props.after && captionsOn && caption && (
+          <div className="captions" aria-hidden="true">
+            <span className="cap-who">{caption.who === 'host' ? 'Claude' : 'You'}</span>
+            <span className={`cap-text ${caption.who}`}>{caption.text}</span>
           </div>
         )}
       </section>
 
-      <aside className="side">
-        {camOn && !props.after && (
-          <video
-            ref={selfView}
-            autoPlay
-            muted
-            playsInline
-            className="self-view"
-            aria-label="Your camera (only you see this)"
+      <aside className="tiles" aria-label="People in this meeting">
+        <section
+          className={`tile claude ${props.after ? 'thinking' : presence}`}
+          aria-label={`Claude, ${presenceLabel}`}
+        >
+          <PresenceRings
+            presence={props.after ? 'thinking' : presence}
+            level={presence === 'speaking' ? 0.04 : 0}
+            hearing={false}
           />
-        )}
-        <PresenceRings
-          presence={props.after ? 'thinking' : presence}
-          level={muted ? 0 : level}
-          hearing={hearing && !muted}
-        />
-        <p className="presence-label" aria-live="polite">
-          {presenceLabel}
-        </p>
-        {presence === 'speaking' && !props.after && (
-          <button type="button" className="link interrupt" onClick={() => void api.stopSpeaking()}>
-            Interrupt (Esc)
-          </button>
-        )}
-        {!props.after && (
-          <div className="call-controls">
-            <button
-              type="button"
-              className={`round${muted ? ' off' : ''}`}
-              aria-pressed={!muted}
-              aria-label={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
-              title={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
-              onClick={() => setMuted((m) => !m)}
-            >
-              <MicIcon off={muted} />
-              {!muted && <Bars level={level} />}
-            </button>
-            <button
-              type="button"
-              className={`round${camOn ? '' : ' off'}`}
-              aria-pressed={camOn}
-              aria-label={camOn ? 'Turn off camera (⌘E)' : 'Turn on camera (⌘E)'}
-              title={camOn ? 'Turn off camera (⌘E)' : 'Turn on camera (⌘E)'}
-              onClick={() =>
-                setCamOn((c) => {
-                  cameraPrefs.on = !c;
-                  return !c;
-                })
-              }
-            >
-              <CamIcon off={!camOn} />
-            </button>
-            {audio && <AudioLine status={audio} muted={muted} />}
+          <span className="tile-name">Claude</span>
+          <span className="tile-state presence-label" aria-live="polite">
+            {props.after
+              ? build.status === 'done'
+                ? 'Done for now'
+                : 'Building'
+              : presence === 'speaking'
+                ? 'Speaking · Esc to interrupt'
+                : presence === 'thinking'
+                  ? 'Thinking'
+                  : 'Listening'}
+          </span>
+        </section>
+        <section className={`tile you${hearing && !muted ? ' talking' : ''}`} aria-label="You">
+          {camOn && !props.after ? (
+            <video ref={selfView} autoPlay muted playsInline className="tile-video" />
+          ) : (
+            <span className="tile-avatar">You</span>
+          )}
+          <span className="tile-name">You</span>
+          <span className={`tile-mic${muted ? ' off' : ''}`} aria-hidden="true">
+            {muted ? <MicIcon off /> : <Bars level={level} />}
+          </span>
+        </section>
+        {!props.after && audio && (
+          <div className="tile-note">
+            <AudioLine status={audio} muted={muted} />
           </div>
         )}
+        {booked && <Booked project={project.name} booking={booked} />}
+      </aside>
 
+      <aside className={`panel${panelOpen ? '' : ' closed'}`} aria-label="Transcript">
+        <div className="panel-head">
+          <h2>Transcript</h2>
+          <button type="button" className="link" onClick={() => setPanel(false)}>
+            Close
+          </button>
+        </div>
         <Transcript lines={lines} />
-        {booked && !props.after && <Booked project={project.name} booking={booked} />}
-
         {!props.after && (
           <form
             className="type"
@@ -684,15 +693,15 @@ function Meeting(props: {
             }}
           >
             <input
+              ref={typeBox}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={pointed ? 'Say what to change here' : 'Or type instead'}
+              placeholder={pointed ? 'Say what to change here' : 'Type a message'}
               aria-label="Type a message"
             />
           </form>
         )}
         {micError && <p className="error small">{micError}</p>}
-
         <footer className="side-foot">
           {voice && !props.after && (
             <fieldset className="segmented" aria-label="How the app listens">
@@ -715,6 +724,105 @@ function Meeting(props: {
           <UsageMeter usage={usage} />
         </footer>
       </aside>
+
+      <footer className="callbar">
+        <div className="callbar-left">
+          <span className="clock">{clock}</span>
+          <span className="callbar-sep" aria-hidden="true" />
+          <span className="callbar-title">{project.title}</span>
+        </div>
+        <div className="callbar-center">
+          {props.after ? (
+            <button
+              type="button"
+              className="pill"
+              onClick={props.onDone}
+              // Another meeting can't start until this build finishes.
+              disabled={build.status !== 'done' && build.status !== 'failed'}
+            >
+              {build.status === 'done' || build.status === 'failed'
+                ? 'Back to projects'
+                : 'Building…'}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`round${muted ? ' off' : ''}`}
+                aria-pressed={!muted}
+                aria-label={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
+                title={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
+                onClick={() => setMuted((m) => !m)}
+              >
+                <MicIcon off={muted} />
+                {!muted && <Bars level={level} />}
+              </button>
+              <button
+                type="button"
+                className={`round${camOn ? '' : ' off'}`}
+                aria-pressed={camOn}
+                aria-label={camOn ? 'Turn off camera (⌘E)' : 'Turn on camera (⌘E)'}
+                title={camOn ? 'Turn off camera (⌘E)' : 'Turn on camera (⌘E)'}
+                onClick={() =>
+                  setCamOn((c) => {
+                    cameraPrefs.on = !c;
+                    return !c;
+                  })
+                }
+              >
+                <CamIcon off={!camOn} />
+              </button>
+              <button
+                type="button"
+                className={`round${captionsOn ? ' on' : ''}`}
+                aria-pressed={captionsOn}
+                aria-label={captionsOn ? 'Turn off captions' : 'Turn on captions'}
+                title="Captions"
+                onClick={() => setCaptionsOn((c) => !c)}
+              >
+                <CcIcon />
+              </button>
+              {stage?.url && (
+                <button
+                  type="button"
+                  className={`round point${pointing ? ' on' : ''}`}
+                  aria-pressed={pointing}
+                  aria-label="Point at part of the page"
+                  title="Point at part of the page"
+                  onClick={() => setPointing((p) => !p)}
+                >
+                  <PointIcon />
+                </button>
+              )}
+              <button type="button" className="leave" onClick={() => void api.leave()}>
+                <LeaveIcon />
+                <span>Leave meeting</span>
+              </button>
+            </>
+          )}
+        </div>
+        <div className="callbar-right">
+          <button
+            type="button"
+            className={`icon-btn${panelOpen ? ' on' : ''}`}
+            aria-pressed={panelOpen}
+            onClick={() => setPanel(!panelOpen)}
+            title="Transcript and typing"
+          >
+            <ChatIcon />
+            <span>Transcript</span>
+          </button>
+          <button
+            type="button"
+            className="icon-btn trace-open"
+            onClick={() => props.onTrace()}
+            title="Trace (⌘⇧D)"
+          >
+            <TraceIcon />
+            <span>Trace</span>
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }

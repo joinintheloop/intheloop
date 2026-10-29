@@ -86,6 +86,10 @@ let bridgeScript = """
       testSpeaker: () => call('media:test-speaker'),
       setMuted: (m) => call('media:muted', m),
       openSettings: (pane) => call('media:settings', pane),
+      allowMic: () => call('media:allow-mic'),
+      voices: () => call('media:voices'),
+      selectVoice: (id) => call('media:voice', id),
+      openVoiceSettings: () => call('media:voice-settings'),
     },
     onEvent: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
   };

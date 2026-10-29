@@ -41,12 +41,12 @@ await page.waitForSelector('.prejoin');
 await shot('1b-prejoin');
 await page.click('button.join');
 await page.waitForSelector('.room');
-await page.waitForSelector('.line.host', { timeout: 90_000 });
+await page.waitForSelector('.line.host', { state: 'attached', timeout: 90_000 });
 await shot('2-opening');
 
 // Always-listening: the fake mic says the brief; wait for it to arrive as the person's turn.
 const heard = await page
-  .waitForSelector('.line.you', { timeout: 60_000 })
+  .waitForSelector('.line.you', { state: 'attached', timeout: 60_000 })
   .then((el) => el.textContent())
   .catch(() => null);
 console.log(`voice turn: ${heard ?? '(none heard)'}`);

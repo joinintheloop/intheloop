@@ -42,6 +42,11 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     get { UserDefaults.standard.string(forKey: "inputDevice") ?? "" }
     set { UserDefaults.standard.set(newValue, forKey: "inputDevice") }
   }
+  /// The speaking voice ('' = the best one installed).
+  var voiceId: String {
+    get { UserDefaults.standard.string(forKey: "ttsVoice") ?? "" }
+    set { UserDefaults.standard.set(newValue, forKey: "ttsVoice") }
+  }
   var outputUID: String {
     get { UserDefaults.standard.string(forKey: "outputDevice") ?? "" }
     set { UserDefaults.standard.set(newValue, forKey: "outputDevice") }
@@ -69,6 +74,24 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     super.init()
     synth.delegate = self
     observeConfiguration()
+  }
+
+  /// English voices, best first: Premium and Enhanced voices sound far more natural than the
+  /// compact ones macOS ships with (they're a free download in System Settings).
+  static func voices() -> [AVSpeechSynthesisVoice] {
+    let rank: (AVSpeechSynthesisVoice) -> Int = { v in
+      (v.quality == .premium ? 0 : v.quality == .enhanced ? 1 : 2) * 10
+        + (v.language == "en-US" ? 0 : 1)
+    }
+    return AVSpeechSynthesisVoice.speechVoices()
+      .filter { $0.language.hasPrefix("en") && !$0.identifier.contains("eloquence")
+        && !$0.identifier.contains("speech.synthesis.voice") }
+      .sorted { (rank($0), $0.name) < (rank($1), $1.name) }
+  }
+
+  static func voice(id: String) -> AVSpeechSynthesisVoice? {
+    if !id.isEmpty, let v = AVSpeechSynthesisVoice(identifier: id) { return v }
+    return voices().first ?? AVSpeechSynthesisVoice(language: "en-US")
   }
 
   static func requestAccess(_ done: @escaping (Bool) -> Void) {
@@ -323,7 +346,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     }
     player.play()
     let utterance = AVSpeechUtterance(string: text)
-    utterance.rate = 0.52
+    utterance.voice = Self.voice(id: voiceId)
     currentUtterance = utterance
     var toPlay: AVAudioConverter?
     synth.write(utterance) { [weak self] buffer in

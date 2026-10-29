@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AudioDevices, AudioStatus, SessionLinkInfo } from '../../shared/ipc';
+import type { AudioDevices, AudioStatus, SessionLinkInfo, VoiceList } from '../../shared/ipc';
 import {
   cameraPrefs,
   cameras,
@@ -32,6 +32,7 @@ export function PreJoin({
   const [camList, setCamList] = useState<{ id: string; name: string }[]>([]);
   const [camError, setCamError] = useState('');
   const [testing, setTesting] = useState(false);
+  const [voices, setVoices] = useState<VoiceList | null>(null);
   const video = useRef<HTMLVideoElement>(null);
 
   useUiEvents((e) => {
@@ -46,8 +47,9 @@ export function PreJoin({
       if (!alive) return;
       setStatus(s);
       // Device names are only available once the mic is allowed.
-      void media.devices().then(setDevices);
+      if (s.mic !== 'prompt') void media.devices().then(setDevices);
     });
+    void media.voices?.().then((v) => alive && setVoices(v));
     return () => {
       alive = false;
       void media.preview(false);
@@ -74,6 +76,13 @@ export function PreJoin({
       alive = false;
     };
   }, [camOn]);
+
+  // macOS asks for the mic once; the tile says why before the system dialog appears.
+  const allowMic = async () => {
+    const s = await (media.allowMic?.() ?? media.preview(true));
+    setStatus(s);
+    void media.devices().then(setDevices);
+  };
 
   const toggleCam = () => {
     cameraPrefs.on = !camOn;
@@ -124,6 +133,18 @@ export function PreJoin({
               style={{ '--lvl': Math.min(level * 6, 1) } as React.CSSProperties}
             >
               You
+            </div>
+          )}
+          {micState === 'prompt' && (
+            <div className="pj-primer">
+              <p className="pj-primer-title">Let Claude hear you</p>
+              <p className="pj-primer-copy">
+                Meetings are spoken, like a call. macOS will ask once for the microphone. Audio is
+                transcribed on this Mac and never stored.
+              </p>
+              <button type="button" className="join" onClick={() => void allowMic()}>
+                Allow microphone
+              </button>
             </div>
           )}
           <p className="pj-tile-note">
@@ -188,6 +209,25 @@ export function PreJoin({
               }}
             />
           )}
+          {voices && voices.voices.length > 0 && (
+            <label className="picker">
+              <span className="picker-icon" aria-hidden="true">
+                <VoiceIcon />
+              </span>
+              <span className="sr-only">Claude's voice</span>
+              <select
+                value={voices.selected}
+                onChange={(e) => void media.selectVoice?.(e.target.value).then(setVoices)}
+              >
+                {voices.voices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                    {v.quality === 'basic' ? '' : ` (${v.quality})`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button
             type="button"
             className="quiet small"
@@ -199,6 +239,18 @@ export function PreJoin({
         </div>
 
         <AudioLine status={status} muted={muted} />
+        {voices?.quality === 'basic' && (
+          <p className="audio-line">
+            Claude is using a basic voice.{' '}
+            <button type="button" className="link" onClick={() => void media.openVoiceSettings?.()}>
+              Get a natural voice
+            </button>{' '}
+            <span className="audio-devices">
+              (free: Accessibility, Spoken Content, System voice, Manage voices; pick one marked
+              Premium)
+            </span>
+          </p>
+        )}
       </section>
 
       <section className="pj-right">
@@ -244,6 +296,9 @@ export function PreJoin({
 /** One plain sentence about what the mic will do, like a call's "your mic is working". */
 export function AudioLine({ status, muted }: { status: AudioStatus | null; muted: boolean }) {
   if (!status) return <p className="audio-line">Checking your microphone…</p>;
+  if (status.mic === 'prompt') {
+    return <p className="audio-line">The microphone isn't on yet.</p>;
+  }
   if (status.mic === 'denied') {
     return (
       <p className="audio-line warn">
@@ -338,6 +393,17 @@ export function CamIcon({ off = false }: { off?: boolean }) {
         d="M15 8v8H5V8h10m1-2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4V7a1 1 0 0 0-1-1Z"
       />
       {off && <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
+function VoiceIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4Zm7.8-9.6-1.3 1.3a4 4 0 0 1 0 4.6l1.3 1.3a5.8 5.8 0 0 0 0-7.2ZM19.4 2l-1.3 1.3a7.6 7.6 0 0 1 0 10.4l1.3 1.3a9.4 9.4 0 0 0 0-13Z"
+      />
     </svg>
   );
 }

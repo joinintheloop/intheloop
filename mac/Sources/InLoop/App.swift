@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import SwiftUI
 import UserNotifications
@@ -161,7 +162,6 @@ final class AppModel: ObservableObject {
       if !id.hasPrefix("test-") { self?.service?.notify("tts:done", [id]) }
     }
     voice.onStatus = { [weak self] s in self?.web.send(event: s) }
-    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     UNUserNotificationCenter.current().setNotificationCategories([
       UNNotificationCategory(
         identifier: "meeting",
@@ -208,6 +208,13 @@ final class AppModel: ObservableObject {
       if params.first as? Bool == true {
         voice.inMeeting = false
         voice.presence = "listening"
+        // Never pop the system prompt unexplained: the window shows why first, then asks.
+        if ProcessInfo.processInfo.environment["INLOOP_FAKE_MIC"] == nil,
+          AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined
+        {
+          reply(.success(["mic": "prompt", "echoCancellation": false]))
+          return
+        }
         startMic { reply(.success($0)) }
       } else {
         if !voice.inMeeting {
@@ -216,6 +223,20 @@ final class AppModel: ObservableObject {
         }
         reply(.success(["mic": "off", "echoCancellation": false]))
       }
+    case "media:allow-mic":
+      voice.inMeeting = false
+      voice.presence = "listening"
+      startMic { reply(.success($0)) }
+    case "media:voices":
+      reply(.success(voices()))
+    case "media:voice":
+      voice.voiceId = params.first as? String ?? ""
+      reply(.success(voices()))
+    case "media:voice-settings":
+      if let url = URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent") {
+        NSWorkspace.shared.open(url)
+      }
+      reply(.success(NSNull()))
     case "media:test-speaker":
       voice.speak(id: "test-\(Date().timeIntervalSince1970)", text: "Hi. This is how I'll sound in your meetings.")
       reply(.success(NSNull()))
@@ -348,6 +369,19 @@ final class AppModel: ObservableObject {
     }
   }
 
+  private func voices() -> [String: Any] {
+    let list = Voice.voices()
+    let current = Voice.voice(id: voice.voiceId)
+    let label: (AVSpeechSynthesisVoice) -> String = { v in
+      v.quality == .premium ? "premium" : v.quality == .enhanced ? "enhanced" : "basic"
+    }
+    return [
+      "voices": list.map { ["id": $0.identifier, "name": $0.name, "quality": label($0)] },
+      "selected": current?.identifier ?? "",
+      "quality": current.map(label) ?? "basic",
+    ]
+  }
+
   private func devices() -> [String: Any] {
     let list = { (input: Bool) in Devices.all(input: input).map { ["id": $0.uid, "name": $0.name] } }
     return [
@@ -434,7 +468,9 @@ final class AppModel: ObservableObject {
   }
 
   /// Five minutes before a booked meeting: a notification whose Join opens the pre-join screen.
+  /// Permission is asked here, the first time there's actually something to remind you of.
   private func remind(project: String, meetingId: String, when: String) {
+    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     let iso = ISO8601DateFormatter()
     guard let date = iso.date(from: when) else { return }
     let at = date.addingTimeInterval(-5 * 60)

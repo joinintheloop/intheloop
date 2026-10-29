@@ -183,3 +183,23 @@ I also truncated `App.tsx` with a careless script line during the fixes and rest
 - Speex stays as an opt-in experiment (`INLOOP_AEC=speex`), with a measurement mode (`INLOOP_AEC_TEST=1`) to compare approaches.
 
 **Learned:** measure before reaching for the big dependency. The planned fix (WebRTC AEC3, a large C++ build) would have attacked a problem this setup barely has.
+
+## 2026-10-28: The meeting looks like a video call; voice and permissions
+
+The owner's feedback after a hands-on test: interrupting was better, but the voice was robotic, the room looked like "a generic website", and they asked whether permissions are asked each time.
+
+**Built:**
+- **The room is now a video call.** It follows the familiar "someone is presenting" layout:
+  - Claude's work fills the stage, with live captions over it (on by default, toggle with CC);
+  - participant tiles for Claude (a speaking ring and "Esc to interrupt") and for you (camera or initials, with a mic indicator);
+  - a bottom bar with the clock and project, round mic, camera, captions and point buttons, and a red Leave;
+  - Transcript and Trace on the right of the bar.
+
+  The transcript, the type box and the audio settings moved into a panel that starts closed, and opens by itself when there's no microphone. Dark room, light pre-join, as in Meet.
+- **The voice:** the only English voice installed was compact Samantha, which is why it sounded robotic. The app now picks the best installed voice (Premium over Enhanced over basic). Pre-join has a voice picker, and with only basic voices a "Get a natural voice" link to System Settings (Apple's Premium voices are free and on-device).
+- **Permissions:**
+  - **They were asked every rebuild** because the dev app was ad-hoc signed, and macOS keys permissions to the signature. `mac/build.sh` now signs with the Apple Development certificate when there is one, so permissions stick.
+  - **The microphone is no longer requested cold.** Pre-join explains why ("Let Claude hear you… macOS will ask once") before the system dialog appears.
+  - **Notifications are requested** the first time a meeting is booked, when there's something to remind you of, not at launch.
+
+**Seen in testing:** the host again claimed changes were built when the script said nothing was (see the native-shell entry). It's queued as an eval case.
