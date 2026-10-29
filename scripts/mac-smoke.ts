@@ -137,5 +137,7 @@ try {
   child.kill();
 }
 console.log(results.join('\n'));
-console.log(`home: ${home}`);
+// Keep the throwaway home only when something failed, to look at; otherwise remove it.
+if (results.some((r) => r.startsWith('FAIL'))) console.log(`home (kept for debugging): ${home}`);
+else rmSync(home, { recursive: true, force: true });
 if (results.some((r) => r.startsWith('FAIL'))) process.exitCode = 1;

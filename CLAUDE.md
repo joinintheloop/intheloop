@@ -38,6 +38,7 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 Run the affected eval cases with `--repeat 3` before and after, then `inloop eval compare`. Don't edit `prompts/` while an eval is running: sessions read prompts from disk when they start, so a mid-run edit contaminates the results.
 
 ## Gotchas
+- Runs that make throwaway folders in the system temp directory (tests, smoke tests, evals) remove their own when they finish, and keep them only on failure. About 700 leftovers (~5 GB) once helped fill the owner's disk. A new script that makes temp folders must clean up after itself too. Each packaged build needs about 1 GB free: check `df -h` first.
 - Launching the Mac app's binary straight from a terminal makes the terminal the "responsible" app for privacy prompts. Asking for speech recognition then gets the app killed (TCC: "must contain an NSSpeechRecognitionUsageDescription key"), even though the app has the key. Automated runs use `INLOOP_FAKE_MIC`, which never asks; to try real speech, open the app from Finder or with `open`.
 - Under Rosetta, touching AVAudioEngine's voice processing raises an Objective-C exception that Swift can't catch. Engine setup goes through `Voice.guarded` (an `@try` shim in `mac/Sources/ObjCCatch`), and voice processing is skipped when translated.
 - In the renderer, give effects braces. Newer Chromium returns a Promise from `scrollIntoView`, and an arrow-expression effect hands that Promise to React as its "cleanup" ("destroy_ is not a function").

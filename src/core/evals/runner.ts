@@ -1,4 +1,12 @@
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { runBuilder } from '../builder/builder.js';
@@ -149,6 +157,9 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
   }
   await closeBrowser();
 
+  // A passing case's throwaway project is removed; a failing one is kept to look at.
+  const passed0 = !error && checks.every((r) => r.pass);
+  if (passed0) rmSync(home, { recursive: true, force: true });
   const graderCost = checks.reduce((s, r) => s + (r.costUsd ?? 0), 0);
   const passed = checks.filter((r) => r.pass).length;
   return {
@@ -164,7 +175,7 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
     })(),
     durationMs: Date.now() - started,
     runIds,
-    projectDir: store.dir,
+    projectDir: passed0 ? '(removed: the case passed)' : store.dir,
     ...(error && { error }),
   };
 }
