@@ -39,6 +39,9 @@ export interface ProjectSummary {
   nextMeeting?: string;
   nextMeetingId?: string;
   status: ProjectStatus;
+  /** What it is (website, event, business, hobby, coaching), and its parent if a sub-project. */
+  kind: string;
+  parent?: string;
   /** Builder changes since the last meeting: what the next meeting will show. */
   changes: number;
   openQuestions: number;
@@ -46,6 +49,15 @@ export interface ProjectSummary {
   progress?: { done: number; total: number; current?: string };
   /** Claude has written the plan for the next meeting (ADR-016). */
   prepared?: { story?: string; segments: number; sections: string[] };
+}
+
+/** A way to start a project, with its suggested defaults (ADR-017). */
+export interface Starter {
+  id: string;
+  label: string;
+  blurb: string;
+  lengthMinutes: number;
+  frequency: string;
 }
 
 /** One block on the home calendar. */
@@ -224,7 +236,12 @@ export type Answer =
 
 export interface InLoopApi {
   listProjects(): Promise<ProjectSummary[]>;
-  createProject(name: string): Promise<ProjectSummary>;
+  createProject(name: string, opts?: { kind?: string; parent?: string }): Promise<ProjectSummary>;
+  /** The kinds of project you can start, with their suggested defaults. */
+  starters(): Promise<Starter[]>;
+  /** The person's own brain: what Claude should know in every project. */
+  getAboutMe(): Promise<string>;
+  setAboutMe(text: string): Promise<void>;
   getVoice(): Promise<VoiceSettings>;
   setVoice(v: Partial<Pick<VoiceSettings, 'listening' | 'speak'>>): Promise<VoiceSettings>;
   /** `bookingId`: the booked meeting this is (from a calendar link); default whichever is due. */

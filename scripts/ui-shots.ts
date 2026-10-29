@@ -105,12 +105,24 @@ function mockBridge(args: { scenario: string; site: string }) {
     changes: 0,
     openQuestions: 0,
   };
+  const launch = {
+    name: 'crumb-launch',
+    title: 'Opening weekend',
+    goal: 'A launch party for the new shop.',
+    openTasks: 3,
+    doneTasks: 0,
+    status: 'waiting',
+    changes: 0,
+    openQuestions: 0,
+    kind: 'event',
+    parent: 'crumb',
+  };
   const projects =
     scenario === 'home-empty'
       ? []
       : scenario === 'home-building'
         ? [wedding, garden]
-        : [crumb, wedding, garden];
+        : [crumb, launch, wedding, garden];
   const events = [
     { project: 'crumb', title: crumb.title, kind: 'held', start: at(-1, 10), end: at(-1, 10, 25) },
     {
@@ -248,6 +260,48 @@ function mockBridge(args: { scenario: string; site: string }) {
   (window as unknown as { inloop: unknown }).inloop = {
     listProjects: async () => projects,
     createProject: async (name: string) => ({ ...garden, name, title: name, status: 'new' }),
+    starters: async () => [
+      {
+        id: 'website',
+        label: 'Build a website',
+        blurb: 'A site for a business, an event or yourself. Claude builds it; you react to it.',
+        lengthMinutes: 25,
+        frequency: 'every 2 days',
+      },
+      {
+        id: 'event',
+        label: 'Plan an event',
+        blurb: 'A party, a wedding, a trip or a launch: the plan, budget, guest list and to-dos.',
+        lengthMinutes: 20,
+        frequency: 'twice a week',
+      },
+      {
+        id: 'business',
+        label: 'Start a business',
+        blurb:
+          'From idea to first customers: the one-pager, who it’s for, pricing and first steps.',
+        lengthMinutes: 30,
+        frequency: 'weekly',
+      },
+      {
+        id: 'hobby',
+        label: 'Start a hobby',
+        blurb:
+          'Learn something new: a plan that fits your time, what to get, and what to practise.',
+        lengthMinutes: 15,
+        frequency: 'weekly',
+      },
+      {
+        id: 'coaching',
+        label: 'Coaching or a goal',
+        blurb: 'A goal you want to stick with: fitness, a habit, a career move.',
+        lengthMinutes: 15,
+        frequency: 'weekly',
+      },
+    ],
+    getAboutMe: async () =>
+      '# About me\n\nI run a small bakery with my partner. Mornings are busy; meetings after 2pm work best.\n',
+    setAboutMe: ok,
     calendar: async () => events,
     getVoice: async () => ({ listening: 'always', speak: true, sttReady: true }),
     setVoice: async () => ({ listening: 'always', speak: true, sttReady: true }),
@@ -319,6 +373,8 @@ const STEPS: Step[] = [
   { name: 'home-ready', scenario: 'home-ready' },
   { name: 'home-building', scenario: 'home-building' },
   { name: 'home-empty', scenario: 'home-empty' },
+  { name: 'start-sheet', scenario: 'home-ready', go: ['.new-link'] },
+  { name: 'about-me', scenario: 'home-ready', go: ['.side-links .link'] },
   { name: 'prejoin', scenario: 'home-ready', go: ['.nextup .join'] },
   { name: 'meeting', scenario: 'meeting', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-reading', scenario: 'meeting-reading', go: ['.nextup .join', 'button.join'] },

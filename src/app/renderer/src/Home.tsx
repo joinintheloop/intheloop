@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CalendarEvent, InLoopApi, ProjectStatus, ProjectSummary } from '../../shared/ipc';
+import type {
+  CalendarEvent,
+  InLoopApi,
+  ProjectStatus,
+  ProjectSummary,
+  Starter,
+} from '../../shared/ipc';
 
 /**
  * Home: what's coming up and where each project stands. The next meeting is the hero, and when
@@ -68,6 +74,19 @@ export function statusLine(p: ProjectSummary): { text: string; tone: Tone } {
 }
 type Tone = 'ready' | 'busy' | 'quiet';
 
+/** Projects in sidebar order: each top-level project followed by its sub-projects. */
+function nested(projects: ProjectSummary[]): ProjectSummary[] {
+  const byName = new Map(projects.map((p) => [p.name, p]));
+  // Top level: no parent, a missing parent, or a parent that is itself a sub-project (hand
+  // edits can make cycles; nothing may vanish from the list).
+  const isTop = (p: ProjectSummary) => {
+    const parent = p.parent ? byName.get(p.parent) : undefined;
+    return !parent || parent === p || Boolean(parent.parent);
+  };
+  const tops = projects.filter(isTop);
+  return tops.flatMap((t) => [t, ...projects.filter((p) => !isTop(p) && p.parent === t.name)]);
+}
+
 /** The project the hero is about: ready first, then busy, then the soonest booking. */
 export function focusProject(projects: ProjectSummary[]): ProjectSummary | undefined {
   const rank: Record<ProjectStatus, number> = {
@@ -98,6 +117,7 @@ export function Home({
   const [needsTools, setNeedsTools] = useState(false);
   const [week, setWeek] = useState(() => startOfWeek(new Date()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [sheet, setSheet] = useState<'start' | 'brain' | null>(null);
 
   const refresh = useCallback(() => {
     void api().listProjects().then(setProjects);
@@ -174,10 +194,10 @@ export function Home({
         <section>
           <h2 className="side-h">Projects</h2>
           <ul className="proj-list">
-            {projects?.map((p) => {
+            {nested(projects ?? []).map((p) => {
               const s = statusLine(p);
               return (
-                <li key={p.name}>
+                <li key={p.name} className={p.parent ? 'sub' : undefined}>
                   <button type="button" className="proj-item" onClick={() => onStart(p)}>
                     <span className={`dot ${s.tone}`} aria-hidden="true" />
                     <span className="proj-name">{p.title}</span>
@@ -187,9 +207,14 @@ export function Home({
               );
             })}
           </ul>
-          <NewProject onCreated={onStart} />
+          <button type="button" className="link new-link" onClick={() => setSheet('start')}>
+            Start something new
+          </button>
         </section>
         <footer className="side-links">
+          <button type="button" className="link" onClick={() => setSheet('brain')}>
+            About me
+          </button>
           {onAccount && (
             <button type="button" className="link" onClick={onAccount}>
               Claude account
@@ -220,7 +245,7 @@ export function Home({
             </button>
           </div>
         )}
-        {projects && projects.length === 0 && <FirstRun onCreated={onStart} />}
+        {projects && projects.length === 0 && <FirstRun projects={[]} onCreated={onStart} />}
         {focus && <NextUp project={focus} onJoin={() => onStart(focus)} />}
         {projects && projects.length > 0 && (
           <WeekCalendar
@@ -239,6 +264,20 @@ export function Home({
           a notification when your next meeting is ready.
         </p>
       </main>
+      {sheet === 'start' && (
+        <Sheet title="Start something new" onClose={() => setSheet(null)}>
+          <StartProject
+            projects={projects ?? []}
+            onCreated={onStart}
+            onCancel={() => setSheet(null)}
+          />
+        </Sheet>
+      )}
+      {sheet === 'brain' && (
+        <Sheet title="About me" onClose={() => setSheet(null)}>
+          <AboutMe onClose={() => setSheet(null)} />
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -509,92 +548,225 @@ function WeekCalendar({
   );
 }
 
-// ── New projects ─────────────────────────────────────────────────────────────────────────────
+// ── Starting something ───────────────────────────────────────────────────────────────────────
 
-function useCreate(onCreated: (p: ProjectSummary) => void) {
-  const [name, setName] = useState('');
+const slug = (t: string) =>
+  t
+    .trim()
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 63);
+
+/**
+ * Pick what you're starting (a website, an event, a business, a hobby, a goal), name it, and
+ * optionally make it part of another project so it shares that project's brain.
+ */
+function StartProject({
+  projects,
+  onCreated,
+  onCancel,
+}: {
+  projects: ProjectSummary[];
+  onCreated: (p: ProjectSummary) => void;
+  onCancel?: () => void;
+}) {
+  const [starters, setStarters] = useState<Starter[]>([]);
+  const [kind, setKind] = useState('website');
+  const [title, setTitle] = useState('');
+  const [parent, setParent] = useState('');
   const [error, setError] = useState('');
+  useEffect(() => {
+    void api()
+      .starters()
+      .then(setStarters)
+      .catch(() => setStarters([]));
+  }, []);
+  const parents = projects.filter((p) => !p.parent);
+  const chosen = starters.find((x) => x.id === kind);
   const create = async () => {
     setError('');
     try {
-      const p = await api().createProject(
-        name
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, ''),
-      );
-      onCreated(p);
+      onCreated(await api().createProject(slug(title), { kind, ...(parent && { parent }) }));
     } catch (e) {
       setError(
         (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''),
       );
     }
   };
-  return { name, setName, error, create };
-}
-
-function NewProject({ onCreated }: { onCreated: (p: ProjectSummary) => void }) {
-  const [open, setOpen] = useState(false);
-  const { name, setName, error, create } = useCreate(onCreated);
-  if (!open)
-    return (
-      <button type="button" className="link new-link" onClick={() => setOpen(true)}>
-        New project
-      </button>
-    );
   return (
     <form
-      className="new-mini"
+      className="start"
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) void create();
+        if (slug(title)) void create();
       }}
     >
-      <input
-        // biome-ignore lint/a11y/noAutofocus: the person just asked for this field
-        autoFocus
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="bakery-site"
-        aria-label="New project name"
-      />
-      <button type="submit" disabled={!name.trim()}>
-        Start
-      </button>
-      {error && <p className="error small">{error}</p>}
+      <fieldset className="starters">
+        <legend className="sr-only">What are you starting?</legend>
+        {starters.map((x) => (
+          <label key={x.id} className={`starter${x.id === kind ? ' on' : ''}`}>
+            <input
+              type="radio"
+              name="kind"
+              value={x.id}
+              checked={x.id === kind}
+              onChange={() => setKind(x.id)}
+              className="sr-only"
+            />
+            <span className="starter-label">{x.label}</span>
+            <span className="starter-blurb">{x.blurb}</span>
+          </label>
+        ))}
+      </fieldset>
+      {chosen && (
+        <p className="start-defaults">
+          Suggested: {chosen.lengthMinutes}-minute meetings, {chosen.frequency}. You can change this
+          in any meeting.
+        </p>
+      )}
+      <div className="start-row">
+        <input
+          id="new-name"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={
+            kind === 'event' ? 'Mia’s 40th' : kind === 'business' ? 'Dog walking' : 'Bakery site'
+          }
+          aria-label="Name"
+        />
+        {parents.length > 0 && (
+          <select
+            value={parent}
+            onChange={(e) => setParent(e.target.value)}
+            aria-label="Part of another project"
+          >
+            <option value="">On its own</option>
+            {parents.map((p) => (
+              <option key={p.name} value={p.name}>
+                Part of {p.title}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="submit" className="join" disabled={!slug(title)}>
+          Start first meeting
+        </button>
+        {onCancel && (
+          <button type="button" className="quiet" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </div>
+      {error && <p className="error">{error}</p>}
     </form>
   );
 }
 
-function FirstRun({ onCreated }: { onCreated: (p: ProjectSummary) => void }) {
-  const { name, setName, error, create } = useCreate(onCreated);
+function FirstRun({
+  projects,
+  onCreated,
+}: {
+  projects: ProjectSummary[];
+  onCreated: (p: ProjectSummary) => void;
+}) {
   return (
     <section className="nextup first">
-      <h1>What should we build first?</h1>
+      <h1>What should we start?</h1>
       <p className="nextup-story">
-        Name a project and your first meeting starts right away. Claude asks what you want, who it’s
-        for and what done looks like, then builds before you meet again.
+        Pick one and your first meeting starts right away. Claude asks a few questions, then gets to
+        work before you meet again.
       </p>
-      <form
-        className="new-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim()) void create();
+      <StartProject projects={projects} onCreated={onCreated} />
+    </section>
+  );
+}
+
+/** A sheet over home, for starting something or editing the brain. */
+function Sheet({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    // Clicking the dimmed backdrop closes the sheet; Escape does too, for keyboards.
+    // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is a mouse convenience
+    <div className="sheet-back" role="presentation" onClick={onClose}>
+      <div
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose();
         }}
       >
-        <input
-          id="new-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="bakery-site"
-          aria-label="Project name"
-        />
-        <button type="submit" className="join" disabled={!name.trim()}>
-          Start first meeting
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** About me: what Claude should know in every project. Plain text, saved to ~/InTheLoop/brain. */
+function AboutMe({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    void api()
+      .getAboutMe()
+      .then(setText)
+      .catch(() => setText(''));
+  }, []);
+  return (
+    <div className="about-me">
+      <p className="start-defaults">
+        Claude reads this before every meeting and every build, in all your projects. Things it
+        learns along the way are kept too, in <code>~/InTheLoop/brain/</code>.
+      </p>
+      <textarea
+        value={text ?? ''}
+        onChange={(e) => {
+          setText(e.target.value);
+          setSaved(false);
+        }}
+        rows={14}
+        maxLength={20_000}
+        aria-label="About me"
+        disabled={text === null}
+      />
+      <div className="start-row">
+        <button
+          type="button"
+          className="join"
+          disabled={text === null}
+          onClick={() =>
+            void api()
+              .setAboutMe(text ?? '')
+              .then(() => setSaved(true))
+          }
+        >
+          {saved ? 'Saved' : 'Save'}
         </button>
-      </form>
+        <button type="button" className="quiet" onClick={onClose}>
+          Close
+        </button>
+      </div>
       {error && <p className="error">{error}</p>}
-    </section>
+    </div>
   );
 }

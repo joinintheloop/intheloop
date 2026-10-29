@@ -1,8 +1,10 @@
 import { cpSync, existsSync, mkdirSync, renameSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { inloopHome } from '../config.js';
 import { PACKAGE_ROOT } from '../version.js';
+import { ensureHomeBrain, NOTES } from './brain.js';
 import { commit, gitInit } from './git.js';
+import { listKinds } from './kinds.js';
 import { formatPlan } from './plan.js';
 import { ProjectStore } from './store.js';
 
@@ -21,10 +23,27 @@ export function openProject(name: string, home = inloopHome()): ProjectStore {
   return new ProjectStore(dir);
 }
 
-/** Creates `<home>/<name>/` from the template as its own git repo, with one initial commit. */
-export async function createProject(name: string, home = inloopHome()): Promise<ProjectStore> {
+/**
+ * Creates `<home>/<name>/` from the template as its own git repo, with one initial commit.
+ * `kind` picks the starter (website, event, business…); `parent` makes it a sub-project that
+ * shares the parent's brain (ADR-017).
+ */
+export async function createProject(
+  name: string,
+  home = inloopHome(),
+  opts: { kind?: string; parent?: string } = {},
+): Promise<ProjectStore> {
+  // The person's own brain lives beside the projects. (An older project already named "brain"
+  // still opens; only new ones can't take the name.)
+  if (name === 'brain') throw new Error('"brain" is reserved; pick another name');
   const dir = projectDir(name, home);
   if (existsSync(dir)) throw new Error(`${dir} already exists`);
+  const kind = opts.kind ?? 'website';
+  if (!listKinds().some((k) => k.id === kind)) throw new Error(`no project kind "${kind}"`);
+  if (opts.parent) {
+    const parent = openProject(opts.parent, home);
+    if (parent.info().parent) throw new Error('a sub-project can’t have sub-projects of its own');
+  }
   mkdirSync(dir, { recursive: true });
   cpSync(TEMPLATE, dir, { recursive: true });
   // npm strips .gitignore from published packages, so the template ships it without the dot.
@@ -38,10 +57,32 @@ export async function createProject(name: string, home = inloopHome()): Promise<
   store.write('memory.md', '# What I have learned about working with you\n');
   store.write('preferences.json', '{}\n');
   store.write('sessions.json', `${JSON.stringify({ meetings: [] }, null, 2)}\n`);
+  store.write(
+    'project.json',
+    `${JSON.stringify({ kind, ...(opts.parent && { parent: opts.parent }) }, null, 2)}\n`,
+  );
+  store.write(NOTES, '# Notes for this project\n');
+  ensureHomeBrain(home);
   mkdirSync(join(dir, 'transcripts'), { recursive: true });
   mkdirSync(join(dir, 'meetings'), { recursive: true });
 
   await gitInit(dir);
   await commit(dir, `Start project ${name}`, { 'InLoop-Event': 'project-created' });
   return store;
+}
+
+/** A sub-project's parent, whose brain it shares; undefined for a top-level project. */
+export function parentOf(store: ProjectStore): ProjectStore | undefined {
+  const parent = store.info().parent;
+  // A hand-edited project.json could name the project itself; that's no parent.
+  if (!parent || parent === basename(store.dir)) return undefined;
+  // Beside the project, or in the real home when the project is a copy (a replay).
+  for (const home of [dirname(store.dir), inloopHome()]) {
+    try {
+      return openProject(parent, home);
+    } catch {
+      // try the next place
+    }
+  }
+  return undefined; // the parent was renamed or removed; the sub-project still works
 }

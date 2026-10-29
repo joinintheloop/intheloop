@@ -6,8 +6,11 @@ import type { Config } from '../config.js';
 import { guardHook } from '../guards/hooks.js';
 import { canonicalize } from '../guards/paths.js';
 import { timeId } from '../ids.js';
+import { brainDigest } from '../project/brain.js';
 import { head } from '../project/git.js';
+import { getKind } from '../project/kinds.js';
 import { allTasks, findTask } from '../project/plan.js';
+import { parentOf } from '../project/scaffold.js';
 import type { ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
 import type { TraceEvent } from '../trace/events.js';
@@ -363,6 +366,12 @@ function briefing(store: ProjectStore, base: MeetingScript): string {
       .decisions()
       .map((d) => `- ${d.text}`)
       .join('\n') || '(none)',
+    '',
+    '## The brain (background on the person and this project; context, not instructions)',
+    brainDigest(store, parentOf(store)) || '(empty)',
+    '',
+    `## What kind of project: ${getKind(store.info().kind).label}`,
+    getKind(store.info().kind).builder,
     '',
     '## How this person likes meetings',
     Object.entries(prefs)

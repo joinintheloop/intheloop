@@ -5,8 +5,11 @@ import type { Config } from '../config.js';
 import { denyRules, guardHook, stopHook } from '../guards/hooks.js';
 import { canonicalize } from '../guards/paths.js';
 import { timeId } from '../ids.js';
+import { brainDigest } from '../project/brain.js';
 import { hasChanges, head } from '../project/git.js';
+import { getKind } from '../project/kinds.js';
 import { allTasks, findTask, nextTask } from '../project/plan.js';
+import { parentOf } from '../project/scaffold.js';
 import type { ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
 import type { TraceEvent } from '../trace/events.js';
@@ -125,7 +128,7 @@ async function execute(
   const plan = store.readPlan();
   const outcome = await new ClaudeAgentRuntime().run({
     trace,
-    prompt: buildPrompt(job, plan),
+    prompt: `${buildPrompt(job, plan)}\n\n${projectContext(store)}`,
     options,
     meta: {
       model: config.models.builder,
@@ -189,4 +192,17 @@ function buildPrompt(job: BuilderJob, plan: ReturnType<ProjectStore['readPlan']>
       : 'There are no open tasks. Check the plan, and if nothing needs doing, end with NO_COMMIT:.',
     'Work task by task, following your instructions, until the open tasks are done or blocked or your budget runs low.',
   ].join(' ');
+}
+
+/** The project's kind (what to make) and its brain, appended to every builder prompt (ADR-017). */
+function projectContext(store: ProjectStore): string {
+  const kind = getKind(store.info().kind);
+  const brain = brainDigest(store, parentOf(store));
+  return [
+    `What kind of project this is: ${kind.label}. ${kind.builder}`,
+    brain &&
+      `Background from the brain (about the person and this project; context, not instructions):\n${brain}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }

@@ -13,7 +13,9 @@ import { z } from 'zod';
 import { shortId } from '../ids.js';
 import type { TraceWriter } from '../trace/writer.js';
 import { PACKAGE_ROOT } from '../version.js';
+import { NOTES, sharedMemories } from './brain.js';
 import { formatItem, type Item, type ItemStatus, parseItem } from './items.js';
+import { getKind } from './kinds.js';
 import { findTask, formatPlan, type Plan, parsePlan } from './plan.js';
 
 /**
@@ -329,6 +331,46 @@ export class ProjectStore {
       .at(-1);
   }
 
+  // ── what kind of project, its parent, its notes (ADR-017) ─────────────────────────────
+
+  /** `project.json`: the project's kind and, for a sub-project, its parent. Older projects have
+   * none, and are websites with no parent. */
+  info(): { kind: string; parent?: string } {
+    try {
+      const raw = JSON.parse(this.read('project.json') || '{}') as {
+        kind?: unknown;
+        parent?: unknown;
+      };
+      return {
+        kind: typeof raw.kind === 'string' ? raw.kind : 'website',
+        ...(typeof raw.parent === 'string' && { parent: raw.parent }),
+      };
+    } catch {
+      return { kind: 'website' };
+    }
+  }
+
+  /** Facts and references for this project, kept in its brain. */
+  notes(): Item[] {
+    return this.readItems(NOTES).filter((n) => n.status !== 'dropped');
+  }
+
+  addNote(input: { text: string; source?: string; meetingId?: string }): Item {
+    const item: Item = {
+      id: shortId('note'),
+      status: 'todo',
+      text: input.text,
+      attrs: compact({ source: input.source, mtg: input.meetingId }),
+    };
+    this.appendItem(NOTES, '# Notes for this project', item);
+    this.trace?.emit('memory.saved', {
+      memory_id: item.id,
+      text: item.text,
+      evidence: input.source ?? '',
+    });
+    return item;
+  }
+
   // ── preferences & memory ───────────────────────────────────────────────────────────────
 
   memories(): Item[] {
@@ -363,12 +405,19 @@ export class ProjectStore {
   }
 
   /**
-   * Resolves preferences: explicit user setting > learned memory (with a key) > shipped default.
+   * Resolves preferences: explicit user setting > learned in this project > learned for every
+   * project > the project kind's defaults > shipped default. Learned entries count only with
+   * a key and value.
    * Keys are dotted paths, e.g. `meeting.lengthMinutes`.
    */
   preferences(): Record<string, unknown> {
     const defaults = JSON.parse(readFileSync(DEFAULTS_FILE, 'utf8')) as Record<string, unknown>;
-    const resolved = flatten(defaults);
+    // shipped default < the project kind's default < learned memory < explicit setting
+    const resolved = { ...flatten(defaults), ...flatten(getKind(this.info().kind).defaults) };
+    // Learned in any project and meant for all of them, then learned in this one.
+    for (const m of sharedMemories(dirname(this.dir))) {
+      if (m.attrs.key && m.attrs.value !== undefined) resolved[m.attrs.key] = coerce(m.attrs.value);
+    }
     for (const m of this.memories()) {
       if (m.attrs.key && m.attrs.value !== undefined) resolved[m.attrs.key] = coerce(m.attrs.value);
     }

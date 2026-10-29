@@ -1,0 +1,21 @@
+{
+  "id": "hobby",
+  "label": "Start a hobby",
+  "blurb": "Learn something new: a plan that fits your time, what to get, and what to practise.",
+  "defaults": {
+    "meeting": {
+      "lengthMinutes": 15,
+      "frequency": "weekly",
+      "focus": "check in on practice, show the next steps and resources, adjust the plan"
+    }
+  },
+  "firstMeeting": {
+    "opening": "Say in one sentence how this works: we check in weekly, I prepare your plan and resources in between, and next time we look at how it went. Then ask what they want to learn.",
+    "questions": [
+      { "id": "why", "title": "Why this", "ask": "What draws you to it, and where are you starting from?" },
+      { "id": "time", "title": "Time and budget", "ask": "How much time a week can you give it, and what can you spend on gear?" },
+      { "id": "done", "title": "A first goal", "ask": "What would you love to be able to do in a month?" }
+    ]
+  },
+  "builder": "The person's hobby workspace lives in site/ as simple pages Claude shows in meetings: a learning plan by week that fits their time, a gear or supplies list with rough prices and what's optional, a short list of good free resources, and a practice log page. Keep it encouraging and small: the next week's steps matter most. Never buy anything; recommendations become questions."
+}

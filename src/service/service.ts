@@ -22,7 +22,9 @@ import { writeMeetingPlan } from '../core/meeting/presenter.js';
 import { runMeeting } from '../core/meeting/session.js';
 import type { StageItem } from '../core/meeting/stage.js';
 import { LivePreview } from '../core/preview/live.js';
+import { ensureHomeBrain, readAboutMe, writeAboutMe } from '../core/project/brain.js';
 import { discardChanges } from '../core/project/git.js';
+import { listKinds } from '../core/project/kinds.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
 import { dueBooking } from '../core/project/store.js';
@@ -110,8 +112,33 @@ export class InLoopService {
         return this.listProjects();
       case 'projects:create': {
         const n = str(a, 63) ?? '';
-        await createProject(n);
+        const o = (b ?? {}) as Record<string, unknown>;
+        const kind = str(o.kind, 31);
+        const parent = str(o.parent, 63);
+        await createProject(n, undefined, { ...(kind && { kind }), ...(parent && { parent }) });
         return this.summary(n);
+      }
+      case 'projects:starters':
+        return listKinds().map((k) => {
+          const m = (k.defaults.meeting ?? {}) as { lengthMinutes?: number; frequency?: string };
+          return {
+            id: k.id,
+            label: k.label,
+            blurb: k.blurb,
+            lengthMinutes: m.lengthMinutes ?? 25,
+            frequency: m.frequency ?? 'every 2 days',
+          };
+        });
+      case 'brain:get':
+        ensureHomeBrain();
+        return readAboutMe();
+      case 'brain:set': {
+        if (typeof a !== 'string') throw new Error('not text');
+        // Refuse rather than quietly cut: the window says so, and nothing is lost.
+        if (a.length > 20_000) throw new Error('About me is limited to 20,000 characters.');
+        const text = a;
+        writeAboutMe(text);
+        return undefined;
       }
       case 'projects:calendar': {
         const from = Date.parse(str(a, 40) ?? '');
@@ -226,8 +253,11 @@ export class InLoopService {
               : openTasks > 0
                 ? 'waiting'
                 : 'idle';
+    const info = store.info();
     return {
       name,
+      kind: info.kind,
+      ...(info.parent && { parent: info.parent }),
       title: plan.title || name,
       // A new project's plan says "_Not set yet._"; show nothing rather than raw markdown.
       goal: /^_.*_$/.test(plan.goal.trim()) ? '' : plan.goal,

@@ -57,7 +57,10 @@ let bridgeScript = """
   };
   window.inloop = {
     listProjects: () => call('projects:list'),
-    createProject: (name) => call('projects:create', name),
+    createProject: (name, opts) => call('projects:create', name, opts),
+    starters: () => call('projects:starters'),
+    getAboutMe: () => call('brain:get'),
+    setAboutMe: (text) => call('brain:set', text),
     getVoice: () => call('voice:get'),
     setVoice: (v) => call('voice:set', v),
     startMeeting: (p, b) => call('meeting:start', p, b),

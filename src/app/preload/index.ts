@@ -3,7 +3,10 @@ import type { InLoopApi, UiEvent } from '../shared/ipc.js';
 
 const api: InLoopApi = {
   listProjects: () => ipcRenderer.invoke('projects:list'),
-  createProject: (name) => ipcRenderer.invoke('projects:create', name),
+  createProject: (name, opts) => ipcRenderer.invoke('projects:create', name, opts),
+  starters: () => ipcRenderer.invoke('projects:starters'),
+  getAboutMe: () => ipcRenderer.invoke('brain:get'),
+  setAboutMe: (text) => ipcRenderer.invoke('brain:set', text),
   getVoice: () => ipcRenderer.invoke('voice:get'),
   setVoice: (v) => ipcRenderer.invoke('voice:set', v),
   startMeeting: (project, bookingId) => ipcRenderer.invoke('meeting:start', project, bookingId),

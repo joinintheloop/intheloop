@@ -1,0 +1,20 @@
+{
+  "id": "website",
+  "label": "Build a website",
+  "blurb": "A site for a business, an event or yourself. Claude builds it; you react to it.",
+  "defaults": {
+    "meeting": {
+      "lengthMinutes": 25,
+      "frequency": "every 2 days",
+      "focus": "show what changed on the site, get feedback, agree what's next"
+    }
+  },
+  "firstMeeting": {
+    "opening": "Say in one sentence how this works: we meet, I build in between, and next time I show you what changed. Then ask what we're building.",
+    "questions": [
+      { "id": "audience", "title": "Who it's for", "ask": "Who is it for, and what do they need from it?" },
+      { "id": "done", "title": "What done looks like", "ask": "What would make this a success, and what must be on it?" }
+    ]
+  },
+  "builder": "Build the website in site/: static HTML, CSS and JS that opens straight from site/index.html."
+}

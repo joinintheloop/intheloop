@@ -88,6 +88,13 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) inte
 - **What changed (ADR-011):** the opening shows each change as a screenshot to click or name; a change opens as a before/after with a draggable divider and a **Why this changed** link into the trace viewer. Screenshots reach the window as data URLs (the CSP allows `data:` images and nothing else new).
 - **Security:** context isolation, no Node in the renderer, a CSP that allows frames only from the loopback preview, and the microphone as the only permission granted.
 
+## The brain, sub-projects and starters (ADR-017)
+- **`~/InTheLoop/brain/`** (the person): `about-me.md` (edited under *About me* on home) and `memory.md` (learned in one project, applies everywhere: `remember` with `scope: "everywhere"`).
+- **`<project>/brain/notes.md`:** facts and references kept by the host's `save_note`.
+- **`<project>/project.json`:** `{ kind, parent? }`. Missing means a website with no parent.
+- **Starters:** `templates/kinds/*.json` (website, event, business, hobby, coaching). Each sets meeting defaults, the first meeting's questions, and what the builder makes. Preferences resolve as: shipped default < kind < learned memory < explicit setting.
+- **Who reads it:** `brainDigest` gives the host, the meeting planner and the builder the person's brain, the parent's goal and notes, and the project's notes, capped at 6,000 characters.
+
 ## Roles
 
 | | Host | Builder |

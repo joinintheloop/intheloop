@@ -13,6 +13,7 @@ import { compare, listCases, loadHistory, runSuite, saveHistory } from '../core/
 import { RecordedTranscript } from '../core/meeting/channels.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
 import { runMeeting } from '../core/meeting/session.js';
+import { listKinds } from '../core/project/kinds.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
 import { why } from '../core/trace/explore.js';
@@ -92,8 +93,19 @@ program
   .command('new')
   .description('Create a project: a git repo under ~/InTheLoop/<name>')
   .argument('<name>', 'lowercase-with-dashes')
-  .action(async (name: string) => {
-    const store = await createProject(name);
+  .option(
+    '--kind <kind>',
+    `what it is: ${listKinds()
+      .map((k) => k.id)
+      .join(', ')}`,
+    'website',
+  )
+  .option('--parent <project>', 'make it a sub-project that shares this project’s brain')
+  .action(async (name: string, opts: { kind: string; parent?: string }) => {
+    const store = await createProject(name, undefined, {
+      kind: opts.kind,
+      ...(opts.parent && { parent: opts.parent }),
+    });
     console.log(`${color.green('✓')} created ${store.dir}`);
     console.log(
       color.dim(`next: inloop meet ${name}   (or: inloop process ${name} <transcript.md>)`),

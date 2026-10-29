@@ -9,7 +9,7 @@ import { ulid } from 'ulid';
  *   decisions): `fb_k3m9xq` is easy to scan in plan.md and quote in a meeting.
  */
 export type TimeIdKind = 'run' | 'mtg' | 'msg' | 'edit';
-export type ShortIdKind = 'fb' | 'task' | 'q' | 'dec' | 'mem';
+export type ShortIdKind = 'fb' | 'task' | 'q' | 'dec' | 'mem' | 'note';
 
 export function timeId(kind: TimeIdKind): string {
   return `${kind}_${ulid().toLowerCase()}`;

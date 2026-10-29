@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { head } from '../project/git.js';
+import { getKind, type Kind } from '../project/kinds.js';
 import { allTasks, findTask } from '../project/plan.js';
 import type { ProjectStore } from '../project/store.js';
 import { changesSince } from './changes.js';
@@ -59,7 +60,7 @@ export async function prepareMeeting(
   opts: { fresh?: boolean } = {},
 ): Promise<MeetingScript> {
   const last = store.lastHeldMeeting();
-  if (!last) return onboardingScript(meetingId);
+  if (!last) return onboardingScript(meetingId, getKind(store.info().kind));
   if (!opts.fresh) {
     const prepared = await loadPrepared(store);
     if (prepared) return { ...prepared.script, meetingId };
@@ -159,40 +160,32 @@ export async function prepareMeeting(
   return { meetingId, kind: 'regular', prepStatus, segments, author: 'code' };
 }
 
-function onboardingScript(meetingId: string): MeetingScript {
+/** The first meeting: what the project is, then the kind's own questions, then a first plan. */
+function onboardingScript(meetingId: string, kind: Kind): MeetingScript {
+  const first = kind.id === 'website' ? 'What are we building?' : `${kind.label}: what is it?`;
+  const questions = kind.firstMeeting.questions;
   return {
     meetingId,
     kind: 'onboarding',
     prepStatus: 'ready',
+    author: 'code',
     segments: [
       {
         id: 'opening',
         title: 'Welcome',
-        say: 'Say in one sentence how this works: we meet, I build in between, and next time I show you what changed. Then ask what we’re building.',
+        say: kind.firstMeeting.opening,
         stage: {
           kind: 'agenda',
-          items: [
-            'What are we building?',
-            'Who is it for?',
-            'What does done look like?',
-            'First plan',
-            'Next meeting',
-          ],
+          items: [first, ...questions.map((q) => q.ask), 'First plan', 'Next meeting'].slice(0, 7),
         },
-        prompt: 'What are we building?',
+        prompt: first,
       },
-      {
-        id: 'audience',
-        title: 'Who it’s for',
-        say: 'Ask who it’s for and what they need from it.',
-        stage: { kind: 'text', title: 'Who is it for?', body: '' },
-      },
-      {
-        id: 'done',
-        title: 'What done looks like',
-        say: 'Ask what would make this a success, and what must be on it.',
-        stage: { kind: 'text', title: 'What does done look like?', body: '' },
-      },
+      ...questions.map((q) => ({
+        id: q.id,
+        title: q.title,
+        say: `Ask: ${q.ask}`,
+        stage: { kind: 'text' as const, title: q.ask, body: '' },
+      })),
       {
         id: 'plan',
         title: 'First plan',

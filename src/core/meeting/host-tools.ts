@@ -1,6 +1,8 @@
+import { basename, dirname } from 'node:path';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { writeInvite } from '../calendar/invite.js';
+import { addSharedMemory } from '../project/brain.js';
 import type { ProjectStore } from '../project/store.js';
 import type { TraceWriter } from '../trace/writer.js';
 import { isBareAgreement } from './agreement.js';
@@ -332,15 +334,33 @@ export function hostServer(ctx: HostContext) {
 
       tool(
         'remember',
-        'Save something about how this person likes to work, so future meetings adapt (for example "keep meetings to 15 minutes"). Use key and value only for a known preference (e.g. meeting.lengthMinutes). Tell the person what you saved.',
+        'Save something about how this person likes to work, so future meetings adapt (for example "keep meetings to 15 minutes"). Use key and value only for a known preference (e.g. meeting.lengthMinutes). With scope "everywhere", it applies to all their projects (for example "prefers mornings"). Tell the person what you saved.',
         {
           text: z.string(),
           evidence: z.string().describe('What they said that shows this'),
           key: z.string().optional(),
           value: z.string().optional(),
+          scope: z
+            .enum(['project', 'everywhere'])
+            .optional()
+            .describe('Default: this project only'),
           reason,
         },
         async (args) => {
+          if (args.scope === 'everywhere') {
+            const m = addSharedMemory(
+              {
+                text: args.text,
+                evidence: args.evidence,
+                project: basename(store.dir),
+                ...(args.key && { key: args.key }),
+                ...(args.value && { value: args.value }),
+              },
+              dirname(store.dir),
+            );
+            trace.emit('memory.saved', { memory_id: m.id, text: m.text, evidence: args.evidence });
+            return ok(`Saved ${m.id} for all their projects.`);
+          }
           const m = store.addMemory({
             text: args.text,
             evidence: args.evidence,
@@ -349,6 +369,20 @@ export function hostServer(ctx: HostContext) {
             ...(args.value && { value: args.value }),
           });
           return ok(`Saved ${m.id}.`);
+        },
+      ),
+
+      tool(
+        'save_note',
+        'Keep a fact or reference about the project in its brain, so the builder and later meetings know it (for example "the venue holds 80", "the logo is on their Instagram"). Not for feedback on the work (capture_feedback) or preferences (remember).',
+        { text: z.string().min(3).max(500), line_id: lineId, reason },
+        async (args) => {
+          const n = store.addNote({
+            text: args.text,
+            meetingId,
+            ...(args.line_id && { source: args.line_id }),
+          });
+          return ok(`Noted as ${n.id}.`);
         },
       ),
 
