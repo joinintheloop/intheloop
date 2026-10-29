@@ -1,6 +1,6 @@
 # 002: Auth modes, with the shipped default deferred to launch
 
-- **Status:** accepted (default to be decided at M6)
+- **Status:** accepted; the shipped default was decided at M6 (see the end)
 - **Date:** 2026-10-28
 
 ## Context
@@ -27,3 +27,15 @@ Option 3. **`inherit-local-cli` is the default during development** (personal lo
 - Other vendors aren't an auth question. They need a second runtime (ADR-001).
 
 The README will state the policy plainly, whatever M6 decides.
+
+## The shipped default (M6, 2026-10-28)
+**The owner chose: an API key by default, with the person's own Claude Code login as an opt-in.**
+- **First run asks for an Anthropic API key** (the "Connect Claude" step).
+  - The key is checked against the free models endpoint, then stored in the macOS Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+  - It reaches the service only through its environment when the app starts it, and never touches disk, a config file or the window.
+- **"I already use Claude Code on this Mac"** is behind a disclosure. It switches to `inherit-local-cli` with a plain note: Anthropic's terms for apps built on Claude don't clearly cover a personal login used this way, so the key is the supported route.
+  - The app never reads Claude Code's credentials. It only checks that `~/.claude` exists, to warn if Claude Code isn't set up.
+- **The choice travels as `INLOOP_AUTH`** (with `ANTHROPIC_API_KEY` for a key) and overrides the config file. The app strips any key inherited from the launching shell, so only the in-app choice counts.
+- **Changing the choice restarts the service process,** except during a meeting or build.
+- The CLI and dev runs keep reading `config.json`, so development stays on the developer's own login.
+- **Why:** it's the route the SDK docs name for third-party apps. The cost display already switches to dollars on API billing (ADR-007). People who prefer their own plan can still opt in, knowingly.

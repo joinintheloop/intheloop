@@ -137,6 +137,24 @@ export interface MediaApi {
   openVoiceSettings?(): Promise<void>;
 }
 
+export interface AccountStatus {
+  /** api-key: the person's key, in the Keychain. login: their own Claude Code login. */
+  mode: 'api-key' | 'login' | 'none';
+  /** The key's last four characters, e.g. "…a1b2". */
+  keyHint: string;
+  /** Claude Code seems to be set up on this Mac (a hint; its credentials are never read). */
+  loginLikely: boolean;
+}
+
+export interface AccountApi {
+  status(): Promise<AccountStatus>;
+  /** Checks the key with Anthropic, then saves it in the Keychain. Rejects with a reason. */
+  setKey(key: string): Promise<AccountStatus>;
+  chooseLogin(): Promise<AccountStatus>;
+  forgetKey(): Promise<AccountStatus>;
+  openKeyPage(): Promise<void>;
+}
+
 export interface VoiceList {
   voices: { id: string; name: string; quality: 'premium' | 'enhanced' | 'basic' }[];
   selected: string;
@@ -186,6 +204,8 @@ export interface InLoopApi {
   nativeVoice?: { hold(down: boolean): void; setTarget(selector: string | null): void };
   /** Present in the native app: device choice, mic preview, speaker test, mute. */
   media?: MediaApi;
+  /** Present in the native app: how it reaches Claude (ADR-002). */
+  account?: AccountApi;
   /** Tests only (INLOOP_FAKE_MIC): a WAV to feed the mic pipeline instead of the OS microphone. */
   fakeMic(): Promise<ArrayBuffer | null>;
 }

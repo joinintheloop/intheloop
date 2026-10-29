@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { AudioDevices, AudioStatus, VoiceList } from '../../shared/ipc';
-import { media, useUiEvents } from './media';
+import type { AccountStatus, AudioDevices, AudioStatus, VoiceList } from '../../shared/ipc';
+import { account, media, useUiEvents } from './media';
 import { AudioLine, Bars, MicIcon } from './PreJoin';
 
 /**
@@ -8,7 +8,7 @@ import { AudioLine, Bars, MicIcon } from './PreJoin';
  * Claude's voice by hearing each one. Reopened from the lobby as "Audio & voice".
  */
 
-const STEPS = ['welcome', 'mic', 'voice', 'done'] as const;
+const STEPS = ['welcome', 'account', 'mic', 'voice', 'done'] as const;
 type Step = (typeof STEPS)[number];
 
 const DONE_KEY = 'inloop.onboarded';
@@ -48,6 +48,9 @@ export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone
         ))}
       </ol>
       {step === 'welcome' && <Welcome onNext={next} onSkip={finish} />}
+      {step === 'account' && (
+        <AccountStep onNext={start === 'account' ? finish : next} reopened={start === 'account'} />
+      )}
       {step === 'mic' && <MicStep onNext={next} />}
       {step === 'voice' && (
         <VoiceStep onNext={start === 'voice' ? finish : next} reopened={start === 'voice'} />
@@ -73,7 +76,9 @@ function Welcome({ onNext, onSkip }: { onNext: () => void; onSkip: () => void })
           <strong>Next time, it shows what changed</strong> and you decide what's next.
         </li>
       </ol>
-      <p className="ob-note">Two quick things first: your microphone, and how Claude sounds.</p>
+      <p className="ob-note">
+        Three quick things first: connecting to Claude, your microphone, and how Claude sounds.
+      </p>
       <div className="ob-actions">
         <button type="button" className="join" onClick={onNext}>
           Get started
@@ -162,6 +167,129 @@ function MicStep({ onNext }: { onNext: () => void }) {
         {!on && (
           <button type="button" className="link" onClick={onNext}>
             I'll type instead
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boolean }) {
+  const [status, setStatus] = useState<AccountStatus | null>(null);
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [showLogin, setShowLogin] = useState(false);
+  useEffect(() => {
+    void account?.status().then(setStatus);
+  }, []);
+  const acct = account;
+  if (!acct) return null;
+
+  const connect = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      setStatus(await acct.setKey(key));
+      setKey('');
+    } catch (e) {
+      setError((e as Error).message.replace(/^Error: /, ''));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const ready = status && status.mode !== 'none';
+
+  return (
+    <section className="ob-card">
+      <h1 className="ob-title">Connect Claude</h1>
+      <p className="ob-lede">
+        In the Loop runs on your own Anthropic API key. You pay Anthropic directly for what meetings
+        and builds use, and the app shows the cost as it goes.
+      </p>
+      {status?.mode === 'api-key' && (
+        <p className="ob-found" role="status">
+          Connected with your API key ({status.keyHint}).
+        </p>
+      )}
+      {status?.mode === 'login' && (
+        <p className="ob-found" role="status">
+          Using your Claude Code login on this Mac.
+        </p>
+      )}
+      <form
+        className="ob-key"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (key.trim()) void connect();
+        }}
+      >
+        <label htmlFor="api-key">
+          {status?.mode === 'api-key' ? 'Replace the key' : 'API key'}
+        </label>
+        <div className="new-row">
+          <input
+            id="api-key"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            placeholder="sk-ant-…"
+          />
+          <button type="submit" disabled={!key.trim() || busy}>
+            {busy ? 'Checking…' : 'Connect'}
+          </button>
+        </div>
+        {error && <p className="error">{error}</p>}
+        <p className="ob-hint">
+          No key yet?{' '}
+          <button type="button" className="link" onClick={() => void acct.openKeyPage()}>
+            Create one in the Anthropic Console
+          </button>
+          . It's stored in your Mac's Keychain, never in a file.
+        </p>
+      </form>
+
+      <div className="ob-guide quiet">
+        <button
+          type="button"
+          className="link ob-disclose"
+          aria-expanded={showLogin}
+          onClick={() => setShowLogin((v) => !v)}
+        >
+          I already use Claude Code on this Mac
+        </button>
+        {showLogin && (
+          <>
+            <p className="ob-guide-copy">
+              You can run on your own Claude Code login and plan instead of a key. Anthropic's terms
+              for apps built on Claude don't clearly cover using a personal login this way, so the
+              API key is the supported route.
+              {status && !status.loginLikely && ' Claude Code doesn’t seem to be set up here yet.'}
+            </p>
+            <button
+              type="button"
+              className="quiet small"
+              onClick={() => void acct.chooseLogin().then(setStatus)}
+            >
+              Use my Claude Code login
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="ob-actions">
+        <button type="button" className="join" onClick={onNext} disabled={!ready}>
+          {reopened ? 'Done' : 'Continue'}
+        </button>
+        {status?.mode === 'api-key' && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => void acct.forgetKey().then(setStatus)}
+          >
+            Remove the key
           </button>
         )}
       </div>

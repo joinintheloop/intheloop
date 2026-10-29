@@ -2146,3 +2146,20 @@ button.ob-choose.chosen {
 .audio-open {
   margin-right: 16px;
 }
+
+.ob-key {
+  margin: 4px 0 8px;
+}
+.ob-key label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.ob-hint {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.ob-disclose {
+  font-weight: 600;
+}

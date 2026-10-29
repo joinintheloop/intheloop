@@ -28,6 +28,10 @@ final class Service {
     proc.currentDirectoryURL = repo
     var env = ProcessInfo.processInfo.environment
     env["INLOOP_SHELL_TTS"] = "1"
+    // Auth chosen in the app (ADR-002); never inherit a stray key from the launching shell.
+    env.removeValue(forKey: "ANTHROPIC_API_KEY")
+    env.removeValue(forKey: "INLOOP_AUTH")
+    env.merge(Account.serviceEnv()) { _, new in new }
     // Apps launched from Finder get a minimal PATH; whisper-cli and git live in Homebrew.
     env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
     proc.environment = env

@@ -28,7 +28,7 @@ type Line = { who: 'host' | 'you' | 'note'; text: string; target?: string };
 type Usage = Extract<UiEvent, { type: 'usage' }>;
 type View =
   | { kind: 'lobby' }
-  | { kind: 'onboarding'; start?: 'welcome' | 'voice' }
+  | { kind: 'onboarding'; start?: 'welcome' | 'account' | 'voice' }
   | { kind: 'prejoin'; link: SessionLinkInfo }
   | { kind: 'meeting'; project: ProjectSummary; bookingId?: string; muted?: boolean }
   | { kind: 'after'; project: ProjectSummary; bookingId?: string };
@@ -68,6 +68,15 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // The Mac app needs a way to reach Claude before anything else works (ADR-002).
+  useEffect(() => {
+    void api.account?.status().then((s) => {
+      if (s.mode === 'none' && viewRef.current.kind === 'lobby') {
+        setView({ kind: 'onboarding', start: 'account' });
+      }
+    });
+  }, []);
+
   // A calendar link (inloop://session/…) opens that meeting's pre-join screen, unless you're
   // already in a meeting or the build after one.
   useEffect(() => {
@@ -98,6 +107,9 @@ export function App() {
       {view.kind === 'lobby' && (
         <Lobby
           {...(api.media && { onAudio: () => setView({ kind: 'onboarding', start: 'voice' }) })}
+          {...(api.account && {
+            onAccount: () => setView({ kind: 'onboarding', start: 'account' }),
+          })}
           onStart={(p) => {
             // Only the latest pick counts, and only while still in the lobby.
             const ticket = ++joinTicket.current;
@@ -153,10 +165,12 @@ function Lobby({
   onStart,
   onTrace,
   onAudio,
+  onAccount,
 }: {
   onStart: (p: ProjectSummary) => void;
   onTrace: () => void;
   onAudio?: () => void;
+  onAccount?: () => void;
 }) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [name, setName] = useState('');
@@ -189,6 +203,11 @@ function Lobby({
       <div className="lobby-head">
         <h1>In the Loop</h1>
         <p className="lede">Meet about the work. Claude builds in between.</p>
+        {onAccount && (
+          <button type="button" className="link trace-open audio-open" onClick={onAccount}>
+            Claude account
+          </button>
+        )}
         {onAudio && (
           <button type="button" className="link trace-open audio-open" onClick={onAudio}>
             Audio &amp; voice

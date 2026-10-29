@@ -79,6 +79,13 @@ let bridgeScript = """
       setTarget: (sel) => post({ id: 0, method: 'voice:target', params: [sel ?? null] }),
     },
     joinInfo: (p, m) => call('join:info', p, m),
+    account: {
+      status: () => call('account:status'),
+      setKey: (key) => call('account:set-key', key),
+      chooseLogin: () => call('account:use-login'),
+      forgetKey: () => call('account:forget-key'),
+      openKeyPage: () => call('account:get-key-page'),
+    },
     media: {
       devices: () => call('media:devices'),
       select: (kind, id) => call('media:select', kind, id),

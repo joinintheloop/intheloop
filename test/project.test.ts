@@ -164,3 +164,19 @@ describe('app-owned git', () => {
     expect(env.PATH).toBe('/bin');
   });
 });
+
+describe('auth chosen by the Mac app', () => {
+  it('INLOOP_AUTH overrides the config file (ADR-002)', async () => {
+    const { loadConfig } = await import('../src/core/config.js');
+    const prev = process.env.INLOOP_AUTH;
+    try {
+      process.env.INLOOP_AUTH = 'api-key';
+      expect(loadConfig().auth).toEqual({ mode: 'api-key', envVar: 'ANTHROPIC_API_KEY' });
+      process.env.INLOOP_AUTH = 'inherit-local-cli';
+      expect(loadConfig().auth).toEqual({ mode: 'inherit-local-cli' });
+    } finally {
+      if (prev === undefined) delete process.env.INLOOP_AUTH;
+      else process.env.INLOOP_AUTH = prev;
+    }
+  });
+});

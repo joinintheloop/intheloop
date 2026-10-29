@@ -70,5 +70,10 @@ export function inloopHome(): string {
 export function loadConfig(): Config {
   const file = join(inloopHome(), 'config.json');
   const raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  // The Mac app decides auth (ADR-002): it keeps the API key in the Keychain and passes it,
+  // with the person's choice, through the environment when it starts the service.
+  const shellAuth = process.env.INLOOP_AUTH;
+  if (shellAuth === 'api-key') raw.auth = { mode: 'api-key' };
+  else if (shellAuth === 'inherit-local-cli') raw.auth = { mode: 'inherit-local-cli' };
   return ConfigSchema.parse(raw);
 }

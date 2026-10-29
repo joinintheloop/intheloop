@@ -130,16 +130,7 @@ final class AppModel: ObservableObject {
 
   func start() {
     Log.write("--- In the Loop shell starting (repo \(repo.path))")
-    do {
-      let s = try Service(repo: repo)
-      service = s
-      s.onReady = { [weak self] in self?.status = .idle }
-      s.onEvent = { [weak self] e in self?.event(e) }
-      s.onShell = { [weak self] m in self?.shell(m) }
-      s.onExit = { [weak self] code in self?.status = .failed("service exited (\(code))") }
-    } catch {
-      status = .failed(error.localizedDescription)
-    }
+    startService()
     web.onCall = { [weak self] method, params, reply in self?.call(method, params, reply) }
     voice.onUtterance = { [weak self] wav in
       let target: Any = self?.pointedTarget ?? NSNull()
@@ -184,6 +175,33 @@ final class AppModel: ObservableObject {
     }
   }
 
+  private func startService() {
+    do {
+      let s = try Service(repo: repo)
+      service = s
+      s.onReady = { [weak self] in self?.status = .idle }
+      s.onEvent = { [weak self] e in self?.event(e) }
+      s.onShell = { [weak self] m in self?.shell(m) }
+      s.onExit = { [weak self, weak s] code in
+        // A restart (new account settings) replaces the service; only the current one counts.
+        guard let self, self.service === s else { return }
+        self.status = .failed("service exited (\(code))")
+      }
+    } catch {
+      status = .failed(error.localizedDescription)
+    }
+  }
+
+  /// New account settings take effect in a fresh service process (they're in its environment).
+  private func restartService() -> Bool {
+    if status == .meeting || status == .building { return false }
+    let old = service
+    service = nil
+    old?.stop()
+    startService()
+    return true
+  }
+
   func shutdown() {
     voice.stop()
     service?.stop()
@@ -197,8 +215,47 @@ final class AppModel: ObservableObject {
   // ── calls from the window ─────────────────────────────────────────────────────────────────
 
   private func call(_ method: String, _ params: [Any], _ reply: @escaping (Result<Any, Error>) -> Void) {
+    if method.hasPrefix("account:") || method.hasPrefix("media:") || method == "voice:hold"
+      || method == "voice:target"
+    {
+      return local(method, params, reply)
+    }
     guard let service else { return reply(.failure(Service.Failure(message: "service not running"))) }
+    forward(service, method, params, reply)
+  }
+
+  /// Calls the shell answers itself: the account, audio devices and voice.
+  private func local(_ method: String, _ params: [Any], _ reply: @escaping (Result<Any, Error>) -> Void) {
     switch method {
+    case "account:status":
+      reply(.success(Account.status()))
+    case "account:set-key":
+      let key = (params.first as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      Account.validate(key) { [weak self] problem in
+        guard let self else { return }
+        if let problem { return reply(.failure(Service.Failure(message: problem))) }
+        do {
+          try Account.saveKey(key)
+          Account.mode = .apiKey
+          _ = self.restartService()
+          reply(.success(Account.status()))
+        } catch {
+          reply(.failure(Service.Failure(message: "Couldn't save the key in the Keychain.")))
+        }
+      }
+      return
+    case "account:use-login":
+      Account.mode = .login
+      _ = restartService()
+      reply(.success(Account.status()))
+    case "account:forget-key":
+      Account.deleteKey()
+      Account.mode = .none
+      _ = restartService()
+      reply(.success(Account.status()))
+    case "account:get-key-page":
+      NSWorkspace.shared.open(URL(string: "https://console.anthropic.com/settings/keys")!)
+      reply(.success(NSNull()))
     case "voice:hold":
       voice.hold(params.first as? Bool ?? false)
     case "voice:target":
@@ -263,6 +320,17 @@ final class AppModel: ObservableObject {
         NSWorkspace.shared.open(url)
       }
       reply(.success(NSNull()))
+    default:
+      reply(.failure(Service.Failure(message: "unknown method \(method)")))
+    }
+  }
+
+  /// Everything else goes to the service, with a few shell hand-offs on the way.
+  private func forward(
+    _ service: Service, _ method: String, _ params: [Any],
+    _ reply: @escaping (Result<Any, Error>) -> Void
+  ) {
+    switch method {
     case "link:pending":
       rendererReady = true
       reply(.success(pendingLink ?? NSNull()))

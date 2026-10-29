@@ -167,3 +167,6 @@ export async function cameras(): Promise<{ id: string; name: string }[]> {
     .filter((d) => d.kind === 'videoinput')
     .map((d) => ({ id: d.deviceId, name: d.label || 'Camera' }));
 }
+
+/** The native app's account control (ADR-002); absent in Electron. */
+export const account = api.account;
