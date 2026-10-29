@@ -6,7 +6,7 @@
 3. **Electron shell:** stage, live preview, push-to-talk voice, host/builder split, state machine.
 4. **Trace viewer panel.**
 5. **Calendar invites, deep links, "what changed" opening.**
-6. **Polish:** README with GIF, ARCHITECTURE.md, demo script, harness write-up. The repo goes public.
+6. **Polish:** README with GIF, ARCHITECTURE.md, demo script, harness write-up. The repo goes public. Packaging must declare the `inloop` URL scheme (`CFBundleURLTypes`) so calendar links open the app (ADR-010).
 
 ## After v1
 These are deliberately not built yet, but v1 builds the seams they need (listed under each).
@@ -17,7 +17,7 @@ A first-run flow for the Electron app, in steps:
 - **A device check** that looks like the pre-join screen of a modern video call: pick a mic and speaker, see a level meter, test the voice. You can optionally turn on your camera so the meeting feels like a call. If you do, it says plainly that **video stays on your Mac and is never sent, stored or used; only audio is**. You choose how you appear: camera, initials, or an avatar.
 - **How Claude should communicate:** pace, length, how much it explains, voice and speaking speed. These become explicit settings, which outrank learned memory.
 - **Context:** point to design assets, brand guides, example sites or docs to start from (this uses the read-only reference sources below).
-- **Connected tools:** which calendar to book meetings in (M5), and later Slack, email or a phone.
+- **Connected tools:** which calendar to book meetings in (M5 adds invites without calendar access, ADR-010; direct booking would need a verified Google OAuth client), and later Slack, email or a phone.
 
 *Seam:* `Preferences` (explicit settings > learned memory > defaults), the read-only roots in the path guard, and `VoiceSettings` in the app's IPC contract. The video preview needs only a local `getUserMedia` stream that's never recorded, but the permission handler currently allows audio only, and that stays the case until onboarding ships.
 

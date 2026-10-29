@@ -97,3 +97,26 @@ I also truncated `App.tsx` with a careless script line during the fixes and rest
 - **Polling stopped too early:** it watched only the selected run, so a build that started after the meeting, or the commit the harness writes just after `run.end`, didn't appear. It now polls while anything in the project is running, and for 15s after a run ends.
 - **Speed:** every refresh re-parsed every past run in the main process. Finished runs are cached by file size and modification time, and `why` runs git one commit at a time. Parsing still happens in the main process, which is fine at today's scale.
 - The inspector kept showing an old tool result, and reopening a run lost its saved rating.
+
+## 2026-10-28: Milestone 5, calendar invites, links, and "what changed"
+
+**Built:**
+- **Calendar invites.** When you agree a time for the next meeting, the app writes a standard `.ics` invite and offers **Add to Calendar** and **Google Calendar** buttons. I'd planned to sign in to Google directly. I switched because Google's calendar permission needs app verification for a public app, an open source app can't keep a client secret, and you'd click to confirm the booking anyway (ADR-010).
+- **`inloop://` links.** The invite links to `inloop://session/<project>/<meeting>`. Clicking it opens a pre-join screen, like a video call's waiting room: what's booked, how many changes are ready, the agenda, Join now. It never drops you straight into a meeting with the mic on. Joining counts as attending that booked meeting, so an old link later says "this meeting already happened".
+- **The "what changed" opening.** The meeting now opens on a grid with a screenshot of each change since last time. Click one, or say which, and the host puts up its before and after with a divider you drag across. **Why this changed** opens the trace viewer on that commit. The screenshots are taken from git (the site as it was at each commit), so they work for any two points in history, including in older projects (ADR-011). The host gets a new `show_segment` tool to put a prepared part of the script on stage.
+
+**Broke:**
+- **"What changed" was wrong before this milestone.** The opening counted the last meeting's own commit, and the live edits you'd already watched, as new changes. The crumb project's second meeting listed "Meeting 2026-10-28: 8 feedback item(s)" as something that changed. A test now covers it.
+- The link parser first used `new URL()`, which quietly resolved `inloop://session/../etc/…` into a valid-looking link. It now matches the raw string against a strict pattern.
+
+**Numbers:**
+- The host eval cases ran three times each before and after the prompt change: 9/9 both times, and `eval compare` reports no check changed.
+- The new app test (calendar link → pre-join → overview → before/after → why) passes 8/8, for a short host meeting's worth of plan usage.
+- 113 unit tests.
+
+**Next:** M6: packaging (including declaring the `inloop` URL scheme so links open the app outside dev), the README GIF, the demo, the harness write-up, and making the repo public.
+
+**M5 gate (Codex review):** 3 findings, all fixed. Codex found no traversal or git option injection through links, shas or page names.
+- **Links stopped working after any meeting.** I marked the window "not ready" whenever it started loading, and the site preview's iframe loading triggered that too, so later links sat in a queue forever. Only the app's own page navigating counts now.
+- **Half-written screenshots.** The warm-up and the stage could ask for the same screenshot at once, and one could read the file while the other was still writing it. Renders are now shared, and written elsewhere before being moved into place.
+- **Two pages could share a screenshot.** `a/b.html` and `a_b.html` flattened to the same cache filename. The page path is hashed now.

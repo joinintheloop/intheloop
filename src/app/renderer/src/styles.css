@@ -79,6 +79,60 @@ input {
   font-size: 13px;
 }
 
+/* ── Pre-join (from a calendar link) ───────────────────────── */
+.prejoin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+  gap: 48px;
+  align-items: center;
+  max-width: 1120px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 64px 48px;
+}
+.prejoin-tile {
+  aspect-ratio: 16 / 10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--pine);
+  color: var(--panel);
+  box-shadow: 0 24px 48px -28px rgb(28 39 51 / 0.55);
+}
+.prejoin-count {
+  font: 600 120px / 1 var(--speech);
+}
+.prejoin-count.none {
+  opacity: 0.55;
+}
+.prejoin-count-label {
+  font: 20px / 1.3 var(--speech);
+  opacity: 0.85;
+}
+.prejoin-project {
+  margin: 0;
+  color: var(--ink-3);
+}
+.prejoin h1 {
+  font: 600 32px / 1.2 var(--speech);
+  margin: 4px 0 12px;
+}
+.prejoin-work {
+  color: var(--ink-2);
+  max-width: 42ch;
+}
+.prejoin-agenda {
+  margin: 16px 0 0;
+  color: var(--ink-2);
+}
+.prejoin-actions {
+  display: flex;
+  gap: 12px;
+  margin: 28px 0 8px;
+}
+
 /* ── Lobby ─────────────────────────────────────────────────── */
 .lobby {
   max-width: 760px;
@@ -1161,4 +1215,147 @@ button.trace-open {
 .steps li::marker {
   color: var(--bs-ink-3);
   font-size: 11px;
+}
+
+/* ── What changed: before/after and the overview ───────────── */
+.compare-scroll {
+  height: 100%;
+  overflow: hidden auto;
+  background: white;
+}
+.compare {
+  position: relative;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+.compare img {
+  display: block;
+  width: 100%;
+}
+.compare .compare-before {
+  position: absolute;
+  inset: 0 auto auto 0;
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+}
+.compare-divider {
+  position: absolute;
+  inset: 0 auto 0 var(--pos);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--amber);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6);
+  pointer-events: none;
+}
+.compare-tag {
+  position: absolute;
+  top: 12px;
+  margin: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: rgb(28 39 51 / 0.78);
+  color: white;
+  pointer-events: none;
+}
+.compare-tag.before {
+  left: 0;
+}
+.compare-tag.after {
+  right: 0;
+}
+.compare.single {
+  height: 100%;
+  overflow: hidden auto;
+  cursor: default;
+}
+.compare-range {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.compare-range:focus-visible {
+  opacity: 1;
+}
+.caption.left {
+  margin-left: 0;
+  margin-right: auto;
+}
+.change-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.board .change-grid li {
+  max-width: none;
+}
+.change {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+.change-shot {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--room);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.change:hover .change-shot,
+.change:focus-visible .change-shot {
+  box-shadow: 0 0 0 2px var(--pine);
+}
+.change-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.change-title {
+  font: 16px / 1.35 var(--speech);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.board .change-agenda li {
+  font-size: 16px;
+}
+
+/* ── Booked: add the next meeting to a calendar ─────────────── */
+.booked {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--pine-soft);
+}
+.board .booked {
+  max-width: 460px;
+  margin: 0 0 28px;
+}
+.board .booked p {
+  font: 15px / 1.4 var(--ui);
+}
+.booked-when {
+  margin: 0 0 8px;
+}
+.booked-actions {
+  display: flex;
+  gap: 8px;
+}
+button.small {
+  padding: 0.25rem 0.8rem;
+  font-size: 13px;
 }

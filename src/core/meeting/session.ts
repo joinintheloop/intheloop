@@ -8,7 +8,7 @@ import { guardHook } from '../guards/hooks.js';
 import { canonicalize } from '../guards/paths.js';
 import { timeId } from '../ids.js';
 import { commit, head } from '../project/git.js';
-import type { ProjectStore } from '../project/store.js';
+import { dueBooking, type ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
 import type { TraceEvent } from '../trace/events.js';
 import { loadPrompt } from '../trace/prompt-version.js';
@@ -44,6 +44,8 @@ export interface MeetingOptions {
   onMessage?: (m: SDKMessage) => void;
   /** Called with every trace event (phase changes, feedback, decisions, usage) for a UI. */
   onEvent?: (e: TraceEvent) => void;
+  /** The booking this meeting fulfils (from a calendar link). Default: whichever booking is due. */
+  bookingId?: string;
 }
 
 /** How long the session must stay quiet after a result before we treat the host as done. */
@@ -71,16 +73,21 @@ export async function runMeeting(
 
   const script = await prepareMeeting(store, meetingId);
   store.write(`meetings/${meetingId}/script.json`, `${JSON.stringify(script, null, 2)}\n`);
-  store.upsertMeeting({
+  const record = {
     id: meetingId,
     mode: channel.mode,
-    status: 'in_progress',
+    status: 'in_progress' as const,
     started_at: startedAt,
     agenda: script.segments.map((s) => s.title),
     prep_status: script.prepStatus,
     run_id: runId,
     ...(baseCommit && { base_commit: baseCommit }),
-  });
+  };
+  const booking = opts.bookingId
+    ? store.meetings().find((m) => m.id === opts.bookingId && m.status === 'scheduled')
+    : dueBooking(store.meetings());
+  if (booking) store.fulfilBooking(booking.id, record);
+  else store.upsertMeeting(record);
 
   const state: MeetingState = {
     phase: 'opening',
@@ -252,6 +259,7 @@ export async function runMeeting(
     channel: recordingChannel,
     meetingId,
     state,
+    script,
     ...(requestLiveEdit && { requestLiveEdit }),
   };
   const systemPrompt =
@@ -407,9 +415,8 @@ export async function runMeeting(
   const transcriptPath = writeTranscript(store, meetingId, channel, transcript);
   const rating = state.phase === 'ended' ? await channel.rate() : null;
   if (rating && rating.score <= 2) saveEvalCandidate(store.dir, meetingId, runId, rating);
-  const record = store.meetings().find((m) => m.id === meetingId)!;
   store.upsertMeeting({
-    ...record,
+    ...store.meetings().find((m) => m.id === meetingId)!,
     status: 'held',
     ended_at: new Date().toISOString(),
     transcript: transcriptPath,

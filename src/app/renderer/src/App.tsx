@@ -5,6 +5,7 @@ import type {
   InLoopApi,
   Presence,
   ProjectSummary,
+  SessionLinkInfo,
   UiEvent,
   VoiceSettings,
 } from '../../shared/ipc';
@@ -22,8 +23,10 @@ type Line = { who: 'host' | 'you' | 'note'; text: string; target?: string };
 type Usage = Extract<UiEvent, { type: 'usage' }>;
 type View =
   | { kind: 'lobby' }
-  | { kind: 'meeting'; project: ProjectSummary }
-  | { kind: 'after'; project: ProjectSummary };
+  | { kind: 'prejoin'; link: SessionLinkInfo }
+  | { kind: 'meeting'; project: ProjectSummary; bookingId?: string }
+  | { kind: 'after'; project: ProjectSummary; bookingId?: string };
+type StageState = { item: StageItem; url?: string; images?: Record<string, string> };
 
 const PHASES = ['opening', 'review', 'feedback', 'close', 'schedule'] as const;
 const PHASE_NAMES: Record<string, string> = {
@@ -36,44 +39,153 @@ const PHASE_NAMES: Record<string, string> = {
 
 export function App() {
   const [view, setView] = useState<View>({ kind: 'lobby' });
-  const [trace, setTrace] = useState(false);
-  const openTrace = useCallback(() => setTrace(true), []);
-  const closeTrace = useCallback(() => setTrace(false), []);
+  // The trace viewer, optionally opened on the "why" of one commit.
+  const [trace, setTrace] = useState<{ why?: string } | null>(null);
+  const openTrace = useCallback((why?: string) => setTrace(why ? { why } : {}), []);
+  const closeTrace = useCallback(() => setTrace(null), []);
+  const viewRef = useRef(view);
+  viewRef.current = view;
 
   // ⌘⇧D opens the trace viewer from anywhere. It sits over the room, so a meeting keeps going.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'd') {
         e.preventDefault();
-        setTrace((t) => !t);
+        setTrace((t) => (t ? null : {}));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // A calendar link (inloop://session/…) opens that meeting's pre-join screen, unless you're
+  // already in a meeting or the build after one.
+  useEffect(() => {
+    const show = (link: SessionLinkInfo) => {
+      if (viewRef.current.kind === 'lobby' || viewRef.current.kind === 'prejoin') {
+        setView({ kind: 'prejoin', link });
+      }
+    };
+    const off = api.onEvent((e) => {
+      if (e.type === 'open-link') show(e.link);
+    });
+    void api.pendingLink().then((l) => {
+      if (l) show(l);
+    });
+    return off;
+  }, []);
+
+  const inRoom = view.kind === 'meeting' || view.kind === 'after';
   return (
     <>
-      {view.kind === 'lobby' ? (
+      {view.kind === 'lobby' && (
         <Lobby onStart={(p) => setView({ kind: 'meeting', project: p })} onTrace={openTrace} />
-      ) : (
+      )}
+      {view.kind === 'prejoin' && (
+        <PreJoin
+          link={view.link}
+          onJoin={(bookingId) =>
+            setView({
+              kind: 'meeting',
+              project: view.link.project,
+              ...(bookingId && { bookingId }),
+            })
+          }
+          onBack={() => setView({ kind: 'lobby' })}
+        />
+      )}
+      {inRoom && (
         <Meeting
           key={view.project.name}
           project={view.project}
+          {...(view.bookingId && { bookingId: view.bookingId })}
           after={view.kind === 'after'}
-          onEnded={() => setView({ kind: 'after', project: view.project })}
+          onEnded={() => setView({ ...view, kind: 'after' })}
           onDone={() => setView({ kind: 'lobby' })}
           onTrace={openTrace}
         />
       )}
       {trace && (
         <TracePanel
-          {...(view.kind !== 'lobby' && { project: view.project.name })}
+          {...(inRoom && { project: view.project.name })}
+          {...(trace.why && { why: trace.why })}
           onClose={closeTrace}
         />
       )}
     </>
   );
+}
+
+// ── Pre-join (from a calendar link) ──────────────────────────────────────────────────────
+
+function PreJoin({
+  link,
+  onJoin,
+  onBack,
+}: {
+  link: SessionLinkInfo;
+  onJoin: (bookingId?: string) => void;
+  onBack: () => void;
+}) {
+  const when = link.when ? formatWhen(link.when) : '';
+  const status =
+    link.status === 'booked'
+      ? `Booked for ${when}`
+      : link.status === 'held'
+        ? 'This meeting already happened.'
+        : 'This booking was moved or cancelled.';
+  const work =
+    link.changes > 0
+      ? `${link.changes} change${link.changes === 1 ? '' : 's'} built since last time, ready to show.`
+      : 'Nothing new was built since last time, probably because the app was closed. You can still meet; Claude will offer to reschedule.';
+  return (
+    <main className="prejoin">
+      <section className="prejoin-tile" aria-label="What's ready">
+        <span className={link.changes > 0 ? 'prejoin-count' : 'prejoin-count none'}>
+          {link.changes}
+        </span>
+        <span className="prejoin-count-label">
+          {link.changes === 1 ? 'change to show' : 'changes to show'}
+        </span>
+      </section>
+      <section className="prejoin-side">
+        <p className="prejoin-project">{link.project.title}</p>
+        <h1>{status}</h1>
+        <p className="prejoin-work">{work}</p>
+        {link.agenda.length > 0 && (
+          <ol className="agenda prejoin-agenda">
+            {link.agenda.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ol>
+        )}
+        <div className="prejoin-actions">
+          <button
+            type="button"
+            onClick={() => onJoin(link.status === 'booked' ? link.meetingId : undefined)}
+          >
+            {link.status === 'booked' ? 'Join now' : 'Start a meeting'}
+          </button>
+          <button type="button" className="quiet" onClick={onBack}>
+            Back to projects
+          </button>
+        </div>
+        <p className="footnote">
+          The microphone turns on when you join. Audio is transcribed on this Mac.
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function formatWhen(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 // ── Lobby ────────────────────────────────────────────────────────────────────────────────
@@ -117,7 +229,7 @@ function Lobby({
         <h1>In the Loop</h1>
         <p className="lede">Meet about the work. Claude builds in between.</p>
         {projects && projects.length > 0 && (
-          <button type="button" className="link trace-open" onClick={onTrace}>
+          <button type="button" className="link trace-open" onClick={() => onTrace()}>
             Trace <kbd>⌘⇧D</kbd>
           </button>
         )}
@@ -134,9 +246,7 @@ function Lobby({
             <span className="project-goal">{p.goal || 'First meeting not held yet.'}</span>
             <span className="project-meta">
               {p.doneTasks} done, {p.openTasks} to do
-              {p.nextMeeting
-                ? `. Next meeting ${new Date(p.nextMeeting).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`
-                : ''}
+              {p.nextMeeting ? `. Next meeting ${formatWhen(p.nextMeeting)}` : ''}
             </span>
             <span className="project-go">Start meeting</span>
           </button>
@@ -175,14 +285,16 @@ function Lobby({
 
 function Meeting(props: {
   project: ProjectSummary;
+  bookingId?: string;
   after: boolean;
   onEnded: () => void;
   onDone: () => void;
-  onTrace: () => void;
+  onTrace: (why?: string) => void;
 }) {
   const { project } = props;
   const [lines, setLines] = useState<Line[]>([]);
-  const [stage, setStage] = useState<{ item: StageItem; url?: string } | null>(null);
+  const [stage, setStage] = useState<StageState | null>(null);
+  const [booked, setBooked] = useState<{ meetingId: string; when: string } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [decided, setDecided] = useState<string>('');
   const [phase, setPhase] = useState('opening');
@@ -228,8 +340,15 @@ function Meeting(props: {
         case 'stage':
           // A decision appears as a card over the stage, so the work stays visible behind it.
           if (e.item.kind === 'decision') break;
-          setStage({ item: e.item, ...(e.url && { url: e.url }) });
+          setStage({
+            item: e.item,
+            ...(e.url && { url: e.url }),
+            ...(e.images && { images: e.images }),
+          });
           setDecided('');
+          break;
+        case 'booked':
+          setBooked({ meetingId: e.meetingId, when: e.when });
           break;
         case 'ask':
           setAsk(e.ask);
@@ -265,7 +384,7 @@ function Meeting(props: {
     });
     void api.getVoice().then(setVoice);
     void api
-      .startMeeting(project.name)
+      .startMeeting(project.name, props.bookingId)
       .catch((err: Error) => setLines([{ who: 'note', text: err.message }]));
     return off;
   }, []);
@@ -399,7 +518,7 @@ function Meeting(props: {
       <header className="room-head">
         <h1>{project.title}</h1>
         <PhaseRail phase={props.after ? 'ended' : phase} />
-        <button type="button" className="link trace-open" onClick={props.onTrace}>
+        <button type="button" className="link trace-open" onClick={() => props.onTrace()}>
           Trace <kbd>⌘⇧D</kbd>
         </button>
         {props.after ? (
@@ -423,9 +542,37 @@ function Meeting(props: {
 
       <section className="stage" aria-label="Stage">
         {props.after ? (
-          <AfterView build={build} />
+          <AfterView
+            build={build}
+            booked={booked && <Booked project={project.name} booking={booked} />}
+          />
         ) : (
-          <Stage stage={stage} frame={frame} pointing={pointing} ask={ask} decided={decided} />
+          <Stage
+            stage={stage}
+            frame={frame}
+            pointing={pointing}
+            ask={ask}
+            decided={decided}
+            onPick={(segment, title) =>
+              void api.say(`Let's start with: ${title.replace(/[.!?\s]+$/, '')}.`, segment)
+            }
+          />
+        )}
+        {!props.after && stage?.item.kind === 'before_after' && (
+          <div className="stage-bar">
+            {stage.item.caption && <span className="caption left">{stage.item.caption}</span>}
+            {stage.item.after && /^[0-9a-f]{7,40}$/.test(stage.item.after) && (
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  props.onTrace(stage.item.kind === 'before_after' ? stage.item.after : undefined)
+                }
+              >
+                Why this changed
+              </button>
+            )}
+          </div>
         )}
         {!props.after && stage?.url && (
           <div className="stage-bar">
@@ -467,6 +614,7 @@ function Meeting(props: {
         )}
 
         <Transcript lines={lines} />
+        {booked && !props.after && <Booked project={project.name} booking={booked} />}
 
         {!props.after && (
           <form
@@ -533,11 +681,12 @@ function PhaseRail({ phase }: { phase: string }) {
 }
 
 function Stage(props: {
-  stage: { item: StageItem; url?: string } | null;
+  stage: StageState | null;
   frame: React.RefObject<HTMLIFrameElement | null>;
   pointing: boolean;
   ask: Ask | null;
   decided: string;
+  onPick: (segment: string, title: string) => void;
 }) {
   const { stage, ask, decided } = props;
   const item = stage?.item;
@@ -554,7 +703,15 @@ function Stage(props: {
           className={props.pointing ? 'site pointing' : 'site'}
         />
       )}
-      {!stage?.url && item && <Board item={item} />}
+      {!stage?.url && item?.kind === 'before_after' && (
+        <BeforeAfter images={stage?.images ?? {}} caption={item.caption} />
+      )}
+      {!stage?.url && item?.kind === 'changes' && (
+        <ChangesOverview item={item} images={stage?.images ?? {}} onPick={props.onPick} />
+      )}
+      {!stage?.url && item && item.kind !== 'before_after' && item.kind !== 'changes' && (
+        <Board item={item} />
+      )}
       {!item && <div className="board quiet-board">Getting the meeting ready</div>}
       {(ask || decided) && <AskCard ask={ask} decided={decided} />}
     </div>
@@ -607,6 +764,144 @@ function Board({ item }: { item: StageItem }) {
     default:
       return null;
   }
+}
+
+/**
+ * A change, before and after: the "after" screenshot underneath, the "before" on top, clipped
+ * at a divider you drag (or move with the arrow keys).
+ */
+function BeforeAfter({ images, caption }: { images: Record<string, string>; caption?: string }) {
+  const [pos, setPos] = useState(50);
+  const box = useRef<HTMLDivElement>(null);
+  const drag = (clientX: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (r) setPos(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100)));
+  };
+  if (!images.after) {
+    return (
+      <div className="board">
+        {caption && <h2>{caption}</h2>}
+        <p>There's no screenshot of this change. Ask to see it on the live site.</p>
+      </div>
+    );
+  }
+  if (!images.before) {
+    return (
+      <div className="compare single">
+        <span className="compare-tag after">New page</span>
+        <img src={images.after} alt={caption ? `After: ${caption}` : 'After'} />
+      </div>
+    );
+  }
+  return (
+    <div className="compare-scroll">
+      <div
+        ref={box}
+        className="compare"
+        style={{ '--pos': `${pos}%` } as React.CSSProperties}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) drag(e.clientX);
+        }}
+      >
+        <img src={images.after} alt={caption ? `After: ${caption}` : 'After'} draggable={false} />
+        <img
+          className="compare-before"
+          src={images.before}
+          alt={caption ? `Before: ${caption}` : 'Before'}
+          draggable={false}
+        />
+        <div className="compare-divider" aria-hidden="true" />
+        <span className="compare-tag before">Before</span>
+        <span className="compare-tag after">After</span>
+        <input
+          className="compare-range"
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(pos)}
+          onChange={(e) => setPos(Number(e.target.value))}
+          aria-label="Before and after divider"
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The opening: everything built since last time, as screenshots you can pick from. */
+function ChangesOverview({
+  item,
+  images,
+  onPick,
+}: {
+  item: Extract<StageItem, { kind: 'changes' }>;
+  images: Record<string, string>;
+  onPick: (segment: string, title: string) => void;
+}) {
+  return (
+    <div className="board changes">
+      <h2>
+        Since last time: {item.items.length} change{item.items.length === 1 ? '' : 's'}
+      </h2>
+      <ul className="change-grid">
+        {item.items.map((c) => (
+          <li key={c.sha}>
+            <button type="button" className="change" onClick={() => onPick(c.segment, c.title)}>
+              <span className="change-shot">
+                {images[c.sha] ? <img src={images[c.sha]} alt="" /> : null}
+              </span>
+              <span className="change-title">{c.title}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {item.agenda && item.agenda.length > 0 && (
+        <ol className="agenda change-agenda">
+          {item.agenda.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ol>
+      )}
+      <p className="ask-hint">Pick one to start there, or just say where.</p>
+    </div>
+  );
+}
+
+/** The next meeting, once booked: add it to a calendar with one click. */
+function Booked({
+  project,
+  booking,
+}: {
+  project: string;
+  booking: { meetingId: string; when: string };
+}) {
+  const [error, setError] = useState('');
+  const add = (where: 'ics' | 'google') =>
+    api
+      .addToCalendar(project, booking.meetingId, where)
+      .then(() => setError(''))
+      .catch((e: Error) =>
+        setError(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')),
+      );
+  return (
+    <div className="booked" role="status">
+      <p className="booked-when">
+        Next meeting <strong>{formatWhen(booking.when)}</strong>
+      </p>
+      <div className="booked-actions">
+        <button type="button" className="quiet small" onClick={() => void add('ics')}>
+          Add to Calendar
+        </button>
+        <button type="button" className="quiet small" onClick={() => void add('google')}>
+          Google Calendar
+        </button>
+      </div>
+      {error && <p className="error small">{error}</p>}
+    </div>
+  );
 }
 
 function AskCard({ ask, decided }: { ask: Ask | null; decided: string }) {
@@ -699,9 +994,16 @@ function AskCard({ ask, decided }: { ask: Ask | null; decided: string }) {
   );
 }
 
-function AfterView({ build }: { build: { status: string; lines: string[] } }) {
+function AfterView({
+  build,
+  booked,
+}: {
+  build: { status: string; lines: string[] };
+  booked: React.ReactNode;
+}) {
   return (
     <div className="board after">
+      {booked}
       <h2>
         {build.status === 'done'
           ? 'Ready for your next meeting'
@@ -734,7 +1036,9 @@ function Transcript({ lines }: { lines: Line[] }) {
         // biome-ignore lint/suspicious/noArrayIndexKey: append-only transcript
         <p key={i} className={`line ${l.who}`}>
           {l.text}
-          {l.target && <span className="line-target"> pointing at {l.target}</span>}
+          {l.target && !l.target.startsWith('change-') && (
+            <span className="line-target"> pointing at {l.target}</span>
+          )}
         </p>
       ))}
       <div ref={end} />

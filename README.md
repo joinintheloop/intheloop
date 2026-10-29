@@ -4,7 +4,7 @@
 
 Chat ends with output nobody reviews or acts on. In the Loop works the way people already work with each other. You meet. Claude shows what it built since last time, takes your feedback, makes small fixes while you watch, agrees next steps with you, and books the next meeting. Between meetings, it builds.
 
-> **Status: early development (Milestone 1 of 6).** The core loop runs as a CLI with full tracing. The Mac app with voice and a live stage comes in Milestone 3. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **Status: early development (Milestone 5 of 6).** The Mac app runs voice meetings with a live stage, a trace viewer, calendar invites and a "what changed" opening. Milestone 6 is polish and the public release. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Try the app
 
@@ -18,6 +18,8 @@ npm run app
 ```
 
 Pick or create a project and the meeting starts. It listens the whole time, like a normal meeting (switch to push-to-talk in the side panel if you prefer). Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
+
+Once you agree on a time for the next meeting, add it to your calendar with **Add to Calendar** or **Google Calendar**. The event's link opens the app on that meeting. The next meeting opens with what changed: a screenshot for each change, a before/after you can drag across, and a link to why each change was made.
 
 ## Try it (CLI)
 

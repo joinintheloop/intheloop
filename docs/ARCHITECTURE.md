@@ -2,7 +2,7 @@
 
 How In the Loop works today. Updated in the same PR as any change it describes. The original intent is in `SPEC.md`; every divergence is explained in `docs/decisions/`.
 
-**Status:** Milestone 3, the Electron app with voice and a live stage.
+**Status:** Milestone 5: calendar invites, `inloop://` links, and a "what changed" opening with before/after screenshots.
 
 ## The loop
 
@@ -18,9 +18,9 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
          every message → runs/<run_id>.jsonl (normalized trace events + raw SDK messages)
 ```
 
-1. **Prepare.** `prepareMeeting` builds a presenter script in code (no model call) from builder commits since the last meeting, open questions and the plan. If nothing was built, the script says so and the host offers to reschedule.
+1. **Prepare.** `prepareMeeting` builds a presenter script in code (no model call) from the builder commits since the last meeting ended, open questions and the plan. It opens on an overview of the changes, then a before/after per change (ADR-011). If nothing was built, the script says so and the host offers to reschedule.
 2. **Meet.** One streaming Agent SDK session per meeting. The host only has custom tools. The app owns the phases and prefixes each turn with a `<meeting-state>` block.
-3. **Close.** The app writes the transcript, asks for a rating (low ratings become eval candidates), records the meeting and commits.
+3. **Close.** The host books the next meeting (with the person's yes), which writes a calendar invite (ADR-010). The app writes the transcript, asks for a rating (low ratings become eval candidates), records the meeting and commits.
 4. **Build.** The builder works plan.md task by task, verifies each change with screenshots, and commits each task through the app. Anything it can't decide becomes a question for the next agenda.
 
 ## Code map
@@ -32,7 +32,9 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 | `src/core/guards/` | `PreToolUse` guard, path containment, Stop hook, deny rules (ADR-003). |
 | `src/core/project/` | `ProjectStore` (the only writer of managed files), plan/item parsing, app-owned git, scaffolding. |
 | `src/core/builder/` | Builder role options, its 5 tools, headless screenshots (from a loopback server that serves only `site/`; every other request is blocked, including `file://`), the per-project queue and lock. |
-| `src/core/meeting/` | Phase reducer, host tools, `Channel` port, inbox, prep, and the session orchestrator. |
+| `src/core/meeting/` | Phase reducer, host tools, `Channel` port, inbox, prep, the session orchestrator, and `changes.ts` (what changed since the last meeting, with before/after screenshots rendered from git, ADR-011). |
+| `src/core/calendar/` | `.ics` invites and prefilled Google Calendar links for booked meetings (ADR-010). |
+| `src/core/links.ts` | Strict parsing of `inloop://session/<project>/<meeting>` links. |
 | `src/cli/` | Commander CLI and the terminal channel. Presentation only. |
 | `prompts/` | `host.md`, `host-transcript.md`, `builder.md`. Content-hashed into every run. |
 | `templates/project/` | What a new project starts with: builder `CLAUDE.md`, product skills, site stub. |
@@ -51,7 +53,9 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) inte
 - **`AppChannel`** is just another `Channel`, so the meeting code is identical to the CLI and evals.
 - Listening is **always-on by default**, using an energy-based voice-activity detector at 16 kHz, with push-to-talk (hold space) as a setting. The mic pauses while the host thinks or speaks.
 - **Pointing:** click "Point at something", then click the page. The selector is attached to your next turn as `capture_feedback.target`.
-- **After a meeting,** the app runs the builder and shows progress. Building only happens while the app is open.
+- **After a meeting,** the app runs the builder and shows progress, then renders the before/after screenshots the next meeting will open with. Building only happens while the app is open.
+- **Calendar and links (ADR-010):** once the next meeting is booked, the room and the building screen offer **Add to Calendar** (opens the `.ics` in Calendar.app) and **Google Calendar** (a prefilled event). The invite's `inloop://session/…` link opens a pre-join screen; the app is single-instance, so a link clicked while it's running goes to the open window (`open-url` on macOS, argv elsewhere). Joining fulfils the booking.
+- **What changed (ADR-011):** the opening shows each change as a screenshot to click or name; a change opens as a before/after with a draggable divider and a **Why this changed** link into the trace viewer. Screenshots reach the window as data URLs (the CSP allows `data:` images and nothing else new).
 - **Security:** context isolation, no Node in the renderer, a CSP that allows frames only from the loopback preview, and the microphone as the only permission granted.
 
 ## Roles
@@ -101,10 +105,11 @@ The host requests transitions with `advance_phase`; a rejection lists what's mis
 
 ## Interaction model (building blocks for later phases)
 - **`Channel`** (`meeting/channels.ts`): `nextTurn`, `say`, `show`, `choose`, `confirm`, `rate`, `note`. Implementations: `RecordedTranscript` and `TerminalChannel`. Voice comes in M3; email and Slack check-ins later.
-- **`StageItem`**: site (with a selector), before_after, slide, decision (A/B/C), question, text, agenda. The stage is data. Slides are optional.
+- **`StageItem`**: site (with a selector), before_after (two commits), changes (the opening overview), slide, decision (A/B/C), question, text, agenda. The stage is data. Slides are optional. The host shows a prepared segment with `show_segment(id)`, or builds an item with `show_on_stage`.
 - **Feedback targets:** `capture_feedback.target` comes from `/point <selector> | text` in the CLI, and from clicking the stage in M3.
 - **Preferences:** explicit setting > learned memory (`remember`) > shipped default (`templates/defaults/preferences.json`).
-- **Runs locally:** the builder only works while the app is running on the Mac. `prep_status` lets the host offer a reschedule when nothing got built.
+- **Runs locally:** the builder only works while the app is running on the Mac. `prep_status` lets the host offer a reschedule when nothing got built, and the pre-join screen says so before you join.
+- **Bookings** live in `sessions.json` as `status: scheduled` with an `invite` path and a `sequence`. A meeting started now fulfils the latest booking that's due (up to 2 hours early) or the one its link named; the meeting record keeps `scheduled_id`. Past bookings nobody joined become `missed`.
 
 ## Usage display (ADR-007)
 On the person's Claude login, nothing is charged per call, so the app shows **plan usage** (the 5-hour and weekly windows, from the SDK's `rate_limit_event`) plus tokens, and never dollars. Plan usage is account-wide, so it includes the builder's work between meetings. Dollars appear only with an API key or gateway.

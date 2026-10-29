@@ -23,8 +23,17 @@ export const StageItemSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('before_after'),
     page: z.string().optional(),
-    before: z.string().describe('Commit sha or "last-meeting"'),
+    before: z.string().describe('Commit sha (or sha^ for its parent), or "last-meeting"'),
+    after: z.string().optional().describe('Commit sha; default: the site as it is now'),
     caption: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal('changes'),
+    items: z
+      .array(z.object({ segment: z.string(), title: z.string(), sha: z.string() }))
+      .min(1)
+      .max(8),
+    agenda: z.array(z.string()).max(7).optional(),
   }),
   z.object({ kind: z.literal('slide'), title: z.string(), bullets: z.array(z.string()).max(5) }),
   z.object({

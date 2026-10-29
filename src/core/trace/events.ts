@@ -99,7 +99,7 @@ export const EVENT_DATA = {
     reason: z.string(),
     forced: z.boolean().optional(),
   }),
-  'stage.show': z.object({ item: z.unknown(), reason: z.string() }),
+  'stage.show': z.object({ item: z.unknown(), segment: z.string().optional(), reason: z.string() }),
   'feedback.captured': z.object({
     feedback_id: z.string(),
     text: z.string(),
@@ -127,6 +127,13 @@ export const EVENT_DATA = {
     quote: z.string().optional(),
   }),
   'memory.saved': z.object({ memory_id: z.string(), text: z.string(), evidence: z.string() }),
+  'meeting.scheduled': z.object({
+    meeting_id: z.string(),
+    when: z.string(),
+    invite: z.string(),
+    link: z.string(),
+    google_url: z.string(),
+  }),
   'builder.spawn': z.object({
     child_run_id: z.string(),
     kind: z.enum(['build', 'live_edit']),

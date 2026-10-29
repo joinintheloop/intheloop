@@ -9,6 +9,7 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 - `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `meet`, `trace`, `why`)
 - `npm run app`: the Electron app in dev mode. `npx electron-vite build && npx tsx scripts/app-smoke.ts scratch/fakemic.wav` drives it end to end with a WAV in place of the microphone
 - `INLOOP_HOME=<home> npx tsx scripts/trace-smoke.ts [project]` drives the trace viewer against existing runs (free; build first)
+- `npx tsx scripts/link-smoke.ts <project-dir>` drives M5 in the app on a copy of a project: calendar link → pre-join → what-changed overview → before/after → why. A short host meeting, so a little plan usage; build first
 - `npm run check`: typecheck, lint and tests, and it must exit 0 before any PR. Run it bare and read the exit code. Piping it through `grep`/`tail` hid a lint failure that was a real bug: an unused helper meant a permission fix never applied <!-- crutch: opus-5.5, 2026-10, merged with failing lint after reading filtered output -->
 - `npm run eval [-- <case> --repeat 3]`: the eval suite (spends tokens; the builder case is about $0.30 per run). Use `--repeat` before believing a change helped
 - `npm run inloop -- replay <run> [--rescore]`: re-run a past run against current prompts, or re-map it offline

@@ -12,9 +12,13 @@ import {
 } from 'electron';
 import { runBuilder } from '../../core/builder/builder.js';
 import { closeBrowser } from '../../core/builder/screenshot.js';
+import { inviteFor } from '../../core/calendar/invite.js';
 import { inloopHome, loadConfig } from '../../core/config.js';
 import { promote, rateRun } from '../../core/evals/candidates.js';
+import { type InLoopLink, linkFromArgv, parseLink, SCHEME } from '../../core/links.js';
+import { changesSince, stageShots } from '../../core/meeting/changes.js';
 import { runMeeting } from '../../core/meeting/session.js';
+import type { StageItem } from '../../core/meeting/stage.js';
 import { LivePreview } from '../../core/preview/live.js';
 import { allTasks } from '../../core/project/plan.js';
 import { createProject, openProject } from '../../core/project/scaffold.js';
@@ -35,7 +39,13 @@ import {
   type SpeechToText,
   WhisperCppSTT,
 } from '../../core/voice/providers.js';
-import type { Answer, ProjectSummary, UiEvent, VoiceSettings } from '../shared/ipc.js';
+import type {
+  Answer,
+  ProjectSummary,
+  SessionLinkInfo,
+  UiEvent,
+  VoiceSettings,
+} from '../shared/ipc.js';
 import { AppChannel } from './app-channel.js';
 
 /**
@@ -58,7 +68,9 @@ function summary(name: string): ProjectSummary {
   const tasks = allTasks(plan);
   const meetings = store.meetings();
   const held = meetings.filter((m) => m.status === 'held').at(-1);
-  const next = meetings.find((m) => m.status === 'scheduled');
+  const next = meetings
+    .filter((m) => m.status === 'scheduled' && m.scheduled_for)
+    .sort((a, b) => Date.parse(a.scheduled_for!) - Date.parse(b.scheduled_for!))[0];
   return {
     name,
     title: plan.title || name,
@@ -67,7 +79,7 @@ function summary(name: string): ProjectSummary {
     openTasks: tasks.filter((t) => t.status === 'todo' || t.status === 'doing').length,
     doneTasks: tasks.filter((t) => t.status === 'done').length,
     ...(held?.ended_at && { lastMeeting: held.ended_at }),
-    ...(next?.scheduled_for && { nextMeeting: next.scheduled_for }),
+    ...(next?.scheduled_for && { nextMeeting: next.scheduled_for, nextMeetingId: next.id }),
   };
 }
 
@@ -107,7 +119,38 @@ function usageEvent(estUsd?: number): UiEvent {
   };
 }
 
-async function startMeeting(name: string): Promise<void> {
+/** Screenshots for the stage, as data URLs (the window can't read the project's files). */
+async function stageImages(
+  store: ReturnType<typeof openProject>,
+  item: StageItem,
+): Promise<Record<string, string>> {
+  const paths = await stageShots(store.dir, item, store.lastHeldMeeting()?.base_commit);
+  return Object.fromEntries(
+    Object.entries(paths).map(([k, p]) => [
+      k,
+      `data:image/png;base64,${readFileSync(p).toString('base64')}`,
+    ]),
+  );
+}
+
+/**
+ * Renders before/after screenshots for everything built since the last meeting, so the
+ * opening shows them without a wait. Runs after a build and alongside the host's first turn.
+ */
+async function warmShots(store: ReturnType<typeof openProject>): Promise<void> {
+  const last = store.lastHeldMeeting();
+  if (!last) return;
+  for (const c of (await changesSince(store.dir, last)).slice(0, 8)) {
+    await stageShots(store.dir, {
+      kind: 'before_after',
+      page: c.page,
+      before: `${c.sha}^`,
+      after: c.sha,
+    });
+  }
+}
+
+async function startMeeting(name: string, bookingId?: string): Promise<void> {
   if (busy) throw new Error('A meeting or build is already running.');
   busy = true;
   let config: ReturnType<typeof loadConfig>;
@@ -127,7 +170,9 @@ async function startMeeting(name: string): Promise<void> {
     send,
     preview,
     config.voice.speak ? new MacSayTTS(config.voice.ttsVoice) : undefined,
+    (item) => stageImages(store, item),
   );
+  void warmShots(store).catch((err) => console.warn(`[shots] ${(err as Error).message}`));
   send({
     type: 'stage',
     item: { kind: 'site', caption: 'The site as it stands' },
@@ -138,6 +183,9 @@ async function startMeeting(name: string): Promise<void> {
   const onEvent = (e: TraceEvent) => {
     if (e.type === 'phase.transition' && (e.data as { accepted: boolean }).accepted) {
       send({ type: 'phase', phase: (e.data as { to: string }).to });
+    } else if (e.type === 'meeting.scheduled') {
+      const d = e.data as { meeting_id: string; when: string };
+      send({ type: 'booked', meetingId: d.meeting_id, when: d.when });
     } else if (e.type === 'usage.plan' || e.type === 'turn.end') {
       send(
         usageEvent(
@@ -150,7 +198,11 @@ async function startMeeting(name: string): Promise<void> {
   // Run in the background; the window drives it through IPC.
   void (async () => {
     try {
-      const m = await runMeeting(store, config, channel!, { liveEdits: true, onEvent });
+      const m = await runMeeting(store, config, channel!, {
+        liveEdits: true,
+        onEvent,
+        ...(bookingId && { bookingId }),
+      });
       send({ type: 'meeting-ended', meetingId: m.meetingId, endedIn: m.endedIn });
       channel = undefined;
       // Between meetings: build while the app is open.
@@ -181,6 +233,7 @@ async function startMeeting(name: string): Promise<void> {
           }
         },
       });
+      await warmShots(store).catch((err) => console.warn(`[shots] ${(err as Error).message}`));
       await closeBrowser();
       send({
         type: 'build',
@@ -247,7 +300,32 @@ function registerIpc(): void {
       ...(typeof p.speak === 'boolean' ? { speak: p.speak } : {}),
     });
   });
-  handle('meeting:start', (name) => startMeeting(str(name, 63) ?? ''));
+  handle('meeting:start', (name, bookingId) => {
+    const b = str(bookingId, 64);
+    if (b && !/^mtg_[0-9a-z_]{6,60}$/.test(b)) throw new Error('not a meeting id');
+    return startMeeting(str(name, 63) ?? '', b);
+  });
+  handle('calendar:add', (project, meetingId, where) => {
+    const store = openProject(str(project, 63) ?? '');
+    const booking = store
+      .meetings()
+      .find((m) => m.id === str(meetingId, 64) && m.status === 'scheduled');
+    if (!booking?.scheduled_for) throw new Error('That meeting is no longer booked.');
+    const invite = inviteFor(store, booking);
+    if (where === 'google') return shell.openExternal(invite.googleUrl);
+    // Calendar.app (or whatever opens .ics) shows the event and asks which calendar to add it to.
+    if (!booking.invite || !/^meetings\/mtg_[0-9a-z_]+\/invite\.ics$/.test(booking.invite))
+      throw new Error('This booking has no invite file.');
+    return shell.openPath(join(store.dir, booking.invite)).then((err) => {
+      if (err) throw new Error(err);
+    });
+  });
+  handle('link:pending', async () => {
+    const link = pendingLink;
+    pendingLink = undefined;
+    rendererReady = true;
+    return link ? resolveLink(link) : null;
+  });
   handle('meeting:say', (text, target) =>
     channel?.userTurn(str(text, MAX_TEXT) ?? '', str(target, 200)),
   );
@@ -311,6 +389,48 @@ function registerIpc(): void {
   });
 }
 
+// ── inloop:// links ───────────────────────────────────────────────────────────────────────
+// A calendar invite carries inloop://session/<project>/<meeting>. Clicking it opens the app on
+// that meeting's pre-join screen: never straight into a meeting with the mic on.
+
+let pendingLink: InLoopLink | undefined;
+let rendererReady = false;
+
+async function resolveLink(link: InLoopLink): Promise<SessionLinkInfo> {
+  const store = openProject(link.project);
+  const meetings = store.meetings();
+  const booking = meetings.find((m) => m.id === link.meetingId && m.status === 'scheduled');
+  const held = meetings.find(
+    (m) => m.status === 'held' && (m.id === link.meetingId || m.scheduled_id === link.meetingId),
+  );
+  const last = store.lastHeldMeeting();
+  return {
+    project: summary(link.project),
+    meetingId: link.meetingId,
+    status: booking ? 'booked' : held ? 'held' : 'missing',
+    ...(booking?.scheduled_for && { when: booking.scheduled_for }),
+    agenda: booking?.agenda ?? [],
+    changes: last ? (await changesSince(store.dir, last)).length : 0,
+  };
+}
+
+function openLink(link: InLoopLink | undefined): void {
+  if (!link) return;
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  }
+  if (!rendererReady) {
+    // The window asks for it once it's mounted.
+    pendingLink = link;
+    return;
+  }
+  resolveLink(link)
+    .then((info) => send({ type: 'open-link', link: info }))
+    .catch((err) => send({ type: 'error', message: (err as Error).message }));
+}
+
 function createWindow(): void {
   win = new BrowserWindow({
     width: 1440,
@@ -340,11 +460,39 @@ function createWindow(): void {
   };
   win.webContents.on('will-navigate', (e) => guard(e, e.url));
   win.webContents.on('will-redirect', (e) => guard(e, e.url));
+  // A reload remounts the window, which asks for any pending link again. Only the app's own
+  // document counts: the preview iframe loads all the time without remounting anything.
+  win.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) rendererReady = false;
+  });
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'));
 }
 
+// Tests run their own copy alongside a dev app; each needs its own profile and instance lock.
+if (process.env.INLOOP_USER_DATA) app.setPath('userData', process.env.INLOOP_USER_DATA);
+// One app: opening a link while it's running goes to the running copy.
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
+app.on('second-instance', (_e, argv) => openLink(linkFromArgv(argv)));
+// macOS delivers links here, including the one that launched the app (before 'ready').
+app.on('open-url', (e, url) => {
+  e.preventDefault();
+  openLink(parseLink(url));
+});
+pendingLink = linkFromArgv(process.argv);
+
 app.whenReady().then(async () => {
+  if (!primary) return;
+  // In dev, macOS only routes the scheme to an app whose Info.plist declares it, which the
+  // stock Electron binary doesn't; the packaged app declares it (M6). This still registers it
+  // where the OS allows.
+  if (!app.isDefaultProtocolClient(SCHEME)) {
+    const ok = app.isPackaged
+      ? app.setAsDefaultProtocolClient(SCHEME)
+      : app.setAsDefaultProtocolClient(SCHEME, process.execPath, [process.argv[1] ?? '.']);
+    if (!ok) console.warn(`[links] couldn't register ${SCHEME}:// with the OS`);
+  }
   // macOS shows its microphone prompt only when the app asks; without this, getUserMedia waits.
   if (process.platform === 'darwin' && !process.env.INLOOP_FAKE_MIC) {
     await systemPreferences.askForMediaAccess('microphone').catch(() => false);

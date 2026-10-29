@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface, type Interface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
+import { stageShots } from '../core/meeting/changes.js';
 import type { Captured, Channel, UserTurn } from '../core/meeting/channels.js';
 import type { DecisionOptionT, StageItem } from '../core/meeting/stage.js';
 import { color } from './render.js';
@@ -102,17 +103,28 @@ export class TerminalChannel implements Channel {
           `${tag} ${color.bold('Agenda')}\n${item.items.map((a, i) => `   ${i + 1}. ${a}`).join('\n')}`,
         );
         break;
-      case 'site':
-      case 'before_after': {
+      case 'site': {
         const page = item.page ?? 'index.html';
-        const where = item.kind === 'site' && item.selector ? ` → ${item.selector}` : '';
-        const before = item.kind === 'before_after' ? ` (compared with ${item.before})` : '';
-        console.log(
-          `${tag} site/${page}${where}${before}${item.caption ? `: ${item.caption}` : ''}`,
-        );
+        const where = item.selector ? ` → ${item.selector}` : '';
+        console.log(`${tag} site/${page}${where}${item.caption ? `: ${item.caption}` : ''}`);
         this.openPage(page);
         break;
       }
+      case 'before_after': {
+        console.log(
+          `${tag} ${color.bold('Before and after')}${item.caption ? `: ${item.caption}` : ''}`,
+        );
+        const shots = await stageShots(this.projectDir, item).catch(
+          () => ({}) as Record<string, string>,
+        );
+        for (const [k, path] of Object.entries(shots)) console.log(`   ${k}: ${path}`);
+        if (!Object.keys(shots).length) this.openPage(item.page ?? 'index.html');
+        break;
+      }
+      case 'changes':
+        console.log(`${tag} ${color.bold(`Since last time: ${item.items.length} change(s)`)}`);
+        for (const c of item.items) console.log(`   • ${c.title} ${color.dim(c.sha.slice(0, 7))}`);
+        break;
       case 'slide':
         console.log(
           `${tag} ${color.bold(item.title)}\n${item.bullets.map((b) => `   • ${b}`).join('\n')}`,

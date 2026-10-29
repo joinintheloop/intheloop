@@ -6,7 +6,10 @@ const api: InLoopApi = {
   createProject: (name) => ipcRenderer.invoke('projects:create', name),
   getVoice: () => ipcRenderer.invoke('voice:get'),
   setVoice: (v) => ipcRenderer.invoke('voice:set', v),
-  startMeeting: (project) => ipcRenderer.invoke('meeting:start', project),
+  startMeeting: (project, bookingId) => ipcRenderer.invoke('meeting:start', project, bookingId),
+  addToCalendar: (project, meetingId, where) =>
+    ipcRenderer.invoke('calendar:add', project, meetingId, where),
+  pendingLink: () => ipcRenderer.invoke('link:pending'),
   say: (text, target) => ipcRenderer.invoke('meeting:say', text, target),
   audio: (wav, target) => ipcRenderer.invoke('meeting:audio', wav, target),
   answer: (a) => ipcRenderer.invoke('meeting:answer', a),

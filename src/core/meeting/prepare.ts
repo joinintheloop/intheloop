@@ -1,6 +1,6 @@
-import { commitsSince, trailersOf } from '../project/git.js';
 import { allTasks, findTask } from '../project/plan.js';
 import type { ProjectStore } from '../project/store.js';
+import { changesSince } from './changes.js';
 import type { MeetingScript, ScriptSegment } from './stage.js';
 
 /**
@@ -20,24 +20,17 @@ export async function prepareMeeting(
   if (!last) return onboardingScript(meetingId);
 
   const plan = store.readPlan();
-  const lines = await commitsSince(store.dir, last.base_commit);
-  const built: { sha: string; subject: string; taskId?: string }[] = [];
-  for (const line of lines) {
-    const [sha, ...rest] = line.split(' ');
-    const trailers = await trailersOf(store.dir, sha!);
-    if (trailers['InLoop-Run']) {
-      built.push({
-        sha: sha!,
-        subject: rest.join(' '),
-        ...(trailers['InLoop-Task'] && { taskId: trailers['InLoop-Task'] }),
-      });
-    }
-  }
+  const built = await changesSince(store.dir, last);
   const open = allTasks(plan).filter((t) => t.status === 'todo' || t.status === 'doing');
   const blocked = allTasks(plan).filter((t) => t.status === 'blocked');
   const questions = store.questions().filter((q) => q.status === 'todo');
   const prepStatus = built.length === 0 ? 'nothing_new' : open.length ? 'partial' : 'ready';
 
+  const changeSegments = built.map((b) => ({
+    ...b,
+    id: `change-${b.sha.slice(0, 7)}`,
+    title: (b.taskId && findTask(plan, b.taskId)?.text) || b.subject,
+  }));
   const segments: ScriptSegment[] = [];
   const agenda = [
     built.length
@@ -56,16 +49,31 @@ export async function prepareMeeting(
       prepStatus === 'nothing_new'
         ? 'Nothing new was built since last time, probably because the app wasn’t running. Offer to reschedule, or switch to a quick check-in.'
         : `Since last time: ${built.length} change${built.length > 1 ? 's' : ''}. List them in one breath and ask where they want to start.`,
-    stage: { kind: 'agenda', items: agenda },
+    stage: built.length
+      ? {
+          kind: 'changes',
+          items: changeSegments.slice(0, 8).map((c) => ({
+            segment: c.id,
+            title: c.title,
+            sha: c.sha,
+          })),
+          agenda,
+        }
+      : { kind: 'agenda', items: agenda },
     prompt: 'Where do you want to start?',
   });
-  for (const b of built) {
-    const task = b.taskId ? findTask(plan, b.taskId) : undefined;
+  for (const c of changeSegments) {
     segments.push({
-      id: `change-${b.sha.slice(0, 7)}`,
-      title: task?.text ?? b.subject,
-      say: `Show it and say what changed in one sentence: ${b.subject}`,
-      stage: { kind: 'site', caption: task?.text ?? b.subject },
+      id: c.id,
+      title: c.title,
+      say: `Show the before and after, and say what changed in one sentence: ${c.subject}`,
+      stage: {
+        kind: 'before_after',
+        page: c.page,
+        before: `${c.sha}^`,
+        after: c.sha,
+        caption: c.title,
+      },
       prompt: 'Does this work for you?',
     });
   }
@@ -110,7 +118,7 @@ function onboardingScript(meetingId: string): MeetingScript {
     prepStatus: 'ready',
     segments: [
       {
-        id: 'welcome',
+        id: 'opening',
         title: 'Welcome',
         say: 'Say in one sentence how this works: we meet, I build in between, and next time I show you what changed. Then ask what we’re building.',
         stage: {

@@ -28,6 +28,8 @@ export class AppChannel implements Channel {
     private send: (e: UiEvent) => void,
     private preview: LivePreview,
     private tts: TextToSpeech | undefined,
+    /** Screenshots for a before/after or the overview of changes, as data URLs. */
+    private images?: (item: StageItem) => Promise<Record<string, string>>,
   ) {}
 
   // ── input from the window ──────────────────────────────────────────────────────────────
@@ -113,9 +115,17 @@ export class AppChannel implements Channel {
   }
 
   async show(item: StageItem): Promise<void> {
-    if (item.kind === 'site' || item.kind === 'before_after') {
+    if (item.kind === 'site') {
       await this.preview.start();
       this.send({ type: 'stage', item, url: this.preview.url(item.page) });
+    } else if (item.kind === 'before_after' || item.kind === 'changes') {
+      // A screenshot that can't be made (a bad sha from the model, a broken page) leaves the
+      // caption on stage rather than failing the host's turn.
+      const images = await (this.images?.(item) ?? Promise.resolve({})).catch((err) => {
+        console.warn(`[stage] screenshots failed: ${(err as Error).message}`);
+        return {};
+      });
+      this.send({ type: 'stage', item, images });
     } else {
       this.send({ type: 'stage', item });
     }

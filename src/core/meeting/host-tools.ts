@@ -1,11 +1,12 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
+import { writeInvite } from '../calendar/invite.js';
 import type { ProjectStore } from '../project/store.js';
 import type { TraceWriter } from '../trace/writer.js';
 import { isBareAgreement } from './agreement.js';
 import type { Channel } from './channels.js';
 import { canTransition, type MeetingFacts, PHASES, type Phase } from './phase.js';
-import { type StageItem, StageItemSchema } from './stage.js';
+import { type MeetingScript, type StageItem, StageItemSchema } from './stage.js';
 
 /**
  * The host's tools. It has no file or shell access: everything it does goes through these, and
@@ -29,6 +30,8 @@ export interface HostContext {
   channel: Channel;
   meetingId: string;
   state: MeetingState;
+  /** The prepared script; `show_segment` puts a segment's stage up by id. */
+  script?: MeetingScript;
   /** Starts a live edit in the background. Absent when live edits aren't available. */
   requestLiveEdit?: (req: {
     instruction: string;
@@ -86,6 +89,24 @@ export function hostServer(ctx: HostContext) {
           trace.emit('stage.show', { item: args.item, reason: args.reason });
           await channel.show(args.item);
           return ok('On stage.');
+        },
+      ),
+
+      tool(
+        'show_segment',
+        'Put a segment from the meeting script on stage by its id (e.g. "opening" for the overview of what changed, or a "change-…" id for that change’s before and after). Prefer this over building the same item with show_on_stage.',
+        { segment_id: z.string(), reason },
+        async (args) => {
+          const seg = ctx.script?.segments.find((s) => s.id === args.segment_id);
+          if (!seg) {
+            const ids = ctx.script?.segments.map((s) => s.id).join(', ') || 'none';
+            return fail(`No segment "${args.segment_id}". Segments: ${ids}.`);
+          }
+          state.stage = seg.stage;
+          state.facts.agendaShown = true;
+          trace.emit('stage.show', { item: seg.stage, segment: seg.id, reason: args.reason });
+          await channel.show(seg.stage);
+          return ok(`On stage: ${seg.title}.`);
         },
       ),
 
@@ -347,15 +368,26 @@ export function hostServer(ctx: HostContext) {
           });
           if (!consent.confirmed)
             return fail('The person said no to that time. Ask what suits them.');
-          store.upsertMeeting({
-            id: `mtg_next_${meetingId.slice(4)}`,
-            mode: 'live',
-            status: 'scheduled',
+          const id = `mtg_next_${meetingId.slice(4)}`;
+          const previous = store.meetings().find((m) => m.id === id);
+          const booking = {
+            id,
+            mode: 'live' as const,
+            status: 'scheduled' as const,
             scheduled_for: args.when,
             agenda: args.agenda ?? [],
+          };
+          const invite = writeInvite(store, booking, previous?.sequence);
+          store.upsertMeeting({ ...booking, invite: invite.path, sequence: invite.sequence });
+          trace.emit('meeting.scheduled', {
+            meeting_id: id,
+            when: args.when,
+            invite: invite.path,
+            link: invite.link,
+            google_url: invite.googleUrl,
           });
           state.facts.scheduled = true;
-          return ok(`Booked for ${args.when}. (Calendar invites come in a later version.)`);
+          return ok(`Booked for ${args.when}. A calendar invite is ready for them.`);
         },
       ),
 

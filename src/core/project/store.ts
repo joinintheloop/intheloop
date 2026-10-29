@@ -50,9 +50,33 @@ export const MeetingSchema = z.object({
   transcript: z.string().optional(),
   base_commit: z.string().optional(),
   rating: z.object({ score: z.number(), note: z.string() }).optional(),
+  /** For a held meeting: the booking it fulfilled, so that booking's calendar link still resolves. */
+  scheduled_id: z.string().optional(),
+  /** For a booking: the calendar invite (relative path) and how many times it was rebooked. */
+  invite: z.string().optional(),
+  sequence: z.number().int().optional(),
 });
 export type Meeting = z.infer<typeof MeetingSchema>;
 const SessionsSchema = z.object({ meetings: z.array(MeetingSchema).default([]) });
+
+/** How early you can join a booked meeting and still have it count as that booking. */
+const JOIN_EARLY_MS = 2 * 60 * 60_000;
+
+/**
+ * The booking a meeting started now fulfils: the latest one that's due (or nearly due). A
+ * meeting started days early is an extra meeting, and the booking stays.
+ */
+export function dueBooking(meetings: Meeting[], now = new Date()): Meeting | undefined {
+  return meetings
+    .filter(
+      (m) =>
+        m.status === 'scheduled' &&
+        m.scheduled_for &&
+        Date.parse(m.scheduled_for) <= now.getTime() + JOIN_EARLY_MS,
+    )
+    .sort((a, b) => Date.parse(a.scheduled_for!) - Date.parse(b.scheduled_for!))
+    .at(-1);
+}
 
 export type PlanOp =
   | { op: 'set_title'; title: string }
@@ -262,11 +286,41 @@ export class ProjectStore {
 
   upsertMeeting(meeting: Meeting): void {
     this.locked(() => {
-      const meetings = this.meetings().filter((m) => m.id !== meeting.id);
-      meetings.push(MeetingSchema.parse(meeting));
-      meetings.sort((a, b) => a.id.localeCompare(b.id));
-      this.write('sessions.json', `${JSON.stringify({ meetings }, null, 2)}\n`);
+      this.writeMeetings([...this.meetings().filter((m) => m.id !== meeting.id), meeting]);
     });
+  }
+
+  /**
+   * Starting a booked meeting: the booking is replaced by the meeting's own record, which keeps
+   * the booking id (`scheduled_id`) so the calendar link still resolves. Other bookings whose
+   * time has passed are marked missed.
+   */
+  fulfilBooking(bookingId: string, meeting: Meeting, now = new Date()): void {
+    this.locked(() => {
+      const booking = this.meetings().find((m) => m.id === bookingId && m.status === 'scheduled');
+      if (!booking) throw new Error(`${bookingId} is not a booked meeting`);
+      const rest = this.meetings()
+        .filter((m) => m.id !== bookingId && m.id !== meeting.id)
+        .map((m) =>
+          m.status === 'scheduled' && m.scheduled_for && Date.parse(m.scheduled_for) < now.getTime()
+            ? { ...m, status: 'missed' as const }
+            : m,
+        );
+      this.writeMeetings([
+        ...rest,
+        {
+          ...meeting,
+          scheduled_id: bookingId,
+          ...(booking.scheduled_for && { scheduled_for: booking.scheduled_for }),
+        },
+      ]);
+    });
+  }
+
+  private writeMeetings(meetings: Meeting[]): void {
+    const parsed = meetings.map((m) => MeetingSchema.parse(m));
+    parsed.sort((a, b) => a.id.localeCompare(b.id));
+    this.write('sessions.json', `${JSON.stringify({ meetings: parsed }, null, 2)}\n`);
   }
 
   lastHeldMeeting(): Meeting | undefined {

@@ -58,7 +58,12 @@ const when = (iso: string) =>
     minute: '2-digit',
   });
 
-export function TracePanel(props: { project?: string; onClose: () => void }) {
+export function TracePanel(props: {
+  project?: string;
+  /** Open on the "why" chain for this commit (from a change on stage). */
+  why?: string;
+  onClose: () => void;
+}) {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [project, setProject] = useState(props.project ?? '');
   const [groups, setGroups] = useState<RunGroup[]>([]);
@@ -69,7 +74,8 @@ export function TracePanel(props: { project?: string; onClose: () => void }) {
   // The selected event by sequence number, so a refresh shows its latest state (a result or a
   // denial that arrived after it was clicked).
   const [pickedSeq, setPickedSeq] = useState<number | null>(null);
-  const [whyRef, setWhyRef] = useState('');
+  const [whyRef, setWhyRef] = useState(props.why ?? '');
+  const initialWhy = useRef(props.why);
   const [error, setError] = useState('');
 
   // Switching project clears the run in the same update, so no load ever pairs the new project
@@ -127,9 +133,15 @@ export function TracePanel(props: { project?: string; onClose: () => void }) {
 
   useEffect(() => {
     setPickedSeq(null);
-    setWhyRef('');
+    // Opened from a change on stage: keep its "why" up until the first run has loaded.
+    if (initialWhy.current) {
+      setWhyRef(initialWhy.current);
+      if (runId) initialWhy.current = undefined;
+    } else {
+      setWhyRef('');
+    }
     void loadRun();
-  }, [loadRun]);
+  }, [loadRun, runId]);
 
   // A run still being written (the meeting you're in, a build in progress) refreshes itself.
   const live = run !== null && run.info.outcome === undefined;

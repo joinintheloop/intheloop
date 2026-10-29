@@ -132,6 +132,49 @@ export async function trailersOf(dir: string, sha: string): Promise<Record<strin
 
 /** Files a commit touched, for the trace viewer's "why" view. */
 export async function changedFiles(dir: string, sha: string): Promise<string[]> {
+  // Shas can come from a model (a stage item); anything else could be read as an option.
+  if (!/^[0-9a-f]{7,40}$/.test(sha)) throw new Error(`not a commit sha: ${sha}`);
   const out = await git(dir, ['show', '--name-only', '--format=', sha]);
   return out ? out.split('\n').filter(Boolean) : [];
+}
+
+/** A full sha for a revision such as `abc1234^`, or undefined if it doesn't exist (a root's parent). */
+export async function resolveRev(dir: string, rev: string): Promise<string | undefined> {
+  if (!/^([0-9a-f]{7,40}|HEAD)\^?$/.test(rev)) throw new Error(`not a revision: ${rev}`);
+  try {
+    return await git(dir, ['rev-parse', '--verify', '-q', `${rev}^{commit}`]);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Writes `path` as it was at commit `sha` into `dest` (for before/after screenshots). Returns
+ * false if the path didn't exist then. `git archive` reads only the object store; no checkout,
+ * so the working tree and any running build are untouched.
+ */
+export async function exportPath(
+  dir: string,
+  sha: string,
+  path: string,
+  dest: string,
+): Promise<boolean> {
+  const config = SAFE_CONFIG.flatMap((c) => ['-c', c]);
+  let tar: Uint8Array;
+  try {
+    const r = await execa(
+      'git',
+      [...config, '-C', dir, 'archive', '--format=tar', sha, '--', path],
+      {
+        env: gitEnv(),
+        extendEnv: false,
+        encoding: 'buffer',
+      },
+    );
+    tar = r.stdout;
+  } catch {
+    return false;
+  }
+  await execa('tar', ['-x', '-C', dest], { input: tar });
+  return true;
 }

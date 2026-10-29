@@ -19,6 +19,19 @@ export interface ProjectSummary {
   doneTasks: number;
   lastMeeting?: string;
   nextMeeting?: string;
+  nextMeetingId?: string;
+}
+
+/** What an `inloop://session/…` link points at, for the pre-join screen. */
+export interface SessionLinkInfo {
+  project: ProjectSummary;
+  meetingId: string;
+  /** booked: join it. held: it already happened. missing: no such booking (cancelled or rebooked). */
+  status: 'booked' | 'held' | 'missing';
+  when?: string;
+  agenda: string[];
+  /** Builder changes since the last meeting. 0 means the host will offer to reschedule. */
+  changes: number;
 }
 
 export interface VoiceSettings {
@@ -40,7 +53,15 @@ export type Ask =
 export type UiEvent =
   | { type: 'host'; text: string }
   | { type: 'you'; text: string; target?: string }
-  | { type: 'stage'; item: StageItem; url?: string }
+  | {
+      type: 'stage';
+      item: StageItem;
+      url?: string;
+      /** Screenshots as data URLs: before/after, or one per change sha for the overview. */
+      images?: Record<string, string>;
+    }
+  | { type: 'booked'; meetingId: string; when: string }
+  | { type: 'open-link'; link: SessionLinkInfo }
   | { type: 'ask'; ask: Ask }
   | { type: 'answered'; id: string; text: string }
   | { type: 'phase'; phase: string }
@@ -67,7 +88,12 @@ export interface InLoopApi {
   createProject(name: string): Promise<ProjectSummary>;
   getVoice(): Promise<VoiceSettings>;
   setVoice(v: Partial<Pick<VoiceSettings, 'listening' | 'speak'>>): Promise<VoiceSettings>;
-  startMeeting(project: string): Promise<void>;
+  /** `bookingId`: the booked meeting this is (from a calendar link); default whichever is due. */
+  startMeeting(project: string, bookingId?: string): Promise<void>;
+  /** Opens a booking's invite in Calendar, or a prefilled event in Google Calendar. */
+  addToCalendar(project: string, meetingId: string, where: 'ics' | 'google'): Promise<void>;
+  /** A link the app was opened with before the window was ready. */
+  pendingLink(): Promise<SessionLinkInfo | null>;
   say(text: string, target?: string): Promise<void>;
   audio(wav: ArrayBuffer, target?: string): Promise<string>;
   answer(a: Answer): Promise<void>;

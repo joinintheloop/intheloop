@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Command } from 'commander';
 import { runBuilder } from '../core/builder/builder.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
+import { inviteFor } from '../core/calendar/invite.js';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { runDoctor } from '../core/doctor.js';
 import { listCandidates, promote, rateRun } from '../core/evals/candidates.js';
@@ -115,7 +116,9 @@ program
       `  open feedback: ${store.feedback().filter((f) => f.status === 'todo').length}   open questions: ${store.questions().filter((q) => q.status === 'todo').length}`,
     );
     const next = store.meetings().find((m) => m.status === 'scheduled');
-    console.log(`  next meeting: ${next?.scheduled_for ?? 'not scheduled'}`);
+    console.log(
+      `  next meeting: ${next?.scheduled_for ?? 'not scheduled'}${next?.invite ? color.dim(`  (invite: ${join(store.dir, next.invite)})`) : ''}`,
+    );
     const config = loadConfig();
     if (billingMode(config) === 'subscription')
       console.log(`  plan usage: ${formatPlan(lastPlanUsage())}`);
@@ -207,10 +210,19 @@ program
       );
       const m = await runMeeting(store, config, channel, { liveEdits: opts.liveEdits });
       channel.close();
+      // Before/after screenshots may have started a headless browser.
+      await closeBrowser();
       console.log(
         `\n${color.bold('meeting')} ${m.meetingId} ended in ${m.endedIn}${m.liveEditRuns.length ? `, ${m.liveEditRuns.length} live edit(s)` : ''} · ${usage(config, [m.tracePath, ...m.liveEditRuns.map((id) => join(store.dir, 'runs', `${id}.jsonl`))], m.outcome.totalCostUsd)}`,
       );
       console.log(color.dim(`transcript: ${m.transcriptPath}   trace: inloop trace ${m.runId}`));
+      const booked = store.meetings().find((b) => b.id === `mtg_next_${m.meetingId.slice(4)}`);
+      if (booked?.invite && booked.scheduled_for) {
+        console.log(
+          `next meeting ${new Date(booked.scheduled_for).toLocaleString()} · add it to your calendar: open ${join(store.dir, booked.invite)}`,
+        );
+        console.log(color.dim(`  or Google Calendar: ${inviteFor(store, booked).googleUrl}`));
+      }
       if (!opts.build) return;
       console.log(
         color.dim(
