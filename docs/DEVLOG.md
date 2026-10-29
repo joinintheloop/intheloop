@@ -298,3 +298,27 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 - Publish the design system (it needs the owner's permission).
 - Google Docs, Slides and Sheets on the stage.
 - Comments between meetings.
+
+## 2026-10-29: Notarized, and a voice with no GPL code
+
+**Built:**
+- The first notarized build. Gatekeeper accepts the app and the DMG ("Notarized Developer ID"), and the packaged app passes all 13 smoke checks with the natural voice.
+- Claude's voice now works out pronunciation itself, from misaki's Apache-2.0 dictionaries, instead of eSpeak NG (GPL-3.0). Numbers, money, times and web addresses are spelled out properly: eSpeak read "$1,250.50" as "dollar one thousand two hundred fifty point five zero zero" ([#37](https://github.com/jackinthesandbox/intheloop/pull/37), ADR-020).
+- Every packaged build now fails if it would ship GPL, LGPL or AGPL code. The first run caught libvips (LGPL), which came in through `sharp`; the app now ships a stub instead.
+- Groundwork for going public: a release checklist, third-party notices, and a security policy.
+
+**Broke:**
+- The WAV writer used for command-line speech never wrote the `data` chunk marker, so `afplay` got a file with no audio. Found while building a test file; fixed, with a test.
+- Codex found 10 real problems in the new voice code. The worst: a failed first-use download made Claude silently skip a sentence instead of falling back to the Mac voice.
+
+**Learned:**
+- A good way to check a voice is understandable: play it into the app's own mic pipeline and read what speech recognition hears. It heard the bakery sentence word for word.
+- The licence guard lives in `scripts/license-check.mjs` and runs in `package-mac.sh`. A test keeps eSpeak out of the lockfile.
+
+**Numbers:**
+- 180 tests. Warm speech: a 7.5 s line takes ~1.9 s to make. Dictionaries: ~6 MB per accent, downloaded once.
+
+**Next:**
+- The owner decides how the DMG handles Claude Code (it's proprietary; see `docs/PUBLIC-RELEASE.md`).
+- The Intel notarized build.
+- Google sign-in for Docs, Slides and Sheets export.

@@ -1,0 +1,79 @@
+{
+  "at": "2026-10-29T20:05:15.920Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7814d300ea93661c",
+      "host-transcript.md": "ec87155ac4f11e26",
+      "host.md": "8ae3f51f3aee6348",
+      "presenter.md": "1eb83b1fcbd086a7"
+    },
+    "hash": "38d59e8329df8dff",
+    "git_sha": "1b57a98",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "builder-picks-formats",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet,doc,slides",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, slides, doc, sheet"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=4",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.62 (cap $4)"
+        }
+      ],
+      "costUsd": 0.6223581000000001,
+      "tokens": 534243,
+      "durationMs": 125137,
+      "runIds": [
+        "run_01m64m4qznsbhzqvqq5jc9pf06"
+      ]
+    }
+  ]
+}

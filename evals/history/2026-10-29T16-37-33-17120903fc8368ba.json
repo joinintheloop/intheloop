@@ -1,0 +1,123 @@
+{
+  "at": "2026-10-29T16:37:33.081Z",
+  "prompts": {
+    "files": {
+      "builder.md": "468e97835bd903b4",
+      "host-transcript.md": "ec87155ac4f11e26",
+      "host.md": "13fd300605b6fdec",
+      "presenter.md": "c2c31303d9d7b883"
+    },
+    "hash": "17120903fc8368ba",
+    "git_sha": "04fc847",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "6 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "6 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.05 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0520728,
+      "tokens": 28589,
+      "durationMs": 29665,
+      "runIds": [
+        "run_01m648afz14d75h82yg5e79hze"
+      ]
+    },
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "6 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "6 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.05 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.052860500000000005,
+      "tokens": 28690,
+      "durationMs": 27454,
+      "runIds": [
+        "run_01m648bcxftkqw2q2tbe4gp28m"
+      ]
+    }
+  ]
+}

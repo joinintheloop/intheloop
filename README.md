@@ -4,7 +4,7 @@
 
 Chat ends with output nobody reviews or acts on. In the Loop works the way people already work with each other. You meet. Claude shows what it built since last time, takes your feedback, makes small fixes while you watch, agrees next steps with you, and books the next meeting. Between meetings, it builds.
 
-> **Status: early development (Milestone 5 of 6).** The Mac app runs voice meetings with a live stage, a trace viewer, calendar invites and a "what changed" opening. Milestone 6 is polish and the public release. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **Status: early development (Milestone 6 of 6, getting ready for release).** The Mac app runs voice meetings with a natural local voice, a live stage that shows pages, slide decks, documents and spreadsheets, click-to-pin feedback, notes between meetings, a trace viewer, calendar invites and a "what changed" opening. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Try the app
 
@@ -20,7 +20,11 @@ open "mac/build/In the Loop.app"
 
 (`npm run app` runs the older Electron build.)
 
-Pick or create a project. Before every meeting there's a device check, like a video call's: see that your mic hears you, pick your mic and speaker, test the speaker, and optionally turn on your camera (only you see it; video never leaves your Mac). In the meeting it listens the whole time, like a normal call. Mute with ⌘D, or switch to push-to-talk in the side panel. Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
+Pick or create a project, or start from a starter: plan an event, start a business, pick up a hobby, or coaching. Before every meeting there's a device check, like a video call's: see that your mic hears you, pick your mic and speaker, test the speaker, and optionally turn on your camera (only you see it; video never leaves your Mac). In the meeting it listens the whole time, like a normal call. Mute with ⌘D, or switch to push-to-talk in the side panel. Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
+
+Claude presents whatever suits the work: a web page, a slide deck, a document or a spreadsheet, all on the same stage. Between meetings, **See the work** opens everything Claude has made. Pin any part, down to one slide or one cell, and leave a note; Claude gets it with a screenshot and starts on it if it's free.
+
+Claude speaks with **Kokoro**, an open voice model that runs on your Mac (Heart by default; Michael, Emma or the Mac voice are options). It downloads once, about 170 MB, and nothing you say or hear leaves your Mac for it.
 
 Once you agree on a time for the next meeting, add it to your calendar with **Add to Calendar** or **Google Calendar**. The event's link opens the app on that meeting. The next meeting opens with what changed: a screenshot for each change, a before/after you can drag across, and a link to why each change was made.
 
@@ -69,4 +73,4 @@ npm run typecheck && npm test && npm run lint
 npm run redteam      # live guardrail test against the real builder (spends tokens)
 ```
 
-MIT licensed.
+MIT licensed. What ships with the app, and under which licences, is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). To report a security problem, see [`SECURITY.md`](SECURITY.md).
