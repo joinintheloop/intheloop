@@ -17,6 +17,7 @@ import { cameraPrefs, media, startCamera, stopCamera, webMicId } from './media';
 import { Mic } from './mic';
 import { Onboarding, onboarded } from './Onboarding';
 import { AudioLine, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
+import { Presence as PresenceView, savedPresenceStyle } from './presence/Presence';
 import { TracePanel } from './TracePanel';
 import { VOICE_FACES } from './voices';
 
@@ -246,6 +247,7 @@ function Meeting(props: {
     lines: [],
   });
   const [voice, setVoice] = useState<VoiceSettings | null>(null);
+  const [presenceStyle] = useState(savedPresenceStyle);
   const [plan, setPlan] = useState<MeetingPlanView | null>(null);
   const [current, setCurrent] = useState<string>('');
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
@@ -649,9 +651,12 @@ function Meeting(props: {
           className={`tile claude ${props.after ? 'thinking' : presence}`}
           aria-label={`Claude, ${presenceLabel}`}
         >
-          <span className="claude-face" aria-hidden="true">
-            <img src={VOICE_FACES[voice?.claude ?? 'af_heart']} alt="" />
-          </span>
+          <PresenceView
+            style={presenceStyle}
+            state={props.after ? 'thinking' : presence}
+            level={hearing ? level : 0}
+            face={VOICE_FACES[voice?.claude ?? 'af_heart']}
+          />
           <span className="tile-name">Claude</span>
           <span className="tile-state presence-label" aria-live="polite">
             {props.after

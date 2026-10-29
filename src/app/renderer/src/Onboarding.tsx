@@ -10,6 +10,13 @@ import {
 } from '../../shared/ipc';
 import { account, media, useUiEvents } from './media';
 import { AudioLine, Bars, MicIcon } from './PreJoin';
+import {
+  PRESENCE_STYLES,
+  Presence,
+  type PresenceStyle,
+  savedPresenceStyle,
+  savePresenceStyle,
+} from './presence/Presence';
 import { VOICE_FACES } from './voices';
 
 const api = window.inloop;
@@ -370,12 +377,54 @@ function VoiceStep({ onNext, reopened }: { onNext: () => void; reopened: boolean
         </p>
       )}
       {chosen === 'mac' && <MacVoices />}
+      <PresencePicker face={VOICE_FACES[chosen]} />
       <div className="ob-actions">
         <button type="button" className="join" onClick={onNext}>
           {reopened ? 'Done' : 'Continue'}
         </button>
       </div>
     </section>
+  );
+}
+
+/** How the AI appears in meetings: five styles, each shown speaking. */
+function PresencePicker({ face }: { face: string }) {
+  const [style, setStyle] = useState<PresenceStyle>(savedPresenceStyle);
+  // Only the chosen style, or the one under the pointer or focus, plays its speaking motion.
+  const [hover, setHover] = useState<PresenceStyle | null>(null);
+  return (
+    <div className="ob-presence">
+      <p className="ob-guide-title">How Claude appears in meetings</p>
+      <ul className="ob-presence-list">
+        {PRESENCE_STYLES.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              className={`ob-presence-card${style === p.id ? ' chosen' : ''}`}
+              aria-pressed={style === p.id}
+              onMouseEnter={() => setHover(p.id)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(p.id)}
+              onBlur={() => setHover(null)}
+              onClick={() => {
+                setStyle(p.id);
+                savePresenceStyle(p.id);
+              }}
+            >
+              <span className="ob-presence-tile">
+                <Presence
+                  style={p.id}
+                  state={style === p.id || hover === p.id ? 'speaking' : 'idle'}
+                  face={face}
+                />
+              </span>
+              <span className="ob-cv-name">{p.name}</span>
+              <span className="ob-cv-blurb">{p.blurb}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

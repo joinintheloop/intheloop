@@ -1,0 +1,185 @@
+/* Standalone 240 × 160 participant tile. Set data-state and --level (0–1) on the root. */
+.presence-2 {
+  --level: 0;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 240px;
+  height: 160px;
+  flex: 0 0 240px;
+  overflow: hidden;
+  color: #eef2ee;
+  background: #1c2522;
+  border: 1px solid #2a3632;
+  border-radius: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 10px 24px #08100c26;
+}
+.presence-2 *,
+.presence-2 *::before,
+.presence-2 *::after {
+  box-sizing: border-box;
+}
+.presence-2 .tile-name {
+  position: absolute;
+  top: 13px;
+  left: 15px;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+.presence-2 .tile-mark {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5fb49c;
+  opacity: 0.65;
+}
+.presence-2 .tile-type {
+  position: absolute;
+  bottom: 13px;
+  left: 15px;
+  color: #a7b3ad;
+  font-size: 10px;
+}
+.presence-2 .tile-state {
+  position: absolute;
+  bottom: 13px;
+  right: 15px;
+  color: #a7b3ad;
+  font-size: 10px;
+}
+.presence-2 .tile-state span {
+  display: none;
+}
+.presence-2[data-state="idle"] .state-idle,
+.presence-2[data-state="listening"] .state-listening,
+.presence-2[data-state="thinking"] .state-thinking,
+.presence-2[data-state="speaking"] .state-speaking {
+  display: inline;
+}
+.presence-2[data-state="speaking"] {
+  border-color: #478677;
+  box-shadow:
+    inset 0 0 22px #5fb49c08,
+    0 10px 24px #08100c26;
+}
+.presence-2[data-state="speaking"] .tile-state {
+  color: #8bceb9;
+}
+.presence-2[data-state="thinking"] .tile-mark {
+  background: #e0a422;
+}
+.presence-2 .presence-stage {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  left: 50%;
+  top: 49%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+
+.presence-2 .portrait-shell {
+  width: 76px;
+  height: 76px;
+  position: relative;
+  border-radius: 50%;
+  box-shadow: 0 7px 12px #0b151145;
+}
+.presence-2 .portrait-art {
+  display: block;
+  width: 76px;
+  height: 76px;
+}
+.presence-2 .portrait-halo {
+  position: absolute;
+  width: 88px;
+  height: 88px;
+  border: 2px solid #5fb49c;
+  border-radius: 50%;
+  opacity: 0.22;
+  transition:
+    transform 110ms ease-out,
+    opacity 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+.presence-2 .portrait-arc {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border: 1.5px solid transparent;
+  border-top-color: #e0a422;
+  border-right-color: #e0a42265;
+  border-radius: 50%;
+  opacity: 0;
+  transform: rotate(-30deg);
+}
+.presence-2[data-state="idle"] .portrait-halo {
+  animation: p2-rest 7s ease-in-out infinite;
+}
+.presence-2[data-state="listening"] .portrait-halo {
+  opacity: calc(0.4 + var(--level) * 0.35);
+  box-shadow: 0 0 15px #5fb49c26;
+  transform: scale(calc(1 + var(--level) * 0.045));
+  animation: p2-glow 4s ease-in-out infinite;
+}
+.presence-2[data-state="thinking"] .portrait-halo {
+  opacity: 0.14;
+}
+.presence-2[data-state="thinking"] .portrait-arc {
+  opacity: 1;
+  animation: p2-turn 6s linear infinite;
+}
+.presence-2[data-state="speaking"] .portrait-halo {
+  opacity: calc(0.45 + var(--level) * 0.5);
+  transform: scale(calc(1 + var(--level) * 0.15));
+  box-shadow: 0 0 14px #5fb49c20;
+}
+@keyframes p2-rest {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.32;
+  }
+}
+@keyframes p2-glow {
+  0%,
+  100% {
+    filter: brightness(0.9);
+  }
+  50% {
+    filter: brightness(1.15);
+  }
+}
+@keyframes p2-turn {
+  to {
+    transform: rotate(330deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presence-2 *,
+  .presence-2 *::before,
+  .presence-2 *::after {
+    animation: none !important;
+    transition: opacity 180ms ease !important;
+  }
+  .presence-2 .presence-stage > *,
+  .presence-2 .petal-clay,
+  .presence-2 .blob-clay,
+  .presence-2 .pebble {
+    transform: none !important;
+  }
+  .presence-2[data-state="listening"] .portrait-halo,
+  .presence-2[data-state="speaking"] .portrait-halo {
+    opacity: 0.65;
+    box-shadow: 0 0 12px #5fb49c20;
+  }
+}

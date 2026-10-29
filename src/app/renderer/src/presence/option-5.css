@@ -1,0 +1,198 @@
+/* Standalone 240 × 160 participant tile. Set data-state and --level (0–1) on the root. */
+.presence-5 {
+  --level: 0;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 240px;
+  height: 160px;
+  flex: 0 0 240px;
+  overflow: hidden;
+  color: #eef2ee;
+  background: #1c2522;
+  border: 1px solid #2a3632;
+  border-radius: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 10px 24px #08100c26;
+}
+.presence-5 *,
+.presence-5 *::before,
+.presence-5 *::after {
+  box-sizing: border-box;
+}
+.presence-5 .tile-name {
+  position: absolute;
+  top: 13px;
+  left: 15px;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+.presence-5 .tile-mark {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5fb49c;
+  opacity: 0.65;
+}
+.presence-5 .tile-type {
+  position: absolute;
+  bottom: 13px;
+  left: 15px;
+  color: #a7b3ad;
+  font-size: 10px;
+}
+.presence-5 .tile-state {
+  position: absolute;
+  bottom: 13px;
+  right: 15px;
+  color: #a7b3ad;
+  font-size: 10px;
+}
+.presence-5 .tile-state span {
+  display: none;
+}
+.presence-5[data-state="idle"] .state-idle,
+.presence-5[data-state="listening"] .state-listening,
+.presence-5[data-state="thinking"] .state-thinking,
+.presence-5[data-state="speaking"] .state-speaking {
+  display: inline;
+}
+.presence-5[data-state="speaking"] {
+  border-color: #478677;
+  box-shadow:
+    inset 0 0 22px #5fb49c08,
+    0 10px 24px #08100c26;
+}
+.presence-5[data-state="speaking"] .tile-state {
+  color: #8bceb9;
+}
+.presence-5[data-state="thinking"] .tile-mark {
+  background: #e0a422;
+}
+.presence-5 .presence-stage {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  left: 50%;
+  top: 49%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+
+.presence-5 .pebbles {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 46px;
+  padding-bottom: 3px;
+}
+.presence-5 .pebble {
+  position: relative;
+  width: 24px;
+  height: 29px;
+  border-radius: 48% 52% 42% 58% / 55% 48% 52% 45%;
+  background: radial-gradient(ellipse at 30% 25%, #acd0ba, #80ad95 65%, #5c876f);
+  box-shadow:
+    inset -3px -4px 5px #28533f25,
+    0 6px 7px #0b15113d;
+  transform-origin: center bottom;
+  transition: transform 150ms ease-out;
+}
+.presence-5 .pebble::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 8px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fbefd2;
+  opacity: 0.35;
+  transform: rotate(-25deg);
+}
+.presence-5 .pebble:nth-child(2) {
+  width: 29px;
+  height: 37px;
+  background: radial-gradient(ellipse at 30% 25%, #e9dbb5, #cebb91 65%, #a79167);
+  --delay: -0.2s;
+}
+.presence-5 .pebble:nth-child(3) {
+  width: 25px;
+  height: 27px;
+  --delay: -0.4s;
+}
+.presence-5[data-state="idle"] .pebble {
+  animation: p5-settle 7s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+.presence-5[data-state="listening"] .pebble {
+  transform: translateY(calc(var(--level) * -3px)) rotate(calc(var(--level) * -3deg));
+  animation: p5-attend 4s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+.presence-5[data-state="thinking"] .pebble {
+  animation: p5-consider 2.8s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+.presence-5[data-state="speaking"] .pebble {
+  animation: p5-speech 0.9s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes p5-settle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.8px);
+  }
+}
+@keyframes p5-attend {
+  0%,
+  100% {
+    margin-bottom: 0;
+  }
+  50% {
+    margin-bottom: 1px;
+  }
+}
+@keyframes p5-consider {
+  0%,
+  65%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+@keyframes p5-speech {
+  0%,
+  100% {
+    transform: translateY(0) scale(calc(1 + var(--level) * 0.04), calc(1 - var(--level) * 0.03));
+  }
+  50% {
+    transform: translateY(calc(var(--level) * -12px))
+      scale(calc(1 - var(--level) * 0.05), calc(1 + var(--level) * 0.08));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presence-5 *,
+  .presence-5 *::before,
+  .presence-5 *::after {
+    animation: none !important;
+    transition: opacity 180ms ease !important;
+  }
+  .presence-5 .presence-stage > *,
+  .presence-5 .petal-clay,
+  .presence-5 .blob-clay,
+  .presence-5 .pebble {
+    transform: none !important;
+  }
+}

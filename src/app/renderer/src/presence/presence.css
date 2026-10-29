@@ -1,0 +1,17 @@
+/* In the app, a presence fills the participant tile, which already has its own name and state
+   labels. The option stylesheets were drawn as standalone 240 × 160 tiles; this adapts them. */
+.presence-host {
+  width: 100% !important;
+  height: 100% !important;
+  flex: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.presence-host .portrait-shell img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
