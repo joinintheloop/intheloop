@@ -9,3 +9,5 @@ coverage/
 /scratch/
 out/
 dist-mac/
+# the brain's private notes never go public
+/docs/brain/private/

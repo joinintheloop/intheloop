@@ -1,0 +1,21 @@
+# The brain
+
+What we know that isn't code: the thinking behind In the Loop, what the owner has asked for, and what research turned up. Agents working on this repo read it before product decisions and add to it as they go. `CLAUDE.md` is for how to work in the repo; this is for **why** and **what we learned**.
+
+| File | What goes in it |
+|---|---|
+| [`philosophy.md`](philosophy.md) | The thesis: why meetings instead of chat, why not an editor and a CLI |
+| [`owner-notes.md`](owner-notes.md) | Durable things the owner said: preferences, decisions, product direction, with the date |
+| [`research/`](research/) | One dated file per finding: the question, what we found, the evidence and sources, what we decided |
+| `private/` | Gitignored. Notes that shouldn't go public with the repo (people, money, unreleased plans) |
+
+**Adding to it:**
+- Something the owner states that should outlive the conversation goes in `owner-notes.md`, quoted where possible.
+- Research (a measurement, a comparison of options, a policy read) gets its own file: `research/YYYY-MM-DD-topic.md`.
+- When it turns into a design choice, the ADR in `docs/decisions/` links back here.
+- This folder goes public with the repo at M6. If in doubt, use `private/`.
+
+Related:
+- `docs/ORIGIN.md`: the raw notes the project started from.
+- `SPEC.md`: the original v1 spec.
+- `docs/ROADMAP.md`: what comes after v1.

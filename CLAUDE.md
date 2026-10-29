@@ -18,6 +18,9 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 - `npm run inloop -- replay <run> [--rescore]`: re-run a past run against current prompts, or re-map it offline
 - `npm run redteam`: live guardrail check
 
+## The brain
+`docs/brain/` holds what isn't code: the philosophy, durable things the owner said (`owner-notes.md`), and dated research. Read it before product decisions. When the owner states a lasting preference or direction, add it to `owner-notes.md` (quoted, dated). When you research or measure something, add `research/YYYY-MM-DD-topic.md`. `docs/brain/private/` is gitignored, for anything that shouldn't go public.
+
 ## Layout
 - `src/core/`: everything headless. **No CLI or Electron imports here.** The Electron main process (M3), the eval runner (M2) and a future phone or email channel all reuse it, so anything UI-specific goes behind the `Channel` port.
 - `src/cli/`: the commander CLI. Thin; it parses arguments and renders, and holds no logic.
