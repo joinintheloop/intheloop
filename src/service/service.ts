@@ -1,13 +1,14 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type {
-  Answer,
-  CalendarEvent,
-  ProjectStatus,
-  ProjectSummary,
-  SessionLinkInfo,
-  UiEvent,
-  VoiceSettings,
+import {
+  type Answer,
+  type CalendarEvent,
+  CLAUDE_VOICES,
+  type ProjectStatus,
+  type ProjectSummary,
+  type SessionLinkInfo,
+  type UiEvent,
+  type VoiceSettings,
 } from '../app/shared/ipc.js';
 import { runBuilder } from '../core/builder/builder.js';
 import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
@@ -40,6 +41,14 @@ import {
 } from '../core/trace/explore.js';
 import { billingMode, lastPlanUsage } from '../core/usage.js';
 import {
+  AfplayOut,
+  type AudioOut,
+  isNaturalVoice,
+  KokoroTTS,
+  kokoroReady,
+  warmKokoro,
+} from '../core/voice/kokoro.js';
+import {
   findWhisperModel,
   MacSayTTS,
   type SpeechToText,
@@ -61,6 +70,8 @@ export interface ServiceOptions {
   emit: (e: UiEvent) => void;
   /** Speech out. Default: macOS `say` when voice.speak is on. A native shell plays it itself. */
   tts?: (config: ReturnType<typeof loadConfig>) => TextToSpeech | undefined;
+  /** Where natural-voice audio plays. Default: `afplay`. The native shell plays it itself. */
+  audioOut?: AudioOut;
   /** Promoting a run writes an eval case into the source repo, so only dev builds may. */
   allowPromote: boolean;
 }
@@ -79,6 +90,8 @@ export class InLoopService {
   private preview: LivePreview | undefined;
   private stt: SpeechToText | undefined;
   private busy = false;
+  /** A voice sample playing in setup or pre-join; a new one, or a meeting, stops it. */
+  private previewSpeech: AbortController | undefined;
   private transcribing: Promise<unknown> = Promise.resolve();
   /**
    * Builds (then meeting planning) running in the background, one per project. Joining a
@@ -157,12 +170,32 @@ export class InLoopService {
         return this.voiceSettings();
       case 'voice:set': {
         const p = (a ?? {}) as Record<string, unknown>;
+        const claude = CLAUDE_VOICES.find((v) => v.id === p.claude)?.id;
+        if (claude && isNaturalVoice(claude)) void warmKokoro().catch(() => undefined);
         return this.saveVoice({
           ...(p.listening === 'always' || p.listening === 'push-to-talk'
             ? { listening: p.listening }
             : {}),
           ...(typeof p.speak === 'boolean' ? { speak: p.speak } : {}),
+          ...(claude && { claude }),
         });
+      }
+      case 'voice:preview': {
+        const id = CLAUDE_VOICES.find((v) => v.id === a)?.id;
+        if (!id) throw new Error('not a voice');
+        // One preview at a time, and never over a meeting.
+        if (this.channel) throw new Error('A meeting is running.');
+        this.previewSpeech?.abort();
+        const preview = new AbortController();
+        this.previewSpeech = preview;
+        if (isNaturalVoice(id)) await warmKokoro();
+        if (preview.signal.aborted) return undefined;
+        const config = loadConfig();
+        const tts = this.speechFor({ ...config, voice: { ...config.voice, claude: id } });
+        return tts.speak(
+          'Hi, I’m Claude. Between meetings I’ll get the work done, and when we meet I’ll show you what changed.',
+          preview.signal,
+        );
       }
       case 'meeting:start': {
         const booking = str(b, 64);
@@ -178,6 +211,7 @@ export class InLoopService {
       case 'meeting:leave':
         return this.channel?.leave();
       case 'tts:stop':
+        this.previewSpeech?.abort();
         return this.channel?.stopSpeaking();
       case 'trace:runs':
         return {
@@ -356,7 +390,13 @@ export class InLoopService {
 
   voiceSettings(): VoiceSettings {
     const v = loadConfig().voice;
-    return { listening: v.listening, speak: v.speak, sttReady: Boolean(this.stt) };
+    return {
+      listening: v.listening,
+      speak: v.speak,
+      sttReady: Boolean(this.stt),
+      claude: v.claude,
+      naturalReady: kokoroReady(),
+    };
   }
 
   private get meetingProject(): string | undefined {
@@ -364,7 +404,9 @@ export class InLoopService {
   }
   private inMeetingFor: string | undefined;
 
-  private saveVoice(patch: Partial<Pick<VoiceSettings, 'listening' | 'speak'>>): VoiceSettings {
+  private saveVoice(
+    patch: Partial<Pick<VoiceSettings, 'listening' | 'speak' | 'claude'>>,
+  ): VoiceSettings {
     const file = join(inloopHome(), 'config.json');
     const raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     raw.voice = { ...(raw.voice ?? {}), ...patch };
@@ -440,6 +482,7 @@ export class InLoopService {
   private async startMeeting(name: string, bookingId?: string): Promise<void> {
     if (this.busy) throw new Error('A meeting is already running.');
     this.busy = true;
+    this.previewSpeech?.abort();
     const emit = this.opts.emit;
     let config: ReturnType<typeof loadConfig>;
     let store: ReturnType<typeof openProject>;
@@ -460,7 +503,7 @@ export class InLoopService {
       throw err;
     }
     // Speech is always available, so a line can be played on request with the voice off.
-    const tts = this.opts.tts ? this.opts.tts(config) : new MacSayTTS(config.voice.ttsVoice);
+    const tts = this.speechFor(config);
     const channel = new AppChannel(
       emit,
       preview,
@@ -659,6 +702,17 @@ export class InLoopService {
     if (!job) return;
     job.abort.abort();
     await job.finished;
+  }
+
+  /**
+   * Claude's voice: a natural Kokoro voice through the shell's audio engine (or `afplay`), with
+   * the Mac voice speaking until the model is ready; or the Mac voice alone.
+   */
+  private speechFor(config: ReturnType<typeof loadConfig>): TextToSpeech {
+    const mac = this.opts.tts ? this.opts.tts(config) : new MacSayTTS(config.voice.ttsVoice);
+    const fallback = mac ?? new MacSayTTS(config.voice.ttsVoice);
+    if (!isNaturalVoice(config.voice.claude)) return fallback;
+    return new KokoroTTS(config.voice.claude, this.opts.audioOut ?? new AfplayOut(), fallback);
   }
 
   /** Leaving the app mid-meeting: end it cleanly. */

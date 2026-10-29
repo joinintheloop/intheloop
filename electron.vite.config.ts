@@ -5,7 +5,14 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
-    build: { outDir: 'out/main', rollupOptions: { input: resolve('src/app/main/index.ts') } },
+    build: {
+      outDir: 'out/main',
+      rollupOptions: {
+        input: resolve('src/app/main/index.ts'),
+        // The natural voice loads native ONNX bindings at run time; never bundle it (ADR-018).
+        external: ['kokoro-js', '@huggingface/transformers', 'onnxruntime-node'],
+      },
+    },
   },
   preload: {
     plugins: [externalizeDepsPlugin()],

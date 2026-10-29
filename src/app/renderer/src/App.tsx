@@ -18,6 +18,7 @@ import { Mic } from './mic';
 import { Onboarding, onboarded } from './Onboarding';
 import { AudioLine, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
 import { TracePanel } from './TracePanel';
+import { VOICE_FACES } from './voices';
 
 declare global {
   interface Window {
@@ -603,11 +604,9 @@ function Meeting(props: {
           className={`tile claude ${props.after ? 'thinking' : presence}`}
           aria-label={`Claude, ${presenceLabel}`}
         >
-          <PresenceRings
-            presence={props.after ? 'thinking' : presence}
-            level={presence === 'speaking' ? 0.04 : 0}
-            hearing={false}
-          />
+          <span className="claude-face" aria-hidden="true">
+            <img src={VOICE_FACES[voice?.claude ?? 'af_heart']} alt="" />
+          </span>
           <span className="tile-name">Claude</span>
           <span className="tile-state presence-label" aria-live="polite">
             {props.after
@@ -1258,26 +1257,6 @@ function Transcript({ lines, onPlay }: { lines: Line[]; onPlay: (text: string) =
         </p>
       ))}
       <div ref={end} />
-    </div>
-  );
-}
-
-function PresenceRings({
-  presence,
-  level,
-  hearing,
-}: {
-  presence: Presence;
-  level: number;
-  hearing: boolean;
-}) {
-  const scale = hearing ? 1 + Math.min(level * 9, 0.35) : 1;
-  return (
-    <div className={`presence ${presence}${hearing ? ' hearing' : ''}`} aria-hidden="true">
-      <span className="ring r3" />
-      <span className="ring r2" />
-      <span className="ring r1" style={{ transform: `scale(${scale})` }} />
-      <span className="core" />
     </div>
   );
 }

@@ -63,6 +63,7 @@ let bridgeScript = """
     setAboutMe: (text) => call('brain:set', text),
     getVoice: () => call('voice:get'),
     setVoice: (v) => call('voice:set', v),
+    previewClaudeVoice: (id) => call('voice:preview', id),
     startMeeting: (p, b) => call('meeting:start', p, b),
     addToCalendar: (p, m, w) => call('calendar:add', p, m, w),
     pendingLink: () => call('link:pending'),

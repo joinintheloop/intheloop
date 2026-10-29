@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AudioDevices, AudioStatus, SessionLinkInfo, VoiceList } from '../../shared/ipc';
+import {
+  type AudioDevices,
+  type AudioStatus,
+  CLAUDE_VOICES,
+  type ClaudeVoiceId,
+  type SessionLinkInfo,
+  type VoiceList,
+} from '../../shared/ipc';
 import {
   cameraPrefs,
   cameras,
@@ -33,6 +40,7 @@ export function PreJoin({
   const [camError, setCamError] = useState('');
   const [testing, setTesting] = useState(false);
   const [voices, setVoices] = useState<VoiceList | null>(null);
+  const [claude, setClaude] = useState<ClaudeVoiceId | null>(null);
   const video = useRef<HTMLVideoElement>(null);
 
   useUiEvents((e) => {
@@ -50,6 +58,7 @@ export function PreJoin({
       if (s.mic !== 'prompt') void media.devices().then(setDevices);
     });
     void media.voices?.().then((v) => alive && setVoices(v));
+    void window.inloop.getVoice().then((v) => alive && setClaude(v.claude));
     return () => {
       alive = false;
       void media.preview(false);
@@ -220,20 +229,24 @@ export function PreJoin({
               }}
             />
           )}
-          {voices && voices.voices.length > 0 && (
+          {claude && (
             <label className="picker">
               <span className="picker-icon" aria-hidden="true">
                 <VoiceIcon />
               </span>
               <span className="sr-only">Claude's voice</span>
               <select
-                value={voices.selected}
-                onChange={(e) => void media.selectVoice?.(e.target.value).then(setVoices)}
+                value={claude}
+                onChange={(e) => {
+                  const id = e.target.value as ClaudeVoiceId;
+                  setClaude(id);
+                  void window.inloop.setVoice({ claude: id });
+                  void window.inloop.previewClaudeVoice(id);
+                }}
               >
-                {voices.voices.map((v) => (
+                {CLAUDE_VOICES.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.name}
-                    {v.quality === 'basic' ? '' : ` (${v.quality})`}
+                    {v.id === 'mac' ? v.name : `${v.name} (natural)`}
                   </option>
                 ))}
               </select>
@@ -250,7 +263,7 @@ export function PreJoin({
         </div>
 
         <AudioLine status={status} muted={muted} />
-        {voices?.quality === 'basic' && (
+        {claude === 'mac' && voices?.quality === 'basic' && (
           <p className="audio-line">
             Claude is using a basic voice.{' '}
             <button type="button" className="link" onClick={() => void media.openVoiceSettings?.()}>

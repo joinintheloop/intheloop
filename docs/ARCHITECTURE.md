@@ -95,6 +95,12 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) inte
 - **Starters:** `templates/kinds/*.json` (website, event, business, hobby, coaching). Each sets meeting defaults, the first meeting's questions, and what the builder makes. Preferences resolve as: shipped default < kind < learned memory < explicit setting.
 - **Who reads it:** `brainDigest` gives the host, the meeting planner and the builder the person's brain, the parent's goal and notes, and the project's notes, capped at 6,000 characters.
 
+## Claude's voice (ADR-018)
+- **Kokoro-82M** runs in the service (`src/core/voice/kokoro.ts`), sentence by sentence, making the next part while the current one plays.
+- **The native shell plays it** through its audio engine (the shell message `play`), so interrupting works as before (ADR-014).
+- **Voices:** Heart (the default), Michael, Emma, or the Mac voice (`voice.claude`).
+- **Before the model is ready:** it downloads once to `~/Library/Application Support/In the Loop/models`, and the Mac voice speaks until it has loaded.
+
 ## Roles
 
 | | Host | Builder |

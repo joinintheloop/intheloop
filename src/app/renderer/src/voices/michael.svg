@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">Michael — Soft clay</title>
+  <defs><clipPath id="disc"><circle cx="80" cy="80" r="76"/></clipPath></defs>
+  <circle cx="80" cy="80" r="76" fill="#dbe8e3"/>
+  <g clip-path="url(#disc)">
+<path d="M24 163L28 143C30 121 50 112 80 112C110 112 130 121 132 143L136 163Z" fill="#657b82"/>
+<path d="M30 139C34 120 56 114 75 116C63 119 46 121 41 138Q35 144 30 139Z" fill="#80949a"/>
+<path d="M109 121C123 126 128 134 130 146L133 160H28L29 152Q97 161 109 121Z" fill="#536970"/>
+<rect x="65" y="95" width="30" height="30" rx="12" fill="#ac7655"/>
+<path d="M68 101Q74 98 76 101V116Q72 120 68 116Z" fill="#c18c68"/>
+<path d="M83 97H95V113Q94 125 80 125Q72 125 68 120Q89 121 83 97Z" fill="#996648"/>
+<path d="M64 113L80 125L66 134L56 120ZM96 113L80 125L94 134L104 120Z" fill="#e5dfd1"/>
+<ellipse cx="53" cy="76" rx="7" ry="10" fill="#bb8966"/>
+<ellipse cx="107" cy="76" rx="7" ry="10" fill="#bb8966"/>
+<path d="M54 57C54 41 65 34 80 34S106 41 106 57L104 82C102 99 92 109 80 109S58 99 56 82Z" fill="#bb8966"/>
+<path d="M60 61C59 50 65 43 72 43Q77 44 74 48Q64 52 65 65Q61 69 60 61Z" fill="#cfa381"/>
+<path d="M98 49Q107 59 103 82C101 98 91 108 80 108Q68 107 64 99C86 109 100 84 98 49Z" fill="#a97756"/>
+<path d="M53 70L50 51C48 32 63 25 79 28C98 23 112 36 110 52L105 70L100 53Q80 55 66 44Q64 56 56 60Z" fill="#41413b"/>
+<path d="M57 42Q64 29 81 32Q89 33 85 36Q67 34 61 45Q56 48 57 42Z" fill="#626359"/>
+<path d="M101 36Q114 44 107 61L105 67L100 52Q82 54 69 46Q89 51 101 36Z" fill="#333630"/>
+<path d="M57 84Q65 93 71 91Q80 88 89 91Q97 93 103 84L101 95Q94 109 80 111Q65 108 59 96Z" fill="#76624f"/>
+<path d="M61 92Q65 96 69 96L74 104Q65 103 61 97Z" fill="#8a735d"/>
+<path d="M96 94L102 89L100 97Q91 111 80 111Q72 109 68 106Q88 109 96 94Z" fill="#655441"/>
+<ellipse cx="68" cy="77" rx="2.3" ry="2.3" fill="#17201d"/>
+<ellipse cx="92" cy="77" rx="2.3" ry="2.3" fill="#17201d"/>
+<path d="M73 95Q80 100 87 95" fill="none" stroke="#17201d" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="107" y="135" width="10" height="3" rx="1.5" fill="#e0a422"/>
+  </g>
+</svg>

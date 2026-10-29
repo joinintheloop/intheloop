@@ -58,6 +58,7 @@ const SERVICE_METHODS = [
   'projects:list',
   'projects:calendar',
   'projects:starters',
+  'voice:preview',
   'brain:get',
   'brain:set',
   'meeting:speaking',

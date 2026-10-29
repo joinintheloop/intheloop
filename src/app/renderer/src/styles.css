@@ -2982,3 +2982,101 @@ button.round:not(.off) {
   font: 14px / 1.5 var(--ui);
   resize: vertical;
 }
+
+/* ── Claude's voice: four portraits ────────────────────────────────────────────────────────── */
+.ob-claude-voices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-cv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 18px 12px 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  text-align: center;
+}
+.ob-cv.chosen {
+  box-shadow: 0 0 0 2px var(--pine);
+}
+.ob-cv-face {
+  width: 112px;
+  height: 112px;
+  margin-bottom: 6px;
+}
+.ob-cv-name {
+  font-weight: 600;
+}
+.ob-cv-blurb {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.ob-cv-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* Claude's tile: the chosen voice's portrait. A soft ring pulses while Claude speaks; while it
+   thinks, the portrait breathes. */
+.claude-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin-top: 14px;
+  border-radius: 50%;
+}
+.claude-face img {
+  width: 100%;
+  height: 100%;
+}
+.claude-face::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--call-pine);
+  opacity: 0;
+}
+.tile.claude.speaking .claude-face::after {
+  animation: face-pulse 1.4s ease-out infinite;
+}
+.tile.claude.thinking .claude-face img {
+  animation: face-breathe 2.4s ease-in-out infinite;
+}
+@keyframes face-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+@keyframes face-breathe {
+  50% {
+    opacity: 0.72;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.claude.speaking .claude-face::after {
+    animation: none;
+    opacity: 0.9;
+  }
+  .tile.claude.thinking .claude-face img {
+    animation: none;
+  }
+}

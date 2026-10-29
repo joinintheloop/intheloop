@@ -9,6 +9,7 @@ const api: InLoopApi = {
   setAboutMe: (text) => ipcRenderer.invoke('brain:set', text),
   getVoice: () => ipcRenderer.invoke('voice:get'),
   setVoice: (v) => ipcRenderer.invoke('voice:set', v),
+  previewClaudeVoice: (id) => ipcRenderer.invoke('voice:preview', id),
   startMeeting: (project, bookingId) => ipcRenderer.invoke('meeting:start', project, bookingId),
   addToCalendar: (project, meetingId, where) =>
     ipcRenderer.invoke('calendar:add', project, meetingId, where),

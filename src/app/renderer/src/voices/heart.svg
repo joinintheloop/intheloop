@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">Heart — Soft clay</title>
+  <defs><clipPath id="disc"><circle cx="80" cy="80" r="76"/></clipPath></defs>
+  <circle cx="80" cy="80" r="76" fill="#fbefd2"/>
+  <g clip-path="url(#disc)">
+<path d="M45 58C38 40 56 22 75 27C94 20 114 34 114 53C124 65 112 77 120 90C127 110 113 121 99 116H60C42 122 32 109 40 95C32 79 46 73 45 58Z" fill="#694534"/>
+<path d="M45 48Q49 29 70 31Q76 33 70 36Q53 37 51 50Q46 55 45 48Z" fill="#856047"/>
+<path d="M111 47C118 64 106 77 114 93Q123 111 103 116H93Q110 104 104 92C100 78 115 68 111 47Z" fill="#54382d"/>
+<path d="M24 163L28 143C30 121 50 112 80 112C110 112 130 121 132 143L136 163Z" fill="#2f6f62"/>
+<path d="M30 139C34 120 56 114 75 116C63 119 46 121 41 138Q35 144 30 139Z" fill="#478677"/>
+<path d="M109 121C123 126 128 134 130 146L133 160H28L29 152Q97 161 109 121Z" fill="#285b52"/>
+<rect x="65" y="95" width="30" height="30" rx="12" fill="#dba17c"/>
+<path d="M68 101Q74 98 76 101V116Q72 120 68 116Z" fill="#e7b38f"/>
+<path d="M83 97H95V113Q94 125 80 125Q72 125 68 120Q89 121 83 97Z" fill="#c78d6b"/>
+<ellipse cx="53" cy="76" rx="7" ry="10" fill="#e8b38e"/>
+<ellipse cx="107" cy="76" rx="7" ry="10" fill="#e8b38e"/>
+<path d="M54 57C54 41 65 34 80 34S106 41 106 57L104 82C102 99 92 109 80 109S58 99 56 82Z" fill="#e8b38e"/>
+<path d="M60 61C59 50 65 43 72 43Q77 44 74 48Q64 52 65 65Q61 69 60 61Z" fill="#f4c9a7"/>
+<path d="M98 49Q107 59 103 82C101 98 91 108 80 108Q68 107 64 99C86 109 100 84 98 49Z" fill="#d9a17f"/>
+<path d="M50 69C44 48 55 30 76 33C95 27 113 41 111 59L107 74Q97 66 93 48Q77 66 59 59L54 73Z" fill="#694534"/>
+<path d="M54 49Q59 35 74 37Q80 38 74 41Q63 42 59 51Q54 55 54 49Z" fill="#89634b"/>
+<path d="M93 43Q111 45 109 61L106 69Q99 64 93 48Q79 64 60 59Q82 58 93 43Z" fill="#56392c"/>
+<ellipse cx="68" cy="77" rx="2.3" ry="2.8" fill="#17201d"/>
+<ellipse cx="92" cy="77" rx="2.3" ry="2.8" fill="#17201d"/>
+<path d="M72 93Q80 101 88 93" fill="none" stroke="#17201d" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="105" cy="134" r="4" fill="#e0a422"/>
+  </g>
+</svg>

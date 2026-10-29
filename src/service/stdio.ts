@@ -1,6 +1,8 @@
 import { createInterface } from 'node:readline';
 import { setScreenshotProvider } from '../core/builder/screenshot.js';
+import { loadConfig } from '../core/config.js';
 import { parseLink } from '../core/links.js';
+import { isNaturalVoice, toPcm16, warmKokoro } from '../core/voice/kokoro.js';
 import type { TextToSpeech } from '../core/voice/providers.js';
 import { InLoopService } from './service.js';
 
@@ -72,6 +74,33 @@ class ShellTTS implements TextToSpeech {
     });
   }
 
+  /** Natural-voice audio (ADR-018): the shell plays it through its engine, like its own speech. */
+  play(samples: Float32Array, sampleRate: number, signal?: AbortSignal): Promise<void> {
+    const id = `a${++this.n}`;
+    const pcm = toPcm16(samples);
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.waiting.delete(id);
+        resolve();
+      };
+      const timer = setTimeout(done, 5_000 + (samples.length / sampleRate) * 1000 * 1.5);
+      this.waiting.set(id, done);
+      signal?.addEventListener('abort', () => {
+        line({ shell: { type: 'speak-stop', id } });
+        done();
+      });
+      line({
+        shell: {
+          type: 'play',
+          id,
+          rate: sampleRate,
+          pcm: Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength).toString('base64'),
+        },
+      });
+    });
+  }
+
   done(id: unknown): void {
     if (typeof id === 'string') this.waiting.get(id)?.();
   }
@@ -108,9 +137,12 @@ if (process.env.INLOOP_SHELL_SCREENSHOTS === '1') {
 const service = new InLoopService({
   emit: (event) => line({ event }),
   // The shell plays speech. With the voice off, the channel only uses it for the play button.
-  ...(shellTts && { tts: () => shellTts }),
+  ...(shellTts && { tts: () => shellTts, audioOut: shellTts }),
   allowPromote: process.env.INLOOP_ALLOW_PROMOTE === '1',
 });
+
+// Load Claude's natural voice in the background (downloads once), so the first meeting has it.
+if (isNaturalVoice(loadConfig().voice.claude)) void warmKokoro().catch(() => undefined);
 
 async function handle(raw: string): Promise<void> {
   let msg: { id?: unknown; method?: unknown; params?: unknown };

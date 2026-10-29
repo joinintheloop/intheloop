@@ -400,6 +400,67 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     }
   }
 
+  /// Plays natural-voice audio made by the service (ADR-018): 16-bit mono PCM at `rate`.
+  /// It goes through the same player node as system speech, so echo gating and interrupting
+  /// work the same way, and `onSpeechDone` fires when it has played (or was stopped).
+  func play(id: String, pcm: Data, rate: Double) {
+    Log.write("[voice] play \(id): \(String(format: "%.1f", Double(pcm.count / 2) / rate)) s of natural voice")
+    // Natural speech arrives a sentence at a time. If the person started talking in the gap
+    // between two sentences, that's an interruption: don't talk over them (Codex review).
+    if inSpeech && bargeIn && !muted {
+      Log.write("[voice] barge-in between sentences; not playing \(id)")
+      onSpeechDone?(id)
+      onBargeIn?()
+      return
+    }
+    stopSpeaking()
+    speechGen += 1
+    let gen = speechGen
+    speakingId = id
+    pendingBuffers = 0
+    synthesized = true
+    do { try startOutput() } catch {
+      Log.write("[voice] can't play audio: \(error)")
+      speakingId = nil
+      onSpeechDone?(id)
+      return
+    }
+    let count = pcm.count / 2
+    // A little silence at the end, so the resampler's last samples make it out.
+    let pad = Int(rate * 0.06)
+    guard count > 0,
+      let src = AVAudioFormat(
+        commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false),
+      let buf = AVAudioPCMBuffer(pcmFormat: src, frameCapacity: AVAudioFrameCount(count + pad)),
+      let conv = AVAudioConverter(from: src, to: playFormat)
+    else {
+      speakingId = nil
+      onSpeechDone?(id)
+      return
+    }
+    buf.frameLength = AVAudioFrameCount(count + pad)
+    pcm.withUnsafeBytes { raw in
+      let ints = raw.bindMemory(to: Int16.self)
+      let out = buf.floatChannelData![0]
+      for i in 0..<count { out[i] = Float(Int16(littleEndian: ints[i])) / 32768 }
+      for i in count..<(count + pad) { out[i] = 0 }
+    }
+    guard let out = Self.convert(buf, with: conv, to: playFormat) else {
+      speakingId = nil
+      onSpeechDone?(id)
+      return
+    }
+    player.play()
+    pendingBuffers = 1
+    player.scheduleBuffer(out, completionCallbackType: .dataPlayedBack) { _ in
+      DispatchQueue.main.async {
+        guard self.speechGen == gen else { return }
+        self.pendingBuffers -= 1
+        self.finishIfDone(gen)
+      }
+    }
+  }
+
   /// Done when the synthesizer has produced everything and all of it has played.
   private func finishIfDone(_ gen: Int) {
     guard speechGen == gen, let id = speakingId, synthesized, pendingBuffers <= 0 else { return }

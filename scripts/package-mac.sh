@@ -38,6 +38,7 @@ cp -R out/renderer "$RES/renderer"
 echo "== service (one bundled file; the SDK stays a package so it can find its binary)"
 npx esbuild src/service/stdio.ts --bundle --platform=node --format=esm --target=node22 \
   --external:@anthropic-ai/claude-agent-sdk --external:playwright --external:electron \
+  --external:kokoro-js --external:@huggingface/transformers --external:onnxruntime-node \
   --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
   --outfile="$RES/service/dist/service/stdio.mjs" --log-level=warning
 # Core finds these two folders up from the running file (PACKAGE_ROOT).
@@ -45,6 +46,18 @@ cp package.json "$RES/service/package.json"
 cp -R prompts templates "$RES/service/"
 mkdir -p "$RES/service/node_modules/@anthropic-ai"
 cp -R node_modules/@anthropic-ai/claude-agent-sdk "$RES/service/node_modules/@anthropic-ai/"
+
+echo "== natural voice (Kokoro and its runtime, ADR-018)"
+for d in $(node scripts/prod-deps.mjs kokoro-js); do
+  mkdir -p "$RES/service/$(dirname "$d")"
+  cp -R "$d" "$RES/service/$d"
+done
+# Only this Mac's ONNX runtime (the package ships every OS and CPU), and no type definitions.
+ORT="$RES/service/node_modules/onnxruntime-node/bin/napi-v3"
+find "$ORT" -mindepth 1 -maxdepth 1 ! -name darwin -exec rm -rf {} +
+find "$ORT/darwin" -mindepth 1 -maxdepth 1 ! -name "$ARCH" -exec rm -rf {} +
+rm -rf "$RES/service/node_modules/@types"
+# The model itself downloads on first run (~160 MB) to ~/Library/Application Support.
 
 echo "== Claude Code binary ($ARCH)"
 BINPKG="claude-agent-sdk-darwin-$ARCH"

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">Emma — Soft clay</title>
+  <defs><clipPath id="disc"><circle cx="80" cy="80" r="76"/></clipPath></defs>
+  <circle cx="80" cy="80" r="76" fill="#e6e1f0"/>
+  <g clip-path="url(#disc)">
+<path d="M45 59C44 37 59 26 79 27C101 25 115 40 115 60L118 101Q104 113 80 106Q56 113 42 102Z" fill="#48392f"/>
+<path d="M49 53Q49 33 69 31Q77 31 72 35Q57 39 55 55Q51 59 49 53Z" fill="#6b5140"/>
+<path d="M108 43Q117 53 115 68L117 100Q106 110 92 107Q110 95 108 43Z" fill="#392d27"/>
+<path d="M24 163L28 143C30 121 50 112 80 112C110 112 130 121 132 143L136 163Z" fill="#9a8ba5"/>
+<path d="M30 139C34 120 56 114 75 116C63 119 46 121 41 138Q35 144 30 139Z" fill="#b2a3bb"/>
+<path d="M109 121C123 126 128 134 130 146L133 160H28L29 152Q97 161 109 121Z" fill="#82758f"/>
+<rect x="65" y="95" width="30" height="30" rx="12" fill="#edc2a8"/>
+<path d="M68 101Q74 98 76 101V116Q72 120 68 116Z" fill="#f7d6c0"/>
+<path d="M83 97H95V113Q94 125 80 125Q72 125 68 120Q89 121 83 97Z" fill="#d8aa91"/>
+<path d="M65 113L80 125L65 134L55 120ZM95 113L80 125L95 134L105 120Z" fill="#f7f0df"/>
+<ellipse cx="53" cy="76" rx="7" ry="10" fill="#f0c9b0"/>
+<ellipse cx="107" cy="76" rx="7" ry="10" fill="#f0c9b0"/>
+<path d="M54 57C54 41 65 34 80 34S106 41 106 57L104 82C102 99 92 109 80 109S58 99 56 82Z" fill="#f0c9b0"/>
+<path d="M60 61C59 50 65 43 72 43Q77 44 74 48Q64 52 65 65Q61 69 60 61Z" fill="#f9dfca"/>
+<path d="M98 49Q107 59 103 82C101 98 91 108 80 108Q68 107 64 99C86 109 100 84 98 49Z" fill="#ddb299"/>
+<path d="M51 71L49 56Q48 31 79 31Q110 29 112 57L108 74L102 61Q90 59 80 45Q70 59 57 61Z" fill="#48392f"/>
+<path d="M55 49Q57 36 74 35Q80 36 75 40Q63 42 60 51Q55 55 55 49Z" fill="#725541"/>
+<path d="M88 36Q108 39 109 57L107 66L103 59Q91 55 80 45L76 50Q83 40 88 36Z" fill="#3b2f28"/>
+<ellipse cx="68" cy="77" rx="2.3" ry="2.8" fill="#17201d"/>
+<ellipse cx="92" cy="77" rx="2.3" ry="2.8" fill="#17201d"/>
+<path d="M72 93Q80 101 88 93" fill="none" stroke="#17201d" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="102" y="56" width="9" height="3" rx="1.5" fill="#e0a422"/>
+<circle cx="54" cy="87" r="2.8" fill="#e0a422"/>
+<circle cx="106" cy="87" r="2.8" fill="#e0a422"/>
+<circle cx="87" cy="141" r="2.2" fill="#e0a422"/>
+  </g>
+</svg>

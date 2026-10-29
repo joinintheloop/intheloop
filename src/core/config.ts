@@ -24,6 +24,8 @@ export const ConfigSchema = z.object({
       // Like a normal meeting, the app listens all the time; push-to-talk (hold space) is optional.
       listening: z.enum(['always', 'push-to-talk']).default('always'),
       speak: z.boolean().default(true),
+      /** Claude's voice: a natural Kokoro voice (ADR-018), or "mac" for the system voice. */
+      claude: z.enum(['af_heart', 'am_michael', 'bf_emma', 'mac']).default('af_heart'),
       /** A macOS voice name for `say` (see `say -v ?`); the system voice when unset. */
       ttsVoice: z.string().optional(),
       whisperModel: z.string().optional(),

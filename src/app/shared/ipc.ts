@@ -93,10 +93,23 @@ export interface SessionLinkInfo {
   changes: number;
 }
 
+/** Claude's voices: three natural Kokoro voices (ADR-018) and the Mac's own. */
+export const CLAUDE_VOICES = [
+  { id: 'af_heart', name: 'Heart', blurb: 'Warm, American' },
+  { id: 'am_michael', name: 'Michael', blurb: 'Calm, American' },
+  { id: 'bf_emma', name: 'Emma', blurb: 'Bright, British' },
+  { id: 'mac', name: 'Mac voice', blurb: 'Built into macOS' },
+] as const;
+export type ClaudeVoiceId = (typeof CLAUDE_VOICES)[number]['id'];
+
 export interface VoiceSettings {
   listening: ListeningMode;
   speak: boolean;
   sttReady: boolean;
+  /** Claude's voice. */
+  claude: ClaudeVoiceId;
+  /** The natural voices have downloaded and loaded (until then, the Mac voice speaks). */
+  naturalReady: boolean;
 }
 
 export type Ask =
@@ -243,7 +256,11 @@ export interface InLoopApi {
   getAboutMe(): Promise<string>;
   setAboutMe(text: string): Promise<void>;
   getVoice(): Promise<VoiceSettings>;
-  setVoice(v: Partial<Pick<VoiceSettings, 'listening' | 'speak'>>): Promise<VoiceSettings>;
+  setVoice(
+    v: Partial<Pick<VoiceSettings, 'listening' | 'speak' | 'claude'>>,
+  ): Promise<VoiceSettings>;
+  /** Plays a short sample in one of Claude's voices (waits for a natural voice to load). */
+  previewClaudeVoice(id: ClaudeVoiceId): Promise<void>;
   /** `bookingId`: the booked meeting this is (from a calendar link); default whichever is due. */
   startMeeting(project: string, bookingId?: string): Promise<void>;
   /** Opens a booking's invite in Calendar, or a prefilled event in Google Calendar. */

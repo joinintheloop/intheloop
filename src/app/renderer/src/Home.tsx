@@ -757,7 +757,15 @@ function AboutMe({ onClose }: { onClose: () => void }) {
           onClick={() =>
             void api()
               .setAboutMe(text ?? '')
-              .then(() => setSaved(true))
+              .then(() => {
+                setSaved(true);
+                setError('');
+              })
+              .catch((e: Error) =>
+                setError(
+                  e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''),
+                ),
+              )
           }
         >
           {saved ? 'Saved' : 'Save'}

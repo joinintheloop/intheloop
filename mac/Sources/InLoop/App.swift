@@ -596,6 +596,12 @@ final class AppModel: ObservableObject {
       }
     case "speak":
       voice.speak(id: id, text: m["text"] as? String ?? "")
+    case "play":
+      if let b64 = m["pcm"] as? String, let pcm = Data(base64Encoded: b64) {
+        voice.play(id: id, pcm: pcm, rate: m["rate"] as? Double ?? 24000)
+      } else {
+        service?.notify("tts:done", [id])
+      }
     case "speak-stop":
       voice.stopSpeaking()
     default:
