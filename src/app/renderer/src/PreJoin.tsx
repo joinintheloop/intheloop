@@ -268,7 +268,9 @@ export function AudioLine({ status, muted }: { status: AudioStatus | null; muted
     <p className="audio-line">
       {status.echoCancellation
         ? 'You can talk over Claude at any time.'
-        : 'Claude stops listening while it talks. Wait for it to finish, or press Esc to cut in.'}
+        : status.bargeIn
+          ? 'To interrupt Claude, just speak up. Headphones make it easier.'
+          : 'Claude stops listening while it talks. Wait for it to finish, or press Esc to cut in.'}
       {status.input && <span className="audio-devices"> Using {status.input}.</span>}
     </p>
   );

@@ -168,3 +168,18 @@ I also truncated `App.tsx` with a careless script line during the fixes and rest
 - The camera couldn't recover after a first denial.
 
 **Next:** bundle WebRTC's echo canceller so you can talk over Claude on any hardware. Then M6: package and sign the native app, the README GIF, and going public.
+
+## 2026-10-28: Interrupting Claude on any hardware
+
+**Tried:** bundling SpeexDSP's echo canceller, so you can talk over Claude when Apple's voice processing won't start (the owner's webcam mic and Mac mini speakers).
+
+**Measured, on the owner's hardware:**
+- Speex removed only 0.8 to 1.3 dB of echo.
+- The recordings show why: the echo there is quiet (about 19 dB below what's played) and smeared, with no consistent delay to cancel.
+
+**Shipped instead (ADR-014):** echo-gated interruption.
+- While Claude speaks, the app learns how loud its echo is at the mic, and treats you as interrupting when your voice is clearly louder than that for about a third of a second.
+- Playing a 12-second sentence with nobody talking: no false interruptions.
+- Speex stays as an opt-in experiment (`INLOOP_AEC=speex`), with a measurement mode (`INLOOP_AEC_TEST=1`) to compare approaches.
+
+**Learned:** measure before reaching for the big dependency. The planned fix (WebRTC AEC3, a large C++ build) would have attacked a problem this setup barely has.

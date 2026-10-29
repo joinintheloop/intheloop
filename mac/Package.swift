@@ -7,7 +7,18 @@ let package = Package(
   name: "InLoop",
   platforms: [.macOS(.v14)],
   targets: [
-    .executableTarget(name: "InLoop", path: "Sources/InLoop")
+    .target(
+      name: "SpeexDSP",
+      path: "Sources/SpeexDSP",
+      exclude: ["COPYING", "README.md"],
+      cSettings: [
+        .define("HAVE_CONFIG_H"),
+        .headerSearchPath("."),
+        .headerSearchPath("include"),
+        .unsafeFlags(["-w"]),
+      ]
+    ),
+    .executableTarget(name: "InLoop", dependencies: ["SpeexDSP"], path: "Sources/InLoop"),
   ],
   swiftLanguageModes: [.v5]
 )

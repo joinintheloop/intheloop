@@ -87,8 +87,13 @@ export type UiEvent =
 
 export interface AudioStatus {
   mic: 'on' | 'off' | 'muted' | 'denied' | 'error';
-  /** Echo cancellation: you can talk while Claude is speaking. Without it the mic pauses. */
+  /** Echo cancellation: you can talk while Claude is speaking. */
   echoCancellation: boolean;
+  /**
+   * Without echo cancellation: still listening while Claude speaks, so speaking up clearly
+   * interrupts it. Absent or false: the mic pauses while Claude talks.
+   */
+  bargeIn?: boolean;
   input?: string;
   output?: string;
 }

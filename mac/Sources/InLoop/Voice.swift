@@ -85,6 +85,14 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   /// it (seen with a USB webcam mic at 16 kHz and the Mac mini's 48 kHz speakers: error -10875).
   /// Then the mic pauses while the host speaks, like the Electron app.
   private(set) var echoCancellation = false
+  /// "apple" (voice processing), "speex" (software, ADR-014) or "none".
+  private(set) var echoMode = "none"
+  /// Listening while the host speaks, so you can interrupt. On unless INLOOP_BARGE_IN=off.
+  let bargeIn = ProcessInfo.processInfo.environment["INLOOP_BARGE_IN"] != "off"
+  private var aec: EchoCanceller?
+  private var referenceTap = false
+  private var refConverter: AVAudioConverter?
+  private var refMono: AVAudioFormat?
   /// What the window shows: "off", "on", "denied" or "error: …".
   var onStatus: (([String: Any]) -> Void)?
 
@@ -165,14 +173,24 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     do {
       try startInput(voiceProcessing: true)
       echoCancellation = true
+      echoMode = "apple"
     } catch {
       Log.write("[voice] voice processing unavailable (\(error)); using the plain mic")
       rebuild()
       try startInput(voiceProcessing: false)
-      echoCancellation = false
+      // Software echo cancellation instead (ADR-014), unless turned off for comparison.
+      // Opt-in: on the hardware tested it removed under 2 dB of echo (ADR-014).
+      if ProcessInfo.processInfo.environment["INLOOP_AEC"] == "speex" {
+        aec = EchoCanceller()
+        installReferenceTap()
+        echoMode = "speex"
+      } else {
+        echoMode = "none"
+      }
+      echoCancellation = aec != nil
     }
     running = true
-    Log.write("[voice] mic started, echo cancellation \(echoCancellation), mode \(mode)")
+    Log.write("[voice] mic started, echo cancellation \(echoMode), mode \(mode)")
     status(mic: "on")
   }
 
@@ -205,7 +223,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
 
   func status(mic: String) {
     let s: [String: Any] = [
-      "type": "audio", "mic": mic, "echoCancellation": echoCancellation,
+      "type": "audio", "mic": mic, "echoCancellation": echoCancellation, "echoMode": echoMode,
+      "bargeIn": bargeIn,
       "input": Devices.find(uid: inputUID, input: true)?.name ?? Self.deviceName(input: true),
       "output": Devices.find(uid: outputUID, input: false)?.name ?? Self.deviceName(input: false),
     ]
@@ -230,8 +249,41 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     return (name?.takeRetainedValue() as String?) ?? ""
   }
 
+  /// What the engine plays, as it's rendered, is the echo canceller's reference.
+  private func installReferenceTap() {
+    let mixer = engine.mainMixerNode
+    let fmt = mixer.outputFormat(forBus: 0)
+    guard fmt.sampleRate > 0 else { return }
+    refMono = AVAudioFormat(
+      commonFormat: .pcmFormatFloat32, sampleRate: fmt.sampleRate, channels: 1, interleaved: false)
+    refConverter = refMono.flatMap { AVAudioConverter(from: $0, to: micFormat) }
+    mixer.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak self] buf, _ in
+      guard let self, let ch = buf.floatChannelData, let refMono = self.refMono,
+        let conv = self.refConverter,
+        let mono = AVAudioPCMBuffer(pcmFormat: refMono, frameCapacity: buf.frameLength),
+        let dst = mono.floatChannelData
+      else { return }
+      mono.frameLength = buf.frameLength
+      dst[0].update(from: ch[0], count: Int(buf.frameLength))
+      guard let out = Self.convert(mono, with: conv, to: self.micFormat), let d = out.floatChannelData
+      else { return }
+      let samples = Array(UnsafeBufferPointer(start: d[0], count: Int(out.frameLength)))
+      self.queue.async {
+        self.aec?.playback(samples)
+        self.noteReference(samples)
+      }
+    }
+    referenceTap = true
+  }
+
   func stop() {
     if running { engine.inputNode.removeTap(onBus: 0) }
+    if referenceTap {
+      engine.mainMixerNode.removeTap(onBus: 0)
+      referenceTap = false
+    }
+    queue.async { self.aec = nil }
+    echoMode = "none"
     player.stop()
     engine.stop()
     running = false
@@ -364,7 +416,61 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     queue.async { self.feed(samples) }
   }
 
-  private func feed(_ samples: [Float]) {
+  func resetEchoStats() {
+    queue.async {
+      self.echoStats = (0, 0, 0, 0)
+      self.recRaw = []
+      self.recRef = []
+      self.recClean = []
+      self.recording = true
+    }
+  }
+
+  func saveRecordings(to dir: URL, _ done: @escaping () -> Void) {
+    queue.async {
+      self.recording = false
+      try? Self.wav(self.recRaw).write(to: dir.appendingPathComponent("aec-raw.wav"))
+      try? Self.wav(self.recRef).write(to: dir.appendingPathComponent("aec-ref.wav"))
+      try? Self.wav(self.recClean).write(to: dir.appendingPathComponent("aec-clean.wav"))
+      done()
+    }
+  }
+
+  /// Echo return loss enhancement: how much quieter the host's voice is after cancellation.
+  func echoReport(_ done: @escaping (String) -> Void) {
+    queue.async {
+      let s = self.echoStats
+      let erle = s.clean > 0 ? 10 * log10(s.raw / s.clean) : 0
+      done(String(format: "mode %@, %d chunks while speaking, ERLE %.1f dB, %d chunks still loud enough to sound like speech", self.echoMode, s.frames, erle, s.loud))
+    }
+  }
+
+  /// Echo statistics while the host speaks, for the INLOOP_AEC_TEST measurement.
+  private(set) var echoStats = (raw: 0.0, clean: 0.0, frames: 0, loud: 0)
+
+  /// INLOOP_AEC_TEST recordings: raw mic, the reference, and the cleaned mic (16 kHz mono).
+  var recording = false
+  private(set) var recRaw: [Float] = []
+  private(set) var recRef: [Float] = []
+  private(set) var recClean: [Float] = []
+
+  func noteReference(_ samples: [Float]) {
+    if recording { recRef.append(contentsOf: samples) }
+  }
+
+  private func feed(_ raw: [Float]) {
+    let samples = aec?.capture(raw) ?? raw
+    if recording {
+      recRaw.append(contentsOf: raw)
+      recClean.append(contentsOf: samples)
+    }
+    if DispatchQueue.main.sync(execute: { self.isSpeaking }), aec != nil || echoMode == "none" {
+      echoStats.raw += raw.reduce(0) { $0 + Double($1 * $1) }
+      echoStats.clean += samples.reduce(0) { $0 + Double($1 * $1) }
+      echoStats.frames += 1
+      let rms = sqrt(samples.reduce(0) { $0 + $1 * $1 } / Float(max(samples.count, 1)))
+      if rms > 0.03 { echoStats.loud += 1 }
+    }
     frame.append(contentsOf: samples)
     while frame.count >= FRAME {
       let f = Array(frame.prefix(FRAME))
@@ -373,12 +479,15 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     }
   }
 
+  /// How loud the host's own voice is at the mic while it speaks (no echo cancellation).
+  private var echoFloor: Float = 0
+
   private func process(_ f: [Float]) {
     let rms = sqrt(f.reduce(0) { $0 + $1 * $1 } / Float(f.count))
     let ms = Double(FRAME) / 16000 * 1000
     let speaking = DispatchQueue.main.sync { (self.isSpeaking, self.presence) }
     // While the host thinks, nobody has the floor; while it speaks, listen for an interruption.
-    if muted || (speaking.1 == "thinking" && !speaking.0) || (speaking.0 && !echoCancellation) {
+    if muted || (speaking.1 == "thinking" && !speaking.0) || (speaking.0 && !bargeIn) {
       reset()
       preroll = []
       level(0, false)
@@ -389,18 +498,35 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
       if holding { speech.append(f) } else { pushPreroll(f) }
       return
     }
-    // Echo cancellation leaves some residue of the host's voice, so interrupting takes more.
-    let threshold = max(0.012, floor * 3) * (speaking.0 ? 2.5 : 1)
+    let threshold: Float
+    let needed: Int
+    if !speaking.0 {
+      threshold = max(0.012, floor * 3)
+      needed = 2
+    } else if echoCancellation {
+      // Echo cancellation leaves some residue of the host's voice, so interrupting takes more.
+      threshold = max(0.012, floor * 3) * 2.5
+      needed = 4
+    } else {
+      // No echo cancellation: the mic hears the host. An interruption is a voice clearly louder
+      // than that echo, held for about a third of a second (ADR-014).
+      threshold = max(0.035, echoFloor * 3.5)
+      needed = 5
+    }
     let isLoud = rms > threshold
     if !inSpeech {
-      floor = floor * 0.95 + rms * 0.05
+      // The room's noise floor is learned in silence, the echo's level while the host talks.
+      if speaking.0 { echoFloor = echoFloor * 0.9 + rms * 0.1 } else { floor = floor * 0.95 + rms * 0.05 }
       pushPreroll(f)
       loud = isLoud ? loud + 1 : 0
-      if loud >= (speaking.0 ? 4 : 2) {
+      if loud >= needed {
         inSpeech = true
         silentMs = 0
         speech = preroll
-        if speaking.0 { DispatchQueue.main.async { self.onBargeIn?() } }
+        if speaking.0 {
+          Log.write("[voice] barge-in at rms \(String(format: "%.3f", rms)) (echo \(String(format: "%.3f", echoFloor)))")
+          DispatchQueue.main.async { self.onBargeIn?() }
+        }
       }
     } else {
       speech.append(f)
@@ -410,6 +536,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     }
     level(rms, inSpeech)
   }
+
 
   private func level(_ v: Float, _ hearing: Bool) {
     DispatchQueue.main.async { self.onLevel?(v, hearing) }

@@ -172,6 +172,7 @@ final class AppModel: ObservableObject {
         actions: [UNNotificationAction(identifier: "open", title: "Open", options: [.foreground])],
         intentIdentifiers: []),
     ])
+    if ProcessInfo.processInfo.environment["INLOOP_AEC_TEST"] != nil { echoTest() }
     if let dir = ProcessInfo.processInfo.environment["INLOOP_DEBUG_DIR"] {
       debug = DebugHook(dir: URL(fileURLWithPath: dir), web: web)
     }
@@ -303,7 +304,7 @@ final class AppModel: ObservableObject {
       do {
         try self.voice.start()
         done([
-          "mic": "on", "echoCancellation": self.voice.echoCancellation,
+          "mic": "on", "echoCancellation": self.voice.echoCancellation, "bargeIn": self.voice.bargeIn,
           "input": Devices.find(uid: self.voice.inputUID, input: true)?.name
             ?? Voice.deviceName(input: true),
           "output": Devices.find(uid: self.voice.outputUID, input: false)?.name
@@ -313,6 +314,36 @@ final class AppModel: ObservableObject {
         Log.write("[voice] mic failed to start: \(error)")
         self.voice.status(mic: "error")
         done(["mic": "error", "echoCancellation": false])
+      }
+    }
+  }
+
+  /// Dev measurement (INLOOP_AEC_TEST): speaks a few sentences through the speakers with the mic
+  /// open, and logs how much of the host's voice the echo canceller removed. Nobody should talk.
+  private func echoTest() {
+    voice.inMeeting = false
+    voice.presence = "speaking"
+    startMic { [weak self] status in
+      guard let self else { return }
+      Log.write("[aec-test] mic: \(status)")
+      DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+        // Nobody is talking, so any interruption detected here is a false one.
+        self.voice.onBargeIn = { Log.write("[aec-test] FALSE barge-in") }
+        self.voice.resetEchoStats()
+        self.voice.onSpeechDone = { [weak self] _ in
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            self?.voice.echoReport { r in
+              Log.write("[aec-test] \(r)")
+              let dir = Log.url.deletingLastPathComponent()
+              self?.voice.saveRecordings(to: dir) {
+                DispatchQueue.main.async { NSApp.terminate(nil) }
+              }
+            }
+          }
+        }
+        self.voice.speak(
+          id: "aec-test",
+          text: "Since last time, I made the bakery name bigger, added the weekend preorder button, and put your hours at the top of the page. Where would you like to start: the header, the preorder button, or the hours?")
       }
     }
   }

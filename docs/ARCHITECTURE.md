@@ -51,7 +51,7 @@ mac/Sources/InLoop/Voice.swift    AVAudioEngine mic (voice processing when the d
 mac/Sources/InLoop/Devices.swift  CoreAudio device list and selection
 ```
 - The window is the same React app as the Electron build. Everything around it is native.
-- **Audio:** the shell captures the mic and plays the host's speech through one engine, so Apple's echo canceller can subtract it. Where the devices don't support that (a USB webcam mic with separate speakers), it falls back to pausing the mic while the host speaks, and says so.
+- **Audio:** the shell captures the mic and plays the host's speech through one engine, so Apple's echo canceller can subtract it. Where the devices don't support that (a USB webcam mic with separate speakers), it keeps listening and treats a voice clearly louder than the host's echo as an interruption (ADR-014). It says which on screen. `INLOOP_AEC_TEST=1` measures echo on the current hardware; `INLOOP_AEC=speex` turns on the experimental software canceller (vendored SpeexDSP in `mac/Sources/SpeexDSP`).
 - **Pre-join for every meeting:** the device check (camera preview, mic level, pickers, Test speaker, an honest line about interrupting). In the room: mute (⌘D) and camera (⌘E).
 - Closing the window keeps the app, and the build, running in the menu bar.
 - **Dev:** `npm run app:build && mac/build.sh`, then open `mac/build/In the Loop.app`. Logs go to `~/Library/Logs/In the Loop/shell.log`. `INLOOP_DEBUG_DIR` turns on a control hook that the smoke test uses.
