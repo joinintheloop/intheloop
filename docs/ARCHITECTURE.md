@@ -35,6 +35,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 | `src/core/meeting/` | Phase reducer, host tools, `Channel` port, inbox, prep, the session orchestrator, and `changes.ts` (what changed since the last meeting, with before/after screenshots rendered from git, ADR-011). |
 | `src/core/calendar/` | `.ics` invites and prefilled Google Calendar links for booked meetings (ADR-010). |
 | `src/core/links.ts` | Strict parsing of `inloop://session/<project>/<meeting>` links. |
+| `src/service/` | `InLoopService`: everything the app does (projects, meetings and the build after them, voice in, trace and calendar lookups), shell-neutral, with all input validation. `AppChannel` (the meeting's channel for any window). `stdio.ts` serves it as newline-delimited JSON-RPC to non-Electron shells (ADR-012). |
 | `src/cli/` | Commander CLI and the terminal channel. Presentation only. |
 | `prompts/` | `host.md`, `host-transcript.md`, `builder.md`. Content-hashed into every run. |
 | `templates/project/` | What a new project starts with: builder `CLAUDE.md`, product skills, site stub. |
@@ -43,7 +44,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 
 ## The app (ADR-008)
 ```
-src/app/main/       Electron main: window, IPC, runs runMeeting/runBuilder, voice, LivePreview
+src/app/main/       Electron shell: window, permissions, links, IPC → InLoopService (in-process)
 src/app/preload/    contextBridge API (window.inloop); the renderer has no Node access
 src/app/renderer/   React: lobby, meeting room (stage, presence, phases, transcript, cards, usage), building view
 src/app/shared/     the typed IPC contract

@@ -1,9 +1,9 @@
-import { readsAsAgreement } from '../../core/meeting/agreement.js';
-import type { Captured, Channel, UserTurn } from '../../core/meeting/channels.js';
-import type { DecisionOptionT, StageItem } from '../../core/meeting/stage.js';
-import type { LivePreview } from '../../core/preview/live.js';
-import type { TextToSpeech } from '../../core/voice/providers.js';
-import type { Answer, Ask, Presence, UiEvent } from '../shared/ipc.js';
+import type { Answer, Ask, Presence, UiEvent } from '../app/shared/ipc.js';
+import { readsAsAgreement } from '../core/meeting/agreement.js';
+import type { Captured, Channel, UserTurn } from '../core/meeting/channels.js';
+import type { DecisionOptionT, StageItem } from '../core/meeting/stage.js';
+import type { LivePreview } from '../core/preview/live.js';
+import type { TextToSpeech } from '../core/voice/providers.js';
 
 /**
  * The meeting's Channel for the app window. Same contract as the terminal and transcript
