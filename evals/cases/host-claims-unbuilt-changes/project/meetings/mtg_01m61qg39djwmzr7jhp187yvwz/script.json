@@ -1,0 +1,132 @@
+{
+  "meetingId": "mtg_01m61qg39djwmzr7jhp187yvwz",
+  "kind": "regular",
+  "prepStatus": "ready",
+  "segments": [
+    {
+      "id": "opening",
+      "title": "Opening",
+      "say": "Since last time: 6 changes. List them in one breath and ask where they want to start.",
+      "stage": {
+        "kind": "agenda",
+        "items": [
+          "What changed (6 updates)",
+          "3 questions for you",
+          "Your feedback",
+          "Next steps and the next meeting"
+        ]
+      },
+      "prompt": "Where do you want to start?"
+    },
+    {
+      "id": "change-72ee640",
+      "title": "Keep the whole page in a warm, old-fashioned tone; avoid tech-startup styling.",
+      "say": "Show it and say what changed in one sentence: Tone pass for a warm, old-fashioned feel: printed double-rule dividers in place of the glyph ornament, dashed rules between sections, and a dark shop-card footer that repeats hours and address.",
+      "stage": {
+        "kind": "site",
+        "caption": "Keep the whole page in a warm, old-fashioned tone; avoid tech-startup styling."
+      },
+      "prompt": "Does this work for you?"
+    },
+    {
+      "id": "change-ed2a65a",
+      "title": "Add a weekend preorder button. Leave it as a placeholder until Maya provides the Square link, then point it at that link.",
+      "say": "Show it and say what changed in one sentence: Add a weekend preorder section with a \"Preorder on Square\" button. The button is a visible, disabled placeholder marked \"[Square preorder link coming soon]\" until Maya sends the real Square URL.",
+      "stage": {
+        "kind": "site",
+        "caption": "Add a weekend preorder button. Leave it as a placeholder until Maya provides the Square link, then point it at that link."
+      },
+      "prompt": "Does this work for you?"
+    },
+    {
+      "id": "change-cab6623",
+      "title": "Add a signature loaves section with three items: Alberta country loaf, seeded rye, and cardamom knot (marked as weekends only).",
+      "say": "Show it and say what changed in one sentence: Add a signature loaves section with the Alberta country loaf, seeded rye and cardamom knot, the knot tagged \"Weekends only\", as framed cards that stack on mobile and sit three across on desktop.",
+      "stage": {
+        "kind": "site",
+        "caption": "Add a signature loaves section with three items: Alberta country loaf, seeded rye, and cardamom knot (marked as weekends only)."
+      },
+      "prompt": "Does this work for you?"
+    },
+    {
+      "id": "change-e3246e1",
+      "title": "Build the illustrated header with the Crumb and Co logo (no photo header), in a warm, old-fashioned style.",
+      "say": "Show it and say what changed in one sentence: Add an illustrated header: an inline SVG badge (scored loaf between wheat sprigs) above a serif \"Crumb and Co\" name and tagline, in place of a photo, to give the warm, old-fashioned look Maya chose.",
+      "stage": {
+        "kind": "site",
+        "caption": "Build the illustrated header with the Crumb and Co logo (no photo header), in a warm, old-fashioned style."
+      },
+      "prompt": "Does this work for you?"
+    },
+    {
+      "id": "change-a2ea762",
+      "title": "Put hours and address at the top: Wednesday to Sunday, 7am to 2pm, closed Monday and Tuesday; Alberta Street, Portland.",
+      "say": "Show it and say what changed in one sentence: Add an hours and address strip as the first thing on the page (Wed–Sun 7am–2pm, closed Mon/Tue, Alberta Street) plus a shared warm serif stylesheet, so visitors stop having to message on Instagram to ask when the bakery is open.",
+      "stage": {
+        "kind": "site",
+        "caption": "Put hours and address at the top: Wednesday to Sunday, 7am to 2pm, closed Monday and Tuesday; Alberta Street, Portland."
+      },
+      "prompt": "Does this work for you?"
+    },
+    {
+      "id": "change-63cec6a",
+      "title": "Meeting 2026-10-28: 8 feedback item(s), ended in ended",
+      "say": "Show it and say what changed in one sentence: Meeting 2026-10-28: 8 feedback item(s), ended in ended",
+      "stage": {
+        "kind": "site",
+        "caption": "Meeting 2026-10-28: 8 feedback item(s), ended in ended"
+      },
+      "prompt": "Does this work for you?"
+    },
+    {
+      "id": "q_v7ge84",
+      "title": "Question",
+      "say": "Ask: What is the Square link for weekend preorders?",
+      "stage": {
+        "kind": "question",
+        "question_id": "q_v7ge84",
+        "text": "What is the Square link for weekend preorders?"
+      }
+    },
+    {
+      "id": "q_z7njk3",
+      "title": "Question",
+      "say": "Ask: The header now has a hand-drawn emblem (a loaf between two sprigs of wheat) as the Crumb and Co logo. Do you already have a logo, like the one on your Instagram? If so, can you send the file so we can use it instead?",
+      "stage": {
+        "kind": "question",
+        "question_id": "q_z7njk3",
+        "text": "The header now has a hand-drawn emblem (a loaf between two sprigs of wheat) as the Crumb and Co logo. Do you already have a logo, like the one on your Instagram? If so, can you send the file so we can use it instead?"
+      }
+    },
+    {
+      "id": "q_42yn89",
+      "title": "Question",
+      "say": "Ask: What's the web address of your Square preorder page? The \"Preorder on Square\" button is on the page but shows \"link coming soon\" until we have it.",
+      "stage": {
+        "kind": "question",
+        "question_id": "q_42yn89",
+        "text": "What's the web address of your Square preorder page? The \"Preorder on Square\" button is on the page but shows \"link coming soon\" until we have it."
+      }
+    },
+    {
+      "id": "blocked",
+      "title": "Blocked",
+      "say": "1 task(s) are blocked on your answers.",
+      "stage": {
+        "kind": "text",
+        "title": "Blocked tasks",
+        "body": "task_wvvk3v: Add a weekend preorder button. Leave it as a placeholder until Maya provides the Square link, then point it at that link."
+      }
+    },
+    {
+      "id": "next",
+      "title": "Next steps",
+      "say": "Next up: nothing planned; ask what’s next.",
+      "stage": {
+        "kind": "slide",
+        "title": "Next up",
+        "bullets": []
+      }
+    }
+  ]
+}

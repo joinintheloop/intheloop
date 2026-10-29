@@ -124,7 +124,7 @@ function MicStep({ onNext }: { onNext: () => void }) {
       <p className="ob-lede">
         {on
           ? 'The meter should move when you talk. If it doesn’t, pick another microphone.'
-          : 'Meetings are spoken, so the app needs your microphone. macOS will ask once. Audio is transcribed on this Mac and never stored.'}
+          : 'Meetings are spoken, so the app needs your microphone. macOS will ask once for it, then once for speech recognition. Audio is turned into text on this Mac and never stored.'}
       </p>
       <div className={`ob-mic${on ? ' live' : ''}`}>
         <span className="ob-mic-icon">

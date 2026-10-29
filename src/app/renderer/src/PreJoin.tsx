@@ -139,8 +139,8 @@ export function PreJoin({
             <div className="pj-primer">
               <p className="pj-primer-title">Let Claude hear you</p>
               <p className="pj-primer-copy">
-                Meetings are spoken, like a call. macOS will ask once for the microphone. Audio is
-                transcribed on this Mac and never stored.
+                Meetings are spoken, like a call. macOS will ask once for the microphone, then for
+                speech recognition. Audio is transcribed on this Mac and never stored.
               </p>
               <button type="button" className="join" onClick={() => void allowMic()}>
                 Allow microphone

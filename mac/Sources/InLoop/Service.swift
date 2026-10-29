@@ -22,17 +22,51 @@ final class Service {
     var errorDescription: String? { message }
   }
 
-  init(repo: URL) throws {
-    proc.executableURL = try Service.findNode()
-    proc.arguments = ["--import", "tsx", "src/service/stdio.ts"]
-    proc.currentDirectoryURL = repo
+  /// How to run the service: the bundled Node and service in the packaged app, or the repo's
+  /// TypeScript through tsx in development.
+  struct Launch {
+    let node: URL
+    let args: [String]
+    let cwd: URL
+    var env: [String: String] = [:]
+
+    static func packaged() -> Launch? {
+      guard let res = Bundle.main.resourceURL else { return nil }
+      let entry = res.appendingPathComponent("service/dist/service/stdio.mjs")
+      let node = res.appendingPathComponent("node/node")
+      guard FileManager.default.fileExists(atPath: entry.path),
+        FileManager.default.isExecutableFile(atPath: node.path)
+      else { return nil }
+      #if arch(arm64)
+        let arch = "arm64"
+      #else
+        let arch = "x64"
+      #endif
+      let claude = res.appendingPathComponent(
+        "service/node_modules/@anthropic-ai/claude-agent-sdk-darwin-\(arch)/claude")
+      return Launch(
+        node: node, args: [entry.path], cwd: res.appendingPathComponent("service"),
+        env: ["INLOOP_CLAUDE_BIN": claude.path, "NODE_ENV": "production"])
+    }
+
+    static func dev(repo: URL) throws -> Launch {
+      Launch(node: try Service.findNode(), args: ["--import", "tsx", "src/service/stdio.ts"], cwd: repo)
+    }
+  }
+
+  init(_ launch: Launch) throws {
+    proc.executableURL = launch.node
+    proc.arguments = launch.args
+    proc.currentDirectoryURL = launch.cwd
     var env = ProcessInfo.processInfo.environment
+    env.merge(launch.env) { _, new in new }
     env["INLOOP_SHELL_TTS"] = "1"
+    env["INLOOP_SHELL_SCREENSHOTS"] = "1"
     // Auth chosen in the app (ADR-002); never inherit a stray key from the launching shell.
     env.removeValue(forKey: "ANTHROPIC_API_KEY")
     env.removeValue(forKey: "INLOOP_AUTH")
     env.merge(Account.serviceEnv()) { _, new in new }
-    // Apps launched from Finder get a minimal PATH; whisper-cli and git live in Homebrew.
+    // Apps launched from Finder get a minimal PATH; git lives in /usr/bin, dev tools in Homebrew.
     env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
     proc.environment = env
     proc.standardInput = input

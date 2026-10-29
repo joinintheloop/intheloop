@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import ObjCCatch
 
 /// Native meeting audio. The microphone runs through Apple's voice processing (echo
 /// cancellation, noise suppression), and the host's speech plays through the *same* engine, so
@@ -19,8 +20,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   private var monoIn: AVAudioFormat?
   private let queue = DispatchQueue(label: "voice")
 
-  /// An utterance as a 16 kHz mono PCM16 WAV.
-  var onUtterance: ((Data) -> Void)?
+  /// An utterance: 16 kHz mono samples, and the same as a PCM16 WAV.
+  var onUtterance: (([Float], Data) -> Void)?
   var onLevel: ((Float, Bool) -> Void)?
   /// The person started talking while the host was speaking.
   var onBargeIn: (() -> Void)?
@@ -93,6 +94,24 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     if !id.isEmpty, let v = AVSpeechSynthesisVoice(identifier: id) { return v }
     return voices().first ?? AVSpeechSynthesisVoice(language: "en-US")
   }
+
+  /// Runs AVAudioEngine work that may raise an Objective-C exception (which Swift can't catch
+  /// and which would end the app), turning both kinds of failure into a Swift error.
+  static func guarded(_ body: () throws -> Void) throws {
+    var thrown: Error?
+    var objcError: NSError?
+    let ok = ILCatch({
+      do { try body() } catch { thrown = error }
+    }, &objcError)
+    if let e = thrown ?? (ok ? nil : objcError) { throw e }
+  }
+
+  /// True when this Intel build runs translated on Apple Silicon.
+  static let translated: Bool = {
+    var v: Int32 = 0
+    var size = MemoryLayout<Int32>.size
+    return sysctlbyname("sysctl.proc_translated", &v, &size, nil, 0) == 0 && v == 1
+  }()
 
   static func requestAccess(_ done: @escaping (Bool) -> Void) {
     switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -194,13 +213,18 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   func start() throws {
     guard !running else { return }
     do {
-      try startInput(voiceProcessing: true)
+      // Under Rosetta (an Intel build on Apple Silicon) voice processing raises rather than
+      // failing politely, so it isn't tried there.
+      if Self.translated {
+        throw NSError(domain: "InLoop", code: 3, userInfo: [NSLocalizedDescriptionKey: "running under Rosetta"])
+      }
+      try Self.guarded { try startInput(voiceProcessing: true) }
       echoCancellation = true
       echoMode = "apple"
     } catch {
       Log.write("[voice] voice processing unavailable (\(error)); using the plain mic")
       rebuild()
-      try startInput(voiceProcessing: false)
+      try Self.guarded { try startInput(voiceProcessing: false) }
       // Software echo cancellation instead (ADR-014), unless turned off for comparison.
       // Opt-in: on the hardware tested it removed under 2 dB of echo (ADR-014).
       if ProcessInfo.processInfo.environment["INLOOP_AEC"] == "speex" {
@@ -218,11 +242,13 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   }
 
   private func startInput(voiceProcessing: Bool) throws {
+    Log.write("[voice] starting input (voice processing \(voiceProcessing))")
     if engine.isRunning { engine.stop() }
     let input = engine.inputNode
     if voiceProcessing { try input.setVoiceProcessingEnabled(true) }
     applyDevices()
     let inFormat = input.outputFormat(forBus: 0)
+    Log.write("[voice] input format \(inFormat)")
     guard inFormat.sampleRate > 0, inFormat.channelCount > 0 else {
       throw NSError(domain: "InLoop", code: 1, userInfo: [NSLocalizedDescriptionKey: "no input device"])
     }
@@ -235,6 +261,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     input.installTap(onBus: 0, bufferSize: 2048, format: inFormat) { [weak self] buf, _ in
       self?.captured(buf)
     }
+    Log.write("[voice] tap installed; starting engine")
     do {
       try startOutput()
     } catch {
@@ -579,8 +606,9 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     if voiced < MIN_SPEECH_MS && mode == "always" { return }
     guard !frames.isEmpty, DispatchQueue.main.sync(execute: { self.inMeeting && !self.muted })
     else { return }
-    let wav = Self.wav(frames.flatMap { $0 })
-    DispatchQueue.main.async { self.onUtterance?(wav) }
+    let samples = frames.flatMap { $0 }
+    let wav = Self.wav(samples)
+    DispatchQueue.main.async { self.onUtterance?(samples, wav) }
   }
 
   private func reset() {

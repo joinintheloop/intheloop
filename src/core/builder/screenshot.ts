@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, sep } from 'node:path';
@@ -110,6 +110,25 @@ export function serveSite(
   });
 }
 
+/**
+ * Something other than Playwright that can screenshot a URL: the Mac app's offscreen WebKit,
+ * so the packaged app doesn't need a separate Chromium download. It must load only `url`'s own
+ * loopback origin, like the Playwright route below.
+ */
+export type ScreenshotProvider = (req: {
+  url: string;
+  width: number;
+  height: number;
+  fullPage: boolean;
+  maxHeight: number;
+  selector?: string;
+}) => Promise<Buffer>;
+
+let provider: ScreenshotProvider | undefined;
+export function setScreenshotProvider(p: ScreenshotProvider | undefined): void {
+  provider = p;
+}
+
 export async function screenshotSite(opts: {
   projectDir: string;
   page?: string;
@@ -122,6 +141,28 @@ export async function screenshotSite(opts: {
   const verdict = checkPath(opts.projectDir, join('site', page), 'read');
   if (!verdict.ok) throw new Error(verdict.reason);
   mkdirSync(opts.outDir, { recursive: true });
+
+  if (provider) {
+    const { origin, server } = await serveSite(join(opts.projectDir, 'site'));
+    const shots: Shot[] = [];
+    try {
+      for (const viewport of opts.viewports ?? ['mobile', 'desktop']) {
+        const buffer = await provider({
+          url: `${origin}/${page.split(sep).join('/')}`,
+          ...VIEWPORTS[viewport],
+          fullPage: !opts.selector,
+          maxHeight: MAX_SHOT_HEIGHT,
+          ...(opts.selector && { selector: opts.selector }),
+        });
+        const path = join(opts.outDir, `${opts.label}-${viewport}.png`);
+        writeFileSync(path, buffer);
+        shots.push({ viewport, path, base64: buffer.toString('base64') });
+      }
+    } finally {
+      server.close();
+    }
+    return shots;
+  }
 
   const b = await getBrowser();
   const { origin, server } = await serveSite(join(opts.projectDir, 'site'));

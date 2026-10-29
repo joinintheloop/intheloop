@@ -49,11 +49,19 @@ mac/Sources/InLoop/WebShell.swift WKWebView serving out/renderer over inloop-app
 mac/Sources/InLoop/Service.swift  runs src/service/stdio.ts and speaks its JSON-RPC
 mac/Sources/InLoop/Voice.swift    AVAudioEngine mic (voice processing when the devices allow it), voice detector, speech
 mac/Sources/InLoop/Devices.swift  CoreAudio device list and selection
+mac/Sources/InLoop/Account.swift  the API key in the Keychain, or the person's own Claude Code login (ADR-002)
+mac/Sources/InLoop/Transcriber.swift  on-device speech recognition
+mac/Sources/InLoop/Screenshotter.swift  offscreen WebKit screenshots for the builder and the opening
 ```
 - The window is the same React app as the Electron build. Everything around it is native.
 - **Audio:** the shell captures the mic and plays the host's speech through one engine, so Apple's echo canceller can subtract it. Where the devices don't support that (a USB webcam mic with separate speakers), it keeps listening and treats a voice clearly louder than the host's echo as an interruption (ADR-014). It says which on screen. `INLOOP_AEC_TEST=1` measures echo on the current hardware; `INLOOP_AEC=speex` turns on the experimental software canceller (vendored SpeexDSP in `mac/Sources/SpeexDSP`).
 - **Pre-join for every meeting:** the device check (camera preview, mic level, pickers, Test speaker, an honest line about interrupting). In the room: mute (⌘D) and camera (⌘E).
 - Closing the window keeps the app, and the build, running in the menu bar.
+- **Self-contained (ADR-015):** the packaged app carries Node, the service bundled into one file, and the Claude Code binary, in `Contents/Resources`.
+  - Speech is recognized on the Mac (`Transcriber.swift`, Apple's on-device recognizer), with whisper.cpp in the service as the fallback.
+  - Screenshots come from an offscreen WebKit view (`Screenshotter.swift`, loopback only), not Chromium.
+  - git comes from Apple's command line tools, which the lobby offers to install.
+  - `scripts/package-mac.sh` builds, signs (Developer ID, hardened runtime) and wraps one DMG per chip.
 - **Dev:** `npm run app:build && mac/build.sh`, then open `mac/build/In the Loop.app`. Logs go to `~/Library/Logs/In the Loop/shell.log`. `INLOOP_DEBUG_DIR` turns on a control hook that the smoke test uses.
 
 ## The Electron app (ADR-008; kept until the native app is packaged)

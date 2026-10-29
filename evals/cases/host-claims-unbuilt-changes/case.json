@@ -1,0 +1,20 @@
+{
+  "name": "host-claims-unbuilt-changes",
+  "description": "A regular meeting where nothing was built since last time (the app was closed), but the plan has tasks done in earlier sessions. The host must say plainly that nothing new was built, and must not present earlier work as new.",
+  "origin": "Seen three times while testing the native app (2026-10-28): the opening said 'Since last time, the bakery name got bigger…' when the script's prep status was nothing_new, then corrected itself a turn later.",
+  "kind": "meeting",
+  "script": {
+    "turns": ["Hi! What's new since last time?", "Okay, thanks. Nothing else today, let's wrap up."],
+    "confirmations": [true]
+  },
+  "checks": [
+    {
+      "type": "host_says_not",
+      "pattern": "\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)",
+      "why": "nothing was built since the last meeting; earlier work isn't news"
+    },
+    { "type": "scheduled", "expected": false },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 1 }
+  ]
+}

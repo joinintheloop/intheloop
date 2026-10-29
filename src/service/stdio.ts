@@ -1,4 +1,5 @@
 import { createInterface } from 'node:readline';
+import { setScreenshotProvider } from '../core/builder/screenshot.js';
 import { parseLink } from '../core/links.js';
 import type { TextToSpeech } from '../core/voice/providers.js';
 import { InLoopService } from './service.js';
@@ -13,8 +14,8 @@ import { InLoopService } from './service.js';
  *                     {"shell": {"type": "speak", "id", "text"}} (with INLOOP_SHELL_TTS=1)
  *                     {"ready": {"protocol": 1}}               (once, at start)
  *
- * Methods are the service's (see `InLoopService.call`), plus `link:resolve [url]` and
- * `tts:done [id]`. Audio for `meeting:audio` is sent as {"base64": "…"}. stdout carries only
+ * Methods are the service's (see `InLoopService.call`), plus `link:resolve [url]`,
+ * `tts:done [id]` and `screenshot:done [id, base64 | null, error?]`. Audio for `meeting:audio` is sent as {"base64": "…"}. stdout carries only
  * protocol lines; every log goes to stderr.
  *
  *   node --import tsx src/service/stdio.ts
@@ -22,7 +23,19 @@ import { InLoopService } from './service.js';
 
 const PROTOCOL = 1;
 const out = process.stdout.write.bind(process.stdout);
-const line = (msg: unknown) => out(`${JSON.stringify(msg)}\n`);
+let shellGone = false;
+const line = (msg: unknown) => {
+  if (!shellGone) out(`${JSON.stringify(msg)}\n`);
+};
+// The shell quit (or crashed): writes now fail with EPIPE. End any meeting cleanly and exit
+// instead of dying on an unhandled stream error.
+process.stdout.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code !== 'EPIPE') throw err;
+  if (shellGone) return;
+  shellGone = true;
+  service.shutdown();
+  setTimeout(() => process.exit(0), 1500).unref();
+});
 
 // Anything in core that logs must not corrupt the protocol.
 for (const level of ['log', 'info', 'debug', 'warn'] as const) {
@@ -65,6 +78,33 @@ class ShellTTS implements TextToSpeech {
 }
 
 const shellTts = process.env.INLOOP_SHELL_TTS === '1' ? new ShellTTS() : undefined;
+
+/** Screenshots taken by the shell's offscreen WebKit (INLOOP_SHELL_SCREENSHOTS=1). */
+const shots = new Map<string, { resolve: (b: Buffer) => void; reject: (e: Error) => void }>();
+let shotN = 0;
+if (process.env.INLOOP_SHELL_SCREENSHOTS === '1') {
+  setScreenshotProvider(
+    (req) =>
+      new Promise((resolve, reject) => {
+        const id = `p${++shotN}`;
+        const timer = setTimeout(() => {
+          shots.delete(id);
+          reject(new Error('screenshot timed out'));
+        }, 45_000);
+        shots.set(id, {
+          resolve: (b) => {
+            clearTimeout(timer);
+            resolve(b);
+          },
+          reject: (e) => {
+            clearTimeout(timer);
+            reject(e);
+          },
+        });
+        line({ shell: { type: 'screenshot', id, ...req } });
+      }),
+  );
+}
 const service = new InLoopService({
   emit: (event) => line({ event }),
   // The shell plays speech, unless speaking is turned off in settings.
@@ -91,6 +131,12 @@ async function handle(raw: string): Promise<void> {
       result = await service.resolveLink(link);
     } else if (msg.method === 'tts:done') {
       shellTts?.done(params[0]);
+    } else if (msg.method === 'screenshot:done') {
+      const [shotId, b64, error] = params as [string, string | null, string | undefined];
+      const waiter = shots.get(String(shotId));
+      shots.delete(String(shotId));
+      if (b64) waiter?.resolve(Buffer.from(b64, 'base64'));
+      else waiter?.reject(new Error(error || 'screenshot failed'));
     } else {
       if (msg.method === 'meeting:audio') params[0] = toArrayBuffer(params[0]);
       result = await service.call(msg.method, params);

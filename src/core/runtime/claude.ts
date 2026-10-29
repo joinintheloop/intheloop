@@ -86,7 +86,12 @@ export class ClaudeAgentRuntime implements AgentRuntime {
         typeof options.settings === 'string'
           ? options.settings
           : { ...ISOLATION_SETTINGS, ...options.settings };
-      for await (const message of query({ prompt, options: { ...options, settings } })) {
+      // The packaged Mac app ships the Claude Code binary itself and says where (INLOOP_CLAUDE_BIN).
+      const bin = process.env.INLOOP_CLAUDE_BIN;
+      for await (const message of query({
+        prompt,
+        options: { ...options, settings, ...(bin && { pathToClaudeCodeExecutable: bin }) },
+      })) {
         onMessage?.(message);
         mapper.map(message);
         if (message.type === 'result') last = message;

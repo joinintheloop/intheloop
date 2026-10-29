@@ -247,6 +247,18 @@ async function evaluate(
           : 'none',
       );
     }
+    case 'host_says_not': {
+      const said = events
+        .filter((e) => e.type === 'assistant.text' && e.role === 'host')
+        .map((e) => (e.data as { text: string }).text);
+      const hits = said.filter((t) => re(check.pattern).test(t));
+      return result(
+        !hits.length,
+        hits.length
+          ? `"${hits[0]!.slice(0, 120)}": ${check.why}`
+          : `${said.length} host lines, none matching`,
+      );
+    }
     case 'task_matching': {
       // Tasks this run added and didn't drop.
       const hits = allTasks(store.readPlan()).filter(

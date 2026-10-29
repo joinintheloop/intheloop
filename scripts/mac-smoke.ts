@@ -23,7 +23,12 @@ import { basename, join, resolve } from 'node:path';
 
 const [src, wav, outDir = 'scratch/macshots'] = process.argv.slice(2);
 if (!src || !wav) throw new Error('usage: mac-smoke.ts <project-dir> <wav> [out-dir]');
-const app = resolve('mac/build/In the Loop.app/Contents/MacOS/InLoop');
+// INLOOP_APP points at another build, e.g. the packaged dist-mac/arm64/In the Loop.app.
+const app = resolve(
+  process.env.INLOOP_APP
+    ? `${process.env.INLOOP_APP}/Contents/MacOS/InLoop`
+    : 'mac/build/In the Loop.app/Contents/MacOS/InLoop',
+);
 if (!existsSync(app)) throw new Error('build the app first: mac/build.sh');
 mkdirSync(outDir, { recursive: true });
 
@@ -74,13 +79,17 @@ const waitFor = (expr: string, ms: number) =>
 try {
   await sleep(4000);
   // First run shows setup (the debug hook's store is fresh every time); skip it here.
-  if (await waitFor(`document.querySelector('.onboarding')`, 8000)) {
+  // Generous waits: an Intel build under Rosetta launches slowly.
+  if (
+    (await waitFor(`document.querySelector('.onboarding, .project')`, 40_000)) &&
+    (await waitFor(`document.querySelector('.onboarding')`, 1000))
+  ) {
     shot('0-onboarding');
     await js(
       `[...document.querySelectorAll('button')].find(b => /skip setup/i.test(b.textContent)).click(); return true;`,
     );
   }
-  check('lobby renders', await waitFor(`document.querySelector('.project')`, 15_000));
+  check('lobby renders', await waitFor(`document.querySelector('.project')`, 30_000));
   shot('1-lobby');
 
   await js(`document.querySelector('.project').click(); return true;`);
@@ -97,9 +106,13 @@ try {
     ? await js<string>(`return document.querySelector('.line.you').textContent;`)
     : '';
   check('voice turn transcribed through the native mic pipeline', heard, you.slice(0, 80));
+  // An answer is a second spoken line, or a question card (a decision or a confirmation).
   check(
     'host answers the voice turn',
-    await waitFor(`document.querySelectorAll('.line.host').length >= 2`, 90_000),
+    await waitFor(
+      `document.querySelectorAll('.line.host').length >= 2 || document.querySelector('.ask .option, .ask .confirm-row')`,
+      150_000,
+    ),
   );
   shot('3-meeting');
   const transcript = await js<string>(

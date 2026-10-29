@@ -1,0 +1,106 @@
+#!/bin/sh
+# Builds a self-contained, signed "In the Loop" for one architecture and wraps it in a DMG
+# (ADR-015). Everything the app needs is inside it: the window, the service as one bundled JS
+# file, Node, and the Claude Code binary. Nothing to install but Apple's command line tools
+# (for git), which the app offers to install.
+#
+#   scripts/package-mac.sh arm64|x64 [--notarize <keychain-profile>]
+#
+# Signing uses $INLOOP_DIST_ID, else the first "Developer ID Application" identity in the
+# keychain. Without one it signs ad hoc (runs on this Mac only).
+set -eu
+cd "$(dirname "$0")/.."
+
+ARCH="${1:?usage: package-mac.sh arm64|x64 [--notarize profile]}"
+NOTARY=""
+[ "${2:-}" = "--notarize" ] && NOTARY="${3:?keychain profile name}"
+case "$ARCH" in
+  arm64) SWIFT_ARCH=arm64 ;;
+  x64) SWIFT_ARCH=x86_64 ;;
+  *) echo "arch must be arm64 or x64"; exit 1 ;;
+esac
+
+VERSION="$(node -p "require('./package.json').version")"
+NODE_VERSION="$(node -p "process.versions.node")"
+SDK_VERSION="$(node -p "require('./node_modules/@anthropic-ai/claude-agent-sdk/package.json').version")"
+CACHE="scratch/.package-cache"
+OUT="dist-mac/$ARCH"
+APP="$OUT/In the Loop.app"
+RES="$APP/Contents/Resources"
+mkdir -p "$CACHE"
+rm -rf "$OUT"
+mkdir -p "$RES/service/dist/service" "$RES/node" "$APP/Contents/MacOS"
+
+echo "== window"
+npx electron-vite build >/dev/null
+cp -R out/renderer "$RES/renderer"
+
+echo "== service (one bundled file; the SDK stays a package so it can find its binary)"
+npx esbuild src/service/stdio.ts --bundle --platform=node --format=esm --target=node22 \
+  --external:@anthropic-ai/claude-agent-sdk --external:playwright --external:electron \
+  --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
+  --outfile="$RES/service/dist/service/stdio.mjs" --log-level=warning
+# Core finds these two folders up from the running file (PACKAGE_ROOT).
+cp package.json "$RES/service/package.json"
+cp -R prompts templates "$RES/service/"
+mkdir -p "$RES/service/node_modules/@anthropic-ai"
+cp -R node_modules/@anthropic-ai/claude-agent-sdk "$RES/service/node_modules/@anthropic-ai/"
+
+echo "== Claude Code binary ($ARCH)"
+BINPKG="claude-agent-sdk-darwin-$ARCH"
+if [ -d "node_modules/@anthropic-ai/$BINPKG" ]; then
+  cp -R "node_modules/@anthropic-ai/$BINPKG" "$RES/service/node_modules/@anthropic-ai/"
+else
+  TGZ="$CACHE/$BINPKG-$SDK_VERSION.tgz"
+  [ -f "$TGZ" ] || (cd "$CACHE" && npm pack "@anthropic-ai/$BINPKG@$SDK_VERSION" --silent >/dev/null && mv "anthropic-ai-$BINPKG-$SDK_VERSION.tgz" "$BINPKG-$SDK_VERSION.tgz")
+  mkdir -p "$RES/service/node_modules/@anthropic-ai/$BINPKG"
+  tar -xzf "$TGZ" -C "$RES/service/node_modules/@anthropic-ai/$BINPKG" --strip-components=1
+fi
+
+echo "== Node $NODE_VERSION ($ARCH)"
+NODE_TGZ="$CACHE/node-v$NODE_VERSION-darwin-$ARCH.tar.gz"
+[ -f "$NODE_TGZ" ] || curl -fsSL -o "$NODE_TGZ" "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-darwin-$ARCH.tar.gz"
+tar -xzf "$NODE_TGZ" -C "$CACHE" "node-v$NODE_VERSION-darwin-$ARCH/bin/node"
+cp "$CACHE/node-v$NODE_VERSION-darwin-$ARCH/bin/node" "$RES/node/node"
+
+echo "== shell ($SWIFT_ARCH)"
+(cd mac && swift build -c release --arch "$SWIFT_ARCH" >/dev/null)
+cp "$(cd mac && swift build -c release --arch "$SWIFT_ARCH" --show-bin-path)/InLoop" "$APP/Contents/MacOS/InLoop"
+sed -e "s|<string>0.1.0</string>|<string>$VERSION</string>|" mac/Info.plist > "$APP/Contents/Info.plist"
+cp mac/Sources/SpeexDSP/COPYING "$RES/SpeexDSP-COPYING"
+cp LICENSE "$RES/LICENSE"
+
+echo "== sign"
+ID="${INLOOP_DIST_ID:-$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)}"
+if [ -z "$ID" ]; then
+  echo "note: no Developer ID identity; signing ad hoc (this Mac only)"
+  ID="-"
+fi
+SIGN="codesign --force --timestamp --options runtime --sign"
+[ "$ID" = "-" ] && SIGN="codesign --force --sign"
+# Inside out: every executable, then the app with its own entitlements.
+$SIGN "$ID" --entitlements mac/packaging/node.entitlements "$RES/node/node"
+$SIGN "$ID" --entitlements mac/packaging/node.entitlements "$RES/service/node_modules/@anthropic-ai/$BINPKG/claude"
+find "$RES" -type f \( -name '*.node' -o -name '*.dylib' \) -exec $SIGN "$ID" {} \;
+$SIGN "$ID" --entitlements mac/packaging/app.entitlements "$APP"
+codesign --verify --deep --strict "$APP"
+
+echo "== disk image"
+DMG="$OUT/InTheLoop-$VERSION-$ARCH.dmg"
+STAGE="$OUT/dmg"
+mkdir -p "$STAGE"
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -quiet -volname "In the Loop" -srcfolder "$STAGE" -format UDZO -ov "$DMG"
+rm -rf "$STAGE"
+[ "$ID" != "-" ] && codesign --force --timestamp --sign "$ID" "$DMG"
+
+if [ -n "$NOTARY" ]; then
+  echo "== notarize"
+  xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY" --wait
+  xcrun stapler staple "$DMG"
+  xcrun stapler staple "$APP"
+fi
+
+du -sh "$APP" "$DMG"
+echo "$DMG"

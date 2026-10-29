@@ -173,6 +173,14 @@ function Lobby({
   onAccount?: () => void;
 }) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
+  const [needsTools, setNeedsTools] = useState(false);
+  useEffect(() => {
+    const check = () => void api.app?.checks().then((c) => setNeedsTools(!c.git));
+    check();
+    // Re-check when they come back from Apple's installer.
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, []);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
 
@@ -219,6 +227,17 @@ function Lobby({
           </button>
         )}
       </div>
+      {needsTools && (
+        <div className="lobby-banner" role="alert">
+          <p className="lobby-banner-copy">
+            <strong>One more thing this Mac needs.</strong> In the Loop keeps a history of every
+            project with git, which comes with Apple's free command line tools.
+          </p>
+          <button type="button" onClick={() => void api.app?.installTools()}>
+            Install command line tools
+          </button>
+        </div>
+      )}
       <section className="lobby-list" aria-label="Your projects">
         {projects?.length === 0 && (
           <p className="empty">

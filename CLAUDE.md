@@ -8,7 +8,8 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 ## Commands
 - `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `meet`, `trace`, `why`)
 - `npm run app:build && mac/build.sh`: the native Mac app (ADR-013), at `mac/build/In the Loop.app`. `npx tsx scripts/mac-smoke.ts scratch/home/crumb scratch/fakemic.wav` drives it end to end (pre-join, meeting, a WAV through the native voice pipeline). Its logs are in `~/Library/Logs/In the Loop/shell.log`; apps opened from Finder have no visible stderr, so look there first when audio misbehaves
-- `npm run app`: the Electron app in dev mode (kept until the native app is packaged). `npx electron-vite build && npx tsx scripts/app-smoke.ts scratch/fakemic.wav` drives it end to end with a WAV in place of the microphone
+- `npm run app`: the Electron app in dev mode (kept until the native app is packaged).
+- `scripts/package-mac.sh arm64|x64 [--notarize <profile>]`: the self-contained, Developer ID-signed app and DMG in `dist-mac/<arch>/` (ADR-015). Check one with `INLOOP_APP="dist-mac/arm64/In the Loop.app" npx tsx scripts/mac-smoke.ts …`. The Intel build runs here under Rosetta, slowly. Each build needs about 1 GB free `npx electron-vite build && npx tsx scripts/app-smoke.ts scratch/fakemic.wav` drives it end to end with a WAV in place of the microphone
 - `INLOOP_HOME=<home> npx tsx scripts/trace-smoke.ts [project]` drives the trace viewer against existing runs (free; build first)
 - `npx tsx scripts/link-smoke.ts <project-dir>` drives M5 in the app on a copy of a project: calendar link → pre-join → what-changed overview → before/after → why. A short host meeting, so a little plan usage; build first
 - `npm run check`: typecheck, lint and tests, and it must exit 0 before any PR. Run it bare and read the exit code. Piping it through `grep`/`tail` hid a lint failure that was a real bug: an unused helper meant a permission fix never applied <!-- crutch: opus-5.5, 2026-10, merged with failing lint after reading filtered output -->
@@ -33,6 +34,8 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 Run the affected eval cases with `--repeat 3` before and after, then `inloop eval compare`. Don't edit `prompts/` while an eval is running: sessions read prompts from disk when they start, so a mid-run edit contaminates the results.
 
 ## Gotchas
+- Launching the Mac app's binary straight from a terminal makes the terminal the "responsible" app for privacy prompts. Asking for speech recognition then gets the app killed (TCC: "must contain an NSSpeechRecognitionUsageDescription key"), even though the app has the key. Automated runs use `INLOOP_FAKE_MIC`, which never asks; to try real speech, open the app from Finder or with `open`.
+- Under Rosetta, touching AVAudioEngine's voice processing raises an Objective-C exception that Swift can't catch. Engine setup goes through `Voice.guarded` (an `@try` shim in `mac/Sources/ObjCCatch`), and voice processing is skipped when translated.
 - In the renderer, give effects braces. Newer Chromium returns a Promise from `scrollIntoView`, and an arrow-expression effect hands that Promise to React as its "cleanup" ("destroy_ is not a function").
 - macOS waits on microphone permission even for Chromium's fake capture device, so automated runs can't use getUserMedia. Use `INLOOP_FAKE_MIC`.
 - `canUseTool` is never called for tools that an allow rule or the permission mode already approved, and `dontAsk` mode never calls it at all. All guards live in the `PreToolUse` hook (`src/core/guards/`). Why: ADR-003.

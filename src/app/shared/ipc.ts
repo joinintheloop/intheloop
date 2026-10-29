@@ -206,6 +206,8 @@ export interface InLoopApi {
   media?: MediaApi;
   /** Present in the native app: how it reaches Claude (ADR-002). */
   account?: AccountApi;
+  /** Present in the native app: what this Mac still needs (git comes with Apple's tools). */
+  app?: { checks(): Promise<{ git: boolean }>; installTools(): Promise<void> };
   /** Tests only (INLOOP_FAKE_MIC): a WAV to feed the mic pipeline instead of the OS microphone. */
   fakeMic(): Promise<ArrayBuffer | null>;
 }

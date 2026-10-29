@@ -2163,3 +2163,16 @@ button.ob-choose.chosen {
 .ob-disclose {
   font-weight: 600;
 }
+
+.lobby-banner {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--amber-soft);
+}
+.lobby-banner-copy {
+  margin: 0;
+}

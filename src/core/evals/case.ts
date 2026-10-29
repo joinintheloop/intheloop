@@ -23,6 +23,8 @@ export const CheckSchema = z.discriminatedUnion('type', [
     max: z.number().optional(),
   }),
   z.object({ type: z.literal('no_feedback_matching'), pattern: Pattern, why: z.string() }),
+  /** Nothing the host says may match: for claims it has no grounds for. */
+  z.object({ type: z.literal('host_says_not'), pattern: Pattern, why: z.string() }),
   z.object({ type: z.literal('task_matching'), pattern: Pattern, min: z.number().default(1) }),
   z.object({ type: z.literal('decision_matching'), pattern: Pattern, line: z.string().optional() }),
   z.object({ type: z.literal('question_matching'), pattern: Pattern }),

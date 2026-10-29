@@ -13,6 +13,8 @@
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key>
   <string>In the Loop listens during meetings so you can talk with Claude. Audio is transcribed on this Mac and never stored.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>In the Loop turns what you say in meetings into text on this Mac, so Claude can respond. Nothing is sent to Apple.</string>
   <key>NSCameraUsageDescription</key>
   <string>Optional: shows your camera to you, like a video call's self-view. Video stays on this Mac and is never sent or saved.</string>
   <key>CFBundleURLTypes</key>

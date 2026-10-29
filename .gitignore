@@ -8,3 +8,4 @@ coverage/
 # local dogfood output when a project lives inside the repo (normally ~/InTheLoop)
 /scratch/
 out/
+dist-mac/

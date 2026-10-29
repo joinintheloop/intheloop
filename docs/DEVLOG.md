@@ -215,3 +215,21 @@ The owner's feedback after a hands-on test: interrupting was better, but the voi
 - **Done:** start your first project.
 
 The lobby's **Audio & voice** reopens the voice step. Automated runs use a throwaway web data store, so tests that skip setup can't hide it from the person's own copy.
+
+## 2026-10-28: Connect Claude, and a self-contained app per chip
+
+**Built:**
+- **Connect Claude (ADR-002, decided):** the app's first run asks for an Anthropic API key, checks it with Anthropic, and keeps it in the Keychain. It reaches the service only through its environment. Your own Claude Code login is an opt-in, with a plain policy note.
+- **A self-contained app (ADR-015).** `scripts/package-mac.sh` produces a Developer ID-signed, hardened-runtime DMG per chip, holding Node, the service bundled into one file, and the Claude Code binary.
+  - Speech recognition moved to Apple's on-device recognizer.
+  - Screenshots moved to an offscreen WebKit view, so no Chromium download.
+  - The lobby offers Apple's command line tools when git is missing.
+  - Apple Silicon: 169 MB DMG. Intel: 176 MB.
+
+**Verified:** both packaged builds pass the native smoke test (pre-join, meeting, a WAV through the native voice pipeline, the host answering). The Intel build ran under Rosetta.
+
+**Broke, and what it taught:**
+- **The Intel build died at the microphone.** Under Rosetta, AVAudioEngine's voice processing raises an Objective-C exception, and Swift can't catch those. Engine setup now goes through a two-line `@try` shim, and voice processing is skipped when translated.
+- **Then it died again, in a way that looked like the same bug.** The crash report said `TCC_CRASHING_DUE_TO_PRIVACY_VIOLATION`, missing `NSSpeechRecognitionUsageDescription`, though the key was there. Launched from a terminal, the terminal is the "responsible" app for privacy prompts. That's a testing artifact, now in CLAUDE.md.
+- **The smoke test failed twice for test reasons:** the debug hook ran commands before the page had loaded (slow Rosetta launches), and "host answers" didn't count a decision card as an answer. Both are fixed in the hook and the test, not by loosening the app.
+- **The disk filled up mid-build.** Each packaged build needs about 1 GB. Old test temp folders (about 1,600 `inloop-*` folders) are the next cleanup.

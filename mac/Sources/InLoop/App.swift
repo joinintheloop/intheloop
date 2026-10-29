@@ -111,6 +111,8 @@ final class AppModel: ObservableObject {
   let web: WebShell
   private var service: Service?
   private let voice = Voice()
+  private let transcriber = Transcriber()
+  private let screenshotter = Screenshotter()
   private var project: String?
   private var pendingLink: Any?
   private var rendererReady = false
@@ -125,19 +127,39 @@ final class AppModel: ObservableObject {
     repo = env["INLOOP_REPO"].map { URL(fileURLWithPath: $0) }
       ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
-    web = WebShell(renderer: repo.appendingPathComponent("out/renderer"))
+    // The packaged app carries the window's files; dev builds use the repo's build output.
+    let bundled = Bundle.main.resourceURL?.appendingPathComponent("renderer")
+    web = WebShell(
+      renderer: bundled.flatMap { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) ? $0 : nil }
+        ?? repo.appendingPathComponent("out/renderer"))
   }
 
   func start() {
     Log.write("--- In the Loop shell starting (repo \(repo.path))")
     startService()
     web.onCall = { [weak self] method, params, reply in self?.call(method, params, reply) }
-    voice.onUtterance = { [weak self] wav in
-      let target: Any = self?.pointedTarget ?? NSNull()
-      self?.service?.call("meeting:audio", [["base64": wav.base64EncodedString()], target]) { r in
+    voice.onUtterance = { [weak self] samples, wav in
+      guard let self else { return }
+      let target: Any = self.pointedTarget ?? NSNull()
+      // Apple's on-device recognizer when it's allowed; whisper.cpp in the service otherwise.
+      if self.transcriber.available {
+        self.transcriber.transcribe(samples) { [weak self] r in
+          switch r {
+          case .success(let text) where !text.isEmpty:
+            self?.service?.call("meeting:say", [text, target]) { _ in }
+          case .success:
+            break
+          case .failure(let e):
+            Log.write("[voice] recognition failed: \(e)")
+            self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it."])
+          }
+        }
+        return
+      }
+      self.service?.call("meeting:audio", [["base64": wav.base64EncodedString()], target]) { r in
         Log.write("[voice] transcription: \(r)")
         if case .failure(let e) = r {
-          self?.web.send(event: ["type": "note", "text": "Couldn't transcribe that: \(e.localizedDescription)"])
+          self.web.send(event: ["type": "note", "text": "Couldn't transcribe that: \(e.localizedDescription)"])
         }
       }
     }
@@ -170,6 +192,22 @@ final class AppModel: ObservableObject {
         intentIdentifiers: []),
     ])
     if ProcessInfo.processInfo.environment["INLOOP_AEC_TEST"] != nil { echoTest() }
+    // Dev: INLOOP_SHOT_TEST=<loopback url> screenshots it to the log folder, then quits.
+    if let u = ProcessInfo.processInfo.environment["INLOOP_SHOT_TEST"].flatMap(URL.init(string:)) {
+      screenshotter.take(
+        .init(url: u, width: 1280, height: 800, fullPage: true, maxHeight: 6000, selector: nil)
+      ) { r in
+        let out = Log.url.deletingLastPathComponent().appendingPathComponent("shot-test.png")
+        switch r {
+        case .success(let png):
+          try? png.write(to: out)
+          Log.write("[shots] test ok: \(png.count) bytes")
+        case .failure(let e):
+          Log.write("[shots] test failed: \(e)")
+        }
+        NSApp.terminate(nil)
+      }
+    }
     if let dir = ProcessInfo.processInfo.environment["INLOOP_DEBUG_DIR"] {
       debug = DebugHook(dir: URL(fileURLWithPath: dir), web: web)
     }
@@ -177,7 +215,7 @@ final class AppModel: ObservableObject {
 
   private func startService() {
     do {
-      let s = try Service(repo: repo)
+      let s = try Service(Service.Launch.packaged() ?? Service.Launch.dev(repo: repo))
       service = s
       s.onReady = { [weak self] in self?.status = .idle }
       s.onEvent = { [weak self] e in self?.event(e) }
@@ -215,7 +253,8 @@ final class AppModel: ObservableObject {
   // ── calls from the window ─────────────────────────────────────────────────────────────────
 
   private func call(_ method: String, _ params: [Any], _ reply: @escaping (Result<Any, Error>) -> Void) {
-    if method.hasPrefix("account:") || method.hasPrefix("media:") || method == "voice:hold"
+    if method.hasPrefix("account:") || method.hasPrefix("media:") || method.hasPrefix("app:")
+      || method == "voice:hold"
       || method == "voice:target"
     {
       return local(method, params, reply)
@@ -227,6 +266,15 @@ final class AppModel: ObservableObject {
   /// Calls the shell answers itself: the account, audio devices and voice.
   private func local(_ method: String, _ params: [Any], _ reply: @escaping (Result<Any, Error>) -> Void) {
     switch method {
+    case "app:checks":
+      reply(.success(["git": Self.hasDeveloperTools()]))
+    case "app:install-tools":
+      // Apple's own installer dialog for the command line tools (git comes with them).
+      let p = Process()
+      p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
+      p.arguments = ["--install"]
+      try? p.run()
+      reply(.success(NSNull()))
     case "account:status":
       reply(.success(Account.status()))
     case "account:set-key":
@@ -399,6 +447,10 @@ final class AppModel: ObservableObject {
         return
       }
       Log.write("[voice] microphone permission: \(ok ? "granted" : "denied")")
+      // Speech recognition is asked right after the microphone, in the same explained moment.
+      if ok, Transcriber.permission == "prompt" {
+        Transcriber.requestAccess { granted in Log.write("[voice] speech recognition: \(granted)") }
+      }
       guard ok else {
         self.voice.status(mic: "denied")
         done(["mic": "denied", "echoCancellation": false])
@@ -448,6 +500,23 @@ final class AppModel: ObservableObject {
           id: "aec-test",
           text: "Since last time, I made the bakery name bigger, added the weekend preorder button, and put your hours at the top of the page. Where would you like to start: the header, the preorder button, or the hours?")
       }
+    }
+  }
+
+  /// Projects are git repos, and on macOS git comes with Apple's command line tools. Without
+  /// them, /usr/bin/git is only a stub that asks to install them.
+  static func hasDeveloperTools() -> Bool {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
+    p.arguments = ["-p"]
+    p.standardOutput = FileHandle.nullDevice
+    p.standardError = FileHandle.nullDevice
+    do {
+      try p.run()
+      p.waitUntilExit()
+      return p.terminationStatus == 0
+    } catch {
+      return false
     }
   }
 
@@ -509,6 +578,22 @@ final class AppModel: ObservableObject {
   private func shell(_ m: [String: Any]) {
     guard let id = m["id"] as? String else { return }
     switch m["type"] as? String {
+    case "screenshot":
+      guard let u = (m["url"] as? String).flatMap(URL.init(string:)) else { return }
+      let num = { (k: String, d: Double) in CGFloat((m[k] as? NSNumber)?.doubleValue ?? d) }
+      screenshotter.take(
+        .init(
+          url: u, width: num("width", 1280), height: num("height", 800),
+          fullPage: m["fullPage"] as? Bool ?? true, maxHeight: num("maxHeight", 6000),
+          selector: m["selector"] as? String)
+      ) { [weak self] r in
+        switch r {
+        case .success(let png):
+          self?.service?.notify("screenshot:done", [id, png.base64EncodedString()])
+        case .failure(let e):
+          self?.service?.notify("screenshot:done", [id, NSNull(), e.localizedDescription])
+        }
+      }
     case "speak":
       voice.speak(id: id, text: m["text"] as? String ?? "")
     case "speak-stop":
@@ -579,6 +664,9 @@ final class DebugHook {
   }
 
   private func tick() {
+    // Only once the app's page has loaded; a command run against the blank document that
+    // precedes it is lost when the page replaces it (seen on slow Rosetta launches).
+    guard !web.view.isLoading, web.view.url?.scheme == "inloop-app" else { return }
     let cmd = dir.appendingPathComponent("cmd.js")
     guard let js = try? String(contentsOf: cmd, encoding: .utf8) else { return }
     try? FileManager.default.removeItem(at: cmd)

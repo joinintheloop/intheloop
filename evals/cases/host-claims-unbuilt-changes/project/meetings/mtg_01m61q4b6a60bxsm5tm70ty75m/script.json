@@ -1,0 +1,53 @@
+{
+  "meetingId": "mtg_01m61q4b6a60bxsm5tm70ty75m",
+  "kind": "onboarding",
+  "prepStatus": "ready",
+  "segments": [
+    {
+      "id": "welcome",
+      "title": "Welcome",
+      "say": "Say in one sentence how this works: we meet, I build in between, and next time I show you what changed. Then ask what we’re building.",
+      "stage": {
+        "kind": "agenda",
+        "items": [
+          "What are we building?",
+          "Who is it for?",
+          "What does done look like?",
+          "First plan",
+          "Next meeting"
+        ]
+      },
+      "prompt": "What are we building?"
+    },
+    {
+      "id": "audience",
+      "title": "Who it’s for",
+      "say": "Ask who it’s for and what they need from it.",
+      "stage": {
+        "kind": "text",
+        "title": "Who is it for?",
+        "body": ""
+      }
+    },
+    {
+      "id": "done",
+      "title": "What done looks like",
+      "say": "Ask what would make this a success, and what must be on it.",
+      "stage": {
+        "kind": "text",
+        "title": "What does done look like?",
+        "body": ""
+      }
+    },
+    {
+      "id": "plan",
+      "title": "First plan",
+      "say": "Propose a short first phase (3–5 tasks) and write it with update_plan.",
+      "stage": {
+        "kind": "text",
+        "title": "First plan",
+        "body": ""
+      }
+    }
+  ]
+}

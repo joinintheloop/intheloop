@@ -18,7 +18,9 @@ let package = Package(
         .unsafeFlags(["-w"]),
       ]
     ),
-    .executableTarget(name: "InLoop", dependencies: ["SpeexDSP"], path: "Sources/InLoop"),
+    .target(name: "ObjCCatch", path: "Sources/ObjCCatch"),
+    .executableTarget(
+      name: "InLoop", dependencies: ["SpeexDSP", "ObjCCatch"], path: "Sources/InLoop"),
   ],
   swiftLanguageModes: [.v5]
 )
