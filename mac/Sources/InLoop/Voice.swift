@@ -1,0 +1,495 @@
+import AVFoundation
+import CoreAudio
+
+/// Native meeting audio. The microphone runs through Apple's voice processing (echo
+/// cancellation, noise suppression), and the host's speech plays through the *same* engine, so
+/// the canceller knows what it's hearing back. That's what allows listening while the host
+/// talks, and interrupting it, instead of the Electron app's half duplex (mic paused while the
+/// host speaks).
+///
+/// Speech detection is the same energy detector as src/app/renderer/src/mic.ts, on 16 kHz mono.
+final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+  private var engine = AVAudioEngine()
+  private var player = AVAudioPlayerNode()
+  private let synth = AVSpeechSynthesizer()
+  private let playFormat = AVAudioFormat(standardFormatWithSampleRate: 22050, channels: 1)!
+  private let micFormat = AVAudioFormat(
+    commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
+  private var converter: AVAudioConverter?
+  private var monoIn: AVAudioFormat?
+  private let queue = DispatchQueue(label: "voice")
+
+  /// An utterance as a 16 kHz mono PCM16 WAV.
+  var onUtterance: ((Data) -> Void)?
+  var onLevel: ((Float, Bool) -> Void)?
+  /// The person started talking while the host was speaking.
+  var onBargeIn: (() -> Void)?
+  var onSpeechDone: ((String) -> Void)?
+
+  var mode = "always"  // or "push-to-talk"
+  /// The meeting's presence ("thinking", "speaking", "listening"). Mirrors the service.
+  var presence = "thinking"
+  private(set) var running = false
+  /// Muted by the person: nothing captured or sent, and the meter reads zero. Muting drops
+  /// anything already buffered (say, mid push-to-talk).
+  var muted = false {
+    didSet { if muted { queue.async { self.holding = false; self.reset() } } }
+  }
+  /// In a meeting, utterances go to the service; on the pre-join screen only the level shows.
+  var inMeeting = false
+  /// Chosen devices, by UID ('' = system default). Saved between launches.
+  var inputUID: String {
+    get { UserDefaults.standard.string(forKey: "inputDevice") ?? "" }
+    set { UserDefaults.standard.set(newValue, forKey: "inputDevice") }
+  }
+  var outputUID: String {
+    get { UserDefaults.standard.string(forKey: "outputDevice") ?? "" }
+    set { UserDefaults.standard.set(newValue, forKey: "outputDevice") }
+  }
+
+  // Detector state (all on `queue`).
+  private var frame: [Float] = []
+  private var preroll: [[Float]] = []
+  private var speech: [[Float]] = []
+  private var inSpeech = false
+  private var loud = 0
+  private var silentMs = 0.0
+  private var voicedMs = 0.0
+  private var floor: Float = 0.004
+  private var holding = false
+  private var speakingId: String?
+
+  private let FRAME = 1024
+  private let PREROLL = 5
+  private let END_SILENCE_MS = 900.0
+  private let MIN_SPEECH_MS = 350.0
+  private let MAX_SPEECH_MS = 30_000.0
+
+  override init() {
+    super.init()
+    synth.delegate = self
+    observeConfiguration()
+  }
+
+  static func requestAccess(_ done: @escaping (Bool) -> Void) {
+    switch AVCaptureDevice.authorizationStatus(for: .audio) {
+    case .authorized: done(true)
+    case .notDetermined:
+      AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { done(ok) } }
+    default: done(false)
+    }
+  }
+
+  private var outputReady = false
+  /// Whether the mic runs through Apple's voice processing. Off when the devices don't support
+  /// it (seen with a USB webcam mic at 16 kHz and the Mac mini's 48 kHz speakers: error -10875).
+  /// Then the mic pauses while the host speaks, like the Electron app.
+  private(set) var echoCancellation = false
+  /// What the window shows: "off", "on", "denied" or "error: …".
+  var onStatus: (([String: Any]) -> Void)?
+
+  private func applyDevices() {
+    if !inputUID.isEmpty, let d = Devices.find(uid: inputUID, input: true),
+      let unit = engine.inputNode.audioUnit, !Devices.use(d.id, on: unit)
+    {
+      Log.write("[voice] couldn't select input \(d.name)")
+    }
+    if !outputUID.isEmpty, let d = Devices.find(uid: outputUID, input: false),
+      let unit = engine.outputNode.audioUnit, !Devices.use(d.id, on: unit)
+    {
+      Log.write("[voice] couldn't select output \(d.name)")
+    }
+  }
+
+  /// Restarts audio on newly chosen devices.
+  func restart() {
+    let wasRunning = running
+    stopSpeaking()
+    stop()
+    rebuild()
+    if wasRunning {
+      do { try start() } catch { Log.write("[voice] restart failed: \(error)") }
+    }
+  }
+
+  /// Speakers only: the host can talk even with no microphone (permission denied, or a test).
+  func startOutput() throws {
+    if !outputReady {
+      if !running { applyOutputOnly() }
+      engine.attach(player)
+      engine.connect(player, to: engine.mainMixerNode, format: playFormat)
+      outputReady = true
+    }
+    if !engine.isRunning {
+      engine.prepare()
+      try engine.start()
+    }
+  }
+
+  private func applyOutputOnly() {
+    if !outputUID.isEmpty, let d = Devices.find(uid: outputUID, input: false),
+      let unit = engine.outputNode.audioUnit
+    {
+      _ = Devices.use(d.id, on: unit)
+    }
+  }
+
+  /// A fresh engine, after a failed voice-processing start left the old one unusable.
+  private func rebuild() {
+    engine.stop()
+    if let o = configObserver { NotificationCenter.default.removeObserver(o) }
+    engine = AVAudioEngine()
+    player = AVAudioPlayerNode()
+    outputReady = false
+    observeConfiguration()
+  }
+
+  private var configObserver: NSObjectProtocol?
+
+  /// A device plugged in or out, or its format changed: the engine stops itself. Rebuild and
+  /// carry on with whatever was running (rather than sitting silent with `running` still true).
+  private func observeConfiguration() {
+    configObserver = NotificationCenter.default.addObserver(
+      forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+    ) { [weak self] _ in
+      guard let self else { return }
+      Log.write("[voice] audio configuration changed; restarting")
+      self.restart()
+    }
+  }
+
+  /// The microphone, with voice processing when the hardware allows it. Speech plays through
+  /// the same engine, which is what lets the echo canceller subtract it.
+  func start() throws {
+    guard !running else { return }
+    do {
+      try startInput(voiceProcessing: true)
+      echoCancellation = true
+    } catch {
+      Log.write("[voice] voice processing unavailable (\(error)); using the plain mic")
+      rebuild()
+      try startInput(voiceProcessing: false)
+      echoCancellation = false
+    }
+    running = true
+    Log.write("[voice] mic started, echo cancellation \(echoCancellation), mode \(mode)")
+    status(mic: "on")
+  }
+
+  private func startInput(voiceProcessing: Bool) throws {
+    if engine.isRunning { engine.stop() }
+    let input = engine.inputNode
+    if voiceProcessing { try input.setVoiceProcessingEnabled(true) }
+    applyDevices()
+    let inFormat = input.outputFormat(forBus: 0)
+    guard inFormat.sampleRate > 0, inFormat.channelCount > 0 else {
+      throw NSError(domain: "InLoop", code: 1, userInfo: [NSLocalizedDescriptionKey: "no input device"])
+    }
+    // Voice processing can report several channels; the first carries the processed voice.
+    monoIn = AVAudioFormat(
+      commonFormat: .pcmFormatFloat32, sampleRate: inFormat.sampleRate, channels: 1,
+      interleaved: false)
+    converter = monoIn.flatMap { AVAudioConverter(from: $0, to: micFormat) }
+    input.removeTap(onBus: 0)
+    input.installTap(onBus: 0, bufferSize: 2048, format: inFormat) { [weak self] buf, _ in
+      self?.captured(buf)
+    }
+    do {
+      try startOutput()
+    } catch {
+      input.removeTap(onBus: 0)
+      throw error
+    }
+    Log.write("[voice] input \(inFormat.sampleRate) Hz, \(inFormat.channelCount) ch, voice processing \(voiceProcessing)")
+  }
+
+  func status(mic: String) {
+    let s: [String: Any] = [
+      "type": "audio", "mic": mic, "echoCancellation": echoCancellation,
+      "input": Devices.find(uid: inputUID, input: true)?.name ?? Self.deviceName(input: true),
+      "output": Devices.find(uid: outputUID, input: false)?.name ?? Self.deviceName(input: false),
+    ]
+    DispatchQueue.main.async { self.onStatus?(s) }
+  }
+
+  /// The default input or output device's name, for "Using C920 / Mac mini Speakers".
+  static func deviceName(input: Bool) -> String {
+    var addr = AudioObjectPropertyAddress(
+      mSelector: input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice,
+      mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    var id = AudioObjectID(0)
+    var size = UInt32(MemoryLayout<AudioObjectID>.size)
+    guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id) == noErr
+    else { return "" }
+    var nameAddr = AudioObjectPropertyAddress(
+      mSelector: kAudioObjectPropertyName, mScope: kAudioObjectPropertyScopeGlobal,
+      mElement: kAudioObjectPropertyElementMain)
+    var name: Unmanaged<CFString>?
+    size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+    guard AudioObjectGetPropertyData(id, &nameAddr, 0, nil, &size, &name) == noErr else { return "" }
+    return (name?.takeRetainedValue() as String?) ?? ""
+  }
+
+  func stop() {
+    if running { engine.inputNode.removeTap(onBus: 0) }
+    player.stop()
+    engine.stop()
+    running = false
+  }
+
+  func hold(_ down: Bool) {
+    Log.write("[voice] hold \(down) (mode \(mode))")
+    queue.async {
+      guard self.mode == "push-to-talk" else { return }
+      if down, !self.holding {
+        self.holding = true
+        self.speech = self.preroll
+      } else if !down, self.holding {
+        self.holding = false
+        self.flush()
+      }
+    }
+  }
+
+  // ── speaking ─────────────────────────────────────────────────────────────────────────────
+
+  func speak(id: String, text: String) {
+    Log.write("[voice] speak \(id): \(text.prefix(60))")
+    stopSpeaking()
+    // Every callback below checks its generation: a stopped utterance's late callbacks (buffers
+    // played out by player.stop(), the synthesizer finishing) must not touch the next one.
+    speechGen += 1
+    let gen = speechGen
+    speakingId = id
+    pendingBuffers = 0
+    synthesized = false
+    do { try startOutput() } catch {
+      Log.write("[voice] can't play speech: \(error)")
+      speakingId = nil
+      onSpeechDone?(id)
+      return
+    }
+    player.play()
+    let utterance = AVSpeechUtterance(string: text)
+    utterance.rate = 0.52
+    currentUtterance = utterance
+    var toPlay: AVAudioConverter?
+    synth.write(utterance) { [weak self] buffer in
+      guard let self, let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0 else { return }
+      let out: AVAudioPCMBuffer?
+      if pcm.format == self.playFormat {
+        out = pcm
+      } else {
+        if toPlay == nil { toPlay = AVAudioConverter(from: pcm.format, to: self.playFormat) }
+        out = toPlay.flatMap { Self.convert(pcm, with: $0, to: self.playFormat) }
+      }
+      guard let out else { return }
+      DispatchQueue.main.async {
+        guard self.speechGen == gen else { return }
+        self.pendingBuffers += 1
+        self.player.scheduleBuffer(out, completionCallbackType: .dataPlayedBack) { _ in
+          DispatchQueue.main.async {
+            guard self.speechGen == gen else { return }
+            self.pendingBuffers -= 1
+            self.finishIfDone(gen)
+          }
+        }
+      }
+    }
+  }
+
+  /// Done when the synthesizer has produced everything and all of it has played.
+  private func finishIfDone(_ gen: Int) {
+    guard speechGen == gen, let id = speakingId, synthesized, pendingBuffers <= 0 else { return }
+    Log.write("[voice] speech \(id) finished playing")
+    speakingId = nil
+    onSpeechDone?(id)
+  }
+
+  private var speechGen = 0
+  private var currentUtterance: AVSpeechUtterance?
+  private var pendingBuffers = 0
+  private var synthesized = false
+
+  func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
+    DispatchQueue.main.async {
+      guard u === self.currentUtterance else { return }
+      self.synthesized = true
+      self.finishIfDone(self.speechGen)
+    }
+  }
+
+  func stopSpeaking() {
+    guard let id = speakingId else { return }
+    speechGen += 1
+    speakingId = nil
+    currentUtterance = nil
+    synth.stopSpeaking(at: .immediate)
+    player.stop()
+    onSpeechDone?(id)
+  }
+
+  var isSpeaking: Bool { speakingId != nil }
+
+  // ── listening ────────────────────────────────────────────────────────────────────────────
+
+  private var statFrames = 0
+  private var statPeak: Float = 0
+  private var statAt = Date()
+
+  private func captured(_ buf: AVAudioPCMBuffer) {
+    guard let ch = buf.floatChannelData, let monoIn, let converter else { return }
+    for i in 0..<Int(buf.frameLength) { statPeak = max(statPeak, abs(ch[0][i])) }
+    statFrames += Int(buf.frameLength)
+    if Date().timeIntervalSince(statAt) >= 2 {
+      Log.write("[voice] mic: \(statFrames) samples in 2s, peak \(String(format: "%.4f", statPeak)), presence \(presence), speaking \(isSpeaking), mode \(mode)")
+      statFrames = 0
+      statPeak = 0
+      statAt = Date()
+    }
+    guard let mono = AVAudioPCMBuffer(pcmFormat: monoIn, frameCapacity: buf.frameLength),
+      let dst = mono.floatChannelData
+    else { return }
+    mono.frameLength = buf.frameLength
+    dst[0].update(from: ch[0], count: Int(buf.frameLength))
+    guard let out = Self.convert(mono, with: converter, to: micFormat),
+      let data = out.floatChannelData
+    else { return }
+    let samples = Array(UnsafeBufferPointer(start: data[0], count: Int(out.frameLength)))
+    queue.async { self.feed(samples) }
+  }
+
+  /// Test path (INLOOP_FAKE_MIC): 16 kHz mono samples straight into the detector.
+  func feedFake(_ samples: [Float]) {
+    queue.async { self.feed(samples) }
+  }
+
+  private func feed(_ samples: [Float]) {
+    frame.append(contentsOf: samples)
+    while frame.count >= FRAME {
+      let f = Array(frame.prefix(FRAME))
+      frame.removeFirst(FRAME)
+      process(f)
+    }
+  }
+
+  private func process(_ f: [Float]) {
+    let rms = sqrt(f.reduce(0) { $0 + $1 * $1 } / Float(f.count))
+    let ms = Double(FRAME) / 16000 * 1000
+    let speaking = DispatchQueue.main.sync { (self.isSpeaking, self.presence) }
+    // While the host thinks, nobody has the floor; while it speaks, listen for an interruption.
+    if muted || (speaking.1 == "thinking" && !speaking.0) || (speaking.0 && !echoCancellation) {
+      reset()
+      preroll = []
+      level(0, false)
+      return
+    }
+    if mode == "push-to-talk" {
+      level(rms, holding)
+      if holding { speech.append(f) } else { pushPreroll(f) }
+      return
+    }
+    // Echo cancellation leaves some residue of the host's voice, so interrupting takes more.
+    let threshold = max(0.012, floor * 3) * (speaking.0 ? 2.5 : 1)
+    let isLoud = rms > threshold
+    if !inSpeech {
+      floor = floor * 0.95 + rms * 0.05
+      pushPreroll(f)
+      loud = isLoud ? loud + 1 : 0
+      if loud >= (speaking.0 ? 4 : 2) {
+        inSpeech = true
+        silentMs = 0
+        speech = preroll
+        if speaking.0 { DispatchQueue.main.async { self.onBargeIn?() } }
+      }
+    } else {
+      speech.append(f)
+      silentMs = isLoud ? 0 : silentMs + ms
+      if isLoud { voicedMs += ms }
+      if silentMs >= END_SILENCE_MS || Double(speech.count) * ms >= MAX_SPEECH_MS { flush() }
+    }
+    level(rms, inSpeech)
+  }
+
+  private func level(_ v: Float, _ hearing: Bool) {
+    DispatchQueue.main.async { self.onLevel?(v, hearing) }
+  }
+
+  private func pushPreroll(_ f: [Float]) {
+    preroll.append(f)
+    if preroll.count > PREROLL { preroll.removeFirst() }
+  }
+
+  private func flush() {
+    let frames = speech
+    let voiced = voicedMs
+    Log.write("[voice] utterance: \(frames.count) frames, \(Int(voiced)) ms voiced, mode \(mode)")
+    reset()
+    // Blips aren't turns; push-to-talk is deliberate, so it always sends.
+    if voiced < MIN_SPEECH_MS && mode == "always" { return }
+    guard !frames.isEmpty, DispatchQueue.main.sync(execute: { self.inMeeting && !self.muted })
+    else { return }
+    let wav = Self.wav(frames.flatMap { $0 })
+    DispatchQueue.main.async { self.onUtterance?(wav) }
+  }
+
+  private func reset() {
+    voicedMs = 0
+    inSpeech = false
+    speech = []
+    loud = 0
+    silentMs = 0
+  }
+
+  // ── helpers ──────────────────────────────────────────────────────────────────────────────
+
+  static func convert(_ buf: AVAudioPCMBuffer, with c: AVAudioConverter, to format: AVAudioFormat)
+    -> AVAudioPCMBuffer?
+  {
+    let ratio = format.sampleRate / buf.format.sampleRate
+    let cap = AVAudioFrameCount(Double(buf.frameLength) * ratio) + 32
+    guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: cap) else { return nil }
+    var fed = false
+    var err: NSError?
+    c.convert(to: out, error: &err) { _, status in
+      if fed {
+        status.pointee = .noDataNow
+        return nil
+      }
+      fed = true
+      status.pointee = .haveData
+      return buf
+    }
+    return err == nil ? out : nil
+  }
+
+  static func wav(_ samples: [Float]) -> Data {
+    var d = Data()
+    func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+    func u16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+    let n = UInt32(samples.count)
+    d.append(contentsOf: Array("RIFF".utf8)); u32(36 + n * 2)
+    d.append(contentsOf: Array("WAVEfmt ".utf8)); u32(16); u16(1); u16(1)
+    u32(16000); u32(32000); u16(2); u16(16)
+    d.append(contentsOf: Array("data".utf8)); u32(n * 2)
+    for s in samples {
+      u16(UInt16(bitPattern: Int16(max(-1, min(1, s)) * 32767)))
+    }
+    return d
+  }
+
+  /// Reads a WAV (any format AVAudioFile reads) as 16 kHz mono floats.
+  static func loadSamples(_ url: URL) -> [Float]? {
+    guard let file = try? AVAudioFile(forReading: url),
+      let src = AVAudioPCMBuffer(
+        pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+      (try? file.read(into: src)) != nil
+    else { return nil }
+    let target = AVAudioFormat(
+      commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
+    guard let c = AVAudioConverter(from: src.format, to: target),
+      let out = convert(src, with: c, to: target), let ch = out.floatChannelData
+    else { return nil }
+    return Array(UnsafeBufferPointer(start: ch[0], count: Int(out.frameLength)))
+  }
+}

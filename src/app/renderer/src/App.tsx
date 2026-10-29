@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { StageItem } from '../../../core/meeting/stage';
 import type {
   Ask,
+  AudioStatus,
   InLoopApi,
   Presence,
   ProjectSummary,
@@ -9,7 +10,9 @@ import type {
   UiEvent,
   VoiceSettings,
 } from '../../shared/ipc';
+import { cameraPrefs, media, startCamera, stopCamera, useUiEvents, webMicId } from './media';
 import { Mic } from './mic';
+import { AudioLine, Bars, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
 import { TracePanel } from './TracePanel';
 
 declare global {
@@ -24,7 +27,7 @@ type Usage = Extract<UiEvent, { type: 'usage' }>;
 type View =
   | { kind: 'lobby' }
   | { kind: 'prejoin'; link: SessionLinkInfo }
-  | { kind: 'meeting'; project: ProjectSummary; bookingId?: string }
+  | { kind: 'meeting'; project: ProjectSummary; bookingId?: string; muted?: boolean }
   | { kind: 'after'; project: ProjectSummary; bookingId?: string };
 type StageState = { item: StageItem; url?: string; images?: Record<string, string> };
 
@@ -45,6 +48,7 @@ export function App() {
   const closeTrace = useCallback(() => setTrace(null), []);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const joinTicket = useRef(0);
 
   // ⌘⇧D opens the trace viewer from anywhere. It sits over the room, so a meeting keeps going.
   useEffect(() => {
@@ -79,15 +83,27 @@ export function App() {
   return (
     <>
       {view.kind === 'lobby' && (
-        <Lobby onStart={(p) => setView({ kind: 'meeting', project: p })} onTrace={openTrace} />
+        <Lobby
+          onStart={(p) => {
+            // Only the latest pick counts, and only while still in the lobby.
+            const ticket = ++joinTicket.current;
+            void api.joinInfo(p.name).then((link) => {
+              if (ticket === joinTicket.current && viewRef.current.kind === 'lobby') {
+                setView({ kind: 'prejoin', link });
+              }
+            });
+          }}
+          onTrace={openTrace}
+        />
       )}
       {view.kind === 'prejoin' && (
         <PreJoin
           link={view.link}
-          onJoin={(bookingId) =>
+          onJoin={({ bookingId, muted }) =>
             setView({
               kind: 'meeting',
               project: view.link.project,
+              muted,
               ...(bookingId && { bookingId }),
             })
           }
@@ -99,6 +115,7 @@ export function App() {
           key={view.project.name}
           project={view.project}
           {...(view.bookingId && { bookingId: view.bookingId })}
+          muted={view.kind === 'meeting' && Boolean(view.muted)}
           after={view.kind === 'after'}
           onEnded={() => setView({ ...view, kind: 'after' })}
           onDone={() => setView({ kind: 'lobby' })}
@@ -114,78 +131,6 @@ export function App() {
       )}
     </>
   );
-}
-
-// ── Pre-join (from a calendar link) ──────────────────────────────────────────────────────
-
-function PreJoin({
-  link,
-  onJoin,
-  onBack,
-}: {
-  link: SessionLinkInfo;
-  onJoin: (bookingId?: string) => void;
-  onBack: () => void;
-}) {
-  const when = link.when ? formatWhen(link.when) : '';
-  const status =
-    link.status === 'booked'
-      ? `Booked for ${when}`
-      : link.status === 'held'
-        ? 'This meeting already happened.'
-        : 'This booking was moved or cancelled.';
-  const work =
-    link.changes > 0
-      ? `${link.changes} change${link.changes === 1 ? '' : 's'} built since last time, ready to show.`
-      : 'Nothing new was built since last time, probably because the app was closed. You can still meet; Claude will offer to reschedule.';
-  return (
-    <main className="prejoin">
-      <section className="prejoin-tile" aria-label="What's ready">
-        <span className={link.changes > 0 ? 'prejoin-count' : 'prejoin-count none'}>
-          {link.changes}
-        </span>
-        <span className="prejoin-count-label">
-          {link.changes === 1 ? 'change to show' : 'changes to show'}
-        </span>
-      </section>
-      <section className="prejoin-side">
-        <p className="prejoin-project">{link.project.title}</p>
-        <h1>{status}</h1>
-        <p className="prejoin-work">{work}</p>
-        {link.agenda.length > 0 && (
-          <ol className="agenda prejoin-agenda">
-            {link.agenda.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ol>
-        )}
-        <div className="prejoin-actions">
-          <button
-            type="button"
-            onClick={() => onJoin(link.status === 'booked' ? link.meetingId : undefined)}
-          >
-            {link.status === 'booked' ? 'Join now' : 'Start a meeting'}
-          </button>
-          <button type="button" className="quiet" onClick={onBack}>
-            Back to projects
-          </button>
-        </div>
-        <p className="footnote">
-          The microphone turns on when you join. Audio is transcribed on this Mac.
-        </p>
-      </section>
-    </main>
-  );
-}
-
-function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 }
 
 // ── Lobby ────────────────────────────────────────────────────────────────────────────────
@@ -286,6 +231,7 @@ function Lobby({
 function Meeting(props: {
   project: ProjectSummary;
   bookingId?: string;
+  muted: boolean;
   after: boolean;
   onEnded: () => void;
   onDone: () => void;
@@ -295,6 +241,10 @@ function Meeting(props: {
   const [lines, setLines] = useState<Line[]>([]);
   const [stage, setStage] = useState<StageState | null>(null);
   const [booked, setBooked] = useState<{ meetingId: string; when: string } | null>(null);
+  const [muted, setMuted] = useState(props.muted);
+  const [audio, setAudio] = useState<AudioStatus | null>(null);
+  const [camOn, setCamOn] = useState(cameraPrefs.on);
+  const selfView = useRef<HTMLVideoElement>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [decided, setDecided] = useState<string>('');
   const [phase, setPhase] = useState('opening');
@@ -313,6 +263,8 @@ function Meeting(props: {
   const [micError, setMicError] = useState('');
   const mic = useRef<Mic | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
   const pointedRef = useRef(pointed);
   pointedRef.current = pointed;
   const presenceRef = useRef(presence);
@@ -329,6 +281,8 @@ function Meeting(props: {
           setLines((l) => [...l, { who: 'host', text: e.text }]);
           break;
         case 'you':
+          // The native shell attached the pointed element to that spoken turn; it's used now.
+          if (api.nativeVoice && e.target) setPointed(null);
           setLines((l) => [
             ...l,
             { who: 'you', text: e.text, ...(e.target && { target: e.target }) },
@@ -349,6 +303,13 @@ function Meeting(props: {
           break;
         case 'booked':
           setBooked({ meetingId: e.meetingId, when: e.when });
+          break;
+        case 'mic':
+          setLevel(e.level);
+          setHearing(e.hearing);
+          break;
+        case 'audio':
+          setAudio(e);
           break;
         case 'ask':
           setAsk(e.ask);
@@ -415,6 +376,10 @@ function Meeting(props: {
   useEffect(() => {
     frame.current?.contentWindow?.postMessage({ type: 'inloop:point-mode', on: pointing }, '*');
   }, [pointing]);
+  // A native shell sends spoken turns itself, so it needs to know what's being pointed at.
+  useEffect(() => {
+    api.nativeVoice?.setTarget(pointed?.selector ?? null);
+  }, [pointed]);
   useEffect(() => {
     const sel = stage?.item.kind === 'site' ? stage.item.selector : undefined;
     const t = setTimeout(
@@ -433,7 +398,8 @@ function Meeting(props: {
 
   // The microphone.
   useEffect(() => {
-    if (!voice || props.after) return;
+    // A native shell listens itself, with echo cancellation, and sends the level as events.
+    if (!voice || props.after || api.nativeVoice) return;
     if (!voice.sttReady) {
       setMicError(
         "Speech recognition isn't set up, so type instead. See the README to install whisper.cpp.",
@@ -462,22 +428,66 @@ function Meeting(props: {
       },
     );
     m.mode = voice.listening;
+    m.muted = mutedRef.current;
     // Start paused if the host is mid-turn; the presence effect below keeps this in sync.
     m.paused = presenceRef.current === 'speaking' || presenceRef.current === 'thinking';
     mic.current = m;
     api
       .fakeMic()
-      .then((fake) => m.start(fake ?? undefined))
-      .catch(() =>
-        setMicError(
-          'Microphone access is off. Allow it in System Settings, Privacy & Security, Microphone, or type below.',
-        ),
-      );
+      .then((fake) => m.start(fake ?? undefined, webMicId() || undefined))
+      .then(() => setAudio({ mic: 'on', echoCancellation: false }))
+      .catch(() => setAudio({ mic: 'denied', echoCancellation: false }));
     return () => m.stop();
   }, [voice, props.after]);
   useEffect(() => {
     if (mic.current) mic.current.paused = presence === 'speaking' || presence === 'thinking';
   }, [presence]);
+
+  // Mute (⌘D, as in a video call): the native shell stops capturing; Electron's mic drops audio.
+  useEffect(() => {
+    if (mic.current) mic.current.muted = muted;
+    void media.setMuted(muted);
+    if (muted) {
+      setLevel(0);
+      setHearing(false);
+    }
+  }, [muted]);
+
+  // The self-view: the same local camera stream as the pre-join tile. Never sent anywhere.
+  useEffect(() => {
+    if (!camOn || props.after) {
+      stopCamera();
+      return;
+    }
+    let alive = true;
+    startCamera()
+      .then((stream) => {
+        if (alive && selfView.current) selfView.current.srcObject = stream;
+      })
+      .catch(() => setCamOn(false));
+    return () => {
+      alive = false;
+    };
+  }, [camOn, props.after]);
+  useEffect(() => () => stopCamera(), []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.metaKey || e.shiftKey) return;
+      if (e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setMuted((m) => !m);
+      } else if (e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        setCamOn((c) => {
+          cameraPrefs.on = !c;
+          return !c;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Hold space to talk (push-to-talk mode), unless typing.
   useEffect(() => {
@@ -487,12 +497,16 @@ function Meeting(props: {
     const down = (e: KeyboardEvent) => {
       if (e.code === 'Space' && !typing(e) && !e.repeat) {
         e.preventDefault();
-        mic.current?.hold(true);
+        if (api.nativeVoice) api.nativeVoice.hold(true);
+        else mic.current?.hold(true);
       }
       if (e.code === 'Escape') void api.stopSpeaking();
     };
     const up = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !typing(e)) mic.current?.hold(false);
+      if (e.code === 'Space' && !typing(e)) {
+        if (api.nativeVoice) api.nativeVoice.hold(false);
+        else mic.current?.hold(false);
+      }
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -507,11 +521,12 @@ function Meeting(props: {
 
   const presenceLabel = useMemo(() => {
     if (props.after) return build.status === 'done' ? 'Done for now' : 'Building';
+    if (muted && presence !== 'speaking' && presence !== 'thinking') return "You're muted";
     if (presence === 'speaking') return 'Speaking';
     if (presence === 'thinking') return 'Thinking';
     if (voice?.listening === 'push-to-talk') return hearing ? 'Hearing you' : 'Hold space to talk';
     return hearing ? 'Hearing you' : 'Listening';
-  }, [presence, hearing, voice, props.after, build.status]);
+  }, [presence, hearing, voice, props.after, build.status, muted]);
 
   return (
     <div className="room">
@@ -599,10 +614,20 @@ function Meeting(props: {
       </section>
 
       <aside className="side">
+        {camOn && !props.after && (
+          <video
+            ref={selfView}
+            autoPlay
+            muted
+            playsInline
+            className="self-view"
+            aria-label="Your camera (only you see this)"
+          />
+        )}
         <PresenceRings
           presence={props.after ? 'thinking' : presence}
-          level={level}
-          hearing={hearing}
+          level={muted ? 0 : level}
+          hearing={hearing && !muted}
         />
         <p className="presence-label" aria-live="polite">
           {presenceLabel}
@@ -611,6 +636,37 @@ function Meeting(props: {
           <button type="button" className="link interrupt" onClick={() => void api.stopSpeaking()}>
             Interrupt (Esc)
           </button>
+        )}
+        {!props.after && (
+          <div className="call-controls">
+            <button
+              type="button"
+              className={`round${muted ? ' off' : ''}`}
+              aria-pressed={!muted}
+              aria-label={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
+              title={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
+              onClick={() => setMuted((m) => !m)}
+            >
+              <MicIcon off={muted} />
+              {!muted && <Bars level={level} />}
+            </button>
+            <button
+              type="button"
+              className={`round${camOn ? '' : ' off'}`}
+              aria-pressed={camOn}
+              aria-label={camOn ? 'Turn off camera (⌘E)' : 'Turn on camera (⌘E)'}
+              title={camOn ? 'Turn off camera (⌘E)' : 'Turn on camera (⌘E)'}
+              onClick={() =>
+                setCamOn((c) => {
+                  cameraPrefs.on = !c;
+                  return !c;
+                })
+              }
+            >
+              <CamIcon off={!camOn} />
+            </button>
+            {audio && <AudioLine status={audio} muted={muted} />}
+          </div>
         )}
 
         <Transcript lines={lines} />

@@ -42,7 +42,21 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 
 `src/core` imports nothing from the CLI or Electron. The M3 Electron main process, the M2 eval runner, and future email or phone channels reuse it as is.
 
-## The app (ADR-008)
+## The Mac app (ADR-013)
+```
+mac/Sources/InLoop/App.swift      SwiftUI app: window, menu bar item, notifications, inloop:// links, calls from the window
+mac/Sources/InLoop/WebShell.swift WKWebView serving out/renderer over inloop-app://, the window.inloop bridge
+mac/Sources/InLoop/Service.swift  runs src/service/stdio.ts and speaks its JSON-RPC
+mac/Sources/InLoop/Voice.swift    AVAudioEngine mic (voice processing when the devices allow it), voice detector, speech
+mac/Sources/InLoop/Devices.swift  CoreAudio device list and selection
+```
+- The window is the same React app as the Electron build. Everything around it is native.
+- **Audio:** the shell captures the mic and plays the host's speech through one engine, so Apple's echo canceller can subtract it. Where the devices don't support that (a USB webcam mic with separate speakers), it falls back to pausing the mic while the host speaks, and says so.
+- **Pre-join for every meeting:** the device check (camera preview, mic level, pickers, Test speaker, an honest line about interrupting). In the room: mute (⌘D) and camera (⌘E).
+- Closing the window keeps the app, and the build, running in the menu bar.
+- **Dev:** `npm run app:build && mac/build.sh`, then open `mac/build/In the Loop.app`. Logs go to `~/Library/Logs/In the Loop/shell.log`. `INLOOP_DEBUG_DIR` turns on a control hook that the smoke test uses.
+
+## The Electron app (ADR-008; kept until the native app is packaged)
 ```
 src/app/main/       Electron shell: window, permissions, links, IPC → InLoopService (in-process)
 src/app/preload/    contextBridge API (window.inloop); the renderer has no Node access

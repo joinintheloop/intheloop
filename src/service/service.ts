@@ -19,6 +19,7 @@ import type { StageItem } from '../core/meeting/stage.js';
 import { LivePreview } from '../core/preview/live.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
+import { dueBooking } from '../core/project/store.js';
 import type { TraceEvent } from '../core/trace/events.js';
 import {
   isRunId,
@@ -147,6 +148,12 @@ export class InLoopService {
       }
       case 'calendar:target':
         return this.calendarTarget(a, b, c);
+      case 'join:info': {
+        const project = str(a, 63) ?? '';
+        const id = str(b, 64);
+        if (id && !MEETING_ID.test(id)) throw new Error('not a meeting id');
+        return this.joinInfo(project, id);
+      }
       default:
         throw new Error(`unknown method ${method}`);
     }
@@ -398,6 +405,25 @@ export class InLoopService {
     if (!booking.invite || !/^meetings\/mtg_[0-9a-z_]+\/invite\.ics$/.test(booking.invite))
       throw new Error('This booking has no invite file.');
     return { kind: 'path', value: join(store.dir, booking.invite) };
+  }
+
+  /**
+   * The pre-join screen's facts for a project: the booking it fulfils (named, or whichever is
+   * due), else an unbooked meeting "now".
+   */
+  async joinInfo(project: string, meetingId?: string): Promise<SessionLinkInfo> {
+    if (meetingId) return this.resolveLink({ kind: 'session', project, meetingId });
+    const store = openProject(project);
+    const due = dueBooking(store.meetings());
+    if (due) return this.resolveLink({ kind: 'session', project, meetingId: due.id });
+    const last = store.lastHeldMeeting();
+    return {
+      project: this.summary(project),
+      meetingId: '',
+      status: 'now',
+      agenda: [],
+      changes: last ? (await changesSince(store.dir, last)).length : 0,
+    };
   }
 
   async resolveLink(link: InLoopLink): Promise<SessionLinkInfo> {

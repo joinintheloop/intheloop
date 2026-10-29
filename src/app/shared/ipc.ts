@@ -26,8 +26,11 @@ export interface ProjectSummary {
 export interface SessionLinkInfo {
   project: ProjectSummary;
   meetingId: string;
-  /** booked: join it. held: it already happened. missing: no such booking (cancelled or rebooked). */
-  status: 'booked' | 'held' | 'missing';
+  /**
+   * booked: join it. held: it already happened. missing: no such booking (cancelled or
+   * rebooked). now: an unbooked meeting started from the project list.
+   */
+  status: 'booked' | 'held' | 'missing' | 'now';
   when?: string;
   agenda: string[];
   /** Builder changes since the last meeting. 0 means the host will offer to reschedule. */
@@ -61,6 +64,10 @@ export type UiEvent =
       images?: Record<string, string>;
     }
   | { type: 'booked'; meetingId: string; when: string }
+  /** From a shell that captures audio itself (nativeVoice): the level meter. */
+  | { type: 'mic'; level: number; hearing: boolean }
+  /** The microphone's state, so the window can say plainly what's happening. */
+  | ({ type: 'audio' } & AudioStatus)
   | { type: 'open-link'; link: SessionLinkInfo }
   | { type: 'ask'; ask: Ask }
   | { type: 'answered'; id: string; text: string }
@@ -78,6 +85,42 @@ export type UiEvent =
   | { type: 'build'; status: 'started' | 'progress' | 'done' | 'failed'; text: string }
   | { type: 'error'; message: string };
 
+export interface AudioStatus {
+  mic: 'on' | 'off' | 'muted' | 'denied' | 'error';
+  /** Echo cancellation: you can talk while Claude is speaking. Without it the mic pauses. */
+  echoCancellation: boolean;
+  input?: string;
+  output?: string;
+}
+
+export interface AudioDevice {
+  id: string;
+  name: string;
+}
+
+export interface AudioDevices {
+  inputs: AudioDevice[];
+  outputs: AudioDevice[];
+  /** Selected ids ('' = the system default). */
+  input: string;
+  output: string;
+}
+
+/**
+ * Microphone and speaker control from a shell that owns audio (the native app). The window
+ * uses it for the pre-join device check and the mute button.
+ */
+export interface MediaApi {
+  devices(): Promise<AudioDevices>;
+  select(kind: 'input' | 'output', id: string): Promise<AudioDevices>;
+  /** Mic on without a meeting, for the level meter on the pre-join screen. */
+  preview(on: boolean): Promise<AudioStatus>;
+  testSpeaker(): Promise<void>;
+  setMuted(muted: boolean): Promise<void>;
+  /** Opens System Settings at the microphone or camera privacy pane. */
+  openSettings(pane: 'microphone' | 'camera'): Promise<void>;
+}
+
 export type Answer =
   | { id: string; kind: 'choice'; optionId: string }
   | { id: string; kind: 'confirm'; yes: boolean }
@@ -94,6 +137,8 @@ export interface InLoopApi {
   addToCalendar(project: string, meetingId: string, where: 'ics' | 'google'): Promise<void>;
   /** A link the app was opened with before the window was ready. */
   pendingLink(): Promise<SessionLinkInfo | null>;
+  /** What the pre-join screen shows for a project (and a booking, if one is given or due). */
+  joinInfo(project: string, meetingId?: string): Promise<SessionLinkInfo>;
   say(text: string, target?: string): Promise<void>;
   audio(wav: ArrayBuffer, target?: string): Promise<string>;
   answer(a: Answer): Promise<void>;
@@ -112,6 +157,13 @@ export interface InLoopApi {
   ): Promise<{ candidate: boolean }>;
   /** Dev builds only: turn a run into an eval case skeleton under evals/cases. */
   promoteRun(project: string, runId: string, name: string): Promise<string>;
+  /**
+   * Present when the shell captures and plays audio natively (the SwiftUI shell, with echo
+   * cancellation). The window then runs no microphone of its own and shows the shell's level.
+   */
+  nativeVoice?: { hold(down: boolean): void; setTarget(selector: string | null): void };
+  /** Present in the native app: device choice, mic preview, speaker test, mute. */
+  media?: MediaApi;
   /** Tests only (INLOOP_FAKE_MIC): a WAV to feed the mic pipeline instead of the OS microphone. */
   fakeMic(): Promise<ArrayBuffer | null>;
 }

@@ -67,7 +67,10 @@ const check = (label: string, ok: boolean, detail = '') =>
 await page.waitForSelector('.prejoin', { timeout: 15_000 });
 const pre = (await page.textContent('.prejoin')) ?? '';
 check('cold-start link opens pre-join', /Booked for/.test(pre), pre.slice(0, 80));
-check('pre-join counts the changes', Number(await page.textContent('.prejoin-count')) > 0);
+check(
+  'pre-join counts the changes',
+  /^[1-9]\d* changes? built/.test((await page.textContent('.prejoin-work')) ?? ''),
+);
 await shot('1-prejoin');
 
 // 2. A link to a meeting that already happened, delivered the way macOS delivers it.

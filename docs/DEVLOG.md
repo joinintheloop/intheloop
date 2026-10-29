@@ -120,3 +120,51 @@ I also truncated `App.tsx` with a careless script line during the fixes and rest
 - **Links stopped working after any meeting.** I marked the window "not ready" whenever it started loading, and the site preview's iframe loading triggered that too, so later links sat in a queue forever. Only the app's own page navigating counts now.
 - **Half-written screenshots.** The warm-up and the stage could ask for the same screenshot at once, and one could read the file while the other was still writing it. Renders are now shared, and written elsewhere before being moved into place.
 - **Two pages could share a screenshot.** `a/b.html` and `a_b.html` flattened to the same cache filename. The page path is hashed now.
+
+## 2026-10-28: Is Electron still right? A native shell spike
+
+**Question:** Electron was picked for familiarity with React, which matters less when an AI writes the code. Is it still the right shell for the best possible Mac app? Fable said keep it through launch; Codex said go native before launch. Both said the TypeScript core stays, because the Agent SDK has no Swift version.
+
+**Built:**
+- **The app's logic became a service** (`src/service`, ADR-012). Electron runs it in-process; any other shell talks to it over stdio. Electron's main process went from 528 lines to 219.
+- **A SwiftUI shell** (`mac/`, about 950 lines of Swift, ADR-013) around the unchanged React UI in a WebKit view. It has native audio with echo cancellation, native speech, a menu bar item, notifications, and the `inloop://` scheme.
+
+**Found:**
+- **Memory is a wash:** Electron uses 122 MB at idle; the native shell 165 MB, because the logic now runs in its own Node process. The case for native is capabilities, not memory.
+- **Every React screen worked in WebKit unchanged,** including the live site preview.
+- A calendar link routed by macOS itself opened the pre-join screen in the native app.
+- **M5's dev link registration had made the stock Electron binary the system-wide `inloop://` handler.** Clicking a link opened a bare Electron window. Dev no longer registers, and I removed the stale registration.
+- **Native speech never reported finishing.** The meeting only moved on because the service's safety timeout fired. Fixed with the synthesizer's delegate and a count of played buffers.
+- **The host claimed two changes were built when the script said nothing was,** then corrected itself a turn later. That breaks the "never say it was built unless confirmed" rule. It's worth a new eval case: a regular meeting with `prep_status: nothing_new`.
+
+**Next:** the owner tries voice by hand (echo cancellation and interrupting the host). Then: native shell or Electron for M6.
+
+## 2026-10-28: Native is the Mac app; audio held to a video call's standard
+
+**Decided:** the SwiftUI shell is the primary Mac app (ADR-013 accepted). Electron keeps working until the native app is packaged in M6.
+
+**The owner's first hands-on test had no audio at all.** Their mic is a USB webcam (16 kHz) and their speakers are the Mac mini's (48 kHz). Apple's voice processing refused to start on that pair (CoreAudio -10875). Because speech shared the engine, speech died too, and the error went to an stderr nobody can see when an app is opened from Finder. Now the shell falls back to the plain mic and pauses it while the host talks (like Electron). It tells you so on screen, and logs to `~/Library/Logs/In the Loop/shell.log`. CLAUDE.md says to look there first.
+
+**Built:**
+- **A pre-join device check before every meeting,** modelled on a video call's:
+  - a "You" tile that pulses with your voice, or your camera (optional, mirrored, local only);
+  - mic and camera buttons on the tile;
+  - mic and speaker pickers naming the real device;
+  - **Test speaker**;
+  - one honest line on whether you can talk over Claude.
+- **In the room:** mute (⌘D) with a level meter, camera (⌘E) with a self-view, and the same status line.
+- **Native audio control:** CoreAudio devices saved by UID, a level-only preview, mute, restarting when hardware changes. Electron gets the same screen through web APIs.
+- **A native smoke test** (`scripts/mac-smoke.ts`): pre-join, meeting, and a WAV through the native voice pipeline, driven by a dev-only control hook.
+
+**Review (Codex):** 9 findings, all real, all fixed.
+- The camera could stay on after leaving pre-join, or switch on after it was cancelled.
+- Muting during push-to-talk could still send what was buffered.
+- A late permission answer could restart the mic outside pre-join.
+- A stopped utterance's late callbacks could end the next one early.
+- A slow project lookup could pull you out of a meeting into pre-join.
+- Unplugging a device left capture silently dead.
+- Spoken turns in the native app lost what you were pointing at.
+- The native app spoke even with speech turned off.
+- The camera couldn't recover after a first denial.
+
+**Next:** bundle WebRTC's echo canceller so you can talk over Claude on any hardware. Then M6: package and sign the native app, the README GIF, and going public.

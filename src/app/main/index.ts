@@ -70,6 +70,7 @@ const SERVICE_METHODS = [
   'trace:why',
   'trace:rate',
   'trace:promote',
+  'join:info',
 ];
 
 function registerIpc(): void {
@@ -179,30 +180,36 @@ pendingLink = linkFromArgv(process.argv);
 
 app.whenReady().then(async () => {
   if (!primary) return;
-  // In dev, macOS only routes the scheme to an app whose Info.plist declares it, which the
-  // stock Electron binary doesn't; the packaged app declares it (M6). This still registers it
-  // where the OS allows.
-  if (!app.isDefaultProtocolClient(SCHEME)) {
-    const ok = app.isPackaged
-      ? app.setAsDefaultProtocolClient(SCHEME)
-      : app.setAsDefaultProtocolClient(SCHEME, process.execPath, [process.argv[1] ?? '.']);
-    if (!ok) console.warn(`[links] couldn't register ${SCHEME}:// with the OS`);
+  // Only the packaged app claims inloop:// (its Info.plist declares it, M6). Registering the
+  // stock dev Electron binary made it the system-wide handler, so links opened a bare Electron.
+  if (app.isPackaged && !app.isDefaultProtocolClient(SCHEME)) {
+    if (!app.setAsDefaultProtocolClient(SCHEME))
+      console.warn(`[links] couldn't register ${SCHEME}:// with the OS`);
   }
   // macOS shows its microphone prompt only when the app asks; without this, getUserMedia waits.
   if (process.platform === 'darwin' && !process.env.INLOOP_FAKE_MIC) {
     await systemPreferences.askForMediaAccess('microphone').catch(() => false);
   }
-  // The microphone, for the app's own page, is the only permission granted. No camera, and
-  // nothing for the previewed site.
+  // The microphone, and the camera for the local self-view, for the app's own page only.
+  // Nothing for the previewed site. Video is shown locally and never sent or recorded.
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => {
     const media = details as { mediaTypes?: string[]; requestingUrl?: string };
-    const audioOnly = (media.mediaTypes ?? []).every((t) => t === 'audio');
-    cb(
+    const types = media.mediaTypes ?? [];
+    const ok =
       permission === 'media' &&
-        audioOnly &&
-        wc === win?.webContents &&
-        isAppUrl(media.requestingUrl ?? ''),
-    );
+      types.every((t) => t === 'audio' || t === 'video') &&
+      wc === win?.webContents &&
+      isAppUrl(media.requestingUrl ?? '');
+    if (!ok) return cb(false);
+    // macOS asks only when the app does; without this, a camera request just waits.
+    if (types.includes('video') && process.platform === 'darwin') {
+      void systemPreferences
+        .askForMediaAccess('camera')
+        .then(cb)
+        .catch(() => cb(false));
+      return;
+    }
+    cb(true);
   });
   session.defaultSession.setPermissionCheckHandler(
     (wc, permission, origin) =>

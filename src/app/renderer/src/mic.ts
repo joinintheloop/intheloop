@@ -34,6 +34,10 @@ export class Mic {
   /** Time actually above the speech threshold in the current utterance. */
   private voicedMs = 0;
   paused = false;
+  /** Muted by the person: nothing is captured or sent, and the meter reads zero. */
+  muted = false;
+  /** Level only (the pre-join check): utterances are never sent. */
+  previewOnly = false;
   mode: MicMode = 'always';
 
   constructor(
@@ -46,7 +50,7 @@ export class Mic {
    * run, so the recording is fed through this same pipeline in place of the OS microphone. It
    * starts the first time the floor opens, like a person waiting their turn.
    */
-  async start(fakeWav?: ArrayBuffer): Promise<void> {
+  async start(fakeWav?: ArrayBuffer, deviceId?: string): Promise<void> {
     this.ctx = new AudioContext({ sampleRate: RATE });
     let src: AudioNode;
     if (fakeWav) {
@@ -56,6 +60,7 @@ export class Mic {
     } else {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: {
+          ...(deviceId && { deviceId: { exact: deviceId } }),
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
@@ -101,7 +106,7 @@ export class Mic {
     const rms = Math.sqrt(sum / f.length);
     const ms = (FRAME / RATE) * 1000;
 
-    if (this.paused) {
+    if (this.paused || this.muted) {
       this.reset();
       // Audio from before the pause (often the host's own voice) mustn't become preroll.
       this.preroll = [];
@@ -154,7 +159,8 @@ export class Mic {
     // Blips (a cough, a door) aren't turns. Push-to-talk is deliberate, so it always sends.
     this.reset();
     if (voiced < MIN_SPEECH_MS && this.mode === 'always') return;
-    if (frames.length) this.onUtterance(encodeWav(frames));
+    // Muted mid-utterance (or while holding space): what was buffered isn't sent either.
+    if (frames.length && !this.previewOnly && !this.muted) this.onUtterance(encodeWav(frames));
   }
 
   private reset(): void {

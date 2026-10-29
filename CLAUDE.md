@@ -7,7 +7,8 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 
 ## Commands
 - `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `meet`, `trace`, `why`)
-- `npm run app`: the Electron app in dev mode. `npx electron-vite build && npx tsx scripts/app-smoke.ts scratch/fakemic.wav` drives it end to end with a WAV in place of the microphone
+- `npm run app:build && mac/build.sh`: the native Mac app (ADR-013), at `mac/build/In the Loop.app`. `npx tsx scripts/mac-smoke.ts scratch/home/crumb scratch/fakemic.wav` drives it end to end (pre-join, meeting, a WAV through the native voice pipeline). Its logs are in `~/Library/Logs/In the Loop/shell.log`; apps opened from Finder have no visible stderr, so look there first when audio misbehaves
+- `npm run app`: the Electron app in dev mode (kept until the native app is packaged). `npx electron-vite build && npx tsx scripts/app-smoke.ts scratch/fakemic.wav` drives it end to end with a WAV in place of the microphone
 - `INLOOP_HOME=<home> npx tsx scripts/trace-smoke.ts [project]` drives the trace viewer against existing runs (free; build first)
 - `npx tsx scripts/link-smoke.ts <project-dir>` drives M5 in the app on a copy of a project: calendar link → pre-join → what-changed overview → before/after → why. A short host meeting, so a little plan usage; build first
 - `npm run check`: typecheck, lint and tests, and it must exit 0 before any PR. Run it bare and read the exit code. Piping it through `grep`/`tail` hid a lint failure that was a real bug: an unused helper meant a permission fix never applied <!-- crutch: opus-5.5, 2026-10, merged with failing lint after reading filtered output -->

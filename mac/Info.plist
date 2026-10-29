@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>dev.intheloop.mac</string>
+  <key>CFBundleName</key><string>In the Loop</string>
+  <key>CFBundleDisplayName</key><string>In the Loop</string>
+  <key>CFBundleExecutable</key><string>InLoop</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>In the Loop listens during meetings so you can talk with Claude. Audio is transcribed on this Mac and never stored.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>Optional: shows your camera to you, like a video call's self-view. Video stays on this Mac and is never sent or saved.</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>In the Loop meeting link</string>
+      <key>CFBundleURLSchemes</key><array><string>inloop</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>

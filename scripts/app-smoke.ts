@@ -36,6 +36,10 @@ await shot('1-lobby');
 const name = `smoke-${Date.now().toString(36)}`;
 await page.fill('#new-name', name);
 await page.click('text=Start first meeting');
+// Every meeting starts on the pre-join device check.
+await page.waitForSelector('.prejoin');
+await shot('1b-prejoin');
+await page.click('button.join');
 await page.waitForSelector('.room');
 await page.waitForSelector('.line.host', { timeout: 90_000 });
 await shot('2-opening');

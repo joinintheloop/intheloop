@@ -1,0 +1,454 @@
+import AppKit
+import SwiftUI
+import UserNotifications
+import WebKit
+
+/// The SwiftUI shell spike (ADR-013). The window is the same React app as the Electron build,
+/// in a WKWebView; everything around it is native: the menu bar item, notifications with
+/// actions, the inloop:// URL scheme, closing the window without stopping the build, and
+/// meeting audio through AVAudioEngine with echo cancellation.
+@main
+struct InLoopApp: App {
+  @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
+  @ObservedObject var model = AppModel.shared
+  @Environment(\.openWindow) var openWindow
+
+  var body: some Scene {
+    Window("In the Loop", id: "main") {
+      WebViewHost(view: model.web.view)
+        .frame(minWidth: 1024, minHeight: 680)
+        .ignoresSafeArea()
+        .background(Color(red: 0.902, green: 0.914, blue: 0.894))
+    }
+    .windowStyle(.hiddenTitleBar)
+    .defaultSize(width: 1440, height: 900)
+
+    MenuBarExtra("In the Loop", systemImage: model.status.symbol) {
+      Text(model.status.label)
+      Divider()
+      Button("Open In the Loop") {
+        openWindow(id: "main")
+        NSApp.activate()
+      }
+      .keyboardShortcut("o")
+      Divider()
+      Button("Quit In the Loop") { NSApp.terminate(nil) }
+        .keyboardShortcut("q")
+    }
+  }
+}
+
+struct WebViewHost: NSViewRepresentable {
+  let view: WKWebView
+  func makeNSView(context: Context) -> WKWebView { view }
+  func updateNSView(_ nsView: WKWebView, context: Context) {}
+}
+
+enum Status: Equatable {
+  case starting, idle, meeting, building, ready, failed(String)
+  var label: String {
+    switch self {
+    case .starting: return "Starting…"
+    case .idle: return "No meeting right now"
+    case .meeting: return "In a meeting"
+    case .building: return "Building until your next meeting"
+    case .ready: return "Ready for your next meeting"
+    case .failed(let m): return "Stopped: \(m)"
+    }
+  }
+  var symbol: String {
+    switch self {
+    case .meeting: return "waveform.circle.fill"
+    case .building: return "hammer.circle"
+    case .ready: return "checkmark.circle"
+    case .failed: return "exclamationmark.circle"
+    default: return "circle.circle"
+    }
+  }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+  func applicationDidFinishLaunching(_ n: Notification) {
+    UNUserNotificationCenter.current().delegate = self
+    AppModel.shared.start()
+  }
+
+  // Closing the window keeps the app (and the build) running in the menu bar.
+  func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
+
+  func applicationWillTerminate(_ n: Notification) { AppModel.shared.shutdown() }
+
+  func application(_ app: NSApplication, open urls: [URL]) {
+    for url in urls { AppModel.shared.open(link: url) }
+  }
+
+  func userNotificationCenter(
+    _ c: UNUserNotificationCenter, willPresent n: UNNotification,
+    withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void
+  ) { done([.banner, .sound]) }
+
+  func userNotificationCenter(
+    _ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse,
+    withCompletionHandler done: @escaping () -> Void
+  ) {
+    if let link = r.notification.request.content.userInfo["link"] as? String,
+      let url = URL(string: link)
+    {
+      AppModel.shared.open(link: url)
+    } else {
+      AppModel.shared.showWindow()
+    }
+    done()
+  }
+}
+
+final class AppModel: ObservableObject {
+  static let shared = AppModel()
+
+  @Published var status: Status = .starting
+  let repo: URL
+  let web: WebShell
+  private var service: Service?
+  private let voice = Voice()
+  private var project: String?
+  private var pendingLink: Any?
+  private var rendererReady = false
+  private var debug: DebugHook?
+  private var fakeSamples: [Float]?
+  /// What the person is pointing at on the stage; sent with their next spoken turn.
+  private var pointedTarget: String?
+
+  init() {
+    // Dev spike: the repo is found from this source file's location, or INLOOP_REPO.
+    let env = ProcessInfo.processInfo.environment
+    repo = env["INLOOP_REPO"].map { URL(fileURLWithPath: $0) }
+      ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+    web = WebShell(renderer: repo.appendingPathComponent("out/renderer"))
+  }
+
+  func start() {
+    Log.write("--- In the Loop shell starting (repo \(repo.path))")
+    do {
+      let s = try Service(repo: repo)
+      service = s
+      s.onReady = { [weak self] in self?.status = .idle }
+      s.onEvent = { [weak self] e in self?.event(e) }
+      s.onShell = { [weak self] m in self?.shell(m) }
+      s.onExit = { [weak self] code in self?.status = .failed("service exited (\(code))") }
+    } catch {
+      status = .failed(error.localizedDescription)
+    }
+    web.onCall = { [weak self] method, params, reply in self?.call(method, params, reply) }
+    voice.onUtterance = { [weak self] wav in
+      let target: Any = self?.pointedTarget ?? NSNull()
+      self?.service?.call("meeting:audio", [["base64": wav.base64EncodedString()], target]) { r in
+        Log.write("[voice] transcription: \(r)")
+        if case .failure(let e) = r {
+          self?.web.send(event: ["type": "note", "text": "Couldn't transcribe that: \(e.localizedDescription)"])
+        }
+      }
+    }
+    voice.onLevel = { [weak self] level, hearing in
+      self?.web.send(event: ["type": "mic", "level": level, "hearing": hearing])
+    }
+    voice.onBargeIn = { [weak self] in
+      self?.voice.stopSpeaking()
+      self?.service?.notify("tts:stop")
+    }
+    voice.onSpeechDone = { [weak self] id in
+      // The pre-join speaker test isn't the meeting's speech.
+      if !id.hasPrefix("test-") { self?.service?.notify("tts:done", [id]) }
+    }
+    voice.onStatus = { [weak self] s in self?.web.send(event: s) }
+    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    UNUserNotificationCenter.current().setNotificationCategories([
+      UNNotificationCategory(
+        identifier: "meeting",
+        actions: [UNNotificationAction(identifier: "join", title: "Join", options: [.foreground])],
+        intentIdentifiers: []),
+      UNNotificationCategory(
+        identifier: "build",
+        actions: [UNNotificationAction(identifier: "open", title: "Open", options: [.foreground])],
+        intentIdentifiers: []),
+    ])
+    if let dir = ProcessInfo.processInfo.environment["INLOOP_DEBUG_DIR"] {
+      debug = DebugHook(dir: URL(fileURLWithPath: dir), web: web)
+    }
+  }
+
+  func shutdown() {
+    voice.stop()
+    service?.stop()
+  }
+
+  func showWindow() {
+    NSApp.activate()
+    for w in NSApp.windows where w.canBecomeMain { w.makeKeyAndOrderFront(nil) }
+  }
+
+  // ── calls from the window ─────────────────────────────────────────────────────────────────
+
+  private func call(_ method: String, _ params: [Any], _ reply: @escaping (Result<Any, Error>) -> Void) {
+    guard let service else { return reply(.failure(Service.Failure(message: "service not running"))) }
+    switch method {
+    case "voice:hold":
+      voice.hold(params.first as? Bool ?? false)
+    case "voice:target":
+      pointedTarget = params.first as? String
+    case "media:devices":
+      reply(.success(devices()))
+    case "media:select":
+      let uid = params.count > 1 ? params[1] as? String ?? "" : ""
+      if params.first as? String == "output" { voice.outputUID = uid } else { voice.inputUID = uid }
+      voice.restart()
+      reply(.success(devices()))
+    case "media:preview":
+      if params.first as? Bool == true {
+        voice.inMeeting = false
+        voice.presence = "listening"
+        startMic { reply(.success($0)) }
+      } else {
+        if !voice.inMeeting {
+          micRequest += 1
+          voice.stop()
+        }
+        reply(.success(["mic": "off", "echoCancellation": false]))
+      }
+    case "media:test-speaker":
+      voice.speak(id: "test-\(Date().timeIntervalSince1970)", text: "Hi. This is how I'll sound in your meetings.")
+      reply(.success(NSNull()))
+    case "media:muted":
+      voice.muted = params.first as? Bool ?? false
+      reply(.success(NSNull()))
+    case "media:settings":
+      let pane = params.first as? String == "camera" ? "Privacy_Camera" : "Privacy_Microphone"
+      if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
+        NSWorkspace.shared.open(url)
+      }
+      reply(.success(NSNull()))
+    case "link:pending":
+      rendererReady = true
+      reply(.success(pendingLink ?? NSNull()))
+      pendingLink = nil
+    case "calendar:add":
+      // The service says what to open; opening it is the shell's job.
+      service.call("calendar:target", params) { r in
+        if case .success(let t as [String: Any]) = r, let v = t["value"] as? String {
+          let url = t["kind"] as? String == "url" ? URL(string: v) : URL(fileURLWithPath: v)
+          if let url { NSWorkspace.shared.open(url) }
+          reply(.success(NSNull()))
+        } else if case .failure(let e) = r {
+          reply(.failure(e))
+        }
+      }
+    case "meeting:start":
+      project = params.first as? String
+      service.call(method, params) { [weak self] r in
+        if case .success = r { self?.startVoice() }
+        reply(r)
+      }
+    default:
+      service.call(method, params) { [weak self] r in
+        if method == "voice:get" || method == "voice:set",
+          case .success(let v as [String: Any]) = r, let mode = v["listening"] as? String
+        {
+          self?.voice.mode = mode
+        }
+        reply(r)
+      }
+    }
+  }
+
+  private func startVoice() {
+    voice.inMeeting = true
+    voice.presence = "thinking"
+    if let fake = ProcessInfo.processInfo.environment["INLOOP_FAKE_MIC"] {
+      // Tests: a WAV through the same detector, the first time the floor opens (see `event`).
+      voice.stop()
+      web.send(event: ["type": "audio", "mic": "on", "echoCancellation": false, "input": "Test recording"])
+      fakeSamples = Voice.loadSamples(URL(fileURLWithPath: fake)).map {
+        $0 + [Float](repeating: 0, count: 16000 * 2)
+      }
+      return
+    }
+    startMic { _ in }
+  }
+
+  /// Bumped whenever capture is no longer wanted, so a permission answer that arrives late
+  /// doesn't start the mic outside the pre-join screen or a meeting.
+  private var micRequest = 0
+
+  /// Starts the mic (asking permission the first time) and reports what happened.
+  private func startMic(_ done: @escaping ([String: Any]) -> Void) {
+    micRequest += 1
+    let request = micRequest
+    if ProcessInfo.processInfo.environment["INLOOP_FAKE_MIC"] != nil {
+      // Tests don't touch the real mic; the pre-join check reports it as on.
+      done(["mic": "on", "echoCancellation": false, "input": "Test recording"])
+      return
+    }
+    Voice.requestAccess { [weak self] ok in
+      guard let self else { return }
+      guard request == self.micRequest else {
+        done(["mic": "off", "echoCancellation": false])
+        return
+      }
+      Log.write("[voice] microphone permission: \(ok ? "granted" : "denied")")
+      guard ok else {
+        self.voice.status(mic: "denied")
+        done(["mic": "denied", "echoCancellation": false])
+        return
+      }
+      do {
+        try self.voice.start()
+        done([
+          "mic": "on", "echoCancellation": self.voice.echoCancellation,
+          "input": Devices.find(uid: self.voice.inputUID, input: true)?.name
+            ?? Voice.deviceName(input: true),
+          "output": Devices.find(uid: self.voice.outputUID, input: false)?.name
+            ?? Voice.deviceName(input: false),
+        ])
+      } catch {
+        Log.write("[voice] mic failed to start: \(error)")
+        self.voice.status(mic: "error")
+        done(["mic": "error", "echoCancellation": false])
+      }
+    }
+  }
+
+  private func devices() -> [String: Any] {
+    let list = { (input: Bool) in Devices.all(input: input).map { ["id": $0.uid, "name": $0.name] } }
+    return [
+      "inputs": list(true), "outputs": list(false), "input": voice.inputUID,
+      "output": voice.outputUID,
+    ]
+  }
+
+  // ── events from the service ───────────────────────────────────────────────────────────────
+
+  private func event(_ e: [String: Any]) {
+    web.send(event: e)
+    switch e["type"] as? String {
+    case "presence":
+      voice.presence = e["presence"] as? String ?? "thinking"
+      if voice.presence == "listening", let samples = fakeSamples {
+        fakeSamples = nil
+        voice.feedFake(samples)
+      }
+    case "stage" where status != .meeting:
+      status = .meeting
+    case "meeting-ended":
+      micRequest += 1
+      voice.inMeeting = false
+      voice.stop()
+      status = .building
+    case "build":
+      if e["status"] as? String == "done" || e["status"] as? String == "failed" {
+        status = e["status"] as? String == "done" ? .ready : .idle
+        notify(
+          id: "build", title: status == .ready ? "Ready for your next meeting" : "The build stopped",
+          body: e["text"] as? String ?? "", category: "build")
+      }
+    case "booked":
+      if let when = e["when"] as? String, let id = e["meetingId"] as? String, let project {
+        remind(project: project, meetingId: id, when: when)
+      }
+    default:
+      break
+    }
+  }
+
+  private func shell(_ m: [String: Any]) {
+    guard let id = m["id"] as? String else { return }
+    switch m["type"] as? String {
+    case "speak":
+      voice.speak(id: id, text: m["text"] as? String ?? "")
+    case "speak-stop":
+      voice.stopSpeaking()
+    default:
+      break
+    }
+  }
+
+  // ── links and notifications ───────────────────────────────────────────────────────────────
+
+  func open(link url: URL) {
+    showWindow()
+    service?.call("link:resolve", [url.absoluteString]) { [weak self] r in
+      guard let self, case .success(let info) = r else { return }
+      if self.rendererReady {
+        self.web.send(event: ["type": "open-link", "link": info])
+      } else {
+        self.pendingLink = info
+      }
+    }
+  }
+
+  private func notify(id: String, title: String, body: String, category: String, link: String? = nil,
+                      at date: Date? = nil) {
+    let c = UNMutableNotificationContent()
+    c.title = title
+    c.body = body
+    c.categoryIdentifier = category
+    c.sound = .default
+    if let link { c.userInfo = ["link": link] }
+    let trigger = date.map {
+      UNCalendarNotificationTrigger(
+        dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: $0),
+        repeats: false)
+    }
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(identifier: id, content: c, trigger: trigger))
+  }
+
+  /// Five minutes before a booked meeting: a notification whose Join opens the pre-join screen.
+  private func remind(project: String, meetingId: String, when: String) {
+    let iso = ISO8601DateFormatter()
+    guard let date = iso.date(from: when) else { return }
+    let at = date.addingTimeInterval(-5 * 60)
+    guard at > Date() else { return }
+    notify(
+      id: "meeting-\(meetingId)", title: "Meeting in 5 minutes",
+      body: "Claude is ready to show what it built.", category: "meeting",
+      link: "inloop://session/\(project)/\(meetingId)", at: at)
+  }
+}
+
+/// Dev only (INLOOP_DEBUG_DIR): run `cmd.js` in the window, write `result.json` and `snap.png`.
+/// It's how the spike is driven and screenshotted without clicking.
+final class DebugHook {
+  let dir: URL
+  let web: WebShell
+  var timer: Timer?
+
+  init(dir: URL, web: WebShell) {
+    self.dir = dir
+    self.web = web
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
+  }
+
+  private func tick() {
+    let cmd = dir.appendingPathComponent("cmd.js")
+    guard let js = try? String(contentsOf: cmd, encoding: .utf8) else { return }
+    try? FileManager.default.removeItem(at: cmd)
+    web.view.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { [weak self] r in
+      guard let self else { return }
+      let value: Any
+      switch r {
+      case .success(let v): value = ["ok": true, "value": v]
+      case .failure(let e): value = ["ok": false, "error": "\(e)"]
+      }
+      let json = WebShell.json(value) ?? "{\"ok\":false,\"error\":\"unserializable\"}"
+      self.web.view.takeSnapshot(with: nil) { image, _ in
+        if let tiff = image?.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+          let png = rep.representation(using: .png, properties: [:])
+        {
+          try? png.write(to: self.dir.appendingPathComponent("snap.png"))
+        }
+        try? json.write(to: self.dir.appendingPathComponent("result.json"), atomically: true, encoding: .utf8)
+      }
+    }
+  }
+}

@@ -67,7 +67,8 @@ class ShellTTS implements TextToSpeech {
 const shellTts = process.env.INLOOP_SHELL_TTS === '1' ? new ShellTTS() : undefined;
 const service = new InLoopService({
   emit: (event) => line({ event }),
-  ...(shellTts && { tts: () => shellTts }),
+  // The shell plays speech, unless speaking is turned off in settings.
+  ...(shellTts && { tts: (config) => (config.voice.speak ? shellTts : undefined) }),
   allowPromote: process.env.INLOOP_ALLOW_PROMOTE === '1',
 });
 

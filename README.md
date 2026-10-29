@@ -14,10 +14,13 @@ npm run inloop -- doctor --install   # auth, SDK, and headless Chromium
 brew install whisper-cpp             # local speech-to-text
 mkdir -p ~/InTheLoop/.inloop/models && curl -L -o ~/InTheLoop/.inloop/models/ggml-base.en.bin \
   https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
-npm run app
+npm run app:build && mac/build.sh      # the native Mac app (needs Xcode)
+open "mac/build/In the Loop.app"
 ```
 
-Pick or create a project and the meeting starts. It listens the whole time, like a normal meeting (switch to push-to-talk in the side panel if you prefer). Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
+(`npm run app` runs the older Electron build.)
+
+Pick or create a project. Before every meeting there's a device check, like a video call's: see that your mic hears you, pick your mic and speaker, test the speaker, and optionally turn on your camera (only you see it; video never leaves your Mac). In the meeting it listens the whole time, like a normal call. Mute with ⌘D, or switch to push-to-talk in the side panel. Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
 
 Once you agree on a time for the next meeting, add it to your calendar with **Add to Calendar** or **Google Calendar**. The event's link opens the app on that meeting. The next meeting opens with what changed: a screenshot for each change, a before/after you can drag across, and a link to why each change was made.
 
