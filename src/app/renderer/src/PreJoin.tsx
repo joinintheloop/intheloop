@@ -104,12 +104,22 @@ export function PreJoin({
         : link.status === 'missing'
           ? 'This booking was moved or cancelled'
           : 'Ready to meet?';
+  const ready = link.project.status === 'ready';
+  const busy = link.project.status === 'building' || link.project.status === 'planning';
+  const early = link.when && Date.parse(link.when) - Date.now() > 15 * 60_000;
+  const readiness = busy
+    ? 'Claude is still building. Joining now pauses the build; it picks up afterwards.'
+    : ready && early
+      ? 'Claude is ready now, so you can meet early.'
+      : '';
   const work =
-    link.changes > 0
-      ? `${link.changes} change${link.changes === 1 ? '' : 's'} built since last time, ready to show.`
-      : link.project.lastMeeting
-        ? 'Nothing new was built since last time, probably because the app was closed. Claude will offer to reschedule.'
-        : 'Your first meeting: Claude will ask what you want to build.';
+    link.project.prepared?.story && ready
+      ? link.project.prepared.story
+      : link.changes > 0
+        ? `${link.changes} change${link.changes === 1 ? '' : 's'} built since last time, ready to show.`
+        : link.project.lastMeeting
+          ? 'Nothing new was built since last time, probably because the app was closed. Claude will offer to reschedule.'
+          : 'Your first meeting: Claude will ask what you want to build.';
   const micState = status?.mic ?? 'off';
   const hearing = !muted && level > 0.02;
 
@@ -160,9 +170,10 @@ export function PreJoin({
               aria-label={muted ? 'Turn on microphone' : 'Turn off microphone'}
               title={muted ? 'Join with the mic on' : 'Join muted'}
               onClick={() => setMuted((m) => !m)}
+              // The level shows as a ring around the button, so the icon stays centred.
+              style={{ '--lvl': muted ? 0 : Math.min(level * 6, 1) } as React.CSSProperties}
             >
               <MicIcon off={muted} />
-              {!muted && <Bars level={level} />}
             </button>
             <button
               type="button"
@@ -256,6 +267,12 @@ export function PreJoin({
       <section className="pj-right">
         <p className="prejoin-project">{link.project.title}</p>
         <h1>{heading}</h1>
+        {readiness && (
+          <p className={`prejoin-ready${busy ? ' busy' : ''}`}>
+            <i aria-hidden="true" />
+            {readiness}
+          </p>
+        )}
         <p className="prejoin-work">{work}</p>
         {link.agenda.length > 0 && (
           <ol className="agenda prejoin-agenda">
@@ -274,7 +291,11 @@ export function PreJoin({
               onJoin({ ...(link.status === 'booked' && { bookingId: link.meetingId }), muted });
             }}
           >
-            {link.status === 'booked' || link.status === 'now' ? 'Join now' : 'Start a meeting'}
+            {busy
+              ? 'Join anyway'
+              : link.status === 'booked' || link.status === 'now'
+                ? 'Join now'
+                : 'Start a meeting'}
           </button>
           <button
             type="button"
@@ -284,10 +305,13 @@ export function PreJoin({
               onBack();
             }}
           >
-            Back to projects
+            Not yet
           </button>
         </div>
-        <p className="footnote">Audio is transcribed on this Mac. Claude never sees your video.</p>
+        <p className="footnote">
+          To interrupt Claude, just speak up. Audio is transcribed on this Mac and Claude never sees
+          your video.
+        </p>
       </section>
     </main>
   );

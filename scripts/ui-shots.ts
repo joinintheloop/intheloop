@@ -1,0 +1,368 @@
+/**
+ * Screenshots every screen and state of the window, with a fake bridge in place of the service:
+ * home (ready, building, empty), pre-join, the meeting (presenting, reading, a decision) and
+ * the build after it, at two window sizes. Free and fast, for checking layout after UI changes.
+ * The real app still needs a look (WebKit, not Chromium; real audio): see mac-smoke.ts.
+ *
+ *   npm run app:build && npx tsx scripts/ui-shots.ts [out-dir]
+ */
+import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join, resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+const outDir = resolve(process.argv[2] ?? 'scratch/uishots');
+const root = resolve('out/renderer');
+if (!existsSync(join(root, 'index.html'))) throw new Error('build first: npm run app:build');
+mkdirSync(outDir, { recursive: true });
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+const SITE = `<!doctype html><html><body style="margin:0;font-family:Georgia,serif;background:#f6efe3;color:#3b2a1e">
+<div style="background:#3b2a1e;color:#f6efe3;padding:20px;text-align:center;font:14px system-ui">Open Wed–Sun, 7am–2pm · Alberta Street, Portland</div>
+<div style="text-align:center;padding-top:60px"><div style="width:110px;height:110px;border:3px solid #3b2a1e;border-radius:50%;margin:0 auto 18px"></div>
+<h1 style="font-size:84px;margin:0;font-weight:400">Crumb <em style="color:#a34a24">and</em> Co</h1>
+<p style="font-style:italic;font-size:20px">A small sourdough bakery on Alberta Street</p></div></body></html>`;
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url ?? '/', 'http://x');
+  if (url.pathname === '/site/') {
+    res.writeHead(200, { 'content-type': 'text/html' }).end(SITE);
+    return;
+  }
+  const file = join(root, url.pathname === '/' ? 'index.html' : url.pathname);
+  if (!file.startsWith(root) || !existsSync(file) || statSync(file).isDirectory()) {
+    res.writeHead(404).end();
+    return;
+  }
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+  createReadStream(file).pipe(res);
+});
+await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+/** Runs in the page before the app: a fake `window.inloop` that plays one scenario. */
+function mockBridge(args: { scenario: string; site: string }) {
+  const { scenario, site } = args;
+  localStorage.setItem('inloop.onboarded', '1');
+  const listeners: ((e: unknown) => void)[] = [];
+  const emit = (e: unknown) => {
+    for (const l of [...listeners]) l(e);
+  };
+  (window as unknown as { __emit: typeof emit }).__emit = emit;
+  const at = (days: number, h: number, m = 0) => {
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    d.setDate(d.getDate() + days);
+    return d.toISOString();
+  };
+  const crumb = {
+    name: 'crumb',
+    title: 'Crumb and Co website',
+    goal: 'A warm one-page site for a sourdough bakery.',
+    openTasks: 0,
+    doneTasks: 6,
+    lastMeeting: at(-1, 10, 25),
+    nextMeeting: at(1, 10),
+    nextMeetingId: 'mtg_next_crumb',
+    status: 'ready',
+    changes: 3,
+    openQuestions: 1,
+    prepared: {
+      story: 'Show the bigger name and the preorder button, then settle the logo question.',
+      segments: 6,
+      sections: ['What changed', 'Your call', 'Next'],
+    },
+  };
+  const wedding = {
+    name: 'wedding',
+    title: 'Wedding planner',
+    goal: 'Everything guests need in one place.',
+    openTasks: 4,
+    doneTasks: 3,
+    lastMeeting: at(0, 11, 18),
+    nextMeeting: at(2, 14, 30),
+    nextMeetingId: 'mtg_next_wedding',
+    status: 'building',
+    changes: 2,
+    openQuestions: 0,
+    progress: { done: 2, total: 4, current: 'Schedule for the day, phone layout first' },
+  };
+  const garden = {
+    name: 'garden',
+    title: 'Garden club',
+    goal: 'Events and a join form.',
+    openTasks: 0,
+    doneTasks: 5,
+    lastMeeting: at(-16, 9),
+    status: 'idle',
+    changes: 0,
+    openQuestions: 0,
+  };
+  const projects =
+    scenario === 'home-empty'
+      ? []
+      : scenario === 'home-building'
+        ? [wedding, garden]
+        : [crumb, wedding, garden];
+  const events = [
+    { project: 'crumb', title: crumb.title, kind: 'held', start: at(-1, 10), end: at(-1, 10, 25) },
+    {
+      project: 'crumb',
+      title: crumb.title,
+      kind: 'build',
+      start: at(-1, 10, 30),
+      end: at(-1, 12, 40),
+    },
+    {
+      project: 'wedding',
+      title: wedding.title,
+      kind: 'held',
+      start: at(0, 11),
+      end: at(0, 11, 18),
+    },
+    {
+      project: 'wedding',
+      title: wedding.title,
+      kind: 'build',
+      start: at(0, 11, 20),
+      end: at(0, 13),
+    },
+    {
+      project: 'crumb',
+      title: crumb.title,
+      kind: 'meeting',
+      meetingId: 'mtg_next_crumb',
+      start: at(1, 10),
+      end: at(1, 10, 25),
+    },
+    {
+      project: 'wedding',
+      title: wedding.title,
+      kind: 'meeting',
+      meetingId: 'mtg_next_wedding',
+      start: at(2, 14, 30),
+      end: at(2, 14, 55),
+    },
+  ].filter((e) => projects.some((p) => p.name === e.project));
+
+  const plan = {
+    type: 'plan',
+    author: 'model',
+    story: crumb.prepared.story,
+    segments: [
+      { id: 'opening', title: 'Three changes', section: 'What changed', kind: 'changes' },
+      {
+        id: 'change-a',
+        title: 'Bigger bakery name',
+        section: 'What changed',
+        kind: 'before_after',
+      },
+      { id: 'change-b', title: 'Preorder button', section: 'What changed', kind: 'before_after' },
+      { id: 'change-c', title: 'Hours on phones', section: 'What changed', kind: 'before_after' },
+      { id: 'logo', title: 'Your logo', section: 'Your call', kind: 'decision' },
+      { id: 'next', title: 'Next steps', section: 'Next', kind: 'slide' },
+    ],
+  };
+  const say =
+    'The bakery name is now the first thing you see, and it scales down cleanly on phones. You said it felt timid, so it is about twice the size. Does this feel right?';
+
+  const meeting = () => {
+    const reading = scenario === 'meeting-reading';
+    setTimeout(() => {
+      emit({ type: 'speaking', on: !reading });
+      emit(plan);
+      emit({
+        type: 'stage',
+        item: { kind: 'site', caption: 'The site' },
+        segment: 'change-a',
+        url: site,
+      });
+      emit({ type: 'phase', phase: 'review' });
+      emit({
+        type: 'audio',
+        mic: 'on',
+        echoCancellation: true,
+        input: 'MacBook Pro Microphone',
+        output: 'MacBook Pro Speakers',
+      });
+      emit({ type: 'host', text: 'Welcome back. Three things changed since Tuesday.' });
+      emit({ type: 'you', text: 'Start with the name.' });
+      emit({ type: 'host', text: say });
+      emit({ type: 'presence', presence: reading ? 'listening' : 'speaking' });
+      emit({ type: 'usage', billing: 'subscription', fiveHour: 0.18, week: 0.31 });
+      if (scenario === 'meeting-decision') {
+        emit({
+          type: 'stage',
+          item: { kind: 'decision', question: 'Your logo', options: [] },
+          segment: 'logo',
+        });
+        emit({
+          type: 'ask',
+          ask: {
+            id: 'ask_1',
+            kind: 'choice',
+            question: 'Do you want to use your Instagram logo, or keep the drawn emblem?',
+            options: [
+              {
+                id: 'A',
+                label: 'Use my Instagram logo',
+                detail: 'Send the file; I swap it in before Friday',
+              },
+              {
+                id: 'B',
+                label: 'Keep the drawn emblem',
+                detail: 'Matches the warm, hand-made look',
+              },
+            ],
+          },
+        });
+      }
+      if (scenario === 'after') {
+        emit({ type: 'meeting-ended', meetingId: 'mtg_1', endedIn: 'ended' });
+        emit({ type: 'booked', meetingId: 'mtg_next_crumb', when: at(1, 10) });
+        emit({
+          type: 'build',
+          status: 'started',
+          text: 'Working through the plan until your next meeting.',
+        });
+        emit({ type: 'build', status: 'progress', text: 'Made the bakery name twice the size.' });
+        emit({ type: 'build', status: 'progress', text: 'Added a weekend preorder button.' });
+      }
+    }, 50);
+  };
+
+  const devices = {
+    inputs: [{ id: 'mic', name: 'MacBook Pro Microphone' }],
+    outputs: [{ id: 'spk', name: 'MacBook Pro Speakers' }],
+    input: '',
+    output: '',
+  };
+  const ok = async () => undefined;
+  (window as unknown as { inloop: unknown }).inloop = {
+    listProjects: async () => projects,
+    createProject: async (name: string) => ({ ...garden, name, title: name, status: 'new' }),
+    calendar: async () => events,
+    getVoice: async () => ({ listening: 'always', speak: true, sttReady: true }),
+    setVoice: async () => ({ listening: 'always', speak: true, sttReady: true }),
+    startMeeting: async () => meeting(),
+    addToCalendar: ok,
+    pendingLink: async () => null,
+    joinInfo: async (p: string) => {
+      const proj: Record<string, unknown> & { changes: number } =
+        projects.find((x) => x.name === p) ?? crumb;
+      return {
+        project: proj,
+        meetingId: proj.nextMeetingId ?? '',
+        status: proj.nextMeeting ? 'booked' : 'now',
+        ...(proj.nextMeeting ? { when: proj.nextMeeting } : {}),
+        agenda: [],
+        changes: proj.changes,
+      };
+    },
+    say: ok,
+    setSpeaking: async (on: boolean) => emit({ type: 'speaking', on }),
+    playLine: ok,
+    audio: async () => '',
+    answer: ok,
+    leave: ok,
+    stopSpeaking: ok,
+    onEvent: (fn: (e: unknown) => void) => {
+      listeners.push(fn);
+      return () => listeners.splice(listeners.indexOf(fn), 1);
+    },
+    traceRuns: async () => ({ groups: [], billing: 'subscription' }),
+    traceRun: async () => ({ info: {}, items: [] }),
+    traceWhy: async () => ({}),
+    rateRun: async () => ({ candidate: false }),
+    promoteRun: async () => '',
+    fakeMic: async () => null,
+    nativeVoice: { hold: () => undefined, setTarget: () => undefined },
+    media: {
+      devices: async () => devices,
+      select: async () => devices,
+      preview: async () => ({
+        mic: 'on',
+        echoCancellation: true,
+        input: 'MacBook Pro Microphone',
+        output: 'MacBook Pro Speakers',
+      }),
+      testSpeaker: ok,
+      setMuted: ok,
+      openSettings: ok,
+      voices: async () => ({
+        voices: [{ id: 'v', name: 'Ava', quality: 'premium' }],
+        selected: 'v',
+        quality: 'premium',
+      }),
+      selectVoice: async () => ({ voices: [], selected: 'v', quality: 'premium' }),
+    },
+    account: {
+      status: async () => ({ mode: 'login', keyHint: '', loginLikely: true }),
+      setKey: ok,
+      chooseLogin: ok,
+      forgetKey: ok,
+      openKeyPage: ok,
+    },
+    app: { checks: async () => ({ git: true }), installTools: ok },
+  };
+}
+
+type Step = { name: string; scenario: string; go?: string[] };
+const STEPS: Step[] = [
+  { name: 'home-ready', scenario: 'home-ready' },
+  { name: 'home-building', scenario: 'home-building' },
+  { name: 'home-empty', scenario: 'home-empty' },
+  { name: 'prejoin', scenario: 'home-ready', go: ['.nextup .join'] },
+  { name: 'meeting', scenario: 'meeting', go: ['.nextup .join', 'button.join'] },
+  { name: 'meeting-reading', scenario: 'meeting-reading', go: ['.nextup .join', 'button.join'] },
+  { name: 'meeting-decision', scenario: 'meeting-decision', go: ['.nextup .join', 'button.join'] },
+  { name: 'after', scenario: 'after', go: ['.nextup .join', 'button.join'] },
+];
+const SIZES = [
+  { tag: '1440', width: 1440, height: 900 },
+  { tag: '1180', width: 1180, height: 760 },
+];
+
+const browser = await chromium.launch();
+const problems: string[] = [];
+for (const size of SIZES) {
+  for (const step of STEPS) {
+    const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+    page.on('pageerror', (e) => problems.push(`${step.name}@${size.tag}: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`${step.name}@${size.tag}: console: ${m.text()}`);
+    });
+    // tsx compiles the mock with esbuild's __name helper, which doesn't exist in the page.
+    await page.addInitScript({ content: 'window.__name = (f) => f;' });
+    await page.addInitScript(mockBridge, { scenario: step.scenario, site: `${base}/site/` });
+    await page.goto(base);
+    await page.waitForTimeout(400);
+    try {
+      for (const sel of step.go ?? []) {
+        await page.click(sel, { timeout: 5000 });
+        await page.waitForTimeout(400);
+      }
+    } catch (err) {
+      problems.push(`${step.name}@${size.tag}: ${(err as Error).message.split('\n')[0]}`);
+    }
+    await page.waitForTimeout(500);
+    // Anything wider than the window means something will be cut off or scroll sideways.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    if (overflow) problems.push(`${step.name}@${size.tag}: page scrolls sideways`);
+    await page.screenshot({ path: join(outDir, `${step.name}-${size.tag}.png`) });
+    await page.close();
+  }
+}
+await browser.close();
+server.close();
+console.log(`${STEPS.length * SIZES.length} screenshots in ${outDir}`);
+for (const p of problems) console.log(`! ${p}`);

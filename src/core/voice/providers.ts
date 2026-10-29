@@ -85,7 +85,8 @@ export class MacSayTTS implements TextToSpeech {
       await new Promise<void>((resolve) => {
         const p: ChildProcess = spawn(
           'say',
-          [...(this.voice ? ['-v', this.voice] : []), sentence],
+          // `--` ends options, so text like "-f/etc/hosts" is spoken, never read as a file.
+          [...(this.voice ? ['-v', this.voice] : []), '--', sentence],
           {
             stdio: 'ignore',
           },

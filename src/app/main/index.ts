@@ -56,6 +56,9 @@ function handle(channelName: string, fn: (...args: unknown[]) => unknown): void 
 
 const SERVICE_METHODS = [
   'projects:list',
+  'projects:calendar',
+  'meeting:speaking',
+  'meeting:play',
   'projects:create',
   'voice:get',
   'voice:set',

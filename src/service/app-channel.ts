@@ -30,7 +30,25 @@ export class AppChannel implements Channel {
     private tts: TextToSpeech | undefined,
     /** Screenshots for a before/after or the overview of changes, as data URLs. */
     private images?: (item: StageItem) => Promise<Record<string, string>>,
+    /** Off: Claude's replies are shown, not spoken, and the person reads along. */
+    private speakingOn = true,
   ) {}
+
+  /** Voice on or off, mid-meeting. Turning it off stops what's being said. */
+  setSpeaking(on: boolean): void {
+    this.speakingOn = on;
+    if (!on) this.stopSpeaking();
+    this.send({ type: 'speaking', on });
+  }
+
+  /** Speaks one line on request (the play button), even with the voice off. */
+  async playLine(text: string): Promise<void> {
+    if (!this.tts || this.left) return;
+    // Replaces whatever is being said, then goes through the same queue as the host's speech,
+    // so Stop and later lines see it (Codex review, PR 27).
+    this.stopSpeaking();
+    await this.enqueue(text.slice(0, 1200));
+  }
 
   // ── input from the window ──────────────────────────────────────────────────────────────
 
@@ -98,6 +116,12 @@ export class AppChannel implements Channel {
 
   async say(text: string): Promise<void> {
     this.send({ type: 'host', text });
+    if (!this.speakingOn) return;
+    await this.enqueue(text);
+  }
+
+  /** Speaks after whatever is queued. Dropped if stopped or left before its turn. */
+  private async enqueue(text: string): Promise<void> {
     if (!this.tts || this.left) return;
     const gen = this.speechGen;
     const prev = this.speaking;
@@ -114,10 +138,11 @@ export class AppChannel implements Channel {
     await this.speaking;
   }
 
-  async show(item: StageItem): Promise<void> {
+  async show(item: StageItem, segment?: string): Promise<void> {
+    const seg = segment ? { segment } : {};
     if (item.kind === 'site') {
       await this.preview.start();
-      this.send({ type: 'stage', item, url: this.preview.url(item.page) });
+      this.send({ type: 'stage', item, ...seg, url: this.preview.url(item.page) });
     } else if (item.kind === 'before_after' || item.kind === 'changes') {
       // A screenshot that can't be made (a bad sha from the model, a broken page) leaves the
       // caption on stage rather than failing the host's turn.
@@ -125,9 +150,9 @@ export class AppChannel implements Channel {
         console.warn(`[stage] screenshots failed: ${(err as Error).message}`);
         return {};
       });
-      this.send({ type: 'stage', item, images });
+      this.send({ type: 'stage', item, ...seg, images });
     } else {
-      this.send({ type: 'stage', item });
+      this.send({ type: 'stage', item, ...seg });
     }
   }
 

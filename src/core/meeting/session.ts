@@ -46,6 +46,8 @@ export interface MeetingOptions {
   onEvent?: (e: TraceEvent) => void;
   /** The booking this meeting fulfils (from a calendar link). Default: whichever booking is due. */
   bookingId?: string;
+  /** Called once with the meeting's plan, e.g. for a sidebar of its sections. */
+  onScript?: (script: MeetingScript) => void;
 }
 
 /** How long the session must stay quiet after a result before we treat the host as done. */
@@ -73,6 +75,7 @@ export async function runMeeting(
 
   const script = await prepareMeeting(store, meetingId);
   store.write(`meetings/${meetingId}/script.json`, `${JSON.stringify(script, null, 2)}\n`);
+  opts.onScript?.(script);
   const record = {
     id: meetingId,
     mode: channel.mode,
@@ -464,7 +467,7 @@ export function withTranscript(channel: Channel, onSay: (text: string) => void):
       onSay(text);
       await channel.say(text);
     },
-    show: (item) => channel.show(item),
+    show: (item, segment) => channel.show(item, segment),
     choose: (q, options, evidence) => channel.choose(q, options, evidence),
     confirm: (summary, evidence) => channel.confirm(summary, evidence),
     rate: () => channel.rate(),

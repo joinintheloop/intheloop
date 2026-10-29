@@ -42,7 +42,8 @@ export interface Channel {
   /** The person's next turn, or null when they've left (or the transcript is used up). */
   nextTurn(): Promise<UserTurn | null>;
   say(text: string): Promise<void>;
-  show(item: StageItem): Promise<void>;
+  /** `segment`: the meeting-plan segment this is, when the host showed one. */
+  show(item: StageItem, segment?: string): Promise<void>;
   choose(
     question: string,
     options: DecisionOptionT[],

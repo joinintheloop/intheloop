@@ -107,8 +107,8 @@ if (process.env.INLOOP_SHELL_SCREENSHOTS === '1') {
 }
 const service = new InLoopService({
   emit: (event) => line({ event }),
-  // The shell plays speech, unless speaking is turned off in settings.
-  ...(shellTts && { tts: (config) => (config.voice.speak ? shellTts : undefined) }),
+  // The shell plays speech. With the voice off, the channel only uses it for the play button.
+  ...(shellTts && { tts: () => shellTts }),
   allowPromote: process.env.INLOOP_ALLOW_PROMOTE === '1',
 });
 

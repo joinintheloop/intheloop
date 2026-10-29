@@ -11,6 +11,24 @@ export type { RunGroup, RunInfo, TimelineItem, Why };
 export type Presence = 'idle' | 'listening' | 'thinking' | 'speaking';
 export type ListeningMode = 'always' | 'push-to-talk';
 
+/**
+ * Where a project stands, for the home screen.
+ * - new: no meeting held yet
+ * - building / planning: Claude is working on it now (planning = writing the next meeting's plan)
+ * - in-meeting: a meeting is open
+ * - ready: there's new work to show; you can meet now, before the booked time
+ * - waiting: work is planned but nothing new was built (the app needs to stay open)
+ * - idle: nothing new and nothing planned
+ */
+export type ProjectStatus =
+  | 'new'
+  | 'building'
+  | 'planning'
+  | 'in-meeting'
+  | 'ready'
+  | 'waiting'
+  | 'idle';
+
 export interface ProjectSummary {
   name: string;
   title: string;
@@ -20,6 +38,32 @@ export interface ProjectSummary {
   lastMeeting?: string;
   nextMeeting?: string;
   nextMeetingId?: string;
+  status: ProjectStatus;
+  /** Builder changes since the last meeting: what the next meeting will show. */
+  changes: number;
+  openQuestions: number;
+  /** While building: tasks finished out of those open when it started, and the one in progress. */
+  progress?: { done: number; total: number; current?: string };
+  /** Claude has written the plan for the next meeting (ADR-016). */
+  prepared?: { story?: string; segments: number; sections: string[] };
+}
+
+/** One block on the home calendar. */
+export interface CalendarEvent {
+  project: string;
+  title: string;
+  /** meeting: booked; held: happened; build: Claude worked on it. */
+  kind: 'meeting' | 'held' | 'build';
+  start: string;
+  end: string;
+  meetingId?: string;
+}
+
+/** The plan for the meeting in progress, for the sidebar. */
+export interface MeetingPlanView {
+  author: 'code' | 'model';
+  story?: string;
+  segments: { id: string; title: string; section?: string; kind: string; script?: string }[];
 }
 
 /** What an `inloop://session/…` link points at, for the pre-join screen. */
@@ -59,11 +103,18 @@ export type UiEvent =
   | {
       type: 'stage';
       item: StageItem;
+      /** The plan segment this is, when the host showed one. */
+      segment?: string;
       url?: string;
       /** Screenshots as data URLs: before/after, or one per change sha for the overview. */
       images?: Record<string, string>;
     }
   | { type: 'booked'; meetingId: string; when: string }
+  | ({ type: 'plan' } & MeetingPlanView)
+  /** Whether Claude's replies are spoken (off: you read them). */
+  | { type: 'speaking'; on: boolean }
+  /** A project's status changed (a build started, progressed, paused or finished). */
+  | { type: 'projects-changed' }
   /** From a shell that captures audio itself (nativeVoice): the level meter. */
   | { type: 'mic'; level: number; hearing: boolean }
   /** The microphone's state, so the window can say plainly what's happening. */
@@ -84,7 +135,12 @@ export type UiEvent =
       estUsd?: number;
     }
   | { type: 'meeting-ended'; meetingId: string; endedIn: string }
-  | { type: 'build'; status: 'started' | 'progress' | 'done' | 'failed'; text: string }
+  | {
+      type: 'build';
+      status: 'started' | 'progress' | 'done' | 'failed' | 'paused';
+      text: string;
+      project?: string;
+    }
   | { type: 'error'; message: string };
 
 export interface AudioStatus {
@@ -179,7 +235,13 @@ export interface InLoopApi {
   pendingLink(): Promise<SessionLinkInfo | null>;
   /** What the pre-join screen shows for a project (and a booking, if one is given or due). */
   joinInfo(project: string, meetingId?: string): Promise<SessionLinkInfo>;
+  /** Booked, held and build blocks for every project, from `from` for `days` days. */
+  calendar(from: string, days: number): Promise<CalendarEvent[]>;
   say(text: string, target?: string): Promise<void>;
+  /** Turns Claude's voice on or off for this and later meetings. */
+  setSpeaking(on: boolean): Promise<void>;
+  /** Speaks one line now, even with the voice off (the play button on a line). */
+  playLine(text: string): Promise<void>;
   audio(wav: ArrayBuffer, target?: string): Promise<string>;
   answer(a: Answer): Promise<void>;
   leave(): Promise<void>;

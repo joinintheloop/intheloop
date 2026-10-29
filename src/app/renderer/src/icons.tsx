@@ -70,3 +70,31 @@ export const TraceIcon = () => (
     <circle cx="6" cy="17" r="1.6" fill="currentColor" />
   </Svg>
 );
+
+export const PlayIcon = () => (
+  <Svg>
+    <path fill="currentColor" d="M8 5.5v13l10.5-6.5z" />
+  </Svg>
+);
+
+export const SpeakerIcon = ({ off = false }: { off?: boolean }) => (
+  <Svg>
+    <path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    {off ? (
+      <path
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        d="M15.5 9.5l5 5m0-5l-5 5"
+      />
+    ) : (
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"
+      />
+    )}
+  </Svg>
+);

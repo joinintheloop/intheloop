@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 /**
- * Drives the real Electron app end to end with Playwright: lobby → new project → meeting, with a
+ * Drives the real Electron app end to end with Playwright: home → new project → meeting, with a
  * fake microphone (a WAV file) to test always-listening, typed turns, and the stage. Saves
  * screenshots. Spends tokens (a short host meeting).
  *
@@ -30,8 +30,8 @@ const shot = (name: string) => page.screenshot({ path: join(outDir, `${name}.png
 const log: string[] = [];
 page.on('console', (m) => log.push(`[${m.type()}] ${m.text()}`));
 
-await page.waitForSelector('.lobby');
-await shot('1-lobby');
+await page.waitForSelector('.home');
+await shot('1-home');
 
 const name = `smoke-${Date.now().toString(36)}`;
 await page.fill('#new-name', name);

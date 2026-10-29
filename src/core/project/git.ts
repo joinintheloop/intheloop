@@ -72,6 +72,15 @@ export async function hasChanges(dir: string, paths: string[] = ['.']): Promise<
   return (await git(dir, ['status', '--porcelain', '--', ...paths])).length > 0;
 }
 
+/**
+ * Puts `paths` back as of the last commit, dropping uncommitted and untracked files. Used when
+ * a build is paused mid-task, so half-done work doesn't end up in the meeting or its commit.
+ */
+export async function discardChanges(dir: string, paths: string[]): Promise<void> {
+  await git(dir, ['checkout', '-q', 'HEAD', '--', ...paths]).catch(() => undefined);
+  await git(dir, ['clean', '-fdq', '--', ...paths]);
+}
+
 export function formatTrailers(trailers: Record<string, string>): string {
   return Object.entries(trailers)
     .filter(([, v]) => v)

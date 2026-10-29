@@ -81,7 +81,7 @@ try {
   // First run shows setup (the debug hook's store is fresh every time); skip it here.
   // Generous waits: an Intel build under Rosetta launches slowly.
   if (
-    (await waitFor(`document.querySelector('.onboarding, .project')`, 40_000)) &&
+    (await waitFor(`document.querySelector('.onboarding, .proj-item')`, 40_000)) &&
     (await waitFor(`document.querySelector('.onboarding')`, 1000))
   ) {
     shot('0-onboarding');
@@ -89,14 +89,15 @@ try {
       `[...document.querySelectorAll('button')].find(b => /skip setup/i.test(b.textContent)).click(); return true;`,
     );
   }
-  check('lobby renders', await waitFor(`document.querySelector('.project')`, 30_000));
-  shot('1-lobby');
+  check('home renders', await waitFor(`document.querySelector('.proj-item')`, 30_000));
+  await sleep(1500);
+  shot('1-home');
 
-  await js(`document.querySelector('.project').click(); return true;`);
+  await js(`document.querySelector('.proj-item').click(); return true;`);
   check('pre-join opens', await waitFor(`document.querySelector('.prejoin')`, 10_000));
   shot('2-prejoin');
   await js(
-    `[...document.querySelectorAll('button')].find(b => /join now|start meeting/i.test(b.textContent)).click(); return true;`,
+    `[...document.querySelectorAll('button')].find(b => /join now|join anyway|start a meeting/i.test(b.textContent)).click(); return true;`,
   );
   check('meeting room opens', await waitFor(`document.querySelector('.room')`, 15_000));
 
@@ -115,6 +116,17 @@ try {
     ),
   );
   shot('3-meeting');
+  // Reading instead of listening: the voice turns off and the caption gets a play button.
+  await js(`document.querySelector('[aria-label^="Read instead"]')?.click(); return true;`);
+  check(
+    'voice off shows a readable caption with play',
+    // A decision card hides captions (the card shows the question), so check the toggle then.
+    await waitFor(
+      `document.querySelector('.captions.reading .cap-play') || (document.querySelector('.ask') && document.querySelector('[aria-label^="Turn on Claude"]'))`,
+      20_000,
+    ),
+  );
+  shot('4-reading');
   const transcript = await js<string>(
     `return [...document.querySelectorAll('.line')].map(e => e.className.replace('line ', '') + ': ' + e.textContent).join('\\n');`,
   );

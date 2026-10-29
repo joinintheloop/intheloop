@@ -33,7 +33,7 @@ const fail = async (why: string) => {
   process.exit(1);
 };
 
-await page.waitForSelector('.lobby .project');
+await page.waitForSelector('.home .proj-item');
 await page.keyboard.press('Meta+Shift+D');
 await page.waitForSelector('.trace .run-row');
 if (project) await page.selectOption('.trace-project', project);

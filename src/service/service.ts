@@ -2,22 +2,27 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type {
   Answer,
+  CalendarEvent,
+  ProjectStatus,
   ProjectSummary,
   SessionLinkInfo,
   UiEvent,
   VoiceSettings,
 } from '../app/shared/ipc.js';
 import { runBuilder } from '../core/builder/builder.js';
+import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
 import { inviteFor } from '../core/calendar/invite.js';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { promote, rateRun } from '../core/evals/candidates.js';
 import type { InLoopLink } from '../core/links.js';
 import { changesSince, stageShots } from '../core/meeting/changes.js';
+import { loadPrepared } from '../core/meeting/prepare.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
 import { runMeeting } from '../core/meeting/session.js';
 import type { StageItem } from '../core/meeting/stage.js';
 import { LivePreview } from '../core/preview/live.js';
+import { discardChanges } from '../core/project/git.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
 import { dueBooking } from '../core/project/store.js';
@@ -65,6 +70,7 @@ const MAX_AUDIO_BYTES = 2_000_000; // ~60s of 16 kHz mono PCM16
 const MAX_TEXT = 2000;
 const MEETING_ID = /^mtg_[0-9a-z_]{6,60}$/;
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+const iso = (ms: number) => new Date(ms).toISOString();
 
 export class InLoopService {
   private channel: AppChannel | undefined;
@@ -72,6 +78,21 @@ export class InLoopService {
   private stt: SpeechToText | undefined;
   private busy = false;
   private transcribing: Promise<unknown> = Promise.resolve();
+  /**
+   * Builds (then meeting planning) running in the background, one per project. Joining a
+   * project's meeting pauses only that project's job.
+   */
+  private jobs = new Map<
+    string,
+    {
+      abort: AbortController;
+      finished: Promise<void>;
+      kind: 'building' | 'planning';
+      done: number;
+      total: number;
+      current?: string;
+    }
+  >();
 
   constructor(private opts: ServiceOptions) {
     const model = findWhisperModel(loadConfig().voice.whisperModel);
@@ -92,6 +113,19 @@ export class InLoopService {
         await createProject(n);
         return this.summary(n);
       }
+      case 'projects:calendar': {
+        const from = Date.parse(str(a, 40) ?? '');
+        const days = Math.min(Math.max(Number(b) || 7, 1), 42);
+        if (Number.isNaN(from)) throw new Error('not a date');
+        return this.calendar(from, days);
+      }
+      case 'meeting:speaking': {
+        const on = a === true;
+        this.saveVoice({ speak: on });
+        return this.channel?.setSpeaking(on);
+      }
+      case 'meeting:play':
+        return this.channel?.playLine(str(a, 1200) ?? '');
       case 'voice:get':
         return this.voiceSettings();
       case 'voice:set': {
@@ -166,7 +200,7 @@ export class InLoopService {
 
   // ── projects and settings ────────────────────────────────────────────────────────────────
 
-  summary(name: string): ProjectSummary {
+  async summary(name: string): Promise<ProjectSummary> {
     const store = openProject(name);
     const plan = store.readPlan();
     const tasks = allTasks(plan);
@@ -175,19 +209,59 @@ export class InLoopService {
     const next = meetings
       .filter((m) => m.status === 'scheduled' && m.scheduled_for)
       .sort((x, y) => Date.parse(x.scheduled_for!) - Date.parse(y.scheduled_for!))[0];
+    const last = store.lastHeldMeeting();
+    const changes = last ? (await changesSince(store.dir, last).catch(() => [])).length : 0;
+    const openTasks = tasks.filter((t) => t.status === 'todo' || t.status === 'doing').length;
+    const prepared = await loadPrepared(store);
+    const now = this.jobs.get(name);
+    const status: ProjectStatus =
+      this.meetingProject === name
+        ? 'in-meeting'
+        : now
+          ? now.kind
+          : !last
+            ? 'new'
+            : changes > 0
+              ? 'ready'
+              : openTasks > 0
+                ? 'waiting'
+                : 'idle';
     return {
       name,
       title: plan.title || name,
       // A new project's plan says "_Not set yet._"; show nothing rather than raw markdown.
       goal: /^_.*_$/.test(plan.goal.trim()) ? '' : plan.goal,
-      openTasks: tasks.filter((t) => t.status === 'todo' || t.status === 'doing').length,
+      openTasks,
       doneTasks: tasks.filter((t) => t.status === 'done').length,
       ...(held?.ended_at && { lastMeeting: held.ended_at }),
       ...(next?.scheduled_for && { nextMeeting: next.scheduled_for, nextMeetingId: next.id }),
+      status,
+      changes,
+      openQuestions: store.questions().filter((q) => q.status === 'todo').length,
+      ...(now?.kind === 'building' && {
+        progress: {
+          done: now.done,
+          total: now.total,
+          ...(now.current && { current: now.current }),
+        },
+      }),
+      ...(prepared && {
+        prepared: {
+          ...(prepared.script.story && { story: prepared.script.story }),
+          segments: prepared.script.segments.length,
+          sections: [
+            ...new Set(prepared.script.segments.map((x) => x.section).filter(Boolean)),
+          ] as string[],
+        },
+      }),
     };
   }
 
-  listProjects(): ProjectSummary[] {
+  async listProjects(): Promise<ProjectSummary[]> {
+    return Promise.all(this.projectNames().map((n) => this.summary(n)));
+  }
+
+  private projectNames(): string[] {
     const home = inloopHome();
     if (!existsSync(home)) return [];
     return readdirSync(home, { withFileTypes: true })
@@ -195,13 +269,70 @@ export class InLoopService {
         (e) =>
           e.isDirectory() && !e.name.startsWith('.') && existsSync(join(home, e.name, 'plan.md')),
       )
-      .map((e) => this.summary(e.name));
+      .map((e) => e.name);
+  }
+
+  /**
+   * The home calendar: booked and held meetings, and the stretches Claude spent building, for
+   * every project, in [from, from + days).
+   */
+  calendar(from: number, days: number): CalendarEvent[] {
+    const to = from + days * 86_400_000;
+    const inRange = (start: number, end: number) => end > from && start < to;
+    const events: CalendarEvent[] = [];
+    for (const name of this.projectNames()) {
+      const store = openProject(name);
+      const title = store.readPlan().title || name;
+      const minutes = Number(store.preferences()['meeting.lengthMinutes']) || 25;
+      for (const m of store.meetings()) {
+        if (m.status === 'scheduled' && m.scheduled_for) {
+          const start = Date.parse(m.scheduled_for);
+          const end = start + minutes * 60_000;
+          if (inRange(start, end))
+            events.push({
+              project: name,
+              title,
+              kind: 'meeting',
+              meetingId: m.id,
+              start: iso(start),
+              end: iso(end),
+            });
+        } else if (m.status === 'held' && m.started_at) {
+          const start = Date.parse(m.started_at);
+          const end = m.ended_at ? Date.parse(m.ended_at) : start + minutes * 60_000;
+          if (inRange(start, end))
+            events.push({
+              project: name,
+              title,
+              kind: 'held',
+              meetingId: m.id,
+              start: iso(start),
+              end: iso(end),
+            });
+        }
+      }
+      for (const g of listRuns(store.dir)) {
+        for (const r of [g.run, ...g.children]) {
+          if (r.role !== 'builder') continue;
+          const start = Date.parse(r.startedAt);
+          const end = start + (r.durationMs ?? Date.now() - start);
+          if (inRange(start, end))
+            events.push({ project: name, title, kind: 'build', start: iso(start), end: iso(end) });
+        }
+      }
+    }
+    return events.sort((x, y) => x.start.localeCompare(y.start));
   }
 
   voiceSettings(): VoiceSettings {
     const v = loadConfig().voice;
     return { listening: v.listening, speak: v.speak, sttReady: Boolean(this.stt) };
   }
+
+  private get meetingProject(): string | undefined {
+    return this.channel ? this.inMeetingFor : undefined;
+  }
+  private inMeetingFor: string | undefined;
 
   private saveVoice(patch: Partial<Pick<VoiceSettings, 'listening' | 'speak'>>): VoiceSettings {
     const file = join(inloopHome(), 'config.json');
@@ -258,10 +389,15 @@ export class InLoopService {
    * Renders before/after screenshots for everything built since the last meeting, so the
    * opening shows them without a wait. Runs after a build and alongside the host's first turn.
    */
-  private async warmShots(store: ReturnType<typeof openProject>): Promise<void> {
+  private async warmShots(
+    store: ReturnType<typeof openProject>,
+    signal?: AbortSignal,
+  ): Promise<void> {
     const last = store.lastHeldMeeting();
     if (!last) return;
     for (const ch of (await changesSince(store.dir, last)).slice(0, 8)) {
+      // Joining a meeting shouldn't wait for screenshots nobody asked for yet.
+      if (signal?.aborted) return;
       await stageShots(store.dir, {
         kind: 'before_after',
         page: ch.page,
@@ -272,13 +408,16 @@ export class InLoopService {
   }
 
   private async startMeeting(name: string, bookingId?: string): Promise<void> {
-    if (this.busy) throw new Error('A meeting or build is already running.');
+    if (this.busy) throw new Error('A meeting is already running.');
     this.busy = true;
     const emit = this.opts.emit;
     let config: ReturnType<typeof loadConfig>;
     let store: ReturnType<typeof openProject>;
     let preview: LivePreview;
     try {
+      // Joining while Claude is still building this project pauses its build (the person chose
+      // to meet now). Other projects keep building.
+      await this.pauseBuild(name);
       config = loadConfig();
       store = openProject(name);
       preview = new LivePreview(store.dir);
@@ -290,13 +429,19 @@ export class InLoopService {
       await this.preview?.stop();
       throw err;
     }
-    const tts = this.opts.tts
-      ? this.opts.tts(config)
-      : config.voice.speak
-        ? new MacSayTTS(config.voice.ttsVoice)
-        : undefined;
-    const channel = new AppChannel(emit, preview, tts, (item) => this.stageImages(store, item));
+    // Speech is always available, so a line can be played on request with the voice off.
+    const tts = this.opts.tts ? this.opts.tts(config) : new MacSayTTS(config.voice.ttsVoice);
+    const channel = new AppChannel(
+      emit,
+      preview,
+      tts,
+      (item) => this.stageImages(store, item),
+      config.voice.speak,
+    );
     this.channel = channel;
+    this.inMeetingFor = name;
+    emit({ type: 'projects-changed' });
+    emit({ type: 'speaking', on: config.voice.speak });
     void this.warmShots(store).catch((err) => console.warn(`[shots] ${(err as Error).message}`));
     emit({
       type: 'stage',
@@ -324,34 +469,104 @@ export class InLoopService {
 
     // Run in the background; the shell drives it through calls.
     void (async () => {
+      let meetingRun: { runId: string; meetingId: string } | undefined;
       try {
         const m = await runMeeting(store, config, channel, {
           liveEdits: config.meeting.liveEdits,
           onEvent,
+          onScript: (script) =>
+            emit({
+              type: 'plan',
+              author: script.author ?? 'code',
+              ...(script.story && { story: script.story }),
+              segments: script.segments.map((x) => ({
+                id: x.id,
+                title: x.title,
+                kind: x.stage.kind,
+                ...(x.section && { section: x.section }),
+                ...(x.script && { script: x.script }),
+              })),
+            }),
           ...(bookingId && { bookingId }),
         });
+        meetingRun = { runId: m.runId, meetingId: m.meetingId };
         emit({ type: 'meeting-ended', meetingId: m.meetingId, endedIn: m.endedIn });
+      } catch (err) {
+        emit({ type: 'error', message: (err as Error).message });
+      } finally {
         this.channel = undefined;
-        // Between meetings: build while the app is open.
+        this.inMeetingFor = undefined;
+        await preview.stop().catch(() => undefined);
+      }
+      // The build is registered before another meeting may start, so joining again pauses it
+      // rather than racing it (Codex review, PR 27).
+      if (meetingRun)
+        this.buildInBackground(name, store, config, meetingRun.runId, meetingRun.meetingId);
+      else emit({ type: 'projects-changed' });
+      this.busy = false;
+    })();
+  }
+
+  /**
+   * Between meetings: build while the app is open, then plan the next meeting. Runs in the
+   * background so the person can go back home; joining a meeting pauses it.
+   */
+  private buildInBackground(
+    project: string,
+    store: ReturnType<typeof openProject>,
+    config: ReturnType<typeof loadConfig>,
+    parentRunId: string,
+    meetingId: string,
+  ): void {
+    const emit = this.opts.emit;
+    const abort = new AbortController();
+    const open = allTasks(store.readPlan()).filter(
+      (t) => t.status === 'todo' || t.status === 'doing',
+    );
+    const job = {
+      abort,
+      finished: Promise.resolve(),
+      kind: 'building' as 'building' | 'planning',
+      done: 0,
+      total: open.length,
+      current: undefined as string | undefined,
+    };
+    this.jobs.set(project, job);
+    emit({ type: 'projects-changed' });
+    const done = (async () => {
+      try {
         emit({
           type: 'build',
+          project,
           status: 'started',
           text: 'Working through the plan until your next meeting.',
         });
         const b = await runBuilder(store, config, {
           kind: 'build',
-          parentRunId: m.runId,
-          meetingId: m.meetingId,
+          parentRunId,
+          meetingId,
+          abortController: abort,
           onEvent: (e) => {
             if (e.type === 'git.commit') {
+              job.done++;
               emit({
                 type: 'build',
+                project,
                 status: 'progress',
                 text: (e.data as { message: string }).message.split('\n')[0] ?? '',
               });
+              emit({ type: 'projects-changed' });
+            } else if (e.type === 'task.status') {
+              const d = e.data as { task_id: string; to: string };
+              if (d.to === 'doing') {
+                const task = allTasks(store.readPlan()).find((t) => t.id === d.task_id);
+                if (task) job.current = task.text;
+                emit({ type: 'projects-changed' });
+              }
             } else if (e.type === 'question.queued') {
               emit({
                 type: 'build',
+                project,
                 status: 'progress',
                 text: `Question for next time: ${(e.data as { text: string }).text}`,
               });
@@ -360,36 +575,66 @@ export class InLoopService {
             }
           },
         });
-        await this.warmShots(store).catch((err) =>
+        if (abort.signal.aborted) {
+          // Paused mid-task: drop the half-done change and any task or feedback marked done but
+          // not committed with it; the task picks up again next build.
+          await discardChanges(store.dir, COMMIT_PATHS).catch(() => undefined);
+          emit({
+            type: 'build',
+            project,
+            status: 'paused',
+            text: `Paused for your meeting after ${b.state.commits.length} change${b.state.commits.length === 1 ? '' : 's'}. It picks up again afterwards.`,
+          });
+          return;
+        }
+        await this.warmShots(store, abort.signal).catch((err) =>
           console.warn(`[shots] ${(err as Error).message}`),
         );
         await closeBrowser();
+        // The build finished; a meeting joined now uses the code-built script.
+        if (abort.signal.aborted) return;
         // Then plan the next meeting: the story, the words, and a path for every decision.
-        emit({ type: 'build', status: 'progress', text: 'Planning the next meeting.' });
-        const prep = await writeMeetingPlan(store, config, { parentRunId: b.runId }).catch(
-          (err: Error) => ({ errors: [err.message], script: undefined }),
-        );
+        job.kind = 'planning';
+        emit({ type: 'projects-changed' });
+        emit({ type: 'build', project, status: 'progress', text: 'Planning the next meeting.' });
+        const prep = await writeMeetingPlan(store, config, {
+          parentRunId: b.runId,
+          abortController: abort,
+        }).catch((err: Error) => ({ errors: [err.message], script: undefined }));
+        if (abort.signal.aborted) return;
         if (!prep.script && prep.errors.length)
           console.warn(`[prep] using the fixed script: ${prep.errors.join('; ')}`);
+        const n = b.state.commits.length;
+        const q = b.state.questions.length;
         emit({
           type: 'build',
+          project,
           status: b.outcome.isError ? 'failed' : 'done',
-          text: `${b.state.commits.length} change${b.state.commits.length === 1 ? '' : 's'} committed, ${b.state.questions.length} question${b.state.questions.length === 1 ? '' : 's'} for next time.`,
+          text: `Claude is ready: ${n} change${n === 1 ? '' : 's'} to show${q ? `, ${q} question${q === 1 ? '' : 's'} for you` : ''}. You can meet before the booked time.`,
         });
         emit(this.usageEvent());
       } catch (err) {
-        emit({ type: 'error', message: (err as Error).message });
+        emit({ type: 'build', project, status: 'failed', text: (err as Error).message });
       } finally {
-        this.channel = undefined;
-        this.busy = false;
-        await preview.stop();
+        if (this.jobs.get(project) === job) this.jobs.delete(project);
+        emit({ type: 'projects-changed' });
       }
     })();
+    job.finished = done;
+  }
+
+  /** Stops a project's background build or planning and waits for it to wind down. */
+  private async pauseBuild(project: string): Promise<void> {
+    const job = this.jobs.get(project);
+    if (!job) return;
+    job.abort.abort();
+    await job.finished;
   }
 
   /** Leaving the app mid-meeting: end it cleanly. */
   shutdown(): void {
     this.channel?.leave();
+    for (const job of this.jobs.values()) job.abort.abort();
   }
 
   // ── trace, calendar, links ───────────────────────────────────────────────────────────────
@@ -426,7 +671,7 @@ export class InLoopService {
     if (due) return this.resolveLink({ kind: 'session', project, meetingId: due.id });
     const last = store.lastHeldMeeting();
     return {
-      project: this.summary(project),
+      project: await this.summary(project),
       meetingId: '',
       status: 'now',
       agenda: [],
@@ -443,7 +688,7 @@ export class InLoopService {
     );
     const last = store.lastHeldMeeting();
     return {
-      project: this.summary(link.project),
+      project: await this.summary(link.project),
       meetingId: link.meetingId,
       status: booking ? 'booked' : held ? 'held' : 'missing',
       ...(booking?.scheduled_for && { when: booking.scheduled_for }),

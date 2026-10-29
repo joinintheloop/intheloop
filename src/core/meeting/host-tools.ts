@@ -105,7 +105,7 @@ export function hostServer(ctx: HostContext) {
           state.stage = seg.stage;
           state.facts.agendaShown = true;
           trace.emit('stage.show', { item: seg.stage, segment: seg.id, reason: args.reason });
-          await channel.show(seg.stage);
+          await channel.show(seg.stage, seg.id);
           return ok(
             seg.stage.kind === 'decision'
               ? `On stage: ${seg.title}. It's a decision: say the words, then call ask_decision with segment_id "${seg.id}".`
@@ -237,7 +237,7 @@ export function hostServer(ctx: HostContext) {
             ...(seg && { segment: seg.id }),
             reason: args.reason,
           });
-          await channel.show(item);
+          await channel.show(item, seg?.id);
           const r = await channel.choose(question, options, {
             ...(args.line_id && { lineId: args.line_id }),
             ...(args.option_id && { optionId: args.option_id }),

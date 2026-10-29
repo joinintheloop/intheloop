@@ -93,7 +93,14 @@ async function execute(
     allowedTools: [...BUILDER_TOOLS, 'mcp__builder__*'],
     disallowedTools: denyRules(root),
     permissionMode: 'dontAsk',
-    mcpServers: { builder: builderServer({ store, trace, state }) },
+    mcpServers: {
+      builder: builderServer({
+        store,
+        trace,
+        state,
+        ...(job.abortController && { signal: job.abortController.signal }),
+      }),
+    },
     hooks: {
       PreToolUse: [
         {
@@ -134,6 +141,10 @@ async function execute(
       },
     },
   });
+
+  // An aborted run can return while a commit is still running; let it land (or fail) first,
+  // so nothing touches git after the caller takes over (Codex review, PR 27).
+  await Promise.allSettled([...(state.inFlight ?? [])]);
 
   // Re-check the contract in code: hooks don't fire when maxTurns or the budget cuts a run off.
   const violations: string[] = [];

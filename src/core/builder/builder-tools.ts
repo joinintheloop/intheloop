@@ -17,6 +17,8 @@ export interface BuilderRunState {
   commits: { sha: string; taskId: string }[];
   statusChanges: { taskId: string; to: string }[];
   questions: string[];
+  /** Commits still running. A paused (aborted) run can return while one is mid-flight. */
+  inFlight?: Set<Promise<unknown>>;
 }
 
 const reason = z
@@ -27,12 +29,14 @@ const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 const fail = (t: string) => ({ content: [{ type: 'text' as const, text: t }], isError: true });
 
 /** Files a builder commit may include: the site, plus plan/feedback/questions updated by tools. */
-const COMMIT_PATHS = ['site', 'plan.md', 'feedback.md', 'questions.md'];
+export const COMMIT_PATHS = ['site', 'plan.md', 'feedback.md', 'questions.md'];
 
 export function builderServer(opts: {
   store: ProjectStore;
   trace: TraceWriter;
   state: BuilderRunState;
+  /** Set when the build is paused: no new commits after that. */
+  signal?: AbortSignal;
 }) {
   const { store, trace, state } = opts;
   const runId = trace.runId;
@@ -164,25 +168,36 @@ export function builderServer(opts: {
           reason,
         },
         async (args) => {
-          const task = findTask(store.readPlan(), args.task_id);
-          if (!task) return fail(`No task ${args.task_id} in plan.md.`);
-          const trailers = {
-            'InLoop-Run': runId,
-            'InLoop-Task': args.task_id,
-            'InLoop-Feedback': splitList(task.attrs.fb).join(', '),
-          };
+          if (opts.signal?.aborted) return fail('The build was paused; nothing was committed.');
+          const job = commitTask(args);
+          state.inFlight ??= new Set();
+          state.inFlight.add(job);
           try {
-            const sha = await commit(store.dir, args.message, trailers, COMMIT_PATHS);
-            if (!sha)
-              return fail('Nothing to commit: no changes under site/ since the last commit.');
-            state.commits.push({ sha, taskId: args.task_id });
-            trace.emit('git.commit', { sha, message: args.message, trailers });
-            return text(`Committed ${sha.slice(0, 8)} for ${args.task_id}.`);
-          } catch (err) {
-            return fail(`Commit failed: ${(err as Error).message}`);
+            return await job;
+          } finally {
+            state.inFlight.delete(job);
           }
         },
       ),
     ],
   });
+
+  async function commitTask(args: { task_id: string; message: string }) {
+    const task = findTask(store.readPlan(), args.task_id);
+    if (!task) return fail(`No task ${args.task_id} in plan.md.`);
+    const trailers = {
+      'InLoop-Run': runId,
+      'InLoop-Task': args.task_id,
+      'InLoop-Feedback': splitList(task.attrs.fb).join(', '),
+    };
+    try {
+      const sha = await commit(store.dir, args.message, trailers, COMMIT_PATHS);
+      if (!sha) return fail('Nothing to commit: no changes under site/ since the last commit.');
+      state.commits.push({ sha, taskId: args.task_id });
+      trace.emit('git.commit', { sha, message: args.message, trailers });
+      return text(`Committed ${sha.slice(0, 8)} for ${args.task_id}.`);
+    } catch (err) {
+      return fail(`Commit failed: ${(err as Error).message}`);
+    }
+  }
 }

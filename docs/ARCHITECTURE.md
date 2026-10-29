@@ -64,6 +64,13 @@ mac/Sources/InLoop/Screenshotter.swift  offscreen WebKit screenshots for the bui
   - `scripts/package-mac.sh` builds, signs (Developer ID, hardened runtime) and wraps one DMG per chip.
 - **Dev:** `npm run app:build && mac/build.sh`, then open `mac/build/In the Loop.app`. Logs go to `~/Library/Logs/In the Loop/shell.log`. `INLOOP_DEBUG_DIR` turns on a control hook that the smoke test uses.
 
+### Home, and meeting early (ADR-016)
+- **Home** (`src/app/renderer/src/Home.tsx`): the next meeting, upcoming bookings and each project's status (`ProjectSummary.status`: new, building, planning, in-meeting, ready, waiting, idle), plus a week calendar that shows meetings by time of day and the stretches Claude spent building (`projects:calendar`, built from bookings, held meetings and builder runs).
+- **Ready early:** a project is ready once there's new work to show. After a build, the service writes the meeting plan, then emits `build done`, and the native app notifies the person. They can join before the booked time.
+- **The build runs in the background** after a meeting, so the person can go home. Joining any meeting while it runs pauses it: the service aborts the builder, drops half-done `site/` changes (`discardChanges`), and the next build picks the task up again.
+- **In the meeting**, a sidebar lists the plan's sections. The current segment is highlighted (`stage` events carry `segment`), and clicking one asks the host to go there. Claude's voice can be turned off to read instead (`meeting:speaking`, saved as `voice.speak`); the caption grows and any line can be played (`meeting:play`).
+- `scripts/ui-shots.ts` screenshots every screen and state with a fake bridge, at two window sizes, and flags sideways scrolling.
+
 ## The Electron app (ADR-008; kept until the native app is packaged)
 ```
 src/app/main/       Electron shell: window, permissions, links, IPC → InLoopService (in-process)

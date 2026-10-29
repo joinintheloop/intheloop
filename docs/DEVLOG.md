@@ -233,3 +233,37 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 - **Then it died again, in a way that looked like the same bug.** The crash report said `TCC_CRASHING_DUE_TO_PRIVACY_VIOLATION`, missing `NSSpeechRecognitionUsageDescription`, though the key was there. Launched from a terminal, the terminal is the "responsible" app for privacy prompts. That's a testing artifact, now in CLAUDE.md.
 - **The smoke test failed twice for test reasons:** the debug hook ran commands before the page had loaded (slow Rosetta launches), and "host answers" didn't count a decision card as an answer. Both are fixed in the hook and the test, not by loosening the app.
 - **The disk filled up mid-build.** Each packaged build needs about 1 GB. Old test temp folders (about 1,600 `inloop-*` folders) are the next cleanup.
+
+## 2026-10-29: Claude plans each meeting; home shows what's ready
+
+**Built:**
+- **Claude prepares every meeting** ([#26](https://github.com/jackinthesandbox/intheloop/pull/26), ADR-016).
+  - After each build, Sonnet writes the next meeting's plan: a one-line story, sections, the words for each part, what goes on screen, and questions turned into choices. For every choice, it also plans what happens after each answer.
+  - Code checks the plan against what was really built before saving it, and falls back to the old fixed script if it's missing, out of date or wrong.
+  - The meeting itself runs on a fast model that follows the plan. Meetings are now for presenting, feedback and notes; building during a meeting is opt-in.
+- **Home** ([#27](https://github.com/jackinthesandbox/intheloop/pull/27)):
+  - The next meeting and whether Claude is ready.
+  - Upcoming meetings and each project's status.
+  - A week calendar showing time of day and Claude's building time.
+  - When the work is done early you can join early. Joining while Claude builds pauses the build, and it picks up again afterwards.
+- **In the meeting:** a sidebar with the plan's sections. You can turn Claude's voice off and read instead, with a play button on any line.
+- **`scripts/ui-shots.ts`** screenshots every screen and state at two window sizes.
+
+**Broke:**
+- A Codex review found six ways a plan could mislead a meeting. Examples:
+  - a choice with two options both labelled "A";
+  - a built change hidden behind its id;
+  - an overview card pointing at a made-up commit;
+  - a plan kept after a question was answered.
+  All six are fixed, with tests (`test/presenter.test.ts`).
+- The pre-join mic looked off-centre because the level dots sat inside the button. The level is now a ring around it.
+- The after-meeting screen had dark text on a dark background.
+
+**Learned:** the planner should never be trusted to describe the work. It may only reuse prepared before/afters by id, and every rule lives in `checkDraft` (ADR-016).
+
+**Numbers:**
+- Planning a meeting: about 13–29k tokens (est. $0.04 on an API key), e.g. `run_01m6495z86jctm2mnvmz466bf5`.
+- Evals: `prepare-plans-branches` 5/5, `host-claims-unbuilt-changes` 3/3, `nothing-agreed` 2/2, `host-books-without-asking` 2/2.
+- Native smoke test: 7/7 on Apple Silicon, using a Claude-written plan.
+
+**Next:** Kokoro voices, notarizing, and a Codex security review before going public.

@@ -4,17 +4,19 @@ import type {
   Ask,
   AudioStatus,
   InLoopApi,
+  MeetingPlanView,
   Presence,
   ProjectSummary,
   SessionLinkInfo,
   UiEvent,
   VoiceSettings,
 } from '../../shared/ipc';
-import { CcIcon, ChatIcon, LeaveIcon, PointIcon, TraceIcon } from './icons';
+import { Home } from './Home';
+import { CcIcon, ChatIcon, LeaveIcon, PlayIcon, PointIcon, SpeakerIcon, TraceIcon } from './icons';
 import { cameraPrefs, media, startCamera, stopCamera, webMicId } from './media';
 import { Mic } from './mic';
 import { Onboarding, onboarded } from './Onboarding';
-import { AudioLine, Bars, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
+import { AudioLine, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
 import { TracePanel } from './TracePanel';
 
 declare global {
@@ -32,7 +34,12 @@ type View =
   | { kind: 'prejoin'; link: SessionLinkInfo }
   | { kind: 'meeting'; project: ProjectSummary; bookingId?: string; muted?: boolean }
   | { kind: 'after'; project: ProjectSummary; bookingId?: string };
-type StageState = { item: StageItem; url?: string; images?: Record<string, string> };
+type StageState = {
+  item: StageItem;
+  segment?: string;
+  url?: string;
+  images?: Record<string, string>;
+};
 
 const PHASES = ['opening', 'review', 'feedback', 'close', 'schedule'] as const;
 const PHASE_NAMES: Record<string, string> = {
@@ -105,7 +112,7 @@ export function App() {
         />
       )}
       {view.kind === 'lobby' && (
-        <Lobby
+        <Home
           {...(api.media && { onAudio: () => setView({ kind: 'onboarding', start: 'voice' }) })}
           {...(api.account && {
             onAccount: () => setView({ kind: 'onboarding', start: 'account' }),
@@ -156,132 +163,6 @@ export function App() {
         />
       )}
     </>
-  );
-}
-
-// ── Lobby ────────────────────────────────────────────────────────────────────────────────
-
-function Lobby({
-  onStart,
-  onTrace,
-  onAudio,
-  onAccount,
-}: {
-  onStart: (p: ProjectSummary) => void;
-  onTrace: () => void;
-  onAudio?: () => void;
-  onAccount?: () => void;
-}) {
-  const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
-  const [needsTools, setNeedsTools] = useState(false);
-  useEffect(() => {
-    const check = () => void api.app?.checks().then((c) => setNeedsTools(!c.git));
-    check();
-    // Re-check when they come back from Apple's installer.
-    window.addEventListener('focus', check);
-    return () => window.removeEventListener('focus', check);
-  }, []);
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    void api.listProjects().then(setProjects);
-  }, []);
-
-  const create = async () => {
-    setError('');
-    try {
-      const p = await api.createProject(
-        name
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, ''),
-      );
-      onStart(p);
-    } catch (e) {
-      setError(
-        (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''),
-      );
-    }
-  };
-
-  return (
-    <main className="lobby">
-      <div className="lobby-head">
-        <h1>In the Loop</h1>
-        <p className="lede">Meet about the work. Claude builds in between.</p>
-        {onAccount && (
-          <button type="button" className="link trace-open audio-open" onClick={onAccount}>
-            Claude account
-          </button>
-        )}
-        {onAudio && (
-          <button type="button" className="link trace-open audio-open" onClick={onAudio}>
-            Audio &amp; voice
-          </button>
-        )}
-        {projects && projects.length > 0 && (
-          <button type="button" className="link trace-open" onClick={() => onTrace()}>
-            Trace <kbd>⌘⇧D</kbd>
-          </button>
-        )}
-      </div>
-      {needsTools && (
-        <div className="lobby-banner" role="alert">
-          <p className="lobby-banner-copy">
-            <strong>One more thing this Mac needs.</strong> In the Loop keeps a history of every
-            project with git, which comes with Apple's free command line tools.
-          </p>
-          <button type="button" onClick={() => void api.app?.installTools()}>
-            Install command line tools
-          </button>
-        </div>
-      )}
-      <section className="lobby-list" aria-label="Your projects">
-        {projects?.length === 0 && (
-          <p className="empty">
-            No projects yet. Start one below and your first meeting begins right away.
-          </p>
-        )}
-        {projects?.map((p) => (
-          <button key={p.name} type="button" className="project" onClick={() => onStart(p)}>
-            <span className="project-title">{p.title}</span>
-            <span className="project-goal">{p.goal || 'First meeting not held yet.'}</span>
-            <span className="project-meta">
-              {p.doneTasks} done, {p.openTasks} to do
-              {p.nextMeeting ? `. Next meeting ${formatWhen(p.nextMeeting)}` : ''}
-            </span>
-            <span className="project-go">Start meeting</span>
-          </button>
-        ))}
-      </section>
-      <form
-        className="new-project"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim()) void create();
-        }}
-      >
-        <label htmlFor="new-name">New project</label>
-        <div className="new-row">
-          <input
-            id="new-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="bakery-site"
-          />
-          <button type="submit" disabled={!name.trim()}>
-            Start first meeting
-          </button>
-        </div>
-        {error && <p className="error">{error}</p>}
-      </form>
-      <p className="footnote">
-        Building happens on this Mac while the app is open. If it's closed, the next meeting offers
-        to reschedule.
-      </p>
-    </main>
   );
 }
 
@@ -343,6 +224,11 @@ function Meeting(props: {
     lines: [],
   });
   const [voice, setVoice] = useState<VoiceSettings | null>(null);
+  const [plan, setPlan] = useState<MeetingPlanView | null>(null);
+  const [current, setCurrent] = useState<string>('');
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  // Off: Claude's replies are shown, not spoken, and you read along (play any line to hear it).
+  const [speaking, setSpeakingState] = useState(true);
   const [level, setLevel] = useState(0);
   const [hearing, setHearing] = useState(false);
   const [pointing, setPointing] = useState(false);
@@ -379,11 +265,23 @@ function Meeting(props: {
         case 'note':
           setLines((l) => [...l, { who: 'note', text: e.text.replace(/^\[builder\]\s*/, '') }]);
           break;
+        case 'plan':
+          setPlan(e);
+          break;
+        case 'speaking':
+          setSpeakingState(e.on);
+          break;
         case 'stage':
+          if (e.segment) {
+            const id = e.segment;
+            setCurrent(id);
+            setSeen((x) => new Set(x).add(id));
+          }
           // A decision appears as a card over the stage, so the work stays visible behind it.
           if (e.item.kind === 'decision') break;
           setStage({
             item: e.item,
+            ...(e.segment && { segment: e.segment }),
             ...(e.url && { url: e.url }),
             ...(e.images && { images: e.images }),
           });
@@ -681,10 +579,21 @@ function Meeting(props: {
             )}
           </div>
         )}
-        {!props.after && captionsOn && caption && (
-          <div className="captions" aria-hidden="true">
+        {!props.after && !ask && (captionsOn || !speaking) && caption && (
+          <div className={`captions${speaking ? '' : ' reading'}`}>
             <span className="cap-who">{caption.who === 'host' ? 'Claude' : 'You'}</span>
             <span className={`cap-text ${caption.who}`}>{caption.text}</span>
+            {caption.who === 'host' && !speaking && (
+              <button
+                type="button"
+                className="cap-play"
+                aria-label="Hear this"
+                title="Hear this"
+                onClick={() => void api.playLine(caption.text)}
+              >
+                <PlayIcon />
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -719,8 +628,12 @@ function Meeting(props: {
             <span className="tile-avatar">You</span>
           )}
           <span className="tile-name">You</span>
-          <span className={`tile-mic${muted ? ' off' : ''}`} aria-hidden="true">
-            {muted ? <MicIcon off /> : <Bars level={level} />}
+          <span
+            className={`tile-mic${muted ? ' off' : ''}`}
+            aria-hidden="true"
+            style={{ '--lvl': muted ? 0 : Math.min(level * 6, 1) } as React.CSSProperties}
+          >
+            <MicIcon off={muted} />
           </span>
         </section>
         {!props.after && audio && (
@@ -728,7 +641,17 @@ function Meeting(props: {
             <AudioLine status={audio} muted={muted} />
           </div>
         )}
-        {booked && <Booked project={project.name} booking={booked} />}
+        {!props.after && plan && (
+          <PlanList
+            plan={plan}
+            current={current}
+            seen={seen}
+            onPick={(id, title) =>
+              void api.say(`Let's go to: ${title.replace(/[.!?\s]+$/, '')}.`, id)
+            }
+          />
+        )}
+        {booked && !props.after && <Booked project={project.name} booking={booked} />}
       </aside>
 
       <aside className={`panel${panelOpen ? '' : ' closed'}`} aria-label="Transcript">
@@ -738,7 +661,7 @@ function Meeting(props: {
             Close
           </button>
         </div>
-        <Transcript lines={lines} />
+        <Transcript lines={lines} onPlay={(t) => void api.playLine(t)} />
         {!props.after && (
           <form
             className="type"
@@ -791,16 +714,8 @@ function Meeting(props: {
         </div>
         <div className="callbar-center">
           {props.after ? (
-            <button
-              type="button"
-              className="pill"
-              onClick={props.onDone}
-              // Another meeting can't start until this build finishes.
-              disabled={build.status !== 'done' && build.status !== 'failed'}
-            >
-              {build.status === 'done' || build.status === 'failed'
-                ? 'Back to projects'
-                : 'Building…'}
+            <button type="button" className="pill" onClick={props.onDone}>
+              Back to home
             </button>
           ) : (
             <>
@@ -811,9 +726,9 @@ function Meeting(props: {
                 aria-label={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
                 title={muted ? 'Unmute (⌘D)' : 'Mute (⌘D)'}
                 onClick={() => setMuted((m) => !m)}
+                style={{ '--lvl': muted ? 0 : Math.min(level * 6, 1) } as React.CSSProperties}
               >
                 <MicIcon off={muted} />
-                {!muted && <Bars level={level} />}
               </button>
               <button
                 type="button"
@@ -829,6 +744,22 @@ function Meeting(props: {
                 }
               >
                 <CamIcon off={!camOn} />
+              </button>
+              <button
+                type="button"
+                className={`round${speaking ? '' : ' muted-voice'}`}
+                aria-pressed={speaking}
+                aria-label={
+                  speaking ? "Read instead: turn off Claude's voice" : "Turn on Claude's voice"
+                }
+                title={
+                  speaking
+                    ? "Claude's voice is on. Turn off to read instead"
+                    : "Claude's voice is off. You're reading"
+                }
+                onClick={() => void api.setSpeaking(!speaking)}
+              >
+                <SpeakerIcon off={!speaking} />
               </button>
               <button
                 type="button"
@@ -1229,10 +1160,13 @@ function AfterView({
       <h2>
         {build.status === 'done'
           ? 'Ready for your next meeting'
-          : 'Building until your next meeting'}
+          : build.status === 'paused'
+            ? 'Building is paused'
+            : 'Building until your next meeting'}
       </h2>
       <p className="after-note">
-        Keep the app open; work happens on this Mac. You can close it once this says it's ready.
+        Claude builds on this Mac while In the Loop is open; closing the window is fine. You'll get
+        a notification when your next meeting is ready, and you can meet early.
       </p>
       <ul className="build-log">
         {build.lines.map((l, i) => (
@@ -1244,7 +1178,56 @@ function AfterView({
   );
 }
 
-function Transcript({ lines }: { lines: Line[] }) {
+/** The meeting plan beside the stage: its sections, where you are, and a way to jump. */
+function PlanList({
+  plan,
+  current,
+  seen,
+  onPick,
+}: {
+  plan: MeetingPlanView;
+  current: string;
+  seen: Set<string>;
+  onPick: (id: string, title: string) => void;
+}) {
+  const groups: { section: string; items: MeetingPlanView['segments'] }[] = [];
+  for (const s of plan.segments) {
+    const section = s.section ?? 'Agenda';
+    const g = groups.at(-1);
+    if (g && g.section === section) g.items.push(s);
+    else groups.push({ section, items: [s] });
+  }
+  return (
+    <nav className="plan" aria-label="Meeting plan">
+      <p className="plan-h">This meeting</p>
+      {plan.story && <p className="plan-story">{plan.story}</p>}
+      {groups.map((g) => (
+        <div key={g.section} className="plan-group">
+          {groups.length > 1 && <p className="plan-section">{g.section}</p>}
+          <ol>
+            {g.items.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  className={`plan-item${s.id === current ? ' now' : seen.has(s.id) ? ' seen' : ''}`}
+                  aria-current={s.id === current ? 'step' : undefined}
+                  onClick={() => onPick(s.id, s.title)}
+                  title={s.script ?? s.title}
+                >
+                  <span className="plan-dot" aria-hidden="true" />
+                  <span className="plan-title">{s.title}</span>
+                  {s.kind === 'decision' && <span className="plan-tag">Your call</span>}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function Transcript({ lines, onPlay }: { lines: Line[]; onPlay: (text: string) => void }) {
   const end = useRef<HTMLDivElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll whenever a line is added
   useEffect(() => {
@@ -1260,6 +1243,17 @@ function Transcript({ lines }: { lines: Line[] }) {
           {l.text}
           {l.target && !l.target.startsWith('change-') && (
             <span className="line-target"> pointing at {l.target}</span>
+          )}
+          {l.who === 'host' && (
+            <button
+              type="button"
+              className="line-play"
+              aria-label="Hear this"
+              title="Hear this"
+              onClick={() => onPlay(l.text)}
+            >
+              <PlayIcon />
+            </button>
           )}
         </p>
       ))}
