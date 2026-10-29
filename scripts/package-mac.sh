@@ -22,7 +22,6 @@ esac
 
 VERSION="$(node -p "require('./package.json').version")"
 NODE_VERSION="$(node -p "process.versions.node")"
-SDK_VERSION="$(node -p "require('./node_modules/@anthropic-ai/claude-agent-sdk/package.json').version")"
 CACHE="scratch/.package-cache"
 OUT="dist-mac/$ARCH"
 APP="$OUT/In the Loop.app"
@@ -66,16 +65,8 @@ echo 'module.exports = function sharp() { throw new Error("image processing is n
 node scripts/license-check.mjs "$RES/service/node_modules"
 # The model itself downloads on first run (~160 MB) to ~/Library/Application Support.
 
-echo "== Claude Code binary ($ARCH)"
-BINPKG="claude-agent-sdk-darwin-$ARCH"
-if [ -d "node_modules/@anthropic-ai/$BINPKG" ]; then
-  cp -R "node_modules/@anthropic-ai/$BINPKG" "$RES/service/node_modules/@anthropic-ai/"
-else
-  TGZ="$CACHE/$BINPKG-$SDK_VERSION.tgz"
-  [ -f "$TGZ" ] || (cd "$CACHE" && npm pack "@anthropic-ai/$BINPKG@$SDK_VERSION" --silent >/dev/null && mv "anthropic-ai-$BINPKG-$SDK_VERSION.tgz" "$BINPKG-$SDK_VERSION.tgz")
-  mkdir -p "$RES/service/node_modules/@anthropic-ai/$BINPKG"
-  tar -xzf "$TGZ" -C "$RES/service/node_modules/@anthropic-ai/$BINPKG" --strip-components=1
-fi
+# Claude Code itself is not bundled: the app runs the person's own install (ADR-021), so the
+# DMG doesn't redistribute Anthropic's binary.
 
 echo "== Node $NODE_VERSION ($ARCH)"
 NODE_TGZ="$CACHE/node-v$NODE_VERSION-darwin-$ARCH.tar.gz"
@@ -100,7 +91,6 @@ SIGN="codesign --force --timestamp --options runtime --sign"
 [ "$ID" = "-" ] && SIGN="codesign --force --sign"
 # Inside out: every executable, then the app with its own entitlements.
 $SIGN "$ID" --entitlements mac/packaging/node.entitlements "$RES/node/node"
-$SIGN "$ID" --entitlements mac/packaging/node.entitlements "$RES/service/node_modules/@anthropic-ai/$BINPKG/claude"
 find "$RES" -type f \( -name '*.node' -o -name '*.dylib' \) -exec $SIGN "$ID" {} \;
 $SIGN "$ID" --entitlements mac/packaging/app.entitlements "$APP"
 codesign --verify --deep --strict "$APP"

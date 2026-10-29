@@ -6,7 +6,7 @@ In the Loop's own code is MIT licensed (see `LICENSE`). The packaged Mac app als
 
 | Component | Licence | What it does |
 |---|---|---|
-| [Claude Agent SDK](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) and the Claude Code binary | © Anthropic PBC, [Anthropic's legal agreements](https://code.claude.com/docs/en/legal-and-compliance) | runs the host and the builder |
+| [Claude Agent SDK](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) (JavaScript only) | © Anthropic PBC, [Anthropic's legal agreements](https://code.claude.com/docs/en/legal-and-compliance) | talks to Claude Code |
 | [transformers.js](https://github.com/huggingface/transformers.js) (`@huggingface/transformers`) | Apache-2.0 | runs the voice model |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) (`onnxruntime-node`, `onnxruntime-web`, `onnxruntime-common`) | MIT | runs the voice model |
 | [SpeexDSP](https://github.com/xiph/speexdsp) (vendored in `mac/Sources/SpeexDSP`) | BSD-3-Clause (see its `COPYING`) | optional software echo canceller |
@@ -25,6 +25,7 @@ Each package's own licence file ships alongside it in the app (`Contents/Resourc
 | Chromium for screenshots, through [Playwright](https://github.com/microsoft/playwright) (`inloop doctor --install`, development only) | Apache-2.0 (Playwright), BSD-3-Clause and others (Chromium) | |
 
 ## Not included
+- **Claude Code** itself: the app runs your own install (ADR-021).
 - **eSpeak NG** (GPL-3.0): `kokoro-js` used it for pronunciation. It was replaced (ADR-020).
 - **libvips** (LGPL-3.0), through `sharp`: the packaged app ships a stub instead, because speech never processes images.
 

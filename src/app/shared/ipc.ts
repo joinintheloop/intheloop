@@ -236,6 +236,8 @@ export interface AccountStatus {
   keyHint: string;
   /** Claude Code seems to be set up on this Mac (a hint; its credentials are never read). */
   loginLikely: boolean;
+  /** The person's own Claude Code is installed, which every mode runs on (ADR-021). */
+  claudeCode: boolean;
 }
 
 export interface AccountApi {

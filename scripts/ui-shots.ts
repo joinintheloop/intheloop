@@ -418,7 +418,10 @@ function mockBridge(args: { scenario: string; site: string }) {
       selectVoice: async () => ({ voices: [], selected: 'v', quality: 'premium' }),
     },
     account: {
-      status: async () => ({ mode: 'login', keyHint: '', loginLikely: true }),
+      status: async () =>
+        scenario === 'no-claude'
+          ? { mode: 'none', keyHint: '', loginLikely: false, claudeCode: false }
+          : { mode: 'login', keyHint: '', loginLikely: true, claudeCode: true },
       setKey: ok,
       chooseLogin: ok,
       forgetKey: ok,
@@ -433,6 +436,7 @@ const STEPS: Step[] = [
   { name: 'home-ready', scenario: 'home-ready' },
   { name: 'home-building', scenario: 'home-building' },
   { name: 'home-empty', scenario: 'home-empty' },
+  { name: 'account-no-claude', scenario: 'no-claude' },
   { name: 'start-sheet', scenario: 'home-ready', go: ['.new-link'] },
   { name: 'about-me', scenario: 'home-ready', go: ['.side-links .link'] },
   { name: 'voice-step', scenario: 'home-ready', go: ['text=Audio and voice'] },

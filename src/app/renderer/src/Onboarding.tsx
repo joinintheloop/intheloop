@@ -216,15 +216,32 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
       setBusy(false);
     }
   };
-  const ready = status && status.mode !== 'none';
+  const ready = status && status.mode !== 'none' && status.claudeCode;
 
   return (
     <section className="ob-card">
       <h1 className="ob-title">Connect Claude</h1>
       <p className="ob-lede">
-        In the Loop runs on your own Anthropic API key. You pay Anthropic directly for what meetings
-        and builds use, and the app shows the cost as it goes.
+        In the Loop runs on Claude Code on your Mac, with your own Anthropic API key. You pay
+        Anthropic directly for what meetings and builds use, and the app shows the cost as it goes.
       </p>
+      {status && !status.claudeCode && (
+        <div className="ob-guide" role="status">
+          <p className="ob-guide-title">First, install Claude Code</p>
+          <p className="ob-guide-copy">
+            It's Anthropic's agent, and it does the building. Paste this into Terminal, then come
+            back:
+          </p>
+          <code className="ob-command">{CLAUDE_CODE_INSTALL}</code>
+          <button
+            type="button"
+            className="quiet small"
+            onClick={() => void acct.status().then(setStatus)}
+          >
+            Check again
+          </button>
+        </div>
+      )}
       {status?.mode === 'api-key' && (
         <p className="ob-found" role="status">
           Connected with your API key ({status.keyHint}).
@@ -314,6 +331,9 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
     </section>
   );
 }
+
+/** The same command as `CLAUDE_CODE_INSTALL` in src/core/runtime/claude-bin.ts. */
+const CLAUDE_CODE_INSTALL = 'curl -fsSL https://claude.ai/install.sh | bash';
 
 const QUALITY_LABEL = { premium: 'Premium', enhanced: 'Enhanced', basic: 'Basic' } as const;
 

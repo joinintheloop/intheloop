@@ -57,7 +57,8 @@ mac/Sources/InLoop/Screenshotter.swift  offscreen WebKit screenshots for the bui
 - **Audio:** the shell captures the mic and plays the host's speech through one engine, so Apple's echo canceller can subtract it. Where the devices don't support that (a USB webcam mic with separate speakers), it keeps listening and treats a voice clearly louder than the host's echo as an interruption (ADR-014). It says which on screen. `INLOOP_AEC_TEST=1` measures echo on the current hardware; `INLOOP_AEC=speex` turns on the experimental software canceller (vendored SpeexDSP in `mac/Sources/SpeexDSP`).
 - **Pre-join for every meeting:** the device check (camera preview, mic level, pickers, Test speaker, an honest line about interrupting). In the room: mute (⌘D) and camera (⌘E).
 - Closing the window keeps the app, and the build, running in the menu bar.
-- **Self-contained (ADR-015):** the packaged app carries Node, the service bundled into one file, and the Claude Code binary, in `Contents/Resources`.
+- **Self-contained (ADR-015):** the packaged app carries Node and the service bundled into one file, in `Contents/Resources`.
+  - Claude Code is not bundled (ADR-021). Every run uses the person's own install, found by `src/core/runtime/claude-bin.ts`; onboarding shows the installer if it's missing.
   - Speech is recognized on the Mac (`Transcriber.swift`, Apple's on-device recognizer), with whisper.cpp in the service as the fallback.
   - Screenshots come from an offscreen WebKit view (`Screenshotter.swift`, loopback only), not Chromium.
   - git comes from Apple's command line tools, which the lobby offers to install.

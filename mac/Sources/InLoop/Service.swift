@@ -37,16 +37,10 @@ final class Service {
       guard FileManager.default.fileExists(atPath: entry.path),
         FileManager.default.isExecutableFile(atPath: node.path)
       else { return nil }
-      #if arch(arm64)
-        let arch = "arm64"
-      #else
-        let arch = "x64"
-      #endif
-      let claude = res.appendingPathComponent(
-        "service/node_modules/@anthropic-ai/claude-agent-sdk-darwin-\(arch)/claude")
+      // Claude Code isn't bundled: the service finds the person's own install (ADR-021).
       return Launch(
         node: node, args: [entry.path], cwd: res.appendingPathComponent("service"),
-        env: ["INLOOP_CLAUDE_BIN": claude.path, "NODE_ENV": "production"])
+        env: ["INLOOP_OWN_CLAUDE": "1", "NODE_ENV": "production"])
     }
 
     static func dev(repo: URL) throws -> Launch {

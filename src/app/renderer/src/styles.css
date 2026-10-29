@@ -2171,6 +2171,16 @@ button.ob-choose.chosen {
   margin: 0 0 8px;
   color: var(--ink-2);
 }
+.ob-command {
+  display: block;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: 14px;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
 .ob-guide ol {
   margin: 0;
   padding-left: 1.3em;
@@ -3380,4 +3390,7 @@ button.round:not(.off) {
   flex-basis: 100%;
   font-size: 13px;
   color: var(--pine);
+}
+.ob-guide + .ob-key {
+  margin-top: 22px;
 }

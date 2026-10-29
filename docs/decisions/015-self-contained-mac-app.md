@@ -7,7 +7,7 @@
 In development the app leans on things a developer has installed: Node and `tsx` to run the service, Homebrew's whisper.cpp plus a downloaded model for speech, Playwright's Chromium (a separate download of about 150 MB) for screenshots, and git. A public download can assume none of that. It also has to be signed with a Developer ID and notarized, which means signing every executable inside it with the hardened runtime.
 
 ## Options and choices
-- **Running the service.** Choice: **bundle a Node binary and the service compiled into one JS file** (esbuild). The Claude Agent SDK stays a real package next to it, so it can find its Claude Code binary, which the app also points to explicitly (`INLOOP_CLAUDE_BIN` → `pathToClaudeCodeExecutable`).
+- **Running the service.** Choice: **bundle a Node binary and the service compiled into one JS file** (esbuild). The Claude Agent SDK stays a real package next to it. (It used to bring its Claude Code binary too; since ADR-021 the app runs the person's own Claude Code instead.)
   - Rejected: compiling the service to a single executable (Node SEA or Bun), which doesn't work well with the SDK spawning its own binary.
   - Rejected: requiring Node to be installed, which is a non-starter for most people.
 - **Speech to text.** Choice: **Apple's on-device recognizer** (`SFSpeechRecognizer` with `requiresOnDeviceRecognition`). Nothing to download, audio stays on the Mac, and it works on both Apple Silicon and Intel. It costs a second permission prompt (speech recognition), asked right after the microphone and explained on the same screen. whisper.cpp stays as the fallback when on-device recognition isn't available, and for the CLI.

@@ -42,7 +42,20 @@ enum Account {
       // A hint only: the app never reads Claude Code's credentials.
       "loginLikely": FileManager.default.fileExists(
         atPath: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude").path),
+      // Every mode runs the person's own Claude Code (ADR-021); dev builds use the SDK's copy.
+      "claudeCode": Service.Launch.packaged() == nil || claudeCode() != nil,
     ]
+  }
+
+  /// Where the person's Claude Code is. Keep in step with `claudeCodeCandidates` in
+  /// src/core/runtime/claude-bin.ts, which the service uses for every run.
+  static func claudeCode() -> String? {
+    let home = FileManager.default.homeDirectoryForCurrentUser.path
+    let path = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":")
+    let candidates =
+      ["\(home)/.local/bin/claude", "\(home)/.claude/local/claude", "/opt/homebrew/bin/claude",
+       "/usr/local/bin/claude"] + path.map { "\($0)/claude" }
+    return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
   }
 
   static func apiKey() -> String? {

@@ -9,6 +9,7 @@ import { promptManifest } from '../trace/prompt-version.js';
 import type { TraceWriter } from '../trace/writer.js';
 import { planUsageFromEvent, savePlanUsage } from '../usage.js';
 import { APP_VERSION, SDK_VERSION } from '../version.js';
+import { claudeCodeForRun } from './claude-bin.js';
 
 /**
  * The one place that calls the Agent SDK's `query()`. Everything it sees becomes normalized trace
@@ -86,8 +87,8 @@ export class ClaudeAgentRuntime implements AgentRuntime {
         typeof options.settings === 'string'
           ? options.settings
           : { ...ISOLATION_SETTINGS, ...options.settings };
-      // The packaged Mac app ships the Claude Code binary itself and says where (INLOOP_CLAUDE_BIN).
-      const bin = process.env.INLOOP_CLAUDE_BIN;
+      // The packaged Mac app runs the person's own Claude Code (ADR-021).
+      const bin = claudeCodeForRun();
       for await (const message of query({
         prompt,
         options: { ...options, settings, ...(bin && { pathToClaudeCodeExecutable: bin }) },

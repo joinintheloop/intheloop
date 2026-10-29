@@ -8,6 +8,8 @@ Chat ends with output nobody reviews or acts on. In the Loop works the way peopl
 
 ## Try the app
 
+The app runs on your own [Claude Code](https://code.claude.com), so install that first (`curl -fsSL https://claude.ai/install.sh | bash`). It uses your Anthropic API key, or your Claude Code login if you choose.
+
 ```bash
 npm install
 npm run inloop -- doctor --install   # auth, SDK, and headless Chromium
