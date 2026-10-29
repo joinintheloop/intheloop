@@ -29,12 +29,20 @@ export const ConfigSchema = z.object({
       whisperModel: z.string().optional(),
     })
     .prefault({}),
+  meeting: z
+    .object({
+      // Meetings present the work and gather feedback; the work happens between them. Live edits
+      // (the builder changing the site mid-meeting) are an opt-in (ADR-016).
+      liveEdits: z.boolean().default(false),
+    })
+    .prefault({}),
   auth: AuthSchema.default({ mode: 'inherit-local-cli' }),
   models: z
     .object({
       host: z.string().default('claude-haiku-5-5'),
       builder: z.string().default('claude-opus-5-5'),
-      prep: z.string().default('claude-haiku-5-5'),
+      // Writes the next meeting's plan after a build. Nobody waits on it, so it can think (ADR-016).
+      prep: z.string().default('claude-sonnet-5-5'),
       // Grades screenshots against eval rubrics. Needs good vision; it's cheap per call.
       grader: z.string().default('claude-sonnet-5-5'),
     })

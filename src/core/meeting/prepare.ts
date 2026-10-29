@@ -1,7 +1,45 @@
+import { createHash } from 'node:crypto';
+import { head } from '../project/git.js';
 import { allTasks, findTask } from '../project/plan.js';
 import type { ProjectStore } from '../project/store.js';
 import { changesSince } from './changes.js';
 import type { MeetingScript, ScriptSegment } from './stage.js';
+
+/** Where the model-written plan for the next meeting is kept (ADR-016). */
+export const PREPARED_FILE = '.inloop/prepared.json';
+
+export interface PreparedPlan {
+  head: string;
+  planRevision: string;
+  /** What else the plan was written from (open questions), so answering one makes it stale. */
+  inputs: string;
+  preparedAt: string;
+  runId: string;
+  script: MeetingScript;
+}
+
+/** The prepared plan, if it was written for the project as it is now. */
+export async function loadPrepared(store: ProjectStore): Promise<PreparedPlan | undefined> {
+  let p: PreparedPlan;
+  try {
+    p = JSON.parse(store.read(PREPARED_FILE)) as PreparedPlan;
+  } catch {
+    return undefined;
+  }
+  // Anything built, any plan change, or a question asked or answered makes it stale.
+  if (
+    p.head !== (await head(store.dir)) ||
+    p.planRevision !== store.planRevision() ||
+    p.inputs !== inputsKey(store)
+  )
+    return undefined;
+  return p;
+}
+
+/** What else a plan is written from besides HEAD and plan.md: the open questions. */
+export function inputsKey(store: ProjectStore): string {
+  return createHash('sha256').update(store.read('questions.md')).digest('hex').slice(0, 16);
+}
 
 /**
  * Builds the presenter script before the host goes live. It's deterministic code, not a model
@@ -11,13 +49,21 @@ import type { MeetingScript, ScriptSegment } from './stage.js';
  *
  * It also decides `prepStatus`: if nothing was built since the last meeting (the Mac was off,
  * or the budget ran out), the host offers to reschedule instead of presenting nothing.
+ *
+ * When a model already wrote a plan for the project as it is now (`presenter.ts`), that plan is
+ * used instead; `fresh` skips it, for the planner itself, which starts from this script.
  */
 export async function prepareMeeting(
   store: ProjectStore,
   meetingId: string,
+  opts: { fresh?: boolean } = {},
 ): Promise<MeetingScript> {
   const last = store.lastHeldMeeting();
   if (!last) return onboardingScript(meetingId);
+  if (!opts.fresh) {
+    const prepared = await loadPrepared(store);
+    if (prepared) return { ...prepared.script, meetingId };
+  }
 
   const plan = store.readPlan();
   const built = await changesSince(store.dir, last);
@@ -75,6 +121,8 @@ export async function prepareMeeting(
         caption: c.title,
       },
       prompt: 'Does this work for you?',
+      ...(c.taskId && { taskId: c.taskId }),
+      built: c.subject,
     });
   }
   for (const q of questions) {
@@ -108,7 +156,7 @@ export async function prepareMeeting(
     }.`,
     stage: { kind: 'slide', title: 'Next up', bullets: open.slice(0, 3).map((t) => t.text) },
   });
-  return { meetingId, kind: 'regular', prepStatus, segments };
+  return { meetingId, kind: 'regular', prepStatus, segments, author: 'code' };
 }
 
 function onboardingScript(meetingId: string): MeetingScript {

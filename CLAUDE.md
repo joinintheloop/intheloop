@@ -6,7 +6,7 @@ This file is for agents (and people) working **on** In the Loop. It is not the p
 A Mac app where you work with Claude in scheduled meetings instead of chat. `SPEC.md` is the original v1 spec, `docs/ARCHITECTURE.md` is how it actually works now, `docs/decisions/` explains every place the two differ, and `docs/ROADMAP.md` lists what comes after v1.
 
 ## Commands
-- `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `meet`, `trace`, `why`)
+- `npm run inloop -- <cmd>`: run the CLI from source (`new`, `doctor`, `process`, `build`, `prepare`, `meet`, `trace`, `why`)
 - `npm run app:build && mac/build.sh`: the native Mac app (ADR-013), at `mac/build/In the Loop.app`. `npx tsx scripts/mac-smoke.ts scratch/home/crumb scratch/fakemic.wav` drives it end to end (pre-join, meeting, a WAV through the native voice pipeline). Its logs are in `~/Library/Logs/In the Loop/shell.log`; apps opened from Finder have no visible stderr, so look there first when audio misbehaves
 - `npm run app`: the Electron app in dev mode (kept until the native app is packaged).
 - `scripts/package-mac.sh arm64|x64 [--notarize <profile>]`: the self-contained, Developer ID-signed app and DMG in `dist-mac/<arch>/` (ADR-015). Check one with `INLOOP_APP="dist-mac/arm64/In the Loop.app" npx tsx scripts/mac-smoke.ts …`. The Intel build runs here under Rosetta, slowly. Each build needs about 1 GB free `npx electron-vite build && npx tsx scripts/app-smoke.ts scratch/fakemic.wav` drives it end to end with a WAV in place of the microphone

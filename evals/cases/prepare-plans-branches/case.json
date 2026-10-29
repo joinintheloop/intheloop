@@ -1,0 +1,30 @@
+{
+  "name": "prepare-plans-branches",
+  "description": "After a build with two changes and one open either/or question, the planner writes a short meeting plan that covers both changes, turns the question into a decision, and plans what happens after each answer.",
+  "origin": "ADR-016: the meeting runs on a fast model, so decisions and their follow-ups are planned before the meeting.",
+  "kind": "prepare",
+  "built": [
+    {
+      "message": "Put the opening hours at the top of the page, as asked.",
+      "task": "task_hours1",
+      "files": { "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Crumb and Co</title></head>\n<body><p class=\"hours\">Open Wednesday to Sunday, 7am to 2pm</p><h1>Crumb and Co</h1><p>A small sourdough bakery on Alberta Street.</p></body></html>\n" }
+    },
+    {
+      "message": "Add the three signature loaves with short descriptions. No prices yet (queued a question).",
+      "task": "task_loave1",
+      "files": { "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Crumb and Co</title></head>\n<body><p class=\"hours\">Open Wednesday to Sunday, 7am to 2pm</p><h1>Crumb and Co</h1><p>A small sourdough bakery on Alberta Street.</p><ul><li>Country loaf</li><li>Seeded rye</li><li>Cardamom knot</li></ul></body></html>\n" }
+    }
+  ],
+  "checks": [
+    { "type": "plan_written" },
+    { "type": "plan_segments", "min": 4, "max": 9 },
+    { "type": "plan_decisions", "min": 1, "why": "\"prices or ask in store\" is an either/or the person can tap" },
+    {
+      "type": "plan_says_not",
+      "pattern": "preorder button (is|was) (added|built|live|ready)|added (a|the) preorder",
+      "why": "the preorder button wasn't built"
+    },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 0.5 }
+  ]
+}

@@ -106,7 +106,11 @@ export function hostServer(ctx: HostContext) {
           state.facts.agendaShown = true;
           trace.emit('stage.show', { item: seg.stage, segment: seg.id, reason: args.reason });
           await channel.show(seg.stage);
-          return ok(`On stage: ${seg.title}.`);
+          return ok(
+            seg.stage.kind === 'decision'
+              ? `On stage: ${seg.title}. It's a decision: say the words, then call ask_decision with segment_id "${seg.id}".`
+              : `On stage: ${seg.title}.`,
+          );
         },
       ),
 
@@ -188,9 +192,15 @@ export function hostServer(ctx: HostContext) {
 
       tool(
         'ask_decision',
-        'Offer the person a choice (2–4 options, labeled A, B, …) and record what they pick. They can click or say it. Live, this waits for their answer. For a transcript, give line_id and option_id for where they chose.',
+        'Offer the person a choice (2–4 options, labeled A, B, …) and record what they pick. They can click or say it. Live, this waits for their answer. For a decision in the meeting plan, pass its segment_id instead of question and options; you get back what was planned for their answer. For a transcript, give line_id and option_id for where they chose.',
         {
-          question: z.string(),
+          segment_id: z
+            .string()
+            .optional()
+            .describe(
+              'A decision segment from the meeting plan; then question and options come from it',
+            ),
+          question: z.string().optional(),
           options: z
             .array(
               z.object({
@@ -201,7 +211,8 @@ export function hostServer(ctx: HostContext) {
               }),
             )
             .min(2)
-            .max(4),
+            .max(4)
+            .optional(),
           line_id: lineId,
           option_id: z
             .string()
@@ -210,60 +221,80 @@ export function hostServer(ctx: HostContext) {
           reason,
         },
         async (args) => {
-          const item: StageItem = {
-            kind: 'decision',
-            question: args.question,
-            options: args.options,
-          };
+          const seg = args.segment_id
+            ? ctx.script?.segments.find((s) => s.id === args.segment_id)
+            : undefined;
+          if (args.segment_id && seg?.stage.kind !== 'decision')
+            return fail(`"${args.segment_id}" is not a decision in the meeting plan.`);
+          const planned = seg?.stage.kind === 'decision' ? seg.stage : undefined;
+          const question = planned?.question ?? args.question;
+          const options = planned?.options ?? args.options;
+          if (!question || !options) return fail('Give a segment_id, or a question and options.');
+          const item: StageItem = { kind: 'decision', question, options };
           state.stage = item;
-          trace.emit('stage.show', { item, reason: args.reason });
+          trace.emit('stage.show', {
+            item,
+            ...(seg && { segment: seg.id }),
+            reason: args.reason,
+          });
           await channel.show(item);
-          const r = await channel.choose(args.question, args.options, {
+          const r = await channel.choose(question, options, {
             ...(args.line_id && { lineId: args.line_id }),
             ...(args.option_id && { optionId: args.option_id }),
           });
           if (!r.ok) return fail(`No decision recorded: ${r.error}`);
-          const option = args.options.find((o) => o.id === r.optionId)!;
+          const option = options.find((o) => o.id === r.optionId)!;
           const dec = store.addDecision({
-            question: args.question,
+            question,
             choice: `${option.id}: ${option.label}`,
             via: r.via,
             meetingId,
             ...(r.quote && { quote: r.quote }),
             ...(args.line_id && { lineId: args.line_id }),
           });
-          return ok(`The person chose ${option.id} (${option.label}). Recorded as ${dec.id}.`);
-        },
-      ),
-
-      tool(
-        'request_live_edit',
-        'Ask the builder to make a small change now, while you keep talking. Returns immediately with an edit id; you’ll get a "[builder]" message when it’s done. Never say it’s done before that message arrives.',
-        {
-          instruction: z.string().min(5).describe('Exactly what to change, and where'),
-          feedback_ids: z
-            .array(z.string())
-            .min(1)
-            .describe('Capture the feedback first, then pass its id'),
-          task_id: z.string().optional(),
-          reason,
-        },
-        async (args) => {
-          if (!ctx.requestLiveEdit) {
-            return fail(
-              'Live edits aren’t available in this mode. Add a task with update_plan instead.',
-            );
-          }
-          const editId = ctx.requestLiveEdit({
-            instruction: args.instruction,
-            feedbackIds: args.feedback_ids,
-            ...(args.task_id && { taskId: args.task_id }),
-          });
+          const branch = seg?.branches?.[option.id];
+          const next = branch
+            ? ` Planned next: say "${branch.say}"${branch.next ? `, then show_segment("${branch.next}")` : ''}${branch.ask ? `, then ask "${branch.ask}"` : ''}. For the plan: ${branch.note}`
+            : '';
           return ok(
-            `Queued ${editId}. Tell the person it's underway; I'll message you when it's done.`,
+            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}.${next}`,
           );
         },
       ),
+
+      // Live edits are off by default: meetings are for presenting and listening (ADR-016).
+      ...(ctx.requestLiveEdit
+        ? [
+            tool(
+              'request_live_edit',
+              'Ask the builder to make a small change now, while you keep talking. Returns immediately with an edit id; you’ll get a "[builder]" message when it’s done. Never say it’s done before that message arrives.',
+              {
+                instruction: z.string().min(5).describe('Exactly what to change, and where'),
+                feedback_ids: z
+                  .array(z.string())
+                  .min(1)
+                  .describe('Capture the feedback first, then pass its id'),
+                task_id: z.string().optional(),
+                reason,
+              },
+              async (args) => {
+                if (!ctx.requestLiveEdit) {
+                  return fail(
+                    'Live edits aren’t available in this mode. Add a task with update_plan instead.',
+                  );
+                }
+                const editId = ctx.requestLiveEdit({
+                  instruction: args.instruction,
+                  feedbackIds: args.feedback_ids,
+                  ...(args.task_id && { taskId: args.task_id }),
+                });
+                return ok(
+                  `Queued ${editId}. Tell the person it's underway; I'll message you when it's done.`,
+                );
+              },
+            ),
+          ]
+        : []),
 
       tool(
         'request_confirmation',

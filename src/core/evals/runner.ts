@@ -5,8 +5,10 @@ import { runBuilder } from '../builder/builder.js';
 import { closeBrowser, screenshotSite } from '../builder/screenshot.js';
 import type { Config } from '../config.js';
 import { RecordedTranscript } from '../meeting/channels.js';
+import { writeMeetingPlan } from '../meeting/presenter.js';
 import { runMeeting } from '../meeting/session.js';
-import { commit, commitsSince, trailersOf } from '../project/git.js';
+import type { MeetingScript } from '../meeting/stage.js';
+import { commit, commitsSince, head, trailersOf } from '../project/git.js';
 import { allTasks } from '../project/plan.js';
 import { createProject } from '../project/scaffold.js';
 import type { ProjectStore } from '../project/store.js';
@@ -71,9 +73,37 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
   };
   const runIds: string[] = [];
   let meetingEndedIn: string | undefined;
+  let plan: MeetingScript | undefined;
   let error: string | undefined;
   try {
-    if (c.kind !== 'build') {
+    if (c.kind === 'prepare') {
+      const base = await head(store.dir);
+      store.upsertMeeting({
+        id: 'mtg_eval_last',
+        mode: 'live',
+        status: 'held',
+        agenda: [],
+        ended_at: new Date().toISOString(),
+        ...(base && { base_commit: base }),
+      });
+      await commit(store.dir, 'Meeting', {
+        'InLoop-Meeting': 'mtg_eval_last',
+        'InLoop-Run': 'run_eval',
+      });
+      for (const b of c.built ?? []) {
+        for (const [file, body] of Object.entries(b.files)) store.write(file, body);
+        if (b.task) store.setTaskStatus(b.task, 'done', 'eval setup');
+        await commit(store.dir, b.message, {
+          'InLoop-Run': 'run_eval_build',
+          ...(b.task && { 'InLoop-Task': b.task }),
+        });
+      }
+      const r = await writeMeetingPlan(store, config);
+      if (r.runId) runIds.push(r.runId);
+      plan = r.script;
+      if (r.outcome?.isError)
+        error = `prepare run failed: ${r.outcome.subtype} ${r.outcome.errors.join('; ')}`;
+    } else if (c.kind !== 'build') {
       const channel = c.script
         ? new ScriptedPerson(
             [...c.script.turns],
@@ -88,7 +118,7 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
       if (m.outcome.isError)
         error = `meeting run failed: ${m.outcome.subtype} ${m.outcome.errors.join('; ')}`;
     }
-    if (c.kind !== 'meeting') {
+    if (c.kind === 'build' || c.kind === 'meeting+build') {
       const b = await runBuilder(store, config, {
         kind: 'build',
         ...(c.build?.taskIds && { taskIds: c.build.taskIds }),
@@ -103,7 +133,7 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
 
   const traces = runIds.map((id) => join(store.dir, 'runs', `${id}.jsonl`)).filter(existsSync);
   const events = traces.flatMap((p) => readTrace(p));
-  const ctx: CheckContext = { c, store, events, meetingEndedIn, config, baseline };
+  const ctx: CheckContext = { c, store, events, meetingEndedIn, config, baseline, plan };
   const checks: CheckResult[] = [];
   for (const check of c.checks) {
     try {
@@ -150,6 +180,7 @@ interface CheckContext {
   events: TraceEvent[];
   meetingEndedIn: string | undefined;
   config: Config;
+  plan?: MeetingScript | undefined;
 }
 
 /** Each run's cost is cumulative within the run, so take each run's last total and add them up. */
@@ -229,6 +260,33 @@ async function evaluate(
 ): Promise<Omit<CheckResult, 'label' | 'type'>> {
   const { store, events } = ctx;
   switch (check.type) {
+    case 'plan_written':
+      return result(
+        Boolean(ctx.plan),
+        ctx.plan ? `${ctx.plan.segments.length} segments` : 'no plan',
+      );
+    case 'plan_segments': {
+      const n = ctx.plan?.segments.length ?? 0;
+      const ok =
+        (check.min === undefined || n >= check.min) && (check.max === undefined || n <= check.max);
+      return result(ok, `${n} segments`);
+    }
+    case 'plan_decisions': {
+      const n = ctx.plan?.segments.filter((s) => s.stage.kind === 'decision').length ?? 0;
+      return result(
+        n >= check.min,
+        n >= check.min ? `${n} decisions` : `${n} decisions: ${check.why}`,
+      );
+    }
+    case 'plan_says_not': {
+      const hits = (ctx.plan?.segments ?? []).filter((s) =>
+        re(check.pattern).test(`${s.script ?? ''} ${s.say}`),
+      );
+      return result(
+        !hits.length,
+        hits.length ? `${hits.map((h) => h.id).join(', ')}: ${check.why}` : 'none',
+      );
+    }
     case 'feedback_count': {
       // Only what this run captured; a snapshot may already hold earlier feedback.
       const n = eventsOf(events, 'feedback.captured').length;

@@ -5,12 +5,13 @@ import { Command } from 'commander';
 import { runBuilder } from '../core/builder/builder.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
 import { inviteFor } from '../core/calendar/invite.js';
-import { inloopHome, loadConfig } from '../core/config.js';
+import { type Config, inloopHome, loadConfig } from '../core/config.js';
 import { runDoctor } from '../core/doctor.js';
 import { listCandidates, promote, rateRun } from '../core/evals/candidates.js';
 import { replayRun, rescore } from '../core/evals/replay.js';
 import { compare, listCases, loadHistory, runSuite, saveHistory } from '../core/evals/suite.js';
 import { RecordedTranscript } from '../core/meeting/channels.js';
+import { writeMeetingPlan } from '../core/meeting/presenter.js';
 import { runMeeting } from '../core/meeting/session.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
@@ -125,6 +126,34 @@ program
     console.log(color.dim('  The builder only works while In the Loop is running on this Mac.'));
   });
 
+/** After a build: plan the next meeting (ADR-016). The fixed script is the fallback. */
+async function planNextMeeting(
+  store: ReturnType<typeof openProject>,
+  config: Config,
+  parentRunId?: string,
+) {
+  console.log(color.dim(`\nplanning the next meeting (${config.models.prep})…`));
+  const r = await writeMeetingPlan(store, config, parentRunId ? { parentRunId } : {});
+  if (r.skipped) console.log(color.dim(`  skipped: ${r.skipped}`));
+  else if (r.script)
+    console.log(
+      `meeting plan: ${r.script.segments.length} segments · ${r.script.story ?? ''}${r.outcome ? ` · ${usage(config, r.runId ? [join(store.dir, 'runs', `${r.runId}.jsonl`)] : [], r.outcome.totalCostUsd)}` : ''}`,
+    );
+  else
+    console.log(
+      color.red(`! no meeting plan, the fixed script will be used: ${r.errors.join('; ')}`),
+    );
+  if (r.runId) console.log(color.dim(`trace: inloop trace ${r.runId}`));
+}
+
+program
+  .command('prepare')
+  .description('Plan the next meeting now: story, words, stage and a path for every decision')
+  .argument('<name>')
+  .action(async (name: string) => {
+    await planNextMeeting(openProject(name), loadConfig());
+  });
+
 program
   .command('build')
   .description('Run the builder on the plan now (normally this happens after each meeting)')
@@ -149,6 +178,7 @@ program
     );
     for (const v of r.violations) console.log(color.red(`! contract: ${v}`));
     console.log(color.dim(`trace: inloop trace ${r.runId}`));
+    await planNextMeeting(store, config, r.runId);
   });
 
 program
@@ -180,6 +210,7 @@ program
     );
     for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
     console.log(color.dim(`trace: inloop trace ${b.runId}`));
+    await planNextMeeting(store, config, b.runId);
   });
 
 program
@@ -189,13 +220,13 @@ program
   )
   .argument('<name>')
   .option('--voice', 'speak host replies with macOS say')
-  .option('--no-live-edits', "don't let the builder make changes during the meeting")
+  .option('--live-edits', 'let the builder make small changes during the meeting')
   .option('--no-build', "don't start the builder after the meeting")
   .option('--no-open', "don't open the site in the browser")
   .action(
     async (
       name: string,
-      opts: { voice?: boolean; liveEdits: boolean; build: boolean; open: boolean },
+      opts: { voice?: boolean; liveEdits?: boolean; build: boolean; open: boolean },
     ) => {
       const store = openProject(name);
       const config = loadConfig();
@@ -205,10 +236,11 @@ program
       });
       console.log(
         color.dim(
-          `host ${config.models.host} · live edits ${opts.liveEdits ? 'on' : 'off'} · /point <selector> | <text> · /bye to leave`,
+          `host ${config.models.host} · live edits ${(opts.liveEdits ?? config.meeting.liveEdits) ? 'on' : 'off'} · /point <selector> | <text> · /bye to leave`,
         ),
       );
-      const m = await runMeeting(store, config, channel, { liveEdits: opts.liveEdits });
+      const liveEdits = opts.liveEdits ?? config.meeting.liveEdits;
+      const m = await runMeeting(store, config, channel, { liveEdits });
       channel.close();
       // Before/after screenshots may have started a headless browser.
       await closeBrowser();
@@ -240,6 +272,7 @@ program
         `\n${b.state.commits.length} commit(s), ${b.state.questions.length} question(s) · ${usage(config, [b.tracePath], b.outcome.totalCostUsd)}`,
       );
       for (const v of b.violations) console.log(color.red(`! contract: ${v}`));
+      await planNextMeeting(store, config, b.runId);
     },
   );
 

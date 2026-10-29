@@ -185,7 +185,9 @@ export async function runMeeting(
       '## What I have learned about working with this person',
       memories,
       '',
-      '## Presenter script (hints; say it in your own words, in whatever order they choose)',
+      script.author === 'model'
+        ? '## Meeting plan (prepared before the meeting; follow it, in whatever order they choose)'
+        : '## Presenter script (hints; say it in your own words, in whatever order they choose)',
       renderScript(script),
       '</context>\n\n',
     ].join('\n');
@@ -470,13 +472,27 @@ export function withTranscript(channel: Channel, onSay: (text: string) => void):
   };
 }
 
-function renderScript(script: MeetingScript): string {
-  return script.segments
-    .map(
-      (s) =>
-        `- [${s.id}] ${s.title}: ${s.say}${s.prompt ? ` Ask: "${s.prompt}"` : ''} (stage: ${s.stage.kind})`,
-    )
-    .join('\n');
+export function renderScript(script: MeetingScript): string {
+  const lines: string[] = [];
+  if (script.story) lines.push(`How this meeting should go: ${script.story}`, '');
+  let section: string | undefined;
+  for (const s of script.segments) {
+    if (s.section && s.section !== section) {
+      section = s.section;
+      lines.push(`### ${section}`);
+    }
+    const words = s.script ? ` Words: "${s.script}"` : ` ${s.say}`;
+    const note = s.script && s.say !== s.script ? ` (Note: ${s.say})` : '';
+    lines.push(
+      `- [${s.id}] ${s.title} (stage: ${s.stage.kind}).${words}${note}${s.prompt ? ` Ask: "${s.prompt}"` : ''}`,
+    );
+    for (const [option, b] of Object.entries(s.branches ?? {})) {
+      lines.push(
+        `    if ${option}: say "${b.say}"${b.next ? `, then show_segment("${b.next}")` : ''}${b.ask ? `, then ask "${b.ask}"` : ''}. For the plan: ${b.note}`,
+      );
+    }
+  }
+  return lines.join('\n');
 }
 
 function writeTranscript(

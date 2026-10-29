@@ -48,6 +48,21 @@ export const StageItemSchema = z.discriminatedUnion('kind', [
 export type StageItem = z.infer<typeof StageItemSchema>;
 export type DecisionOptionT = z.infer<typeof DecisionOption>;
 
+/**
+ * What happens after one answer to a planned decision: worked out before the meeting, so the
+ * host (a fast model) follows a path a stronger model thought through instead of improvising.
+ */
+export interface Branch {
+  /** The next thing to say, in the host's words. */
+  say: string;
+  /** A segment to show next, by id. */
+  next?: string;
+  /** A follow-up question this answer raises. */
+  ask?: string;
+  /** What this answer means for the work after the meeting, for the plan. */
+  note: string;
+}
+
 /** A presenter script: short segments the host narrates from, in any order the person chooses. */
 export interface ScriptSegment {
   id: string;
@@ -57,6 +72,15 @@ export interface ScriptSegment {
   stage: StageItem;
   /** An optional question to hand back to the person. */
   prompt?: string;
+  /** Which part of the meeting this belongs to, e.g. "What changed" (model-written plans). */
+  section?: string;
+  /** The words for the person, read or spoken: a few short sentences (model-written plans). */
+  script?: string;
+  /** For a change: the task it completes, and the builder's commit message. */
+  taskId?: string;
+  built?: string;
+  /** For a decision on stage: what comes next for each option id. */
+  branches?: Record<string, Branch>;
 }
 
 export interface MeetingScript {
@@ -64,4 +88,8 @@ export interface MeetingScript {
   kind: 'onboarding' | 'regular';
   prepStatus: 'ready' | 'partial' | 'nothing_new';
   segments: ScriptSegment[];
+  /** Who wrote it: fixed code from the git log and plan, or a model before the meeting. */
+  author?: 'code' | 'model';
+  /** One line on how the meeting should go (model-written plans). */
+  story?: string;
 }

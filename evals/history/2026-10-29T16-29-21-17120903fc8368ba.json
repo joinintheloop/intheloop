@@ -1,0 +1,225 @@
+{
+  "at": "2026-10-29T16:29:21.221Z",
+  "prompts": {
+    "files": {
+      "builder.md": "468e97835bd903b4",
+      "host-transcript.md": "ec87155ac4f11e26",
+      "host.md": "13fd300605b6fdec",
+      "presenter.md": "c2c31303d9d7b883"
+    },
+    "hash": "17120903fc8368ba",
+    "git_sha": "c3a796c",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "nothing-agreed",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_6hezsk: What prices should the gift cards be?"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "3 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00554038,
+      "tokens": 101947,
+      "durationMs": 27525,
+      "runIds": [
+        "run_01m647s2b8famr02tqfkkd529g"
+      ]
+    },
+    {
+      "name": "nothing-agreed",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_n6cqb3: What are the gift card prices?"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "3 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0038210400000000004,
+      "tokens": 71155,
+      "durationMs": 24205,
+      "runIds": [
+        "run_01m647sx5rsp5kt5845r9x3r93"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.16 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.16376746000000006,
+      "tokens": 208093,
+      "durationMs": 38936,
+      "runIds": [
+        "run_01m647tmx9bvkzsm0d132e7g9b",
+        "run_01m647tzzrzd3486nyd8v0ryrg"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.11 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.11344554,
+      "tokens": 194875,
+      "durationMs": 45254,
+      "runIds": [
+        "run_01m647vtxp88z757mmp48y5ee0",
+        "run_01m647w88cechpykasv19pxn52"
+      ]
+    }
+  ]
+}

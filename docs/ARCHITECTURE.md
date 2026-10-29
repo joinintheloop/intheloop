@@ -18,10 +18,10 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
          every message → runs/<run_id>.jsonl (normalized trace events + raw SDK messages)
 ```
 
-1. **Prepare.** `prepareMeeting` builds a presenter script in code (no model call) from the builder commits since the last meeting ended, open questions and the plan. It opens on an overview of the changes, then a before/after per change (ADR-011). If nothing was built, the script says so and the host offers to reschedule.
-2. **Meet.** One streaming Agent SDK session per meeting. The host only has custom tools. The app owns the phases and prefixes each turn with a `<meeting-state>` block.
+1. **Prepare.** `prepareMeeting` builds a presenter script in code from the builder commits since the last meeting ended, open questions and the plan: an overview of the changes, then a before/after per change (ADR-011). After each build, `writeMeetingPlan` has a model (Sonnet) turn that into the next meeting's plan: a story, sections, the words for each part, decisions with a planned branch per answer. Code checks the plan before it's saved to `.inloop/prepared.json`, and the meeting uses it while the project is unchanged; otherwise it uses the code-built script (ADR-016). If nothing was built, the script says so and the host offers to reschedule.
+2. **Meet.** One streaming Agent SDK session per meeting, on a fast model. A meeting presents the work, gets feedback and takes notes; nothing is built during it (live edits are opt-in). The host only has custom tools. The app owns the phases and prefixes each turn with a `<meeting-state>` block.
 3. **Close.** The host books the next meeting (with the person's yes), which writes a calendar invite (ADR-010). The app writes the transcript, asks for a rating (low ratings become eval candidates), records the meeting and commits.
-4. **Build.** The builder works plan.md task by task, verifies each change with screenshots, and commits each task through the app. Anything it can't decide becomes a question for the next agenda.
+4. **Build.** The builder works plan.md task by task, verifies each change with screenshots, and commits each task through the app. Anything it can't decide becomes a question for the next agenda. Then the next meeting is planned (step 1).
 
 ## Code map
 
@@ -32,7 +32,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 | `src/core/guards/` | `PreToolUse` guard, path containment, Stop hook, deny rules (ADR-003). |
 | `src/core/project/` | `ProjectStore` (the only writer of managed files), plan/item parsing, app-owned git, scaffolding. |
 | `src/core/builder/` | Builder role options, its 5 tools, headless screenshots (from a loopback server that serves only `site/`; every other request is blocked, including `file://`), the per-project queue and lock. |
-| `src/core/meeting/` | Phase reducer, host tools, `Channel` port, inbox, prep, the session orchestrator, and `changes.ts` (what changed since the last meeting, with before/after screenshots rendered from git, ADR-011). |
+| `src/core/meeting/` | Phase reducer, host tools, `Channel` port, inbox, prep (`prepare.ts` code-built script, `presenter.ts` model-written plan, ADR-016), the session orchestrator, and `changes.ts` (what changed since the last meeting, with before/after screenshots rendered from git, ADR-011). |
 | `src/core/calendar/` | `.ics` invites and prefilled Google Calendar links for booked meetings (ADR-010). |
 | `src/core/links.ts` | Strict parsing of `inloop://session/<project>/<meeting>` links. |
 | `src/service/` | `InLoopService`: everything the app does (projects, meetings and the build after them, voice in, trace and calendar lookups), shell-neutral, with all input validation. `AppChannel` (the meeting's channel for any window). `stdio.ts` serves it as newline-delimited JSON-RPC to non-Electron shells (ADR-012). |
@@ -89,8 +89,10 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) inte
 | System prompt | custom: `prompts/host.md` (+ `host-transcript.md`) | `claude_code` preset + `prompts/builder.md` |
 | Settings sources | none | `project` (loads the project's CLAUDE.md), `skills` allowlist |
 | Built-in tools | none (`tools: []`) | `Read Write Edit Glob Grep Skill`. **No shell.** |
-| Custom tools | 11: stage, feedback, plan, questions, decisions, confirmation, live edit, memory, schedule, phases | 5: `screenshot_site`, `read_feedback`, `mark_task`, `queue_question`, `commit_task` |
+| Custom tools | 10–11: stage, feedback, plan, questions, decisions (with planned branches), confirmation, memory, schedule, phases; live edit only when `meeting.liveEdits` is on | 5: `screenshot_site`, `read_feedback`, `mark_task`, `queue_question`, `commit_task` |
 | Caps | soft meter: on a subscription, the plan's 5-hour window (warn at 80%, wrap up at 97%); on an API key, est. meeting spend | `maxTurns` / `maxBudgetUsd` per run (the SDK's estimate, as a runaway guard), re-checked after the run |
+
+A third role, **prep**, writes the meeting plan after each build: `claude-sonnet-5-5`, `prompts/presenter.md`, no built-in tools and one custom tool (`submit_meeting_plan`), up to 6 turns (ADR-016).
 
 ## Guardrails (ADR-003)
 Layered, and every layer is one the SDK always runs:

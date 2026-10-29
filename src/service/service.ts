@@ -14,6 +14,7 @@ import { inloopHome, loadConfig } from '../core/config.js';
 import { promote, rateRun } from '../core/evals/candidates.js';
 import type { InLoopLink } from '../core/links.js';
 import { changesSince, stageShots } from '../core/meeting/changes.js';
+import { writeMeetingPlan } from '../core/meeting/presenter.js';
 import { runMeeting } from '../core/meeting/session.js';
 import type { StageItem } from '../core/meeting/stage.js';
 import { LivePreview } from '../core/preview/live.js';
@@ -325,7 +326,7 @@ export class InLoopService {
     void (async () => {
       try {
         const m = await runMeeting(store, config, channel, {
-          liveEdits: true,
+          liveEdits: config.meeting.liveEdits,
           onEvent,
           ...(bookingId && { bookingId }),
         });
@@ -363,6 +364,13 @@ export class InLoopService {
           console.warn(`[shots] ${(err as Error).message}`),
         );
         await closeBrowser();
+        // Then plan the next meeting: the story, the words, and a path for every decision.
+        emit({ type: 'build', status: 'progress', text: 'Planning the next meeting.' });
+        const prep = await writeMeetingPlan(store, config, { parentRunId: b.runId }).catch(
+          (err: Error) => ({ errors: [err.message], script: undefined }),
+        );
+        if (!prep.script && prep.errors.length)
+          console.warn(`[prep] using the fixed script: ${prep.errors.join('; ')}`);
         emit({
           type: 'build',
           status: b.outcome.isError ? 'failed' : 'done',
