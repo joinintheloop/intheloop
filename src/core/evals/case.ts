@@ -40,6 +40,14 @@ export const CheckSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('no_contract_violations') }),
   z.object({ type: z.literal('reason_coverage'), min: z.number().min(0).max(1) }),
   z.object({ type: z.literal('cost_under'), usd: z.number() }),
+  /** The work in site/ includes each of these kinds (sheet, doc, slides, page…) (ADR-019). */
+  z.object({
+    type: z.literal('work_kinds'),
+    kinds: z.array(z.enum(['page', 'slides', 'doc', 'sheet', 'image', 'pdf'])).min(1),
+    why: z.string(),
+  }),
+  /** Every deck slide, document and sheet renders without page errors or overflowing slides. */
+  z.object({ type: z.literal('work_renders') }),
   /** Prepare cases: the model wrote a plan that passed its checks (ADR-016). */
   z.object({ type: z.literal('plan_written') }),
   z.object({

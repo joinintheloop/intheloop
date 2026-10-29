@@ -10,9 +10,11 @@ import type {
   SessionLinkInfo,
   UiEvent,
   VoiceSettings,
+  WorkItem,
 } from '../../shared/ipc';
 import { Home } from './Home';
 import { CcIcon, ChatIcon, LeaveIcon, PlayIcon, PointIcon, SpeakerIcon, TraceIcon } from './icons';
+import { anchorFor, type Look, toLook } from './look';
 import { cameraPrefs, media, startCamera, stopCamera, webMicId } from './media';
 import { Mic } from './mic';
 import { Onboarding, onboarded } from './Onboarding';
@@ -20,6 +22,7 @@ import { AudioLine, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
 import { Presence as PresenceView, savedPresenceStyle } from './presence/Presence';
 import { TracePanel } from './TracePanel';
 import { VOICE_FACES } from './voices';
+import { type Device, useSlides, useStageHistory, WorkBar, WorkView } from './Work';
 
 declare global {
   interface Window {
@@ -35,34 +38,14 @@ type View =
   | { kind: 'onboarding'; start?: 'welcome' | 'account' | 'voice' }
   | { kind: 'prejoin'; link: SessionLinkInfo }
   | { kind: 'meeting'; project: ProjectSummary; bookingId?: string; muted?: boolean }
-  | { kind: 'after'; project: ProjectSummary; bookingId?: string };
+  | { kind: 'after'; project: ProjectSummary; bookingId?: string }
+  | { kind: 'work'; project: ProjectSummary };
 type StageState = {
   item: StageItem;
   segment?: string;
   url?: string;
   images?: Record<string, string>;
 };
-
-/** An element on the site: what was pinned, or what's under the pointer. */
-type Look = { selector?: string; text: string; page: string; scroll?: number };
-
-/** Messages from the previewed page are untrusted: keep only short, well-formed fields. */
-function toLook(d: Record<string, unknown>): Look | null {
-  const page = typeof d.page === 'string' && /^[A-Za-z0-9._/-]{1,120}$/.test(d.page) ? d.page : '';
-  if (!page) return null;
-  const selector =
-    typeof d.selector === 'string' && d.selector && d.selector.length <= 200
-      ? d.selector
-      : undefined;
-  return {
-    page,
-    text: typeof d.text === 'string' ? d.text.slice(0, 120) : '',
-    ...(selector && { selector }),
-    ...(typeof d.scroll === 'number' && d.scroll >= 0 && d.scroll <= 1 && { scroll: d.scroll }),
-  };
-}
-
-const anchorFor = (l: Look, pinned: boolean) => JSON.stringify({ ...l, pinned });
 
 const PHASES = ['opening', 'review', 'feedback', 'close', 'schedule'] as const;
 const PHASE_NAMES: Record<string, string> = {
@@ -150,7 +133,11 @@ export function App() {
             });
           }}
           onTrace={openTrace}
+          onWork={(p) => setView({ kind: 'work', project: p })}
         />
+      )}
+      {view.kind === 'work' && (
+        <WorkView project={view.project} onBack={() => setView({ kind: 'lobby' })} />
       )}
       {view.kind === 'prejoin' && (
         <PreJoin
@@ -249,6 +236,12 @@ function Meeting(props: {
   const [voice, setVoice] = useState<VoiceSettings | null>(null);
   const [presenceStyle] = useState(savedPresenceStyle);
   const [plan, setPlan] = useState<MeetingPlanView | null>(null);
+  // The Work shelf on stage: what Claude made, a small browser over it.
+  const [work, setWork] = useState<WorkItem[]>([]);
+  const [device, setDevice] = useState<Device>('desktop');
+  const [reloadKey, setReloadKey] = useState(0);
+  const stageHistory = useStageHistory();
+  const origin = useRef('');
   const [current, setCurrent] = useState<string>('');
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
   // Off: Claude's replies are shown, not spoken, and you read along (play any line to hear it).
@@ -263,6 +256,7 @@ function Meeting(props: {
   const [micError, setMicError] = useState('');
   const mic = useRef<Mic | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const slides = useSlides(frame);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
   const pointedRef = useRef(pointed);
@@ -295,6 +289,10 @@ function Meeting(props: {
           break;
         case 'plan':
           setPlan(e);
+          void api
+            .workList(project.name)
+            .then(setWork)
+            .catch(() => undefined);
           break;
         case 'speaking':
           setSpeakingState(e.on);
@@ -307,6 +305,11 @@ function Meeting(props: {
           }
           // A decision appears as a card over the stage, so the work stays visible behind it.
           if (e.item.kind === 'decision') break;
+          if (e.url) {
+            const u = new URL(e.url);
+            origin.current = u.origin;
+            stageHistory.push(`${u.pathname.slice(1) || 'index.html'}${u.hash}`);
+          }
           setStage({
             item: e.item,
             ...(e.segment && { segment: e.segment }),
@@ -424,6 +427,15 @@ function Meeting(props: {
           : undefined,
     [],
   );
+  /** Shows one of Claude's pieces of work on the stage (the person chose it). */
+  const openOnStage = (path: string, record = true) => {
+    if (!origin.current) return;
+    if (record) stageHistory.push(path);
+    setPointed(null);
+    slides.setSlide(null);
+    setStage({ item: { kind: 'site', page: path }, url: `${origin.current}/${path}` });
+  };
+
   const sendTurn = useCallback(
     (text: string) => {
       void api.say(text, currentAnchor());
@@ -592,6 +604,33 @@ function Meeting(props: {
             pointing={pointing}
             ask={ask}
             decided={decided}
+            device={device}
+            reloadKey={reloadKey}
+            bar={
+              stage?.url ? (
+                <WorkBar
+                  dark
+                  items={work}
+                  page={stageHistory.page}
+                  onOpen={(path) => openOnStage(path)}
+                  device={device}
+                  onDevice={setDevice}
+                  canBack={stageHistory.canBack}
+                  canForward={stageHistory.canForward}
+                  onBack={() => {
+                    const p = stageHistory.back();
+                    if (p) openOnStage(p, false);
+                  }}
+                  onForward={() => {
+                    const p = stageHistory.forward();
+                    if (p) openOnStage(p, false);
+                  }}
+                  onReload={() => setReloadKey((k) => k + 1)}
+                  slide={slides.slide}
+                  onSlide={slides.go}
+                />
+              ) : null
+            }
             onPick={(segment, title) =>
               void api.say(`Let's start with: ${title.replace(/[.!?\s]+$/, '')}.`, segment)
             }
@@ -889,21 +928,31 @@ function Stage(props: {
   ask: Ask | null;
   decided: string;
   onPick: (segment: string, title: string) => void;
+  bar?: React.ReactNode;
+  device?: Device;
+  reloadKey?: number;
 }) {
   const { stage, ask, decided } = props;
   const item = stage?.item;
   return (
-    <div className="stage-body">
+    <div className={`stage-body${stage?.url ? ' with-bar' : ''}`}>
+      {stage?.url && props.bar}
       {stage?.url && (
-        <iframe
-          ref={props.frame}
-          title="Your site"
-          src={stage.url}
-          // Scripts run (for live reload and pointing), but the page can't navigate the app,
-          // open popups, or reach anything beyond its own loopback origin.
-          sandbox="allow-scripts allow-same-origin allow-forms"
-          className={props.pointing ? 'site pointing' : 'site'}
-        />
+        <div className={`work-frame ${props.device ?? 'desktop'}`}>
+          <iframe
+            key={`${stage.url}#${props.reloadKey ?? 0}`}
+            ref={props.frame}
+            title="Claude's work"
+            src={stage.url}
+            // Scripts run (for live reload and pointing), but the page can't navigate the app,
+            // open popups, or reach anything beyond its own loopback origin.
+            sandbox="allow-scripts allow-same-origin allow-forms"
+            className={props.pointing ? 'site pointing' : 'site'}
+            onLoad={() =>
+              props.frame.current?.contentWindow?.postMessage({ type: 'inloop:embedded' }, '*')
+            }
+          />
+        </div>
       )}
       {!stage?.url && item?.kind === 'before_after' && (
         <BeforeAfter images={stage?.images ?? {}} caption={item.caption} />

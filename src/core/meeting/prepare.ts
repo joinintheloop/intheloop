@@ -3,6 +3,7 @@ import { head } from '../project/git.js';
 import { getKind, type Kind } from '../project/kinds.js';
 import { allTasks, findTask } from '../project/plan.js';
 import type { ProjectStore } from '../project/store.js';
+import { kindOf } from '../work/render.js';
 import { changesSince } from './changes.js';
 import type { MeetingScript, ScriptSegment } from './stage.js';
 
@@ -113,14 +114,22 @@ export async function prepareMeeting(
     segments.push({
       id: c.id,
       title: c.title,
-      say: `Show the before and after, and say what changed in one sentence: ${c.subject}`,
-      stage: {
-        kind: 'before_after',
-        page: c.page,
-        before: `${c.sha}^`,
-        after: c.sha,
-        caption: c.title,
-      },
+      // A deck, document or sheet is shown live (step through it); a page as a before/after.
+      ...(['slides', 'doc', 'sheet'].includes(kindOf(c.page) ?? '')
+        ? {
+            say: `Open it on stage and walk through it briefly (for a deck, slide by slide with show_on_stage page "${c.page}#N"): ${c.subject}`,
+            stage: { kind: 'site' as const, page: c.page, caption: c.title },
+          }
+        : {
+            say: `Show the before and after, and say what changed in one sentence: ${c.subject}`,
+            stage: {
+              kind: 'before_after' as const,
+              page: c.page,
+              before: `${c.sha}^`,
+              after: c.sha,
+              caption: c.title,
+            },
+          }),
       prompt: 'Does this work for you?',
       ...(c.taskId && { taskId: c.taskId }),
       built: c.subject,

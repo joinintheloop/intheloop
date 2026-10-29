@@ -101,7 +101,7 @@ const CLIENT = `(() => {
     hovered && hovered.classList.remove('__inloop-hover');
     hovered = e.target; hovered.classList.add('__inloop-hover');
   }, true);
-  const page = () => location.pathname.slice(1) || 'index.html';
+  const page = () => (location.pathname.slice(1) || 'index.html') + (/.slides.md$/.test(location.pathname) && /^#d{1,3}$/.test(location.hash) ? location.hash : '');
   const depth = () => { const h = document.documentElement.scrollHeight - innerHeight; return h > 0 ? Math.min(1, scrollY / h) : 0; };
   const label = el => (el.innerText || el.alt || el.getAttribute('aria-label') || '').trim().slice(0, 120);
   let pinned = null;

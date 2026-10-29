@@ -94,6 +94,40 @@ try {
   await sleep(1500);
   shot('1-home');
 
+  // Between meetings: the Work shelf, and a note on a pinned part, which Claude starts on.
+  if (
+    await waitFor(
+      `[...document.querySelectorAll('button')].some(b => b.textContent === 'See the work')`,
+      5000,
+    )
+  ) {
+    await js(
+      `[...document.querySelectorAll('button')].find(b => b.textContent === 'See the work').click(); return true;`,
+    );
+    check(
+      "work shelf lists Claude's work",
+      await waitFor(`document.querySelectorAll('.shelf-item').length > 0`, 15_000),
+    );
+    check(
+      'work opens on the stage',
+      await waitFor(`document.querySelector('.work-frame iframe')`, 10_000),
+    );
+    await sleep(1500);
+    shot('1b-work');
+    const r = await js<{ id: string; building: boolean }>(
+      `return await window.inloop.workNote(document.querySelector('.work-side h1') ? [...document.querySelectorAll('.shelf-item')].length && (await window.inloop.listProjects())[0].name : '', 'Make the heading a little smaller on phones.', JSON.stringify({ pinned: true, page: 'index.html', selector: 'h1', text: 'Crumb and Co' }));`,
+      30_000,
+    );
+    check(
+      'a note between meetings becomes feedback and starts the build',
+      Boolean(r?.id) && r.building,
+      JSON.stringify(r),
+    );
+    await js(
+      `[...document.querySelectorAll('button')].find(b => /Home/.test(b.textContent)).click(); return true;`,
+    );
+    await waitFor(`document.querySelector('.proj-item')`, 10_000);
+  }
   await js(`document.querySelector('.proj-item').click(); return true;`);
   check('pre-join opens', await waitFor(`document.querySelector('.prejoin')`, 10_000));
   shot('2-prejoin');

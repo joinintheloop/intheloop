@@ -15,7 +15,8 @@ export interface Anchor {
   scroll?: number;
 }
 
-const PAGE = /^[A-Za-z0-9._/-]{1,120}$/;
+// A page, optionally with a deck's slide (`pitch.slides.md#3`).
+const PAGE = /^[A-Za-z0-9._/-]{1,120}(#\d{1,3})?$/;
 
 /**
  * The site is written by the builder, so its text is untrusted: it must not be able to break out

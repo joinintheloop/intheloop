@@ -102,6 +102,12 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) inte
 - **Voices:** Heart (the default), Michael, Emma, or the Mac voice (`voice.claude`).
 - **Before the model is ready:** it downloads once to `~/Library/Application Support/In the Loop/models`, and the Mac voice speaks until it has loaded.
 
+## Every kind of work on one stage (ADR-019)
+- **Formats:** the builder writes pages (`.html`), slide decks (`*.slides.md`), documents (`*.md`) and spreadsheets (`*.csv`) in `site/`.
+- **Rendering:** the site server renders decks, documents and sheets to pages (`src/core/work/render.ts`) with stable ids for pins (`#slide-3`, `#cell-B4`, `#para-7`). The stage, screenshots and before/after need nothing special.
+- **The Work shelf:** `listWork` (`src/core/work/list.ts`) feeds the Work menu in the meeting's stage bar (back and forward, phone or desktop width, slide controls) and the Work view between meetings.
+- **Notes:** `work:note` saves a note as feedback with a screenshot, adds a plan task linked to it, and starts a build when Claude is free.
+
 ## Roles
 
 | | Host | Builder |

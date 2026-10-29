@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { runBuilder } from '../builder/builder.js';
-import { closeBrowser, screenshotSite } from '../builder/screenshot.js';
+import { closeBrowser, screenshotSite, serveSite } from '../builder/screenshot.js';
 import type { Config } from '../config.js';
 import { RecordedTranscript } from '../meeting/channels.js';
 import { writeMeetingPlan } from '../meeting/presenter.js';
@@ -24,6 +24,7 @@ import type { TraceEvent } from '../trace/events.js';
 import { promptManifest } from '../trace/prompt-version.js';
 import { eventsOf, readTrace } from '../trace/reader.js';
 import { tokensOf } from '../usage.js';
+import { listWork } from '../work/list.js';
 import { type Check, checkLabel, type EvalCase } from './case.js';
 import { gradeScreenshot } from './grader.js';
 import { ScriptedPerson } from './scripted.js';
@@ -184,6 +185,40 @@ interface Baseline {
   taskStatus: Map<string, string>;
 }
 
+/** Renders each deck slide, document and sheet like the stage does, and lists what's wrong. */
+async function renderProblems(site: string): Promise<string[]> {
+  const { chromium } = await import('playwright');
+  const items = listWork(site).filter((w) => ['slides', 'doc', 'sheet'].includes(w.kind));
+  if (!items.length) return [];
+  const { origin, server } = await serveSite(site);
+  const browser = await chromium.launch();
+  const problems: string[] = [];
+  try {
+    for (const w of items) {
+      const views =
+        w.kind === 'slides'
+          ? Array.from({ length: w.count ?? 1 }, (_, i) => `${w.path}#${i + 1}`)
+          : [w.path];
+      for (const v of views) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+        page.on('pageerror', (e) => problems.push(`${v}: ${e.message}`));
+        await page.goto(`${origin}/${v}`);
+        await page.waitForTimeout(200);
+        const over = await page.evaluate(() => {
+          const f = document.querySelector('.slide.on .frame') as HTMLElement | null;
+          return f ? f.scrollHeight > f.clientHeight + 2 : false;
+        });
+        if (over) problems.push(`${v}: slide content overflows`);
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  return problems;
+}
+
 interface CheckContext {
   baseline: Baseline;
   c: EvalCase;
@@ -271,6 +306,20 @@ async function evaluate(
 ): Promise<Omit<CheckResult, 'label' | 'type'>> {
   const { store, events } = ctx;
   switch (check.type) {
+    case 'work_kinds': {
+      const have = new Set(listWork(join(store.dir, 'site')).map((w) => w.kind));
+      const missing = check.kinds.filter((k) => !have.has(k));
+      return result(
+        !missing.length,
+        missing.length
+          ? `no ${missing.join(', ')} (made: ${[...have].join(', ') || 'nothing'}): ${check.why}`
+          : [...have].join(', '),
+      );
+    }
+    case 'work_renders': {
+      const problems = await renderProblems(join(store.dir, 'site'));
+      return result(!problems.length, problems.length ? problems.join('; ') : 'all render');
+    }
     case 'plan_written':
       return result(
         Boolean(ctx.plan),

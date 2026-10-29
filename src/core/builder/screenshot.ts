@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, sep } from 'node:path';
 import type { Browser } from 'playwright';
 import { canonicalize, checkPath } from '../guards/paths.js';
+import { rendered, renderWork } from '../work/render.js';
 
 /**
  * Screenshots run in the app process (headless Chromium via Playwright), not in the builder's
@@ -48,6 +49,8 @@ const TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.gif': 'image/gif',
+  '.pdf': 'application/pdf',
 };
 
 /**
@@ -86,10 +89,21 @@ export function serveSite(
         res.writeHead(404).end();
         return;
       }
-      const type = TYPES[extname(target)] ?? 'application/octet-stream';
+      // Documents, slide decks and spreadsheets are rendered to pages here, so the stage, pins
+      // and before/after screenshots treat them like any other page.
+      const asPage = rendered(target);
+      const type = asPage
+        ? TYPES['.html']!
+        : (TYPES[extname(target)] ?? 'application/octet-stream');
       res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
-      if (opts.extras && extname(target) === '.html') {
-        const html = readFileSync(target, 'utf8');
+      if (asPage || (opts.extras && extname(target) === '.html')) {
+        const html = asPage
+          ? renderWork(target, readFileSync(target, 'utf8'))
+          : readFileSync(target, 'utf8');
+        if (!opts.extras) {
+          res.end(html);
+          return;
+        }
         res.end(
           html.includes('</body>')
             ? html.replace('</body>', `${opts.extras.inject}</body>`)
@@ -138,7 +152,8 @@ export async function screenshotSite(opts: {
   label: string;
 }): Promise<Shot[]> {
   const page = opts.page ?? 'index.html';
-  const verdict = checkPath(opts.projectDir, join('site', page), 'read');
+  // A deck's slide (`#3`) is part of the URL, not the file.
+  const verdict = checkPath(opts.projectDir, join('site', page.split('#')[0]!), 'read');
   if (!verdict.ok) throw new Error(verdict.reason);
   mkdirSync(opts.outDir, { recursive: true });
 

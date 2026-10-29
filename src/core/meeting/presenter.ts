@@ -91,13 +91,14 @@ export function checkDraft(
   const segments: ScriptSegment[] = [];
 
   // The commits each prepared change shows, so an overview can only point at real ones.
-  const changeSha = new Map(
-    base.segments.flatMap((s) =>
-      s.id.startsWith('change-') && s.stage.kind === 'before_after'
-        ? [[s.id, s.stage.after ?? ''] as const]
-        : [],
-    ),
-  );
+  const changeSha = new Map<string, string>();
+  for (const seg of base.segments) {
+    if (seg.id.startsWith('change-') && seg.stage.kind === 'before_after')
+      changeSha.set(seg.id, seg.stage.after ?? '');
+    // Decks, documents and sheets are shown live, so the overview's list names their commits.
+    if (seg.stage.kind === 'changes')
+      for (const i of seg.stage.items) changeSha.set(i.segment, i.sha);
+  }
   for (const d of draft.segments) {
     if (ids.has(d.id)) errors.push(`Segment id "${d.id}" is used twice.`);
     ids.add(d.id);

@@ -12,10 +12,22 @@
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we check in weekly, I prepare your plan and resources in between, and next time we look at how it went. Then ask what they want to learn.",
     "questions": [
-      { "id": "why", "title": "Why this", "ask": "What draws you to it, and where are you starting from?" },
-      { "id": "time", "title": "Time and budget", "ask": "How much time a week can you give it, and what can you spend on gear?" },
-      { "id": "done", "title": "A first goal", "ask": "What would you love to be able to do in a month?" }
+      {
+        "id": "why",
+        "title": "Why this",
+        "ask": "What draws you to it, and where are you starting from?"
+      },
+      {
+        "id": "time",
+        "title": "Time and budget",
+        "ask": "How much time a week can you give it, and what can you spend on gear?"
+      },
+      {
+        "id": "done",
+        "title": "A first goal",
+        "ask": "What would you love to be able to do in a month?"
+      }
     ]
   },
-  "builder": "The person's hobby workspace lives in site/ as simple pages Claude shows in meetings: a learning plan by week that fits their time, a gear or supplies list with rough prices and what's optional, a short list of good free resources, and a practice log page. Keep it encouraging and small: the next week's steps matter most. Never buy anything; recommendations become questions."
+  "builder": "The person's hobby workspace lives in site/ as simple pages Claude shows in meetings: a learning plan by week that fits their time, a gear or supplies list with rough prices and what's optional, a short list of good free resources, and a practice log page. Keep it encouraging and small: the next week's steps matter most. Never buy anything; recommendations become questions. Make the learning plan a document (plan.md), the gear list a spreadsheet (gear.csv) and the practice log a spreadsheet (practice.csv)."
 }

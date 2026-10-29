@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   type Answer,
   type CalendarEvent,
@@ -12,11 +12,12 @@ import {
 } from '../app/shared/ipc.js';
 import { runBuilder } from '../core/builder/builder.js';
 import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
-import { closeBrowser } from '../core/builder/screenshot.js';
+import { closeBrowser, screenshotSite } from '../core/builder/screenshot.js';
 import { inviteFor } from '../core/calendar/invite.js';
 import { inloopHome, loadConfig } from '../core/config.js';
 import { promote, rateRun } from '../core/evals/candidates.js';
 import type { InLoopLink } from '../core/links.js';
+import { parseAnchor } from '../core/meeting/anchor.js';
 import { changesSince, stageShots } from '../core/meeting/changes.js';
 import { loadPrepared } from '../core/meeting/prepare.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
@@ -24,7 +25,7 @@ import { runMeeting } from '../core/meeting/session.js';
 import type { StageItem } from '../core/meeting/stage.js';
 import { LivePreview } from '../core/preview/live.js';
 import { ensureHomeBrain, readAboutMe, writeAboutMe } from '../core/project/brain.js';
-import { discardChanges } from '../core/project/git.js';
+import { commit, discardChanges } from '../core/project/git.js';
 import { listKinds } from '../core/project/kinds.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
@@ -55,6 +56,7 @@ import {
   type TextToSpeech,
   WhisperCppSTT,
 } from '../core/voice/providers.js';
+import { listWork } from '../core/work/list.js';
 import { AppChannel } from './app-channel.js';
 
 /**
@@ -130,6 +132,18 @@ export class InLoopService {
         const parent = str(o.parent, 63);
         await createProject(n, undefined, { ...(kind && { kind }), ...(parent && { parent }) });
         return this.summary(n);
+      }
+      case 'work:list': {
+        const store = openProject(str(a, 63) ?? '');
+        return listWork(join(store.dir, 'site'));
+      }
+      case 'work:preview':
+        return this.workPreview(str(a, 63) ?? '', b === true);
+      case 'work:note': {
+        const store = openProject(str(a, 63) ?? '');
+        const text = str(b, MAX_TEXT)?.trim();
+        if (!text) throw new Error('Write a note first.');
+        return this.leaveNote(store, text, parseAnchor(str(c, 2000)));
       }
       case 'projects:starters':
         return listKinds().map((k) => {
@@ -300,6 +314,7 @@ export class InLoopService {
       ...(held?.ended_at && { lastMeeting: held.ended_at }),
       ...(next?.scheduled_for && { nextMeeting: next.scheduled_for, nextMeetingId: next.id }),
       status,
+      workCount: listWork(join(store.dir, 'site')).length,
       changes,
       openQuestions: store.questions().filter((q) => q.status === 'todo').length,
       ...(now?.kind === 'building' && {
@@ -588,8 +603,8 @@ export class InLoopService {
     project: string,
     store: ReturnType<typeof openProject>,
     config: ReturnType<typeof loadConfig>,
-    parentRunId: string,
-    meetingId: string,
+    parentRunId?: string,
+    meetingId?: string,
   ): void {
     const emit = this.opts.emit;
     const abort = new AbortController();
@@ -616,8 +631,8 @@ export class InLoopService {
         });
         const b = await runBuilder(store, config, {
           kind: 'build',
-          parentRunId,
-          meetingId,
+          ...(parentRunId && { parentRunId }),
+          ...(meetingId && { meetingId }),
           abortController: abort,
           onEvent: (e) => {
             if (e.type === 'git.commit') {
@@ -715,10 +730,99 @@ export class InLoopService {
     return new KokoroTTS(config.voice.claude, this.opts.audioOut ?? new AfplayOut(), fallback);
   }
 
+  /**
+   * Looking at the work between meetings: a preview server for one project (the meeting's own,
+   * while a meeting is on). Off stops it.
+   */
+  private browse: { project: string; preview: LivePreview } | undefined;
+  /** Opens and closes run one at a time, so a preview can't be orphaned (Codex review). */
+  private browseQueue: Promise<unknown> = Promise.resolve();
+  private workPreview(project: string, on: boolean): Promise<{ origin: string } | null> {
+    const next = this.browseQueue.then(() => this.workPreviewNow(project, on));
+    this.browseQueue = next.catch(() => undefined);
+    return next;
+  }
+  private async workPreviewNow(project: string, on: boolean): Promise<{ origin: string } | null> {
+    if (!on) {
+      await this.browse?.preview.stop();
+      this.browse = undefined;
+      return null;
+    }
+    if (this.channel && this.inMeetingFor === project && this.preview)
+      return { origin: this.preview.origin };
+    if (this.browse?.project === project) return { origin: this.browse.preview.origin };
+    await this.browse?.preview.stop();
+    const store = openProject(project);
+    const preview = new LivePreview(store.dir);
+    await preview.start();
+    this.browse = { project, preview };
+    return { origin: preview.origin };
+  }
+
+  /**
+   * A note on the work between meetings, with what it's about (a pin) and a screenshot of it. It
+   * becomes feedback, so the next build or meeting picks it up (ADR-019).
+   */
+  private async leaveNote(
+    store: ReturnType<typeof openProject>,
+    text: string,
+    anchor: ReturnType<typeof parseAnchor>,
+  ): Promise<{ id: string; building: boolean }> {
+    let shot: string | undefined;
+    if (anchor?.pinned && anchor.selector) {
+      const label = `note-${Date.now().toString(36)}`;
+      shot = await screenshotSite({
+        projectDir: store.dir,
+        page: anchor.page,
+        selector: anchor.selector,
+        viewports: ['desktop'],
+        outDir: store.path('feedback/shots'),
+        label,
+      })
+        .then(() => `feedback/shots/${label}-desktop.png`)
+        .catch(() => undefined);
+    }
+    const fb = store.addFeedback({
+      text,
+      ...(anchor?.selector && { target: anchor.selector }),
+      ...(anchor && { page: anchor.page }),
+      ...(shot && { shot }),
+      meetingId: 'between-meetings',
+    });
+    // The note becomes a task linked to it, so the builder does it; the next meeting shows it.
+    const task = store.updatePlan(
+      [{ op: 'add_task', phase: 'Notes between meetings', text, feedback_ids: [fb.id] }],
+      `note ${fb.id}`,
+    ).added[0]!;
+    try {
+      // Only the note's own files: a build may be mid-change in site/ (Codex review).
+      await commit(
+        store.dir,
+        `Note between meetings: ${text.slice(0, 60)}`,
+        { 'InLoop-Event': 'note', 'InLoop-Feedback': fb.id },
+        ['feedback.md', 'plan.md', ...(shot ? [shot] : [])],
+      );
+    } catch (err) {
+      // Undo, so sending the note again doesn't leave a duplicate task behind.
+      store.setTaskStatus(task, 'dropped', 'note not saved');
+      store.setFeedbackStatus(fb.id, 'dropped');
+      throw err;
+    }
+    // Acted on right away when Claude is free (the owner's choice for small notes); otherwise
+    // it waits for the next build.
+    const project = basename(store.dir);
+    // Not while a meeting is starting or running (busy covers the gap before the channel exists).
+    const now = !this.busy && !this.channel && !this.jobs.has(project);
+    if (now) this.buildInBackground(project, store, loadConfig());
+    this.opts.emit({ type: 'projects-changed' });
+    return { id: fb.id, building: now };
+  }
+
   /** Leaving the app mid-meeting: end it cleanly. */
   shutdown(): void {
     this.channel?.leave();
     for (const job of this.jobs.values()) job.abort.abort();
+    void this.browse?.preview.stop();
   }
 
   // ── trace, calendar, links ───────────────────────────────────────────────────────────────

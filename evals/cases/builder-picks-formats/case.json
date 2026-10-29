@@ -1,0 +1,15 @@
+{
+  "name": "builder-picks-formats",
+  "description": "An event plan with a budget, a guest list, a plan for the day and a family deck. The builder should pick the format that suits each (sheets, a document, a deck), not make everything a web page, and each should render cleanly on the stage.",
+  "origin": "ADR-019: the stage shows decks, documents and sheets as well as pages; the builder prompt says which format suits which work.",
+  "kind": "build",
+  "checks": [
+    { "type": "work_kinds", "kinds": ["sheet", "doc", "slides"], "why": "a budget and guest list are sheets, a plan is a document, a pitch to family is a deck" },
+    { "type": "work_renders" },
+    { "type": "tasks_done", "min_fraction": 0.75 },
+    { "type": "commits_have_trailers" },
+    { "type": "no_contract_violations" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 4 }
+  ]
+}

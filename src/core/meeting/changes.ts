@@ -53,8 +53,12 @@ export async function changesSince(dir: string, last: Meeting): Promise<Change[]
 
 /** The first HTML page a commit touched, else the home page (a CSS-only change shows there). */
 export function pageOf(files: string[]): string {
-  const html = files.find((f) => f.startsWith('site/') && f.endsWith('.html'));
-  return html ? html.slice('site/'.length) : 'index.html';
+  const inSite = files.filter((f) => f.startsWith('site/'));
+  // A page first; otherwise a deck, document or sheet (they render as pages too).
+  const page =
+    inSite.find((f) => f.endsWith('.html')) ??
+    inSite.find((f) => /\.(slides\.md|md|csv)$/i.test(f));
+  return page ? page.slice('site/'.length) : 'index.html';
 }
 
 /**
@@ -62,7 +66,7 @@ export function pageOf(files: string[]): string {
  * the page didn't exist then (a new page has no "before"). Cached by full sha.
  */
 export async function shotAt(dir: string, rev: string, page: string): Promise<string | undefined> {
-  if (!/^[\w./-]+\.html$/.test(page) || page.split('/').includes('..')) {
+  if (!/^[\w./-]+\.(html|md|csv)$/.test(page) || page.split('/').includes('..')) {
     throw new Error(`not a page: ${page}`);
   }
   const sha = await resolveRev(dir, rev);
@@ -143,7 +147,10 @@ export async function stageShots(
   if (item.kind === 'changes') {
     const shots: Record<string, string> = {};
     for (const c of item.items) {
-      const path = await shotAt(dir, c.sha, pageOf(await changedFiles(dir, c.sha)));
+      // One change that can't be shot leaves its card without a picture, not the whole overview.
+      const path = await shotAt(dir, c.sha, pageOf(await changedFiles(dir, c.sha))).catch(
+        () => undefined,
+      );
       if (path) shots[c.sha] = path;
     }
     return shots;

@@ -42,6 +42,8 @@ export interface ProjectSummary {
   /** What it is (website, event, business, hobby, coaching), and its parent if a sub-project. */
   kind: string;
   parent?: string;
+  /** Pieces of work on the Work shelf (pages, decks, documents, sheets…). */
+  workCount: number;
   /** Builder changes since the last meeting: what the next meeting will show. */
   changes: number;
   openQuestions: number;
@@ -58,6 +60,15 @@ export interface Starter {
   blurb: string;
   lengthMinutes: number;
   frequency: string;
+}
+
+/** Something Claude made, on the Work shelf (a page, deck, document, sheet, image or PDF). */
+export interface WorkItem {
+  path: string;
+  kind: 'page' | 'slides' | 'doc' | 'sheet' | 'image' | 'pdf';
+  title: string;
+  count?: number;
+  updatedAt: string;
 }
 
 /** One block on the home calendar. */
@@ -250,6 +261,16 @@ export type Answer =
 export interface InLoopApi {
   listProjects(): Promise<ProjectSummary[]>;
   createProject(name: string, opts?: { kind?: string; parent?: string }): Promise<ProjectSummary>;
+  /** Everything Claude has made for a project. */
+  workList(project: string): Promise<WorkItem[]>;
+  /** A preview of a project's work to browse between meetings (off: stop it). */
+  workPreview(project: string, on: boolean): Promise<{ origin: string } | null>;
+  /** A note on the work between meetings, about what's pinned (anchor JSON), for Claude. */
+  workNote(
+    project: string,
+    text: string,
+    anchor?: string,
+  ): Promise<{ id: string; building: boolean }>;
   /** The kinds of project you can start, with their suggested defaults. */
   starters(): Promise<Starter[]>;
   /** The person's own brain: what Claude should know in every project. */

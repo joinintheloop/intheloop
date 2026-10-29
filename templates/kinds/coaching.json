@@ -12,10 +12,22 @@
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we check in regularly, I prepare a plan and track progress in between, and each time we look at what's working. Then ask about the goal.",
     "questions": [
-      { "id": "goal", "title": "The goal", "ask": "What do you want to change, and why now?" },
-      { "id": "now", "title": "Where you are", "ask": "Where are you today, and what has got in the way before?" },
-      { "id": "done", "title": "Progress", "ask": "How will we know it's working in a month?" }
+      {
+        "id": "goal",
+        "title": "The goal",
+        "ask": "What do you want to change, and why now?"
+      },
+      {
+        "id": "now",
+        "title": "Where you are",
+        "ask": "Where are you today, and what has got in the way before?"
+      },
+      {
+        "id": "done",
+        "title": "Progress",
+        "ask": "How will we know it's working in a month?"
+      }
     ]
   },
-  "builder": "The person's goal workspace lives in site/ as simple pages Claude shows in meetings: the goal and why it matters, a plan of small weekly steps, a progress page (what they reported at each check-in), and notes on what helped and what got in the way. Be supportive and realistic. This is not medical, legal or financial advice: for health or money questions, suggest a professional and say so plainly."
+  "builder": "The person's goal workspace lives in site/ as simple pages Claude shows in meetings: the goal and why it matters, a plan of small weekly steps, a progress page (what they reported at each check-in), and notes on what helped and what got in the way. Be supportive and realistic. This is not medical, legal or financial advice: for health or money questions, suggest a professional and say so plainly. Make the goal and plan a document (plan.md) and track progress in a spreadsheet (progress.csv) with one row per check-in."
 }

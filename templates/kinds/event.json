@@ -12,10 +12,22 @@
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we meet, I do the planning legwork in between, and next time I show you the plan and the choices to make. Then ask what we're planning.",
     "questions": [
-      { "id": "when", "title": "When, where, how many", "ask": "When is it, roughly where, and how many people?" },
-      { "id": "budget", "title": "Budget", "ask": "What's the budget, and what matters most to spend it on?" },
-      { "id": "done", "title": "A great day", "ask": "What would make it a great day for you and your guests?" }
+      {
+        "id": "when",
+        "title": "When, where, how many",
+        "ask": "When is it, roughly where, and how many people?"
+      },
+      {
+        "id": "budget",
+        "title": "Budget",
+        "ask": "What's the budget, and what matters most to spend it on?"
+      },
+      {
+        "id": "done",
+        "title": "A great day",
+        "ask": "What would make it a great day for you and your guests?"
+      }
     ]
   },
-  "builder": "The person's event workspace lives in site/ as simple pages Claude shows in meetings: an overview (date, place, headcount, budget), a timeline of to-dos with dates, a budget table, a guest list, and pages comparing options (venues, menus, suppliers) with prices and tradeoffs. Research options where you can, mark anything unverified, and never book or pay for anything: turn each choice into a question for the next meeting."
+  "builder": "The person's event workspace lives in site/ as simple pages Claude shows in meetings: an overview (date, place, headcount, budget), a timeline of to-dos with dates, a budget table, a guest list, and pages comparing options (venues, menus, suppliers) with prices and tradeoffs. Research options where you can, mark anything unverified, and never book or pay for anything: turn each choice into a question for the next meeting. Make the budget and the guest list spreadsheets (budget.csv, guests.csv), the plan a document (plan.md), and the to-do timeline a sheet or document; compare options in a sheet."
 }

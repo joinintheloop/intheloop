@@ -107,11 +107,13 @@ export function Home({
   onTrace,
   onAudio,
   onAccount,
+  onWork,
 }: {
   onStart: (p: ProjectSummary) => void;
   onTrace: () => void;
   onAudio?: () => void;
   onAccount?: () => void;
+  onWork?: (p: ProjectSummary) => void;
 }) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [needsTools, setNeedsTools] = useState(false);
@@ -246,7 +248,13 @@ export function Home({
           </div>
         )}
         {projects && projects.length === 0 && <FirstRun projects={[]} onCreated={onStart} />}
-        {focus && <NextUp project={focus} onJoin={() => onStart(focus)} />}
+        {focus && (
+          <NextUp
+            project={focus}
+            onJoin={() => onStart(focus)}
+            {...(onWork && focus.workCount > 0 && { onWork: () => onWork(focus) })}
+          />
+        )}
         {projects && projects.length > 0 && (
           <WeekCalendar
             week={week}
@@ -284,7 +292,15 @@ export function Home({
 
 // ── The next meeting ─────────────────────────────────────────────────────────────────────────
 
-function NextUp({ project: p, onJoin }: { project: ProjectSummary; onJoin: () => void }) {
+function NextUp({
+  project: p,
+  onJoin,
+  onWork,
+}: {
+  project: ProjectSummary;
+  onJoin: () => void;
+  onWork?: () => void;
+}) {
   const booked = p.nextMeeting ? shortWhen(p.nextMeeting) : '';
   const early = p.nextMeeting && Date.parse(p.nextMeeting) - Date.now() > 15 * 60_000;
   const busy = p.status === 'building' || p.status === 'planning';
@@ -381,6 +397,11 @@ function NextUp({ project: p, onJoin }: { project: ProjectSummary; onJoin: () =>
               : p.status === 'new'
                 ? 'Start first meeting'
                 : 'Join now'}
+          </button>
+        )}
+        {onWork && (
+          <button type="button" className="quiet" onClick={onWork}>
+            See the work
           </button>
         )}
         {p.nextMeetingId && !busy && (

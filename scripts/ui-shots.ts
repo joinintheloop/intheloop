@@ -11,6 +11,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { renderWork } from '../src/core/work/render.js';
 
 const outDir = resolve(process.argv[2] ?? 'scratch/uishots');
 const root = resolve('out/renderer');
@@ -30,12 +31,37 @@ const SITE = `<!doctype html><html><body style="margin:0;font-family:Georgia,ser
 <h1 style="font-size:84px;margin:0;font-weight:400">Crumb <em style="color:#a34a24">and</em> Co</h1>
 <p style="font-style:italic;font-size:20px">A small sourdough bakery on Alberta Street</p></div></body></html>`;
 
-const server = createServer((req, res) => {
-  const url = new URL(req.url ?? '/', 'http://x');
-  if (url.pathname === '/site/') {
-    res.writeHead(200, { 'content-type': 'text/html' }).end(SITE);
+// The work Claude made, rendered by the app's own renderers, on its own origin like the real
+// preview server.
+const WORK: Record<string, string> = {
+  'index.html': SITE,
+  'budget.csv': renderWork(
+    'budget.csv',
+    'Item,Category,Estimate,Notes\nGrazing platters,Food,420,About $10 a head\nBirthday cake,Food,80,Bakery cake for 40\nWine and beer,Drinks,200,Plus a toast\nSoft and hot drinks,Drinks,50,Cider for a cold evening\nTent,Rentals,250,Only for the rain plan\nChairs (40),Rentals,120,\nPatio heaters,Rentals,100,Two or three\nDecorations,Decor,80,Lights and flowers\nBuffer,Other,200,About 13%\nTotal,,1500,\n',
+  ),
+  'party.slides.md': renderWork(
+    'party.slides.md',
+    "# Mia's 40th\n\nA garden party, Saturday 21 November\n\n---\n\n## The plan\n\n- About 40 people in our back garden\n- Food, drinks and music from 3pm\n- A tent and heaters if it rains\n\n---\n\n## What it costs\n\n- Food $500\n- Drinks $250\n- Rentals $470\n- About $1,500 in all\n\nNote: lead with the total\n\n---\n\n## How you can help\n\n- Bring a dessert\n- Help set up at 10am\n- Keep it a surprise",
+  ),
+  'plan.md': renderWork(
+    'plan.md',
+    '# The plan for the day\n\nSaturday 21 November, in the back garden.\n\n## Timeline\n\n- **10:00** Set up tables, chairs and lights\n- **14:30** Food arrives\n- **15:00** Guests arrive\n- **17:00** Cake and a toast\n\n## Rain plan\n\nIf the forecast on Thursday shows rain, we book the tent and move the food inside.',
+  ),
+};
+const siteServer = createServer((req, res) => {
+  const path = new URL(req.url ?? '/', 'http://x').pathname.slice(1) || 'index.html';
+  const body = WORK[path];
+  if (!body) {
+    res.writeHead(404).end();
     return;
   }
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(body);
+});
+await new Promise<void>((r) => siteServer.listen(0, '127.0.0.1', r));
+const siteOrigin = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url ?? '/', 'http://x');
   const file = join(root, url.pathname === '/' ? 'index.html' : url.pathname);
   if (!file.startsWith(root) || !existsSync(file) || statSync(file).isDirectory()) {
     res.writeHead(404).end();
@@ -72,6 +98,7 @@ function mockBridge(args: { scenario: string; site: string }) {
     nextMeeting: at(1, 10),
     nextMeetingId: 'mtg_next_crumb',
     status: 'ready',
+    workCount: 4,
     changes: 3,
     openQuestions: 1,
     prepared: {
@@ -209,6 +236,18 @@ function mockBridge(args: { scenario: string; site: string }) {
       emit({ type: 'host', text: say });
       emit({ type: 'presence', presence: reading ? 'listening' : 'speaking' });
       emit({ type: 'usage', billing: 'subscription', fiveHour: 0.18, week: 0.31 });
+      if (scenario === 'meeting-deck')
+        emit({
+          type: 'stage',
+          item: { kind: 'site', page: 'party.slides.md' },
+          url: `${site}party.slides.md#3`,
+        });
+      if (scenario === 'meeting-sheet')
+        emit({
+          type: 'stage',
+          item: { kind: 'site', page: 'budget.csv' },
+          url: `${site}budget.csv`,
+        });
       if (scenario === 'meeting-decision') {
         emit({
           type: 'stage',
@@ -260,6 +299,20 @@ function mockBridge(args: { scenario: string; site: string }) {
   (window as unknown as { inloop: unknown }).inloop = {
     listProjects: async () => projects,
     createProject: async (name: string) => ({ ...garden, name, title: name, status: 'new' }),
+    workList: async () => [
+      { path: 'index.html', kind: 'page', title: 'Home page', updatedAt: at(0, 9) },
+      {
+        path: 'party.slides.md',
+        kind: 'slides',
+        title: "Mia's 40th",
+        count: 4,
+        updatedAt: at(0, 9),
+      },
+      { path: 'budget.csv', kind: 'sheet', title: 'Budget', count: 10, updatedAt: at(0, 9) },
+      { path: 'plan.md', kind: 'doc', title: 'The plan for the day', updatedAt: at(0, 9) },
+    ],
+    workPreview: async () => ({ origin: site.replace(/\/$/, '') }),
+    workNote: async () => ({ id: 'fb_1', building: true }),
     starters: async () => [
       {
         id: 'website',
@@ -388,6 +441,19 @@ const STEPS: Step[] = [
   { name: 'meeting-reading', scenario: 'meeting-reading', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-decision', scenario: 'meeting-decision', go: ['.nextup .join', 'button.join'] },
   { name: 'after', scenario: 'after', go: ['.nextup .join', 'button.join'] },
+  { name: 'meeting-deck', scenario: 'meeting-deck', go: ['.nextup .join', 'button.join'] },
+  { name: 'meeting-sheet', scenario: 'meeting-sheet', go: ['.nextup .join', 'button.join'] },
+  { name: 'work-view', scenario: 'home-ready', go: ['text=See the work'] },
+  {
+    name: 'work-view-sheet',
+    scenario: 'home-ready',
+    go: ['text=See the work', '.shelf-item >> text=Budget'],
+  },
+  {
+    name: 'work-view-phone',
+    scenario: 'home-ready',
+    go: ['text=See the work', '.wb-device >> text=Phone'],
+  },
 ];
 const SIZES = [
   { tag: '1440', width: 1440, height: 900 },
@@ -405,7 +471,7 @@ for (const size of SIZES) {
     });
     // tsx compiles the mock with esbuild's __name helper, which doesn't exist in the page.
     await page.addInitScript({ content: 'window.__name = (f) => f;' });
-    await page.addInitScript(mockBridge, { scenario: step.scenario, site: `${base}/site/` });
+    await page.addInitScript(mockBridge, { scenario: step.scenario, site: `${siteOrigin}/` });
     await page.goto(base);
     await page.waitForTimeout(400);
     try {
@@ -428,5 +494,6 @@ for (const size of SIZES) {
 }
 await browser.close();
 server.close();
+siteServer.close();
 console.log(`${STEPS.length * SIZES.length} screenshots in ${outDir}`);
 for (const p of problems) console.log(`! ${p}`);
