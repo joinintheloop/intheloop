@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { readsAsAgreement } from './agreement.js';
+import type { Anchor } from './anchor.js';
 import type { DecisionOptionT, StageItem } from './stage.js';
 
 export { readsAsAgreement };
@@ -18,6 +19,8 @@ export interface UserTurn {
   lineId: string;
   /** What the person was pointing at (a CSS selector, a segment or decision id). */
   target?: string;
+  /** The pin, or what the person was looking at, when they said it. */
+  anchor?: Anchor;
 }
 
 /**

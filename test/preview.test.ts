@@ -37,10 +37,11 @@ describe('live preview (the stage)', async () => {
     const pointed = await page.evaluate(
       () => (window as unknown as { pointed: { selector: string; text: string } }).pointed,
     );
-    expect(pointed).toEqual({
+    expect(pointed).toMatchObject({
       type: 'inloop:pointed',
       selector: 'header.hero > h1.title',
       text: 'Crumb',
+      page: 'index.html',
     });
     await page.close();
   }, 30_000);

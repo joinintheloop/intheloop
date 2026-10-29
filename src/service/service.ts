@@ -203,9 +203,9 @@ export class InLoopService {
         return this.startMeeting(str(a, 63) ?? '', booking);
       }
       case 'meeting:say':
-        return this.channel?.userTurn(str(a, MAX_TEXT) ?? '', str(b, 200));
+        return this.channel?.userTurn(str(a, MAX_TEXT) ?? '', str(b, 2000));
       case 'meeting:audio':
-        return this.audio(a, str(b, 200));
+        return this.audio(a, str(b, 2000));
       case 'meeting:answer':
         return this.channel?.answer(a as Answer);
       case 'meeting:leave':

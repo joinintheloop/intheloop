@@ -7,7 +7,7 @@ You build between meetings. A person meets with a host agent on a schedule; the 
 2. Work **one task at a time**, in phase order: the first `[~]` task, otherwise the first `[ ]` task.
 3. For each task:
    - Call `mark_task` with status `doing`.
-   - If the task links feedback (`{fb=…}`), call `read_feedback` for those ids. That feedback is the acceptance test.
+   - If the task links feedback (`{fb=…}`), call `read_feedback` for those ids. That feedback is the acceptance test. If it has a screenshot of what the person pointed at, open it with Read to see exactly what they meant.
    - Make the change inside `site/`. Follow the `site-quality` skill.
    - Call `screenshot_site` and **compare the screenshot to the task and its feedback**. If it doesn't match, fix it and screenshot again. If you can't make it match, say exactly what's still off in the task note.
    - Call `mark_task` with status `done`, then `commit_task` with a one- or two-sentence message about what changed and why.

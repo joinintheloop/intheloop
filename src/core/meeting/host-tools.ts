@@ -24,6 +24,10 @@ export interface MeetingState {
   facts: MeetingFacts;
   stage?: StageItem;
   liveEdits: Map<string, { instruction: string; status: 'queued' | 'done' | 'failed' }>;
+  /** Pins the person dropped, by transcript line: what they clicked and its screenshot. */
+  pins: Map<string, { page: string; selector: string; text?: string; shot?: string }>;
+  /** The latest line's pin, if it had one: feedback captured now is about that. */
+  lastTurnPin?: string;
 }
 
 export interface HostContext {
@@ -134,8 +138,17 @@ export function hostServer(ctx: HostContext) {
               'That is agreement, not feedback about the work. Use request_confirmation for a yes.',
             );
           }
+          // A pin the person dropped makes the feedback precise: its element, page and screenshot.
+          // A cited line uses its own pin or none; only uncited feedback takes the latest pin.
+          const pinLine = args.line_id
+            ? state.pins.has(args.line_id)
+              ? args.line_id
+              : undefined
+            : state.lastTurnPin;
+          const pin = pinLine ? state.pins.get(pinLine) : undefined;
           const target =
             args.target ??
+            pin?.selector ??
             (state.stage?.kind === 'site'
               ? (state.stage.selector ?? state.stage.page ?? 'site')
               : undefined);
@@ -143,9 +156,13 @@ export function hostServer(ctx: HostContext) {
             text: args.text,
             meetingId,
             ...(target && { target }),
-            ...(args.line_id && { lineId: args.line_id }),
+            ...(pin && { page: pin.page }),
+            ...(pin?.shot && { shot: pin.shot }),
+            ...((args.line_id ?? pinLine) && { lineId: args.line_id ?? pinLine }),
           });
-          return ok(`Captured ${fb.id}.`);
+          return ok(
+            `Captured ${fb.id}${pin ? ', with the pinned element and its screenshot' : ''}.`,
+          );
         },
       ),
 

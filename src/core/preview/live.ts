@@ -77,7 +77,7 @@ const CLIENT = `(() => {
   es.addEventListener('reload', () => location.reload());
   let pointing = false, hovered = null;
   const style = document.createElement('style');
-  style.textContent = '.__inloop-hover{outline:2px dashed #d9662b!important;outline-offset:2px;cursor:crosshair!important}.__inloop-mark{outline:3px solid #d9662b!important;outline-offset:4px;transition:outline-color .3s}';
+  style.textContent = '.__inloop-hover{outline:2px dashed #e0a422!important;outline-offset:2px;cursor:crosshair!important}.__inloop-mark{outline:3px solid #e0a422!important;outline-offset:4px;transition:outline-color .3s}.__inloop-pin{outline:3px solid #e0a422!important;outline-offset:3px;box-shadow:0 0 0 9px rgba(224,164,34,.22)!important}';
   document.head.appendChild(style);
   function selectorFor(el) {
     if (el.id) return '#' + CSS.escape(el.id);
@@ -101,15 +101,36 @@ const CLIENT = `(() => {
     hovered && hovered.classList.remove('__inloop-hover');
     hovered = e.target; hovered.classList.add('__inloop-hover');
   }, true);
+  const page = () => location.pathname.slice(1) || 'index.html';
+  const depth = () => { const h = document.documentElement.scrollHeight - innerHeight; return h > 0 ? Math.min(1, scrollY / h) : 0; };
+  const label = el => (el.innerText || el.alt || el.getAttribute('aria-label') || '').trim().slice(0, 120);
+  let pinned = null;
   document.addEventListener('click', e => {
     if (!pointing) return;
     e.preventDefault(); e.stopPropagation();
     const el = e.target;
     el.classList.remove('__inloop-hover');
-    parent.postMessage({ type: 'inloop:pointed', selector: selectorFor(el), text: (el.innerText || el.alt || '').trim().slice(0, 120) }, '*');
+    pinned && pinned.classList.remove('__inloop-pin');
+    pinned = el; el.classList.add('__inloop-pin');
+    parent.postMessage({ type: 'inloop:pointed', selector: selectorFor(el), text: label(el), page: page(), scroll: depth() }, '*');
   }, true);
+  // What the person is looking at, even without a pin: the element under the pointer and how
+  // far down the page. Throttled; sent only when it changes.
+  let lastLook = '', lookTimer = 0;
+  const look = target => {
+    clearTimeout(lookTimer);
+    lookTimer = setTimeout(() => {
+      const el = target && target.nodeType === 1 ? target : null;
+      const msg = { type: 'inloop:looking', page: page(), scroll: Math.round(depth() * 20) / 20, ...(el && el !== document.body ? { selector: selectorFor(el), text: label(el).slice(0, 80) } : {}) };
+      const key = JSON.stringify(msg);
+      if (key !== lastLook) { lastLook = key; parent.postMessage(msg, '*'); }
+    }, 350);
+  };
+  document.addEventListener('mousemove', e => look(e.target), { passive: true });
+  addEventListener('scroll', () => look(document.elementFromPoint(innerWidth / 2, innerHeight / 2)), { passive: true });
   window.addEventListener('message', e => {
     const m = e.data || {};
+    if (m.type === 'inloop:clear-pin') { pinned && pinned.classList.remove('__inloop-pin'); pinned = null; }
     if (m.type === 'inloop:point-mode') {
       pointing = !!m.on;
       if (!pointing && hovered) hovered.classList.remove('__inloop-hover');

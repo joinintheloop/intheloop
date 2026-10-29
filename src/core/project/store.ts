@@ -197,12 +197,26 @@ export class ProjectStore {
     return this.readItems('feedback.md');
   }
 
-  addFeedback(input: { text: string; target?: string; lineId?: string; meetingId?: string }): Item {
+  addFeedback(input: {
+    text: string;
+    target?: string;
+    page?: string;
+    /** A screenshot of what the person pinned, relative to the project. */
+    shot?: string;
+    lineId?: string;
+    meetingId?: string;
+  }): Item {
     const item: Item = {
       id: shortId('fb'),
       status: 'todo',
       text: input.text,
-      attrs: compact({ target: input.target, line: input.lineId, mtg: input.meetingId }),
+      attrs: compact({
+        target: input.target,
+        page: input.page,
+        shot: input.shot,
+        line: input.lineId,
+        mtg: input.meetingId,
+      }),
     };
     this.appendItem('feedback.md', '# Feedback', item);
     this.trace?.emit('feedback.captured', {
@@ -212,6 +226,16 @@ export class ProjectStore {
       ...(input.target && { target: input.target }),
     });
     return item;
+  }
+
+  /** Removes screenshot links from feedback whose screenshot file doesn't exist. */
+  dropMissingShots(): void {
+    for (const f of this.feedback()) {
+      if (f.attrs.shot && !existsSync(this.path(f.attrs.shot)))
+        this.updateItem('feedback.md', f.id, (it) => {
+          delete it.attrs.shot;
+        });
+    }
   }
 
   setFeedbackStatus(id: string, status: ItemStatus, by?: string): void {

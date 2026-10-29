@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { authEnv } from '../auth.js';
 import { runBuilder } from '../builder/builder.js';
+import { screenshotSite } from '../builder/screenshot.js';
 import { type Config, inloopHome } from '../config.js';
 import { guardHook } from '../guards/hooks.js';
 import { canonicalize } from '../guards/paths.js';
@@ -17,6 +18,7 @@ import type { TraceEvent } from '../trace/events.js';
 import { loadPrompt } from '../trace/prompt-version.js';
 import { TraceWriter } from '../trace/writer.js';
 import { billingMode, formatPlan, lastPlanUsage } from '../usage.js';
+import { describeAnchor } from './anchor.js';
 import type { Channel } from './channels.js';
 import { type HostContext, hostServer, type MeetingState } from './host-tools.js';
 import { Inbox, type InboxMessage } from './inbox.js';
@@ -99,11 +101,14 @@ export async function runMeeting(
     phase: 'opening',
     facts: initialFacts(store.planRevision()),
     liveEdits: new Map(),
+    pins: new Map(),
   };
   const inbox = new Inbox(trace);
   const transcript: string[] = [];
   const liveEditRuns: string[] = [];
   const editPromises: Promise<unknown>[] = [];
+  /** Pin screenshots still being taken; the meeting's commit waits for them. */
+  const pinShots: Promise<unknown>[] = [];
   let costSoFar = 0;
   let warned = false;
 
@@ -399,8 +404,39 @@ export async function runMeeting(
         if (!turn || stopped) break;
         transcript.push(`[${turn.lineId}] You: ${turn.text}`);
         trace.emit('transcript.line', { line_id: turn.lineId, speaker: 'person', text: turn.text });
-        const pointing = turn.target ? ` (pointing at ${turn.target})` : '';
-        push({ source: 'user', text: `${turn.text}${pointing}`, lineId: turn.lineId });
+        state.lastTurnPin = undefined;
+        let context = '';
+        if (turn.anchor?.pinned && turn.anchor.selector) {
+          // A pin: keep a screenshot of exactly what they clicked, for the feedback and the
+          // builder. The path is known now; the file lands a moment later.
+          const shot = `feedback/shots/${meetingId.slice(-8)}-${turn.lineId}-desktop.png`;
+          const pin = {
+            page: turn.anchor.page,
+            selector: turn.anchor.selector,
+            ...(turn.anchor.text && { text: turn.anchor.text }),
+            shot,
+          };
+          state.pins.set(turn.lineId, pin);
+          state.lastTurnPin = turn.lineId;
+          const taking = screenshotSite({
+            projectDir: store.dir,
+            page: pin.page,
+            selector: pin.selector,
+            viewports: ['desktop'],
+            outDir: store.path('feedback/shots'),
+            label: `${meetingId.slice(-8)}-${turn.lineId}`,
+          }).catch((err: Error) => {
+            delete (pin as { shot?: string }).shot;
+            console.warn(`[pin] no screenshot: ${err.message}`);
+          });
+          pinShots.push(taking);
+          context = ` (${describeAnchor(turn.anchor, shot)})`;
+        } else if (turn.anchor) {
+          context = ` (${describeAnchor(turn.anchor)})`;
+        } else if (turn.target) {
+          context = ` (pointing at ${turn.target})`;
+        }
+        push({ source: 'user', text: `${turn.text}${context}`, lineId: turn.lineId });
       }
       // Let live edits land and the host respond to them before closing the session.
       await drain();
@@ -434,6 +470,10 @@ export async function runMeeting(
     ...(outcome.sessionId && { session_id: outcome.sessionId }),
     ...(rating && { rating }),
   });
+  // Let pin screenshots land before the commit (bounded), and don't point feedback at one that
+  // never did.
+  await Promise.race([Promise.allSettled(pinShots), new Promise((r) => setTimeout(r, 15_000))]);
+  store.dropMissingShots();
   const feedbackCount = store.feedback().filter((f) => f.attrs.mtg === meetingId).length;
   const sha = await commit(
     root,

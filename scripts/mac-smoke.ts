@@ -14,6 +14,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -127,6 +128,16 @@ try {
     ),
   );
   shot('4-reading');
+  // A pin: a line about one element, as if the person clicked it on the stage. The meeting
+  // keeps a screenshot of that element for the feedback and the builder.
+  const hostLines = await js<number>(`return document.querySelectorAll('.line.host').length;`);
+  await js(
+    `await window.inloop.say('This heading is too big on phones. Make it smaller.', JSON.stringify({ pinned: true, page: 'index.html', selector: 'h1', text: 'Crumb and Co' })); return true;`,
+  );
+  check(
+    'host answers a pinned line',
+    await waitFor(`document.querySelectorAll('.line.host').length > ${hostLines}`, 120_000),
+  );
   const transcript = await js<string>(
     `return [...document.querySelectorAll('.line')].map(e => e.className.replace('line ', '') + ': ' + e.textContent).join('\\n');`,
   );
@@ -136,6 +147,17 @@ try {
 } finally {
   child.kill();
 }
+const project = join(home, basename(resolve(src)));
+const shots = join(project, 'feedback', 'shots');
+check('pinned element screenshot saved', existsSync(shots) && readdirSync(shots).length > 0);
+const fb = existsSync(join(project, 'feedback.md'))
+  ? readFileSync(join(project, 'feedback.md'), 'utf8')
+  : '';
+check(
+  'feedback keeps the pin screenshot',
+  /shot=feedback\/shots\//.test(fb),
+  'optional: depends on the host capturing it',
+);
 console.log(results.join('\n'));
 // Keep the throwaway home only when something failed, to look at; otherwise remove it.
 if (results.some((r) => r.startsWith('FAIL'))) console.log(`home (kept for debugging): ${home}`);

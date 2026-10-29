@@ -1,5 +1,6 @@
 import type { Answer, Ask, Presence, UiEvent } from '../app/shared/ipc.js';
 import { readsAsAgreement } from '../core/meeting/agreement.js';
+import { parseAnchor } from '../core/meeting/anchor.js';
 import type { Captured, Channel, UserTurn } from '../core/meeting/channels.js';
 import type { DecisionOptionT, StageItem } from '../core/meeting/stage.js';
 import type { LivePreview } from '../core/preview/live.js';
@@ -56,14 +57,30 @@ export class AppChannel implements Channel {
   userTurn(text: string, target?: string): void {
     const clean = text.trim();
     if (!clean || this.left) return;
-    this.send({ type: 'you', text: clean, ...(target && { target }) });
+    const shown = parseAnchor(target);
+    this.send({
+      type: 'you',
+      text: clean,
+      ...(shown?.pinned && shown.selector && { target: shown.text || shown.selector }),
+      ...(!shown &&
+        target &&
+        !target.trimStart().startsWith('{') && { target: target.slice(0, 200) }),
+    });
     if (this.pending) {
       const p = this.pending;
       this.pending = undefined;
       p.resolve({ said: clean });
       return;
     }
-    const turn: UserTurn = { text: clean, lineId: `L${++this.n}`, ...(target && { target }) };
+    const anchor = parseAnchor(target);
+    const plain = target && !target.trimStart().startsWith('{') ? target.slice(0, 200) : undefined;
+    const turn: UserTurn = {
+      text: clean,
+      lineId: `L${++this.n}`,
+      ...(anchor?.pinned && anchor.selector && { target: anchor.selector }),
+      ...(plain && { target: plain }),
+      ...(anchor && { anchor }),
+    };
     if (this.turns.length >= 20) return; // someone is flooding input; the host can't keep up anyway
     this.presence('thinking');
     if (this.turnWaiter) {

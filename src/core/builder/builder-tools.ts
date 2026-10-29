@@ -104,7 +104,7 @@ export function builderServer(opts: {
             items
               .map(
                 (f) =>
-                  `${f.id} [${f.status}] ${f.text}${f.attrs.target ? ` (pointing at: ${f.attrs.target})` : ''}`,
+                  `${f.id} [${f.status}] ${f.text}${f.attrs.target ? ` (pointing at: ${f.attrs.target}${f.attrs.page ? ` on ${f.attrs.page}` : ''})` : ''}${f.attrs.shot ? ` [screenshot of what they pointed at: ${f.attrs.shot}]` : ''}`,
               )
               .join('\n'),
           );

@@ -42,6 +42,27 @@ type StageState = {
   images?: Record<string, string>;
 };
 
+/** An element on the site: what was pinned, or what's under the pointer. */
+type Look = { selector?: string; text: string; page: string; scroll?: number };
+
+/** Messages from the previewed page are untrusted: keep only short, well-formed fields. */
+function toLook(d: Record<string, unknown>): Look | null {
+  const page = typeof d.page === 'string' && /^[A-Za-z0-9._/-]{1,120}$/.test(d.page) ? d.page : '';
+  if (!page) return null;
+  const selector =
+    typeof d.selector === 'string' && d.selector && d.selector.length <= 200
+      ? d.selector
+      : undefined;
+  return {
+    page,
+    text: typeof d.text === 'string' ? d.text.slice(0, 120) : '',
+    ...(selector && { selector }),
+    ...(typeof d.scroll === 'number' && d.scroll >= 0 && d.scroll <= 1 && { scroll: d.scroll }),
+  };
+}
+
+const anchorFor = (l: Look, pinned: boolean) => JSON.stringify({ ...l, pinned });
+
 const PHASES = ['opening', 'review', 'feedback', 'close', 'schedule'] as const;
 const PHASE_NAMES: Record<string, string> = {
   opening: 'Opening',
@@ -233,7 +254,9 @@ function Meeting(props: {
   const [level, setLevel] = useState(0);
   const [hearing, setHearing] = useState(false);
   const [pointing, setPointing] = useState(false);
-  const [pointed, setPointed] = useState<{ selector: string; text: string } | null>(null);
+  const [pointed, setPointed] = useState<Look | null>(null);
+  // What the person is looking at on the site, sent with every line (no click needed).
+  const looking = useRef<Look | null>(null);
   const [draft, setDraft] = useState('');
   const [micError, setMicError] = useState('');
   const mic = useRef<Mic | null>(null);
@@ -242,6 +265,8 @@ function Meeting(props: {
   mutedRef.current = muted;
   const pointedRef = useRef(pointed);
   pointedRef.current = pointed;
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
   const presenceRef = useRef(presence);
   presenceRef.current = presence;
   const pointingRef = useRef(pointing);
@@ -345,18 +370,18 @@ function Meeting(props: {
     // from our own iframe, only while the person is pointing, and only as short strings.
     // The target is shown ("Pointing at …", with Clear) before it goes with the next turn.
     const onMsg = (e: MessageEvent) => {
-      const d = e.data as { type?: unknown; selector?: unknown; text?: unknown } | null;
-      if (
-        d?.type !== 'inloop:pointed' ||
-        e.source !== frame.current?.contentWindow ||
-        !pointingRef.current
-      )
+      const d = e.data as Record<string, unknown> | null;
+      if (e.source !== frame.current?.contentWindow || !d) return;
+      const look = toLook(d);
+      if (d.type === 'inloop:looking' && look) {
+        looking.current = look;
+        // Only while the site is on stage; a slide or overview is not what the pointer is on.
+        if (api.nativeVoice && !pointedRef.current && stageRef.current?.url)
+          api.nativeVoice.setTarget(anchorFor(look, false));
         return;
-      if (typeof d.selector !== 'string' || !d.selector || d.selector.length > 200) return;
-      setPointed({
-        selector: d.selector,
-        text: typeof d.text === 'string' ? d.text.slice(0, 120) : '',
-      });
+      }
+      if (d.type !== 'inloop:pointed' || !pointingRef.current || !look?.selector) return;
+      setPointed(look);
       setPointing(false);
     };
     window.addEventListener('message', onMsg);
@@ -365,10 +390,18 @@ function Meeting(props: {
   useEffect(() => {
     frame.current?.contentWindow?.postMessage({ type: 'inloop:point-mode', on: pointing }, '*');
   }, [pointing]);
-  // A native shell sends spoken turns itself, so it needs to know what's being pointed at.
+  // A native shell sends spoken turns itself, so it needs to know what's pinned (or, without a
+  // pin, what the person is looking at). Clearing a pin also takes it off the page.
   useEffect(() => {
-    api.nativeVoice?.setTarget(pointed?.selector ?? null);
-  }, [pointed]);
+    api.nativeVoice?.setTarget(
+      pointed
+        ? anchorFor(pointed, true)
+        : stage?.url && looking.current
+          ? anchorFor(looking.current, false)
+          : null,
+    );
+    if (!pointed) frame.current?.contentWindow?.postMessage({ type: 'inloop:clear-pin' }, '*');
+  }, [pointed, stage]);
   useEffect(() => {
     const sel = stage?.item.kind === 'site' ? stage.item.selector : undefined;
     const t = setTimeout(
@@ -379,11 +412,23 @@ function Meeting(props: {
     return () => clearTimeout(t);
   }, [stage]);
 
-  const sendTurn = useCallback((text: string) => {
-    const target = pointedRef.current?.selector;
-    void api.say(text, target);
-    setPointed(null);
-  }, []);
+  /** The pin if there is one, else what the person is looking at (only while the site is up). */
+  const currentAnchor = useCallback(
+    () =>
+      pointedRef.current
+        ? anchorFor(pointedRef.current, true)
+        : stageRef.current?.url && looking.current
+          ? anchorFor(looking.current, false)
+          : undefined,
+    [],
+  );
+  const sendTurn = useCallback(
+    (text: string) => {
+      void api.say(text, currentAnchor());
+      setPointed(null);
+    },
+    [currentAnchor],
+  );
 
   // The microphone.
   useEffect(() => {
@@ -397,7 +442,7 @@ function Meeting(props: {
     }
     const m = new Mic(
       (wav) => {
-        const target = pointedRef.current?.selector;
+        const target = currentAnchor();
         setPresence('thinking');
         void api
           .audio(wav, target)
@@ -430,7 +475,7 @@ function Meeting(props: {
         setPanelOpen(true);
       });
     return () => m.stop();
-  }, [voice, props.after]);
+  }, [voice, props.after, currentAnchor]);
   useEffect(() => {
     if (mic.current) mic.current.paused = presence === 'speaking' || presence === 'thinking';
   }, [presence]);
@@ -553,10 +598,10 @@ function Meeting(props: {
         {!props.after && (pointed || pointing) && (
           <div className="stage-chip top">
             {pointing ? (
-              'Click the part of the page you mean'
+              'Click anything on the page to pin it'
             ) : (
               <>
-                Pointing at <q>{pointed?.text || pointed?.selector}</q>
+                Pinned <q>{pointed?.text || pointed?.selector}</q>. Say or type what to change.
                 <button type="button" className="link" onClick={() => setPointed(null)}>
                   Clear
                 </button>
