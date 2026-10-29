@@ -79,7 +79,7 @@ src/app/preload/    contextBridge API (window.inloop); the renderer has no Node 
 src/app/renderer/   React: lobby, meeting room (stage, presence, phases, transcript, cards, usage), building view
 src/app/shared/     the typed IPC contract
 src/core/preview/   LivePreview: contained site server + live reload + click-to-point client
-src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) interfaces
+src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say, Kokoro + g2p) interfaces
 ```
 - **`AppChannel`** is just another `Channel`, so the meeting code is identical to the CLI and evals.
 - Listening is **always-on by default**, using an energy-based voice-activity detector at 16 kHz, with push-to-talk (hold space) as a setting. The mic pauses while the host thinks or speaks.
@@ -101,6 +101,7 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say) inte
 - **The native shell plays it** through its audio engine (the shell message `play`), so interrupting works as before (ADR-014).
 - **Voices:** Heart (the default), Michael, Emma, or the Mac voice (`voice.claude`).
 - **Before the model is ready:** it downloads once to `~/Library/Application Support/In the Loop/models`, and the Mac voice speaks until it has loaded.
+- **Pronunciation (ADR-020):** `src/core/voice/g2p.ts` turns text into Kokoro's phonemes with misaki's dictionaries (Apache-2.0, downloaded once, hash-pinned), misaki's ending rules, spelled-out numbers and simple rules for unknown words. No eSpeak, so nothing GPL ships; `scripts/license-check.mjs` fails a packaged build that picks up GPL, LGPL or AGPL code.
 
 ## Every kind of work on one stage (ADR-019)
 - **Formats:** the builder writes pages (`.html`), slide decks (`*.slides.md`), documents (`*.md`) and spreadsheets (`*.csv`) in `site/`.

@@ -9,7 +9,7 @@ The owner found the macOS voices robotic ("the audio is bad … anything opensou
 ## Options
 1. **Apple voices only,** with a guide to downloading Premium ones (what onboarding did).
 2. **A cloud voice API.** Excellent quality, but per-use cost, an account, and the person's words leave the Mac.
-3. **Kokoro-82M** (Apache-2.0), an open model that runs locally through `kokoro-js` (ONNX).
+3. **Kokoro-82M** (Apache-2.0), an open model that runs locally through `kokoro-js` (ONNX). Since ADR-020 it runs on transformers.js directly.
 
 ## What was measured (owner's Mac, Apple Silicon)
 - **The owner listened** to Heart, Michael, Emma and the Mac voice, and picked **Heart**.
@@ -37,6 +37,6 @@ Option 3.
 - Talking over Claude keeps working, because the audio goes through the same engine as before.
 
 ## Not done yet
-- **Licence:** `kokoro-js`'s pronunciation step (`phonemizer`, labelled Apache-2.0) bundles eSpeak NG, which upstream is GPL-3.0. Fine for development. Before a public release, confirm whether it can ship in an MIT app, or replace it.
+- **Licence:** `kokoro-js`'s pronunciation step bundled eSpeak NG (GPL-3.0). Replaced by our own, on misaki's Apache-2.0 dictionaries: see ADR-020.
 - **The packaged app** doesn't include Kokoro yet (onnxruntime-node and transformers stay external in `package-mac.sh`), so packaged builds speak with the Mac voice until it's bundled. That's about 350 MB unpruned; it needs pruning to the two Mac architectures.
 - **Intel speed** hasn't been measured.

@@ -38,7 +38,7 @@ cp -R out/renderer "$RES/renderer"
 echo "== service (one bundled file; the SDK stays a package so it can find its binary)"
 npx esbuild src/service/stdio.ts --bundle --platform=node --format=esm --target=node22 \
   --external:@anthropic-ai/claude-agent-sdk --external:playwright --external:electron \
-  --external:kokoro-js --external:@huggingface/transformers --external:onnxruntime-node \
+  --external:@huggingface/transformers --external:onnxruntime-node \
   --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
   --outfile="$RES/service/dist/service/stdio.mjs" --log-level=warning
 # Core finds these two folders up from the running file (PACKAGE_ROOT).
@@ -47,8 +47,8 @@ cp -R prompts templates "$RES/service/"
 mkdir -p "$RES/service/node_modules/@anthropic-ai"
 cp -R node_modules/@anthropic-ai/claude-agent-sdk "$RES/service/node_modules/@anthropic-ai/"
 
-echo "== natural voice (Kokoro and its runtime, ADR-018)"
-for d in $(node scripts/prod-deps.mjs kokoro-js); do
+echo "== natural voice (Kokoro's runtime, ADR-018; no eSpeak, ADR-020)"
+for d in $(node scripts/prod-deps.mjs @huggingface/transformers); do
   mkdir -p "$RES/service/$(dirname "$d")"
   cp -R "$d" "$RES/service/$d"
 done
@@ -57,6 +57,13 @@ ORT="$RES/service/node_modules/onnxruntime-node/bin/napi-v3"
 find "$ORT" -mindepth 1 -maxdepth 1 ! -name darwin -exec rm -rf {} +
 find "$ORT/darwin" -mindepth 1 -maxdepth 1 ! -name "$ARCH" -exec rm -rf {} +
 rm -rf "$RES/service/node_modules/@types"
+# transformers.js imports sharp for images, which speech never uses. sharp's libvips is
+# LGPL-3.0, so ship a stub instead (ADR-020): it only has to load, never run.
+rm -rf "$RES/service/node_modules/sharp" "$RES/service/node_modules/@img"
+mkdir -p "$RES/service/node_modules/sharp"
+echo '{"name":"sharp","version":"0.0.0-stub","main":"index.js","license":"MIT"}' > "$RES/service/node_modules/sharp/package.json"
+echo 'module.exports = function sharp() { throw new Error("image processing is not included in In the Loop"); };' > "$RES/service/node_modules/sharp/index.js"
+node scripts/license-check.mjs "$RES/service/node_modules"
 # The model itself downloads on first run (~160 MB) to ~/Library/Application Support.
 
 echo "== Claude Code binary ($ARCH)"
