@@ -328,7 +328,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
 
   // ── speaking ─────────────────────────────────────────────────────────────────────────────
 
-  func speak(id: String, text: String) {
+  func speak(id: String, text: String, voiceOverride: String? = nil) {
     Log.write("[voice] speak \(id): \(text.prefix(60))")
     stopSpeaking()
     // Every callback below checks its generation: a stopped utterance's late callbacks (buffers
@@ -346,7 +346,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     }
     player.play()
     let utterance = AVSpeechUtterance(string: text)
-    utterance.voice = Self.voice(id: voiceId)
+    utterance.voice = Self.voice(id: voiceOverride ?? voiceId)
     currentUtterance = utterance
     var toPlay: AVAudioConverter?
     synth.write(utterance) { [weak self] buffer in

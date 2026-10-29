@@ -203,3 +203,15 @@ The owner's feedback after a hands-on test: interrupting was better, but the voi
   - **Notifications are requested** the first time a meeting is booked, when there's something to remind you of, not at launch.
 
 **Seen in testing:** the host again claimed changes were built when the script said nothing was (see the native-shell entry). It's queued as an eval case.
+
+## 2026-10-28: First-run setup, with a voice you choose by ear
+
+**Built:** a short first-run setup in the Mac app:
+- **Welcome:** how meetings work, in three lines.
+- **Microphone:** explained, then the macOS prompt, then a live meter and a picker. "I'll type instead" skips it.
+- **Claude's voice:** a card per installed English voice, each with Play (a sample in that voice) and Choose, marked Premium, Enhanced or Basic.
+  - With only basic voices, an amber guide walks through downloading a free Premium voice, with a button that opens the right Settings pane.
+  - When the download finishes, the list refreshes by itself and names the new voice (`availableVoicesDidChangeNotification`).
+- **Done:** start your first project.
+
+The lobby's **Audio & voice** reopens the voice step. Automated runs use a throwaway web data store, so tests that skip setup can't hide it from the person's own copy.

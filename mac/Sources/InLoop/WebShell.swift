@@ -89,6 +89,7 @@ let bridgeScript = """
       allowMic: () => call('media:allow-mic'),
       voices: () => call('media:voices'),
       selectVoice: (id) => call('media:voice', id),
+      previewVoice: (id) => call('media:preview-voice', id),
       openVoiceSettings: () => call('media:voice-settings'),
     },
     onEvent: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
@@ -103,6 +104,11 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
   init(renderer: URL) {
     let config = WKWebViewConfiguration()
+    // Automated runs (the debug hook) get a throwaway store, so a test that skips onboarding or
+    // changes a setting can't change what the person sees in their own copy of the app.
+    if ProcessInfo.processInfo.environment["INLOOP_DEBUG_DIR"] != nil {
+      config.websiteDataStore = .nonPersistent()
+    }
     config.setURLSchemeHandler(SchemeHandler(root: renderer), forURLScheme: "inloop-app")
     config.userContentController.addUserScript(
       WKUserScript(source: bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))

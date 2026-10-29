@@ -69,6 +69,8 @@ export type UiEvent =
   /** The microphone's state, so the window can say plainly what's happening. */
   | ({ type: 'audio' } & AudioStatus)
   | { type: 'open-link'; link: SessionLinkInfo }
+  /** A voice was installed or removed in System Settings. */
+  | { type: 'voices-changed' }
   | { type: 'ask'; ask: Ask }
   | { type: 'answered'; id: string; text: string }
   | { type: 'phase'; phase: string }
@@ -129,6 +131,8 @@ export interface MediaApi {
   allowMic?(): Promise<AudioStatus>;
   voices?(): Promise<VoiceList>;
   selectVoice?(id: string): Promise<VoiceList>;
+  /** Speaks a short sample in one voice (onboarding's voice chooser). */
+  previewVoice?(id: string): Promise<void>;
   /** System Settings, where the free natural-sounding voices are downloaded. */
   openVoiceSettings?(): Promise<void>;
 }

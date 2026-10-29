@@ -73,6 +73,13 @@ const waitFor = (expr: string, ms: number) =>
 
 try {
   await sleep(4000);
+  // First run shows setup (the debug hook's store is fresh every time); skip it here.
+  if (await waitFor(`document.querySelector('.onboarding')`, 8000)) {
+    shot('0-onboarding');
+    await js(
+      `[...document.querySelectorAll('button')].find(b => /skip setup/i.test(b.textContent)).click(); return true;`,
+    );
+  }
   check('lobby renders', await waitFor(`document.querySelector('.project')`, 15_000));
   shot('1-lobby');
 

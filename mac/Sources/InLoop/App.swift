@@ -162,6 +162,12 @@ final class AppModel: ObservableObject {
       if !id.hasPrefix("test-") { self?.service?.notify("tts:done", [id]) }
     }
     voice.onStatus = { [weak self] s in self?.web.send(event: s) }
+    // A voice finished downloading in System Settings: offer it right away.
+    NotificationCenter.default.addObserver(
+      forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      self?.web.send(event: ["type": "voices-changed"])
+    }
     UNUserNotificationCenter.current().setNotificationCategories([
       UNNotificationCategory(
         identifier: "meeting",
@@ -232,6 +238,14 @@ final class AppModel: ObservableObject {
     case "media:voice":
       voice.voiceId = params.first as? String ?? ""
       reply(.success(voices()))
+    case "media:preview-voice":
+      // A sample in one voice, for choosing among them during onboarding.
+      let id = params.first as? String ?? ""
+      voice.speak(
+        id: "test-voice-\(Date().timeIntervalSince1970)",
+        text: "Hi, I'm Claude. Since last time, I built your menu page. Want to take a look?",
+        voiceOverride: id)
+      reply(.success(NSNull()))
     case "media:voice-settings":
       if let url = URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent") {
         NSWorkspace.shared.open(url)

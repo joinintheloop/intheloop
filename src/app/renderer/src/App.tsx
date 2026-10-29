@@ -13,6 +13,7 @@ import type {
 import { CcIcon, ChatIcon, LeaveIcon, PointIcon, TraceIcon } from './icons';
 import { cameraPrefs, media, startCamera, stopCamera, webMicId } from './media';
 import { Mic } from './mic';
+import { Onboarding, onboarded } from './Onboarding';
 import { AudioLine, Bars, CamIcon, formatWhen, MicIcon, PreJoin } from './PreJoin';
 import { TracePanel } from './TracePanel';
 
@@ -27,6 +28,7 @@ type Line = { who: 'host' | 'you' | 'note'; text: string; target?: string };
 type Usage = Extract<UiEvent, { type: 'usage' }>;
 type View =
   | { kind: 'lobby' }
+  | { kind: 'onboarding'; start?: 'welcome' | 'voice' }
   | { kind: 'prejoin'; link: SessionLinkInfo }
   | { kind: 'meeting'; project: ProjectSummary; bookingId?: string; muted?: boolean }
   | { kind: 'after'; project: ProjectSummary; bookingId?: string };
@@ -42,7 +44,10 @@ const PHASE_NAMES: Record<string, string> = {
 };
 
 export function App() {
-  const [view, setView] = useState<View>({ kind: 'lobby' });
+  // First run in the Mac app: set up the mic and pick Claude's voice before anything else.
+  const [view, setView] = useState<View>(
+    api.media && !onboarded() ? { kind: 'onboarding' } : { kind: 'lobby' },
+  );
   // The trace viewer, optionally opened on the "why" of one commit.
   const [trace, setTrace] = useState<{ why?: string } | null>(null);
   const openTrace = useCallback((why?: string) => setTrace(why ? { why } : {}), []);
@@ -67,7 +72,8 @@ export function App() {
   // already in a meeting or the build after one.
   useEffect(() => {
     const show = (link: SessionLinkInfo) => {
-      if (viewRef.current.kind === 'lobby' || viewRef.current.kind === 'prejoin') {
+      const k = viewRef.current.kind;
+      if (k === 'lobby' || k === 'prejoin' || k === 'onboarding') {
         setView({ kind: 'prejoin', link });
       }
     };
@@ -83,8 +89,15 @@ export function App() {
   const inRoom = view.kind === 'meeting' || view.kind === 'after';
   return (
     <>
+      {view.kind === 'onboarding' && (
+        <Onboarding
+          {...(view.start && { start: view.start })}
+          onDone={() => setView({ kind: 'lobby' })}
+        />
+      )}
       {view.kind === 'lobby' && (
         <Lobby
+          {...(api.media && { onAudio: () => setView({ kind: 'onboarding', start: 'voice' }) })}
           onStart={(p) => {
             // Only the latest pick counts, and only while still in the lobby.
             const ticket = ++joinTicket.current;
@@ -139,9 +152,11 @@ export function App() {
 function Lobby({
   onStart,
   onTrace,
+  onAudio,
 }: {
   onStart: (p: ProjectSummary) => void;
   onTrace: () => void;
+  onAudio?: () => void;
 }) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [name, setName] = useState('');
@@ -174,6 +189,11 @@ function Lobby({
       <div className="lobby-head">
         <h1>In the Loop</h1>
         <p className="lede">Meet about the work. Claude builds in between.</p>
+        {onAudio && (
+          <button type="button" className="link trace-open audio-open" onClick={onAudio}>
+            Audio &amp; voice
+          </button>
+        )}
         {projects && projects.length > 0 && (
           <button type="button" className="link trace-open" onClick={() => onTrace()}>
             Trace <kbd>⌘⇧D</kbd>
