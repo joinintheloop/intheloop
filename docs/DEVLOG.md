@@ -375,3 +375,22 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** no model runs. Tests 204 passing; `npm run check` exit 0.
 
 **Next:** a coaching check-in where the person did the work and Claude built nothing should still be a meeting (the planner counts only commits); example projects for the shipped loops; the loop's fingerprint in each run's prompt manifest.
+
+## 2026-10-29: Claude speaks the moment you join
+
+**Built:**
+- The prepared opening is spoken on Join. Its audio is made while the person is on the pre-join screen, and the app shows the opening and says its words itself; the host picks up from the person's reply (ADR-025).
+- Claude's voice runs in its own thread. Making a sentence used to freeze the service for most of a second, which held back the sentence before it and left a second of silence between sentences.
+- Replies are spoken while the host is still writing them, a sentence at a time, each one made while the one before plays.
+- Captions follow the voice: the sentence being said, not the whole reply. Reading mode still shows the whole reply.
+- `scripts/voice-timing.ts` measures Join → first sound and end of speech → first sound from the shell log, which now has milliseconds.
+
+**Broke:**
+- The first version of the opening note told the host to "carry on from the person's reply", and it went straight to a decision card without saying a word. Saying plainly that everything else goes as usual (answer out loud) fixed that run, but the host still sometimes skips straight to a decision card, with or without the prepared opening.
+
+**Learned:** the delay wasn't Kokoro being slow (0.4–0.9 s a sentence); it was Kokoro blocking the thread that sends the audio. A 5 ms timer that never fired during a generation showed it in one run. Measure where the time goes before tuning the slow-looking part.
+
+**Numbers:** Join → first sound 8.8 s → 0.23–0.29 s with a prepared plan (5.1 s without one). End of speech → first sound 6.5 s → 4.8 s (about 1.1 s transcription and 3 s of the model are left). Gap between sentences ~1 s → 10–30 ms. A few short live host meetings on plan usage; no evals (prompts unchanged).
+
+**Next:** the host's time to first word is now the biggest wait; a decision segment should never be asked in silence.
+

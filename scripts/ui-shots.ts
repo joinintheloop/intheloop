@@ -234,6 +234,8 @@ function mockBridge(args: { scenario: string; site: string }) {
       emit({ type: 'host', text: 'Welcome back. Three things changed since Tuesday.' });
       emit({ type: 'you', text: 'Start with the name.' });
       emit({ type: 'host', text: say });
+      // The caption follows the voice: the sentence being said, not the whole reply.
+      if (!reading) emit({ type: 'spoken', text: say.split(/(?<=[.!?])\s+/)[0] ?? say });
       emit({ type: 'presence', presence: reading ? 'listening' : 'speaking' });
       emit({ type: 'usage', billing: 'subscription', fiveHour: 0.18, week: 0.31 });
       if (scenario === 'meeting-deck')

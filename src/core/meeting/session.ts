@@ -23,6 +23,7 @@ import { type HostContext, hostServer, type MeetingState } from './host-tools.js
 import { Inbox, type InboxMessage } from './inbox.js';
 import { blockers, initialFacts } from './phase.js';
 import { prepareMeeting } from './prepare.js';
+import { ResponseVoice, SentenceStream, unspoken } from './speech-stream.js';
 import type { MeetingScript } from './stage.js';
 
 /**
@@ -52,6 +53,13 @@ export interface MeetingOptions {
   bookingId?: string;
   /** Called once with the meeting's plan, e.g. for a sidebar of its sections. */
   onScript?: (script: MeetingScript) => void;
+  /**
+   * When a model wrote the plan before the meeting (ADR-016), say its opening words and show the
+   * opening segment the moment the meeting starts, instead of waiting seconds for the host's
+   * first turn; the host takes over from the person's reply. For a live voice meeting, where
+   * the speech can be made before Join.
+   */
+  sayPreparedOpening?: boolean;
 }
 
 /** How long the session must stay quiet after a result before we treat the host as done. */
@@ -286,7 +294,16 @@ export async function runMeeting(
     state,
     script,
     ...(requestLiveEdit && { requestLiveEdit }),
+    // A recorded transcript replays what was said; it never gains lines.
+    ...(channel.mode === 'live' && { sayIfSilent: (w: string) => voice.sayIfSilent(w) }),
   };
+  // A decision put on stage in a response where the host hasn't said anything gets its words
+  // said as the host's line (transcript, trace, caption). A response the person stopped stays
+  // silent: the channel drops it.
+  const voice = new ResponseVoice((words) => {
+    trace.emit('transcript.line', { line_id: 'decision', speaker: 'host', text: words });
+    void recordingChannel.say(words);
+  });
   const systemPrompt =
     loadPrompt('host.md') + (channel.kind === 'transcript' ? loadPrompt('host-transcript.md') : '');
   const options: Options = {
@@ -308,19 +325,50 @@ export async function runMeeting(
       ],
     },
     env: authEnv(config.auth),
+    // A channel that speaks gets the reply as it's written, so speech starts with its first
+    // sentence instead of after the last.
+    ...(channel.sayAhead && { includePartialMessages: true }),
   };
 
+  const ahead = new SentenceStream((sentence) => {
+    voice.spoke();
+    recordingChannel.sayAhead?.(sentence);
+  });
+  /** Between the host's first message for a new input and its result. */
+  let responding = false;
+  const responseStarts = () => {
+    if (responding) return;
+    responding = true;
+    voice.start();
+    recordingChannel.hostResponse?.();
+  };
   const onMessage = (m: SDKMessage) => {
     opts.onMessage?.(m);
-    if (m.type === 'assistant' && m.parent_tool_use_id === null) {
+    if (m.type === 'stream_event') {
       markBusy();
-      const text = m.message.content
+      if (m.parent_tool_use_id !== null) return;
+      responseStarts();
+      const e = m.event;
+      if (e.type === 'content_block_start') ahead.reset();
+      else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta')
+        ahead.push(e.delta.text);
+      return;
+    }
+    if (m.type === 'assistant' && m.parent_tool_use_id === null) {
+      responseStarts();
+      markBusy();
+      const blocks = m.message.content
         .filter((b) => b.type === 'text')
-        .map((b) => (b as { text: string }).text)
-        .join('\n')
-        .trim();
-      if (text) void recordingChannel.say(text);
+        .map((b) => (b as { text: string }).text);
+      const text = blocks.join('\n').trim();
+      const rest = unspoken(blocks, ahead.handed, ahead.handedAny);
+      ahead.endMessage();
+      if (text) {
+        voice.spoke();
+        void recordingChannel.say(text, rest === undefined ? undefined : { rest });
+      }
     } else if (m.type === 'result') {
+      responding = false;
       costSoFar = m.total_cost_usd;
       // A message queued during this turn (e.g. a builder completion) starts another turn, so the
       // host isn't idle yet. Otherwise wait out a short settle period before handing the floor
@@ -348,11 +396,37 @@ export async function runMeeting(
     },
     onMessage,
   });
+  // The prepared opening, said by the app (see `sayPreparedOpening`).
+  const opening =
+    opts.sayPreparedOpening && channel.mode === 'live' && script.author === 'model'
+      ? script.segments.find((s) => s.id === 'opening' && s.script?.trim())
+      : undefined;
+  let openingNote = '';
+  if (opening?.script) {
+    const words = opening.script.trim();
+    state.stage = opening.stage;
+    state.facts.agendaShown = true;
+    trace.emit('stage.show', {
+      item: opening.stage,
+      segment: opening.id,
+      reason: 'The prepared opening, put up by the app as the meeting started',
+    });
+    trace.emit('transcript.line', { line_id: 'L0', speaker: 'host', text: words });
+    // Speech first: it's ready, and the stage (screenshots for an overview) may take a moment.
+    void recordingChannel.say(words);
+    void channel.show(opening.stage, opening.id).catch((err: Error) => {
+      trace.emit('error', { message: err.message, where: 'prepared opening' });
+    });
+    openingNote = `(The meeting has started. The app opened it for you: the "${opening.id}" segment is on stage, and you said its words: "${words}" Don't say those again. Everything else goes as usual: answer the person's reply below out loud, and say the words of any segment you show next.)\n\n`;
+  }
+
   const pump = (async () => {
     try {
       if (channel.kind === 'transcript') {
         const turn = await channel.nextTurn();
         if (turn) push({ source: 'transcript', text: turn.text, lineId: turn.lineId }, true);
+      } else if (opening) {
+        // The host's first turn is the person's reply to the opening (below).
       } else {
         push(
           {
@@ -445,7 +519,11 @@ export async function runMeeting(
         } else if (turn.target) {
           context = ` (pointing at ${turn.target})`;
         }
-        push({ source: 'user', text: `${turn.text}${context}`, lineId: turn.lineId });
+        push(
+          { source: 'user', text: `${openingNote}${turn.text}${context}`, lineId: turn.lineId },
+          Boolean(openingNote),
+        );
+        openingNote = '';
       }
       // Let live edits land and the host respond to them before closing the session.
       await drain();
@@ -518,10 +596,12 @@ export function withTranscript(channel: Channel, onSay: (text: string) => void):
     kind: channel.kind,
     mode: channel.mode,
     nextTurn: () => channel.nextTurn(),
-    say: async (text) => {
+    say: async (text, opts) => {
       onSay(text);
-      await channel.say(text);
+      await channel.say(text, opts);
     },
+    ...(channel.sayAhead && { sayAhead: (sentence: string) => channel.sayAhead?.(sentence) }),
+    ...(channel.hostResponse && { hostResponse: () => channel.hostResponse?.() }),
     show: (item, segment) => channel.show(item, segment),
     choose: (q, options, evidence) => channel.choose(q, options, evidence),
     confirm: (summary, evidence) => channel.confirm(summary, evidence),

@@ -38,6 +38,11 @@ export interface HostContext {
   state: MeetingState;
   /** The prepared script; `show_segment` puts a segment's stage up by id. */
   script?: MeetingScript;
+  /**
+   * Live meetings: says `words` as the host's line if the host has said nothing yet in this
+   * response, so a decision never appears in silence. True when it spoke.
+   */
+  sayIfSilent?: (words: string) => boolean;
   /** Starts a live edit in the background. Absent when live edits aren't available. */
   requestLiveEdit?: (req: {
     instruction: string;
@@ -112,10 +117,12 @@ export function hostServer(ctx: HostContext) {
           state.facts.agendaShown = true;
           trace.emit('stage.show', { item: seg.stage, segment: seg.id, reason: args.reason });
           await channel.show(seg.stage, seg.id);
+          if (seg.stage.kind !== 'decision') return ok(`On stage: ${seg.title}.`);
+          const words = seg.script?.trim() || seg.stage.question || seg.title;
           return ok(
-            seg.stage.kind === 'decision'
-              ? `On stage: ${seg.title}. It's a decision: say the words, then call ask_decision with segment_id "${seg.id}".`
-              : `On stage: ${seg.title}.`,
+            ctx.sayIfSilent?.(words)
+              ? `On stage: ${seg.title}. It's a decision, and its words were said for you: "${words}" Now call ask_decision with segment_id "${seg.id}".`
+              : `On stage: ${seg.title}. It's a decision: say the words, then call ask_decision with segment_id "${seg.id}".`,
           );
         },
       ),
@@ -257,6 +264,7 @@ export function hostServer(ctx: HostContext) {
             reason: args.reason,
           });
           await channel.show(item, seg?.id);
+          ctx.sayIfSilent?.(question);
           const r = await channel.choose(question, options, {
             ...(args.line_id && { lineId: args.line_id }),
             ...(args.option_id && { optionId: args.option_id }),

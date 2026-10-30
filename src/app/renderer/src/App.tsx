@@ -263,6 +263,9 @@ function Meeting(props: {
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
   // Off: Claude's replies are shown, not spoken, and you read along (play any line to hear it).
   const [speaking, setSpeakingState] = useState(true);
+  // With the voice on, the caption follows the voice: the sentence being said now, or what the
+  // person just said. The whole reply is in the transcript.
+  const [live, setLive] = useState<Line | null>(null);
   const [level, setLevel] = useState(0);
   const myName = useMyName();
   const [hearing, setHearing] = useState(false);
@@ -294,7 +297,11 @@ function Meeting(props: {
         case 'host':
           setLines((l) => [...l, { who: 'host', text: e.text }]);
           break;
+        case 'spoken':
+          setLive({ who: 'host', text: e.text });
+          break;
         case 'you':
+          setLive({ who: 'you', text: e.text });
           // The native shell attached the pointed element to that spoken turn; it's used now.
           if (api.nativeVoice && e.target) setPointed(null);
           setLines((l) => [
@@ -314,6 +321,7 @@ function Meeting(props: {
           break;
         case 'speaking':
           setSpeakingState(e.on);
+          setLive(null);
           break;
         case 'stage':
           if (e.segment) {
@@ -599,8 +607,9 @@ function Meeting(props: {
 
   const lastHost = [...lines].reverse().find((l) => l.who === 'host');
   const lastYou = [...lines].reverse().find((l) => l.who === 'you');
-  const caption =
+  const lastLine =
     lines.length && lines[lines.length - 1]!.who === 'you' ? lastYou : (lastHost ?? lastYou);
+  const caption = speaking && live ? live : lastLine;
 
   return (
     <div className={`room call${panelOpen ? ' with-panel' : ''}`}>

@@ -3,7 +3,7 @@ import { setScreenshotProvider } from '../core/builder/screenshot.js';
 import { loadConfig } from '../core/config.js';
 import { parseLink } from '../core/links.js';
 import { isNaturalVoice, toPcm16, warmKokoro } from '../core/voice/kokoro.js';
-import type { TextToSpeech } from '../core/voice/providers.js';
+import type { SpeakOptions, TextToSpeech } from '../core/voice/providers.js';
 import { InLoopService } from './service.js';
 
 /**
@@ -55,8 +55,9 @@ class ShellTTS implements TextToSpeech {
   private n = 0;
   private waiting = new Map<string, () => void>();
 
-  speak(text: string, signal?: AbortSignal): Promise<void> {
+  speak(text: string, signal?: AbortSignal, opts?: SpeakOptions): Promise<void> {
     const id = `s${++this.n}`;
+    opts?.onStart?.();
     return new Promise((resolve) => {
       const done = () => {
         clearTimeout(timer);

@@ -24,6 +24,16 @@ export class AppChannel implements Channel {
   private speaking: Promise<void> = Promise.resolve();
   /** Bumped by stop/leave: queued speech from before then is dropped, not spoken. */
   private speechGen = 0;
+  /** Sentences queued or being said. Presence leaves "speaking" only when it's back to 0. */
+  private queued = 0;
+  /** Whether part of the message the host is writing was already queued (`sayAhead`). */
+  private aheadInMessage = false;
+  /**
+   * Speech was stopped (an interruption, or the voice turned off) during this host response:
+   * nothing more of it is said, including text after a tool call. Cleared when the host starts
+   * its next response.
+   */
+  private responseStopped = false;
 
   constructor(
     private send: (e: UiEvent) => void,
@@ -47,7 +57,7 @@ export class AppChannel implements Channel {
     if (!this.tts || this.left) return;
     // Replaces whatever is being said, then goes through the same queue as the host's speech,
     // so Stop and later lines see it (Codex review, PR 27).
-    this.stopSpeaking();
+    this.cutSpeech();
     await this.enqueue(text.slice(0, 1200));
   }
 
@@ -108,9 +118,23 @@ export class AppChannel implements Channel {
     this.pending = undefined;
   }
 
+  /** The person stopped Claude (or turned the voice off): the rest of this response isn't said. */
   stopSpeaking(): void {
+    this.cutSpeech();
+    this.responseStopped = true;
+  }
+
+  /** Stops what's being said and drops what's queued or made ahead. */
+  private cutSpeech(): void {
     this.speechGen++;
     this.speech?.abort();
+    this.tts?.discard?.();
+  }
+
+  /** The host started a new response (to a new message from the person or the app). */
+  hostResponse(): void {
+    this.responseStopped = false;
+    this.aheadInMessage = false;
   }
 
   presence(p: Presence): void {
@@ -131,28 +155,60 @@ export class AppChannel implements Channel {
     });
   }
 
-  async say(text: string): Promise<void> {
-    this.send({ type: 'host', text });
-    if (!this.speakingOn) return;
-    await this.enqueue(text);
+  /**
+   * A sentence of a reply the host is still writing: it starts being made and said now. The
+   * whole reply follows through `say`, which shows it and says only what's left.
+   */
+  sayAhead(sentence: string): void {
+    const continues = this.aheadInMessage;
+    this.aheadInMessage = true;
+    if (!this.speakingOn || this.responseStopped) return;
+    void this.enqueue(sentence, continues);
   }
 
-  /** Speaks after whatever is queued. Dropped if stopped or left before its turn. */
-  private async enqueue(text: string): Promise<void> {
-    if (!this.tts || this.left) return;
+  /** `rest`: what's left to say when part of the message was already said through `sayAhead`. */
+  async say(text: string, opts?: { rest?: string }): Promise<void> {
+    this.send({ type: 'host', text });
+    const continues = this.aheadInMessage;
+    this.aheadInMessage = false;
+    if (!this.speakingOn || this.responseStopped) return;
+    await this.enqueue(opts?.rest ?? text, continues);
+  }
+
+  /**
+   * Speaks after whatever is queued, a sentence at a time: each sentence starts being made as
+   * soon as it's queued, and the window's caption shows it when its sound starts. Dropped if
+   * stopped or left before its turn.
+   */
+  private enqueue(text: string, continues = false): Promise<void> {
+    if (!this.tts || this.left) return this.speaking;
+    const tts = this.tts;
     const gen = this.speechGen;
-    const prev = this.speaking;
-    this.speaking = (async () => {
-      await prev;
-      // Interrupted or left while this was queued: drop it.
-      if (this.left || gen !== this.speechGen) return;
-      this.speech = new AbortController();
-      this.presence('speaking');
-      await this.tts!.speak(text, this.speech.signal);
-      // The floor only opens when the meeting is actually waiting for the person.
-      this.presence(this.turnWaiter || this.pending ? 'listening' : 'thinking');
-    })();
-    await this.speaking;
+    speechSentences(text).forEach((sentence, i) => {
+      const opts = { continues: continues || i > 0 };
+      tts.prepare?.(sentence, opts);
+      this.queued++;
+      const prev = this.speaking;
+      this.speaking = (async () => {
+        await prev;
+        try {
+          // Interrupted or left while this was queued: drop it.
+          if (this.left || gen !== this.speechGen) return;
+          this.speech = new AbortController();
+          this.presence('speaking');
+          await tts.speak(sentence, this.speech.signal, {
+            ...opts,
+            onStart: () => this.send({ type: 'spoken', text: sentence }),
+          });
+        } finally {
+          this.queued--;
+          // The floor only opens when the meeting is actually waiting for the person.
+          if (this.queued === 0 && !this.left)
+            this.presence(this.turnWaiter || this.pending ? 'listening' : 'thinking');
+        }
+      })();
+    });
+    return this.speaking;
   }
 
   async show(item: StageItem, segment?: string): Promise<void> {
@@ -232,6 +288,24 @@ export class AppChannel implements Channel {
   note(text: string): void {
     this.send({ type: 'note', text });
   }
+}
+
+/** A reply as the sentences it's spoken in, one caption each. */
+export function speechSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?…])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Makes a line's speech ahead of time, split the way the meeting will ask for it, so it plays
+ * the moment it's said (the prepared opening, made on the pre-join screen).
+ */
+export function prepareLine(tts: TextToSpeech, text: string): void {
+  speechSentences(text).forEach((s, i) => {
+    tts.prepare?.(s, { continues: i > 0 });
+  });
 }
 
 /** "B", "option b", "b please", or the option's label ("the illustrated one"). */

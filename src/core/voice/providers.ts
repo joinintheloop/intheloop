@@ -16,9 +16,20 @@ export interface SpeechToText {
   warmUp(): Promise<void>;
 }
 
+export interface SpeakOptions {
+  /** Called when the first sound of this text starts, so captions can follow the voice. */
+  onStart?: () => void;
+  /** A sentence in the middle of a reply: don't split it to start sooner. */
+  continues?: boolean;
+}
+
 export interface TextToSpeech {
   /** Speaks and resolves when done. Aborting stops speech immediately (barge-in). */
-  speak(text: string, signal?: AbortSignal): Promise<void>;
+  speak(text: string, signal?: AbortSignal, opts?: SpeakOptions): Promise<void>;
+  /** Starts making speech that will be spoken soon, so it plays without a wait. */
+  prepare?(text: string, opts?: SpeakOptions): void;
+  /** Drops speech prepared but not spoken (it was stopped). */
+  discard?(): void;
 }
 
 const run = promisify(execFile);
@@ -74,12 +85,13 @@ export class MacSayTTS implements TextToSpeech {
   constructor(private voice?: string) {}
 
   /** Speaks sentence by sentence, so it can stop quickly and start before a long reply ends. */
-  async speak(text: string, signal?: AbortSignal): Promise<void> {
+  async speak(text: string, signal?: AbortSignal, opts?: SpeakOptions): Promise<void> {
     const sentences = text
       .replace(/[*_`#>]/g, '')
       .split(/(?<=[.!?])\s+/)
       .map((s) => s.trim())
       .filter(Boolean);
+    opts?.onStart?.();
     for (const sentence of sentences) {
       if (signal?.aborted) return;
       await new Promise<void>((resolve) => {

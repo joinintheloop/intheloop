@@ -40,6 +40,11 @@ npx esbuild src/service/stdio.ts --bundle --platform=node --format=esm --target=
   --external:@huggingface/transformers --external:onnxruntime-node \
   --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
   --outfile="$RES/service/dist/service/stdio.mjs" --log-level=warning
+# Kokoro runs in a worker thread next to the service (ADR-018); the service looks for it there.
+npx esbuild src/core/voice/kokoro-worker.ts --bundle --platform=node --format=esm --target=node22 \
+  --external:@huggingface/transformers --external:onnxruntime-node \
+  --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
+  --outfile="$RES/service/dist/service/kokoro-worker.mjs" --log-level=warning
 # Core finds these two folders up from the running file (PACKAGE_ROOT).
 cp package.json "$RES/service/package.json"
 cp -R prompts templates "$RES/service/"

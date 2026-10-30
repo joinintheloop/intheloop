@@ -68,7 +68,7 @@ import {
   WhisperCppSTT,
 } from '../core/voice/providers.js';
 import { listWork } from '../core/work/list.js';
-import { AppChannel } from './app-channel.js';
+import { AppChannel, prepareLine } from './app-channel.js';
 
 /**
  * Everything the app does, with no window in it: projects, voice settings, running a meeting
@@ -235,7 +235,8 @@ export class InLoopService {
         this.previewSpeech?.abort();
         const preview = new AbortController();
         this.previewSpeech = preview;
-        if (isNaturalVoice(id)) await warmKokoro();
+        // A voice that can't load is previewed with the Mac voice, as a meeting would speak.
+        if (isNaturalVoice(id)) await warmKokoro().catch(() => undefined);
         if (preview.signal.aborted) return undefined;
         const config = loadConfig();
         const tts = this.speechFor({ ...config, voice: { ...config.voice, claude: id } });
@@ -609,6 +610,7 @@ export class InLoopService {
               })),
             }),
           ...(bookingId && { bookingId }),
+          sayPreparedOpening: true,
         });
         meetingRun = { runId: m.runId, meetingId: m.meetingId };
         emit({ type: 'meeting-ended', meetingId: m.meetingId, endedIn: m.endedIn });
@@ -750,6 +752,29 @@ export class InLoopService {
     if (!job) return;
     job.abort.abort();
     await job.finished;
+  }
+
+  /**
+   * On the pre-join screen: make the speech for the prepared opening now (ADR-016), so it
+   * starts the moment the person joins rather than after the host's first turn and synthesis.
+   */
+  private prepareOpening(project: string): void {
+    if (this.channel) return;
+    const config = loadConfig();
+    if (!config.voice.speak || !isNaturalVoice(config.voice.claude)) return;
+    void (async () => {
+      const store = openProject(project);
+      // The first meeting follows the loop's own opening, which has no prepared words.
+      if (!store.lastHeldMeeting()) return;
+      const words = (await loadPrepared(store))?.script.segments
+        .find((s) => s.id === 'opening')
+        ?.script?.trim();
+      if (!words) return;
+      await warmKokoro();
+      if (!this.channel) prepareLine(this.speechFor(config), words);
+    })().catch((err: Error) =>
+      console.warn(`[voice] couldn't prepare the opening: ${err.message}`),
+    );
   }
 
   /**
@@ -935,6 +960,7 @@ export class InLoopService {
     const due = dueBooking(store.meetings());
     if (due) return this.resolveLink({ kind: 'session', project, meetingId: due.id });
     const last = store.lastHeldMeeting();
+    this.prepareOpening(project);
     return {
       project: await this.summary(project),
       meetingId: '',
@@ -946,6 +972,7 @@ export class InLoopService {
 
   async resolveLink(link: InLoopLink): Promise<SessionLinkInfo> {
     const store = openProject(link.project);
+    this.prepareOpening(link.project);
     const meetings = store.meetings();
     const booking = meetings.find((m) => m.id === link.meetingId && m.status === 'scheduled');
     const held = meetings.find(

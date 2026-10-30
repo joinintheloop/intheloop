@@ -44,7 +44,18 @@ export interface Channel {
   readonly mode: 'live' | 'async';
   /** The person's next turn, or null when they've left (or the transcript is used up). */
   nextTurn(): Promise<UserTurn | null>;
-  say(text: string): Promise<void>;
+  /**
+   * `rest`: when part of the text was already handed to `sayAhead`, what's left to speak ('' for
+   * nothing). Absent: speak all of it.
+   */
+  say(text: string, opts?: { rest?: string }): Promise<void>;
+  /**
+   * Live channels that speak: one finished sentence of a reply the host is still writing, so
+   * speech can start before the reply is done. The whole reply still arrives through `say`.
+   */
+  sayAhead?(sentence: string): void;
+  /** The host began a new response (to a new message), which may span several tool calls. */
+  hostResponse?(): void;
   /** `segment`: the meeting-plan segment this is, when the host showed one. */
   show(item: StageItem, segment?: string): Promise<void>;
   choose(

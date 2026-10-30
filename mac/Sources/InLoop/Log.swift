@@ -18,7 +18,13 @@ enum Log {
     return h
   }()
   private static let lock = NSLock()
-  private static let time = ISO8601DateFormatter()
+  // Milliseconds, so speech latency (join → first sound, end of speech → reply) can be read
+  // straight from the log.
+  private static let time: ISO8601DateFormatter = {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return f
+  }()
 
   static func write(_ msg: String) {
     let line = "\(time.string(from: Date())) \(msg)\n"

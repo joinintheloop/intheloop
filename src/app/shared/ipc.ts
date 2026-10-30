@@ -157,6 +157,8 @@ export type Ask =
 
 export type UiEvent =
   | { type: 'host'; text: string }
+  /** The sentence of Claude's speech whose sound just started: what the caption shows. */
+  | { type: 'spoken'; text: string }
   | { type: 'you'; text: string; target?: string }
   | {
       type: 'stage';

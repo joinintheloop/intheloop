@@ -1,5 +1,16 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
-import { KokoroTTS, splitForSpeech, toPcm16, wavFromFloat } from '../src/core/voice/kokoro.js';
+import {
+  KokoroTTS,
+  splitForSpeech,
+  toPcm16,
+  wavFromFloat,
+  workerEngine,
+} from '../src/core/voice/kokoro.js';
+import { tmp } from './helpers.js';
 
 describe('natural voice', () => {
   it('splits a reply into sentences, and a long first sentence at its first comma', () => {
@@ -76,5 +87,86 @@ describe('natural voice', () => {
     const spoken = stuck.speak('This never finishes.', stop.signal);
     stop.abort();
     await expect(spoken).resolves.toBeUndefined();
+  });
+});
+
+describe('speech made ahead', () => {
+  const engine = (log: string[]) => ({
+    generate: async (text: string) => {
+      log.push(`make ${text}`);
+      await new Promise((r) => setTimeout(r, 5));
+      return { audio: new Float32Array(text.length), sampling_rate: 24000 };
+    },
+  });
+
+  it('keeps a sentence in the middle of a reply whole', () => {
+    const long = 'Since last time, I made the bakery name bigger and put your hours at the top.';
+    expect(splitForSpeech(long, { splitFirst: false })).toEqual([long]);
+  });
+
+  it('plays prepared speech without making it again, one generation at a time, in order', async () => {
+    const log: string[] = [];
+    const tts = new KokoroTTS(
+      'am_michael',
+      { play: async (s) => void log.push(`play ${s.length}`) },
+      undefined,
+      { warm: false, engine: engine(log) },
+    );
+    tts.prepare('First one.', { continues: true });
+    tts.prepare('Second.', { continues: true });
+    const started: string[] = [];
+    await tts.speak('First one.', undefined, {
+      continues: true,
+      onStart: () => started.push('first'),
+    });
+    await tts.speak('Second.', undefined, { continues: true });
+    expect(log).toEqual(['make First one.', 'make Second.', 'play 10', 'play 7']);
+    expect(started).toEqual(['first']);
+  });
+
+  it('drops speech made ahead when it is stopped', async () => {
+    const log: string[] = [];
+    const tts = new KokoroTTS('af_heart', { play: async () => undefined }, undefined, {
+      warm: false,
+      engine: engine(log),
+    });
+    tts.prepare('One.');
+    await new Promise((r) => setTimeout(r, 1));
+    tts.prepare('Two.');
+    tts.prepare('Three.');
+    tts.discard();
+    await new Promise((r) => setTimeout(r, 30));
+    // The first had already started; the others never are.
+    expect(log).toEqual(['make One.']);
+  });
+});
+
+describe('the voice worker', () => {
+  const workerFile = (code: string) => {
+    const f = join(tmp(), 'worker.mjs');
+    writeFileSync(f, code);
+    return pathToFileURL(f);
+  };
+  const exited = (w: Worker) => new Promise<number>((r) => w.once('exit', r));
+
+  it('stops a worker whose model failed to load, so retries never pile up', async () => {
+    let w: Worker | undefined;
+    const entry = workerFile(
+      "import { parentPort } from 'node:worker_threads'; parentPort.postMessage({ type: 'failed', message: 'no network' }); setInterval(() => {}, 1000);",
+    );
+    const started = workerEngine(entry, { onWorker: (x) => (w = x) });
+    const gone = exited(w!);
+    await expect(started).rejects.toThrow('no network');
+    await gone;
+    expect(w!.listenerCount('message')).toBe(0);
+  });
+
+  it('gives up on a worker that never gets ready, instead of waiting forever', async () => {
+    let w: Worker | undefined;
+    const entry = workerFile('setInterval(() => {}, 1000);');
+    const started = workerEngine(entry, { readyTimeoutMs: 200, onWorker: (x) => (w = x) });
+    const gone = exited(w!);
+    await expect(started).rejects.toThrow('took too long');
+    await gone;
   });
 });
