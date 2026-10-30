@@ -71,7 +71,20 @@ enum Status: Equatable {
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
   func applicationDidFinishLaunching(_ n: Notification) {
     UNUserNotificationCenter.current().delegate = self
+    claimLinks()
     AppModel.shared.start()
+  }
+
+  /// Calendar invites carry inloop:// links. Any app that once registered the scheme (the dev
+  /// Electron binary did) can be the one macOS opens, which showed a bare Electron window, so
+  /// this app makes itself the handler whenever it starts and isn't already.
+  private func claimLinks() {
+    guard let id = Bundle.main.bundleIdentifier,
+      let probe = URL(string: "inloop://session"),
+      NSWorkspace.shared.urlForApplication(toOpen: probe).flatMap({ Bundle(url: $0)?.bundleIdentifier }) != id
+    else { return }
+    let status = LSSetDefaultHandlerForURLScheme("inloop" as CFString, id as CFString)
+    Log.write("[links] made this app the inloop:// handler (status \(status))")
   }
 
   // Closing the window keeps the app (and the build) running in the menu bar.
@@ -373,11 +386,27 @@ final class AppModel: ObservableObject {
       voice.muted = params.first as? Bool ?? false
       reply(.success(NSNull()))
     case "media:settings":
-      let pane = params.first as? String == "camera" ? "Privacy_Camera" : "Privacy_Microphone"
-      if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
-        NSWorkspace.shared.open(url)
-      }
+      let pane = params.first as? String
+      // Dictation's switch is in Keyboard settings; the rest are privacy panes.
+      let target =
+        pane == "dictation"
+        ? "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
+        : "x-apple.systempreferences:com.apple.preference.security?\(pane == "camera" ? "Privacy_Camera" : "Privacy_Microphone")"
+      if let url = URL(string: target) { NSWorkspace.shared.open(url) }
       reply(.success(NSNull()))
+    case "media:check-speech":
+      // With whisper.cpp in the service, Claude still hears you while Dictation is off.
+      transcriber.check { state in
+        guard let service = self.service else {
+          return reply(.success(["state": state, "fallback": false]))
+        }
+        service.call("voice:get", []) { r in
+          var whisper = false
+          if case .success(let v) = r, let d = v as? [String: Any] { whisper = d["sttReady"] as? Bool ?? false }
+          Log.write("[voice] speech check: \(state), whisper fallback \(whisper)")
+          reply(.success(["state": state, "fallback": whisper]))
+        }
+      }
     default:
       reply(.failure(Service.Failure(message: "unknown method \(method)")))
     }

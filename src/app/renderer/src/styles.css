@@ -3474,3 +3474,54 @@ button.round:not(.off) {
     animation: none;
   }
 }
+
+/* Pre-join: Dictation is off. Amber when a fallback still hears you, red-brown when nothing will. */
+.dictation-off {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  box-shadow: inset 0 0 0 1px rgb(224 164 34 / 0.45);
+  color: var(--amber-ink);
+  font-size: 14px;
+}
+.dictation-off.blocking {
+  background: #fbe7df;
+  box-shadow: inset 0 0 0 1px rgb(196 72 60 / 0.4);
+  color: #7a2a14;
+}
+.dictation-off-title {
+  margin: 0;
+  font-weight: 600;
+}
+.dictation-off-copy {
+  margin: 4px 0 0;
+}
+.dictation-off ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.dictation-off-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.dictation-off-actions button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: 500 13px var(--ui);
+  cursor: pointer;
+}
+.dictation-off-actions button.quiet {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.dictation-off-actions button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}

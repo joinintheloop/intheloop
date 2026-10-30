@@ -110,6 +110,7 @@ let bridgeScript = """
       testSpeaker: () => call('media:test-speaker'),
       setMuted: (m) => call('media:muted', m),
       openSettings: (pane) => call('media:settings', pane),
+      checkSpeech: () => call('media:check-speech'),
       allowMic: () => call('media:allow-mic'),
       voices: () => call('media:voices'),
       selectVoice: (id) => call('media:voice', id),

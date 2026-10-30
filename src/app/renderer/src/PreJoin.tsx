@@ -44,6 +44,7 @@ export function PreJoin({
   const [testing, setTesting] = useState(false);
   const [voices, setVoices] = useState<VoiceList | null>(null);
   const [claude, setClaude] = useState<ClaudeVoiceId | null>(null);
+  const [speech, setSpeech] = useState<{ state: string; fallback: boolean } | null>(null);
   const video = useRef<HTMLVideoElement>(null);
 
   useUiEvents((e) => {
@@ -65,6 +66,20 @@ export function PreJoin({
     return () => {
       alive = false;
       void media.preview(false);
+    };
+  }, []);
+
+  // Dictation off means the Mac's recognizer refuses every word. Check on arrival and again
+  // whenever the window comes back to the front (say, from System Settings).
+  useEffect(() => {
+    if (!media.checkSpeech) return;
+    let alive = true;
+    const check = () => void media.checkSpeech?.().then((s) => alive && setSpeech(s));
+    check();
+    window.addEventListener('focus', check);
+    return () => {
+      alive = false;
+      window.removeEventListener('focus', check);
     };
   }, []);
 
@@ -266,6 +281,12 @@ export function PreJoin({
         </div>
 
         <AudioLine status={status} muted={muted} />
+        {speech?.state === 'dictation-off' && (
+          <DictationOff
+            fallback={speech.fallback}
+            onCheck={() => void media.checkSpeech?.().then(setSpeech)}
+          />
+        )}
         {claude === 'mac' && voices?.quality === 'basic' && (
           <p className="audio-line">
             Claude is using a basic voice.{' '}
@@ -337,6 +358,39 @@ export function PreJoin({
         </p>
       </section>
     </main>
+  );
+}
+
+/** Dictation is off, so the Mac won't turn speech into text: what that means and how to fix it. */
+function DictationOff({ fallback, onCheck }: { fallback: boolean; onCheck: () => void }) {
+  return (
+    <div className={`dictation-off${fallback ? '' : ' blocking'}`} role="alert">
+      <p className="dictation-off-title">
+        {fallback
+          ? 'Turn on Dictation for faster replies'
+          : 'Turn on Dictation so Claude can hear you'}
+      </p>
+      <p className="dictation-off-copy">
+        {fallback
+          ? 'Dictation is off on this Mac, so a slower fallback is turning your speech into text.'
+          : "Dictation is off on this Mac, so it can't turn your speech into text. Until it's on, type in the meeting instead."}
+      </p>
+      <ol>
+        <li>Open Keyboard settings.</li>
+        <li>
+          Turn on <b>Dictation</b>, and confirm if macOS asks.
+        </li>
+        <li>Come back here. This updates by itself.</li>
+      </ol>
+      <div className="dictation-off-actions">
+        <button type="button" onClick={() => void media.openSettings('dictation')}>
+          Open Keyboard settings
+        </button>
+        <button type="button" className="quiet" onClick={onCheck}>
+          Check again
+        </button>
+      </div>
+    </div>
   );
 }
 

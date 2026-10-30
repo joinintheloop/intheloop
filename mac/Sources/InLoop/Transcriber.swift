@@ -40,6 +40,26 @@ final class Transcriber {
     }
   }
 
+  /// Whether Apple's recognizer will take speech right now: "ok", "dictation-off" (Siri and
+  /// Dictation are off in System Settings), or "unavailable" (no permission, or no on-device
+  /// model). macOS keeps no readable Dictation setting, so this recognizes a moment of silence
+  /// and reads the answer; the refusal comes back at once.
+  func check(_ done: @escaping (String) -> Void) {
+    dictationOff = false
+    guard available else { return done("unavailable") }
+    var answered = false
+    let answer = { (s: String) in
+      guard !answered else { return }
+      answered = true
+      done(s)
+    }
+    transcribe([Float](repeating: 0, count: 8000)) { r in
+      if case .failure(let e) = r, Self.isDictationOff(e) { answer("dictation-off") } else { answer("ok") }
+    }
+    // A recognizer that never answers isn't a reason to warn anyone.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 5) { answer("ok") }
+  }
+
   /// 16 kHz mono samples in, text out ('' if nothing was recognized).
   func transcribe(_ samples: [Float], done: @escaping (Result<String, Error>) -> Void) {
     guard let recognizer, available,

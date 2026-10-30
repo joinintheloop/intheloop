@@ -239,8 +239,13 @@ export interface MediaApi {
   preview(on: boolean): Promise<AudioStatus>;
   testSpeaker(): Promise<void>;
   setMuted(muted: boolean): Promise<void>;
-  /** Opens System Settings at the microphone or camera privacy pane. */
-  openSettings(pane: 'microphone' | 'camera'): Promise<void>;
+  /** Opens System Settings at the microphone or camera privacy pane, or Dictation's switch. */
+  openSettings(pane: 'microphone' | 'camera' | 'dictation'): Promise<void>;
+  /**
+   * Whether the Mac's speech recognizer will take speech: it refuses everything while Siri and
+   * Dictation are off. `fallback`: whisper.cpp is set up, so Claude still hears you, more slowly.
+   */
+  checkSpeech?(): Promise<{ state: 'ok' | 'dictation-off' | 'unavailable'; fallback: boolean }>;
   /** Asks macOS for the microphone (after the window has said why), then starts the preview. */
   allowMic?(): Promise<AudioStatus>;
   voices?(): Promise<VoiceList>;

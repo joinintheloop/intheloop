@@ -445,6 +445,10 @@ function mockBridge(args: { scenario: string; site: string }) {
       testSpeaker: ok,
       setMuted: ok,
       openSettings: ok,
+      checkSpeech: async () =>
+        scenario === 'dictation-off'
+          ? { state: 'dictation-off', fallback: false }
+          : { state: 'ok', fallback: true },
       voices: async () => ({
         voices: [{ id: 'v', name: 'Ava', quality: 'premium' }],
         selected: 'v',
@@ -478,6 +482,7 @@ const STEPS: Step[] = [
   { name: 'voice-step', scenario: 'home-ready', go: ['text=Audio and voice'] },
   { name: 'prejoin', scenario: 'home-ready', go: ['.nextup .join'] },
   { name: 'prejoin-loading', scenario: 'prejoin-loading', go: ['.proj-item'] },
+  { name: 'prejoin-dictation-off', scenario: 'dictation-off', go: ['.nextup .join'] },
   { name: 'meeting', scenario: 'meeting', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-reading', scenario: 'meeting-reading', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-decision', scenario: 'meeting-decision', go: ['.nextup .join', 'button.join'] },
