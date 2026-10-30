@@ -136,18 +136,16 @@ export function App() {
               changes: 0,
             };
             setView({ kind: 'prejoin', link: provisional, loading: true });
-            const still = () => {
-              const v = viewRef.current;
-              return ticket === joinTicket.current && v.kind === 'prejoin' && v.loading;
-            };
-            api.joinInfo(p.name).then(
-              (link) => {
-                if (still()) setView({ kind: 'prejoin', link });
-              },
-              () => {
-                if (still()) setView({ kind: 'prejoin', link: provisional });
-              },
-            );
+            // Checked against the latest queued view, not viewRef (which updates on render): a
+            // fast answer can land before the provisional screen renders, and a calendar link
+            // can replace it before this answer arrives (Codex review).
+            const fill = (link: SessionLinkInfo) =>
+              setView((v) =>
+                ticket === joinTicket.current && v.kind === 'prejoin' && v.link === provisional
+                  ? { kind: 'prejoin', link }
+                  : v,
+              );
+            api.joinInfo(p.name).then(fill, () => fill(provisional));
           }}
           onTrace={openTrace}
           onWork={(p) => setView({ kind: 'work', project: p })}
