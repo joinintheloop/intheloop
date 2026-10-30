@@ -34,6 +34,7 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 - **Keep `docs/ARCHITECTURE.md` current** in the same PR as the change.
 - **End of a work session:** append to `docs/DEVLOG.md` with the `devlog` skill. Plain language, since parts get published.
 - **Branch + small PR per slice, squash-merged.** The squash message explains *why*. Never commit to `main`.
+- **Several sessions share this checkout.** Stage files by name and never `git commit -a` or `git add -A`: a docs commit once swept another terminal's uncommitted Swift and renderer work into main (#7). Read `git status` before every commit and leave anything you didn't change alone. <!-- crutch: fable-5.1, 2026-10, swept another session's work into a PR with commit -a -->
 - **Read the SDK, not memory.** The installed `.d.ts` at `node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts` is the source of truth for Agent SDK options. Several spec assumptions turned out wrong (see ADR-003).
 
 ## Changing prompts or tools
