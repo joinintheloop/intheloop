@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- In the Loop's app icon: a loop with one bright point on it, the next meeting. Colors are the
+       meeting room's (styles.css: call-bg, call-pine, call-ink, amber). macOS grid: an
+       824 px rounded square centered on 1024, with room for the shadow. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#24423a"/>
+      <stop offset="1" stop-color="#142420"/>
+    </linearGradient>
+    <linearGradient id="loop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fd6c3"/>
+      <stop offset="1" stop-color="#4f9e8b"/>
+    </linearGradient>
+    <radialGradient id="dot" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#e0a422"/>
+    </radialGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#shadow)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <!-- the presence orb's quiet outer ring -->
+  <circle cx="512" cy="512" r="292" fill="none" stroke="#67b8a4" stroke-opacity="0.18" stroke-width="6"/>
+  <!-- the loop -->
+  <circle cx="512" cy="512" r="210" fill="none" stroke="url(#loop)" stroke-width="64"/>
+  <!-- the next meeting, on the loop at about one o'clock -->
+  <circle cx="660.5" cy="363.5" r="62" fill="#e0a422" opacity="0.55" filter="url(#glow)"/>
+  <circle cx="660.5" cy="363.5" r="58" fill="url(#dot)" stroke="#142420" stroke-width="14"/>
+</svg>
