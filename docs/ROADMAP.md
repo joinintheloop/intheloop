@@ -56,8 +56,24 @@ Which community loops ship inside the app, as against living only on the site, i
 GitHub is the registry and a pull request is the submission; the author line in the picker is the credit. GitHub Discussions with three categories (Show your loop, Ideas, Help), no Discord: a solo founder shipping many products shouldn't moderate a chat server. Revisit when there are more loops than fit on one page.
 
 ### Other model providers
-A second builder runtime, for example the OpenAI Codex SDK with ChatGPT sign-in.
+Codex on the person's own ChatGPT plan, as a second agent for the host, builder and prep (PR #17, ADR-026).
 *Seam:* the `AgentRuntime` interface and a provider-neutral trace schema (ADR-001).
+
+### Next up (filed 2026-10-30)
+In build order:
+1. Step-by-step setup when no agent is installed, which teaches people to install only from official sites (#19).
+2. Start the agent when a loop is opened, and show it getting ready, on top of #17 (#18).
+3. Listening only or no audio as a full meeting with a chat sidebar, then Meet-style views (#25).
+4. A loop cursor and ring for pointing at the stage (#20).
+5. A brain across loops: a short loop index, memory split into do and don't, and the host saying when a "don't" applies; a Brain screen later (#21).
+6. Share one of your windows live in a meeting, with sending to the model consented separately from capture (#22).
+7. Choose how you appear: built-in looks, then agent-made ones in a declarative format shared with the AI's presence (#23).
+
+Codex and Fable reviewed this order on 2026-10-30. Setup moved first because without it a new user dead-ends on the first screen, and chat moved up because it's the floor for anyone who can't talk. Their notes are on each issue.
+
+### Teammates in a meeting
+Invite other people to a loop's meetings. It's a meeting after all. Needs a way for others to join a session running on one person's Mac (a relay), identities, and rules for who can steer the builder and approve next steps. High complexity; after the phone app's relay exists.
+*Seam:* the `Channel` port and app-owned confirmation (a decision records *who* chose).
 
 ## Constraints that shape all of this
 - **It runs on your Mac, while your Mac is on.** The builder only works while In the Loop is running. If the planned work didn't happen before a meeting, the host offers to reschedule or switch to an async check-in, rather than presenting nothing.
