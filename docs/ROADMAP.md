@@ -71,6 +71,18 @@ In build order:
 
 Codex and Fable reviewed this order on 2026-10-30. Setup moved first because without it a new user dead-ends on the first screen, and chat moved up because it's the floor for anyone who can't talk. Their notes are on each issue.
 
+### Approved ideas (ideas review, 2026-10-30)
+Grouped by where they appear, so each fits an existing screen (see `docs/brain/ui-principles.md`). These come after the "Next up" list.
+- **Before the meeting** (#27): pre-read, ready-time forecast, homework for you, build diary, your week in loops.
+- **How the host runs the meeting** (#28): hard stop, how's-it-feeling check-in, looking back every fifth round, finish that thought, catch the misunderstanding, teach the voice a name.
+- **Trust on the stage** (#29): put it back, receipts, keep this working, audition the other answer, open on phone, and later meeting inside the work.
+- **Side panel and end screen** (#30): parking lot, minutes with a grace window, small sounds.
+- **Between meetings** (#31): nudges, autonomy dial, publishing the live site through your connector.
+- **New kinds of meeting** (#32): second chair, swap chairs, practice run.
+
+### Maybe later (ideas review, 2026-10-30)
+Blind taste test between Claude and Codex, guest pass to replay a meeting, meeting time machine, "only these two tonight", plugged-in work hours, cadence advisor, round reel (a clip can be made on the Mac with no cloud; only a hosted share link would cost money), and a plain list of what the guardrails stopped.
+
 ### Teammates in a meeting
 Invite other people to a loop's meetings. It's a meeting after all. Needs a way for others to join a session running on one person's Mac (a relay), identities, and rules for who can steer the builder and approve next steps. High complexity; after the phone app's relay exists.
 *Seam:* the `Channel` port and app-owned confirmation (a decision records *who* chose).
