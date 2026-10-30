@@ -7,6 +7,7 @@ import {
   type SessionLinkInfo,
   type VoiceList,
 } from '../../shared/ipc';
+import { MyAvatar } from './me';
 import {
   cameraPrefs,
   cameras,
@@ -165,12 +166,7 @@ export function PreJoin({
             />
           )}
           {(!camOn || camError) && (
-            <div
-              className={`pj-avatar${hearing ? ' hearing' : ''}`}
-              style={{ '--lvl': Math.min(level * 6, 1) } as React.CSSProperties}
-            >
-              You
-            </div>
+            <MyAvatar className="pj-avatar" level={level * 6} hearing={hearing} />
           )}
           {micState === 'prompt' && (
             <div className="pj-primer">

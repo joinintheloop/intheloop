@@ -314,6 +314,8 @@ export interface InLoopApi {
   starters(): Promise<Starter[]>;
   /** The person's own brain: what Claude should know in every project. */
   getAboutMe(): Promise<string>;
+  /** The person's name from their Mac account, for their tile when the camera is off. */
+  getMe?(): Promise<{ name: string }>;
   setAboutMe(text: string): Promise<void>;
   getVoice(): Promise<VoiceSettings>;
   setVoice(

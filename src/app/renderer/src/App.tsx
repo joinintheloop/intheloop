@@ -15,6 +15,7 @@ import type {
 import { Home } from './Home';
 import { CcIcon, ChatIcon, LeaveIcon, PlayIcon, PointIcon, SpeakerIcon, TraceIcon } from './icons';
 import { anchorFor, type Look, toLook } from './look';
+import { firstName, MyAvatar, useMyName } from './me';
 import { cameraPrefs, media, startCamera, stopCamera, webMicId } from './media';
 import { Mic } from './mic';
 import { Onboarding, onboarded } from './Onboarding';
@@ -263,6 +264,7 @@ function Meeting(props: {
   // Off: Claude's replies are shown, not spoken, and you read along (play any line to hear it).
   const [speaking, setSpeakingState] = useState(true);
   const [level, setLevel] = useState(0);
+  const myName = useMyName();
   const [hearing, setHearing] = useState(false);
   const [pointing, setPointing] = useState(false);
   const [pointed, setPointed] = useState<Look | null>(null);
@@ -729,9 +731,9 @@ function Meeting(props: {
           {camOn && !props.after ? (
             <video ref={selfView} autoPlay muted playsInline className="tile-video" />
           ) : (
-            <span className="tile-avatar">You</span>
+            <MyAvatar className="tile-avatar" level={muted ? 0 : level * 6} />
           )}
-          <span className="tile-name">You</span>
+          <span className="tile-name">{firstName(myName) || 'You'}</span>
           <span
             className={`tile-mic${muted ? ' off' : ''}`}
             aria-hidden="true"

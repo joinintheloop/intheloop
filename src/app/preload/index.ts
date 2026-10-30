@@ -12,6 +12,7 @@ const api: InLoopApi = {
   workExport: (p, path) => ipcRenderer.invoke('work:export', p, path),
   connectors: (refresh) => ipcRenderer.invoke('connectors:list', refresh),
   getAboutMe: () => ipcRenderer.invoke('brain:get'),
+  getMe: () => ipcRenderer.invoke('me:get'),
   setAboutMe: (text) => ipcRenderer.invoke('brain:set', text),
   getVoice: () => ipcRenderer.invoke('voice:get'),
   setVoice: (v) => ipcRenderer.invoke('voice:set', v),

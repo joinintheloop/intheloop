@@ -66,6 +66,7 @@ const SERVICE_METHODS = [
   'connectors:list',
   'voice:preview',
   'brain:get',
+  'me:get',
   'brain:set',
   'meeting:speaking',
   'meeting:play',

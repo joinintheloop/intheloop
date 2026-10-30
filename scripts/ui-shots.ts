@@ -385,6 +385,7 @@ function mockBridge(args: { scenario: string; site: string }) {
         frequency: 'weekly',
       },
     ],
+    getMe: async () => ({ name: 'Jack Smith' }),
     getAboutMe: async () =>
       '# About me\n\nI run a small bakery with my partner. Mornings are busy; meetings after 2pm work best.\n',
     setAboutMe: ok,

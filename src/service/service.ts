@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { basename, join } from 'node:path';
 import {
   type Answer,
@@ -185,6 +187,8 @@ export class InLoopService {
             frequency: m.frequency ?? 'every 2 days',
           };
         });
+      case 'me:get':
+        return { name: macUserName() };
       case 'brain:get':
         ensureHomeBrain();
         return readAboutMe();
@@ -969,3 +973,16 @@ const googleExport = (r: ExportRecord) => ({
 /** What to tell someone whose Google connector isn't there, or isn't reachable. */
 export const CONNECT_GOOGLE =
   'Connect Google Drive in Claude first (claude.ai → Settings → Connectors), with Claude Code signed in to the same Claude account.';
+
+/** The Mac account's full name ("Jack Smith"), else the short user name. Never throws. */
+function macUserName(): string {
+  try {
+    const full = execFileSync('id', ['-F'], { encoding: 'utf8', timeout: 2000 }).trim();
+    if (full) return full;
+  } catch {}
+  try {
+    return userInfo().username;
+  } catch {
+    return '';
+  }
+}

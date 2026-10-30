@@ -66,6 +66,7 @@ let bridgeScript = """
     workExport: (p, path) => call('work:export', p, path),
     connectors: (refresh) => call('connectors:list', refresh ?? false),
     getAboutMe: () => call('brain:get'),
+    getMe: () => call('me:get'),
     setAboutMe: (text) => call('brain:set', text),
     getVoice: () => call('voice:get'),
     setVoice: (v) => call('voice:set', v),
