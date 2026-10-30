@@ -50,9 +50,11 @@ In a meeting, type to talk. Use `/point .hero h1 | make this bigger` to point at
 
 ## How it's built
 
-Two agents, both built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview):
-- **The host** runs meetings. It has no file or shell access, only meeting tools, and the app (not the model) decides when the meeting moves between phases.
-- **The builder** edits the site. It has file tools but no shell: git commits and screenshots are done by the app on its behalf, and writes are limited to `site/`.
+Everything lives in a folder on your Mac, `~/InTheLoop/<project>/`: the plan, your feedback, what Claude learned, the notes, the transcripts and the work itself, all as plain files in a git repo you can open. Two agents work in it, both built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview):
+- **The host** runs meetings. It can only use meeting tools (capture feedback, update the plan, save a note, ask a decision, show something on stage), and each of those writes to the project's files. The app, not the model, decides when the meeting moves between phases.
+- **The builder** reads the whole project and writes the work in `site/`. The app commits and takes screenshots for it.
+
+Neither has a shell. Nothing goes to any server but Anthropic's, through your own Claude Code; speech recognition, the voice and screenshots all run on the Mac.
 
 Every action is traced to `runs/*.jsonl` with the agent's stated reason. Commits carry trailers, so any change can be traced back to the sentence in the meeting that caused it. In the app, press ⌘⇧D for the trace viewer: every meeting, live edit and build as a timeline, and a "why" view that walks from any commit back to what you said.
 
