@@ -36,7 +36,7 @@ type Usage = Extract<UiEvent, { type: 'usage' }>;
 type View =
   | { kind: 'lobby' }
   | { kind: 'onboarding'; start?: 'welcome' | 'account' | 'voice' }
-  | { kind: 'prejoin'; link: SessionLinkInfo }
+  | { kind: 'prejoin'; link: SessionLinkInfo; loading?: boolean }
   | { kind: 'meeting'; project: ProjectSummary; bookingId?: string; muted?: boolean }
   | { kind: 'after'; project: ProjectSummary; bookingId?: string }
   | { kind: 'work'; project: ProjectSummary };
@@ -124,13 +124,30 @@ export function App() {
             onAccount: () => setView({ kind: 'onboarding', start: 'account' }),
           })}
           onStart={(p) => {
-            // Only the latest pick counts, and only while still in the lobby.
+            // Show the pre-join screen at once from what Home already knows, so the click
+            // answers immediately and the mic check starts; the meeting's details fill in when
+            // they arrive. Only the latest pick counts, and only while still on that screen.
             const ticket = ++joinTicket.current;
-            void api.joinInfo(p.name).then((link) => {
-              if (ticket === joinTicket.current && viewRef.current.kind === 'lobby') {
-                setView({ kind: 'prejoin', link });
-              }
-            });
+            const provisional: SessionLinkInfo = {
+              project: p,
+              meetingId: '',
+              status: 'now',
+              agenda: [],
+              changes: 0,
+            };
+            setView({ kind: 'prejoin', link: provisional, loading: true });
+            const still = () => {
+              const v = viewRef.current;
+              return ticket === joinTicket.current && v.kind === 'prejoin' && v.loading;
+            };
+            api.joinInfo(p.name).then(
+              (link) => {
+                if (still()) setView({ kind: 'prejoin', link });
+              },
+              () => {
+                if (still()) setView({ kind: 'prejoin', link: provisional });
+              },
+            );
           }}
           onTrace={openTrace}
           onWork={(p) => setView({ kind: 'work', project: p })}
@@ -142,6 +159,7 @@ export function App() {
       {view.kind === 'prejoin' && (
         <PreJoin
           link={view.link}
+          loading={!!view.loading}
           onJoin={({ bookingId, muted }) =>
             setView({
               kind: 'meeting',

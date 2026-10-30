@@ -141,6 +141,17 @@ final class AppModel: ObservableObject {
     voice.onUtterance = { [weak self] samples, wav in
       guard let self else { return }
       let target: Any = self.pointedTarget ?? NSNull()
+      let viaService = {
+        self.service?.call("meeting:audio", [["base64": wav.base64EncodedString()], target]) { r in
+          Log.write("[voice] transcription: \(r)")
+          if case .failure(let e) = r {
+            let text = self.transcriber.dictationOff
+              ? "Claude can't hear you because Dictation is off. Turn it on in System Settings → Keyboard → Dictation, or type instead."
+              : "Couldn't transcribe that: \(e.localizedDescription)"
+            self.web.send(event: ["type": "note", "text": text])
+          }
+        }
+      }
       // Apple's on-device recognizer when it's allowed; whisper.cpp in the service otherwise.
       if self.transcriber.available {
         self.transcriber.transcribe(samples) { [weak self] r in
@@ -149,6 +160,10 @@ final class AppModel: ObservableObject {
             self?.service?.call("meeting:say", [text, target]) { _ in }
           case .success:
             break
+          case .failure(let e) where Transcriber.isDictationOff(e):
+            // Siri and Dictation are off: this and later turns go to whisper.cpp instead.
+            Log.write("[voice] Dictation is off; using the service's transcription")
+            viaService()
           case .failure(let e):
             Log.write("[voice] recognition failed: \(e)")
             self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it."])
@@ -156,12 +171,7 @@ final class AppModel: ObservableObject {
         }
         return
       }
-      self.service?.call("meeting:audio", [["base64": wav.base64EncodedString()], target]) { r in
-        Log.write("[voice] transcription: \(r)")
-        if case .failure(let e) = r {
-          self.web.send(event: ["type": "note", "text": "Couldn't transcribe that: \(e.localizedDescription)"])
-        }
-      }
+      viaService()
     }
     voice.onLevel = { [weak self] level, hearing in
       self?.web.send(event: ["type": "mic", "level": level, "hearing": hearing])

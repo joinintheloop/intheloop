@@ -243,6 +243,9 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
 
   private func startInput(voiceProcessing: Bool) throws {
     Log.write("[voice] starting input (voice processing \(voiceProcessing))")
+    // The host often starts talking as the meeting opens, just before the mic is up. Stopping
+    // the engine to add the mic cuts that speech off, so it starts again once the engine is back.
+    let resume = speakingId != nil ? playing : nil
     if engine.isRunning { engine.stop() }
     let input = engine.inputNode
     if voiceProcessing { try input.setVoiceProcessingEnabled(true) }
@@ -269,6 +272,10 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
       throw error
     }
     Log.write("[voice] input \(inFormat.sampleRate) Hz, \(inFormat.channelCount) ch, voice processing \(voiceProcessing)")
+    if let resume, speakingId != nil {
+      Log.write("[voice] replaying speech the mic start cut off")
+      schedule(resume, gen: speechGen)
+    }
   }
 
   func status(mic: String) {
@@ -450,11 +457,24 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
       onSpeechDone?(id)
       return
     }
+    schedule(out, gen: gen)
+  }
+
+  /// Natural speech now playing, kept so it can start over if the engine restarts under it.
+  private var playing: AVAudioPCMBuffer?
+  private var bufferToken = 0
+
+  private func schedule(_ out: AVAudioPCMBuffer, gen: Int) {
+    bufferToken += 1
+    let token = bufferToken
+    playing = out
     player.play()
     pendingBuffers = 1
     player.scheduleBuffer(out, completionCallbackType: .dataPlayedBack) { _ in
       DispatchQueue.main.async {
-        guard self.speechGen == gen else { return }
+        // A restart reschedules the same speech; the cut-off copy's callback doesn't count.
+        guard self.speechGen == gen, self.bufferToken == token else { return }
+        self.playing = nil
         self.pendingBuffers -= 1
         self.finishIfDone(gen)
       }
@@ -486,6 +506,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     guard let id = speakingId else { return }
     speechGen += 1
     speakingId = nil
+    playing = nil
     currentUtterance = nil
     synth.stopSpeaking(at: .immediate)
     player.stop()

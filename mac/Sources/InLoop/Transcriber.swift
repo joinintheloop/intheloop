@@ -11,7 +11,17 @@ final class Transcriber {
   /// Words that help recognition: the project's name, people and places from the plan.
   var hints: [String] = []
 
+  /// Apple's recognizer refuses everything while Siri and Dictation are off in System Settings.
+  /// Once it says so, stop asking it for the rest of this launch.
+  private(set) var dictationOff = false
+
+  static func isDictationOff(_ e: Error) -> Bool {
+    let ns = e as NSError
+    return ns.domain == "kLSRErrorDomain" && ns.code == 201
+  }
+
   var available: Bool {
+    guard !dictationOff else { return false }
     guard let r = recognizer, r.isAvailable, r.supportsOnDeviceRecognition else { return false }
     return SFSpeechRecognizer.authorizationStatus() == .authorized
   }
@@ -58,6 +68,7 @@ final class Transcriber {
         finished = true
         // "No speech detected" is an empty turn, not a failure.
         let ns = error as NSError
+        if Self.isDictationOff(error) { self.dictationOff = true }
         let empty = ns.domain == "kAFAssistantErrorDomain" && [1110, 203].contains(ns.code)
         DispatchQueue.main.async { done(empty ? .success("") : .failure(error)) }
       }

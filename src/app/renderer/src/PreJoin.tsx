@@ -24,10 +24,13 @@ import {
  */
 export function PreJoin({
   link,
+  loading = false,
   onJoin,
   onBack,
 }: {
   link: SessionLinkInfo;
+  /** The meeting's details are still on their way; `link` holds only the project so far. */
+  loading?: boolean;
   onJoin: (opts: { bookingId?: string; muted: boolean }) => void;
   onBack: () => void;
 }) {
@@ -279,14 +282,21 @@ export function PreJoin({
 
       <section className="pj-right">
         <p className="prejoin-project">{link.project.title}</p>
-        <h1>{heading}</h1>
-        {readiness && (
+        <h1>{loading ? 'Getting your meeting ready' : heading}</h1>
+        {loading ? (
+          <div className="pj-loading" role="status" aria-live="polite">
+            <span className="sr-only">Loading what changed since last time</span>
+            <i aria-hidden="true" />
+            <i aria-hidden="true" />
+          </div>
+        ) : null}
+        {!loading && readiness && (
           <p className={`prejoin-ready${busy ? ' busy' : ''}`}>
             <i aria-hidden="true" />
             {readiness}
           </p>
         )}
-        <p className="prejoin-work">{work}</p>
+        {!loading && <p className="prejoin-work">{work}</p>}
         {link.agenda.length > 0 && (
           <ol className="agenda prejoin-agenda">
             {link.agenda.map((a) => (
@@ -298,7 +308,7 @@ export function PreJoin({
           <button
             type="button"
             className="join"
-            disabled={micState === 'error'}
+            disabled={loading || micState === 'error'}
             onClick={() => {
               void media.preview(false);
               onJoin({ ...(link.status === 'booked' && { bookingId: link.meetingId }), muted });

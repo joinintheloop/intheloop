@@ -402,6 +402,8 @@ function mockBridge(args: { scenario: string; site: string }) {
     addToCalendar: ok,
     pendingLink: async () => null,
     joinInfo: async (p: string) => {
+      // The meeting's details never arrive, to show the screen while they load.
+      if (scenario === 'prejoin-loading') await new Promise(() => {});
       const proj: Record<string, unknown> & { changes: number } =
         projects.find((x) => x.name === p) ?? crumb;
       return {
@@ -475,6 +477,7 @@ const STEPS: Step[] = [
   { name: 'connected-tools', scenario: 'home-ready', go: ['text=Connected tools'] },
   { name: 'voice-step', scenario: 'home-ready', go: ['text=Audio and voice'] },
   { name: 'prejoin', scenario: 'home-ready', go: ['.nextup .join'] },
+  { name: 'prejoin-loading', scenario: 'prejoin-loading', go: ['.proj-item'] },
   { name: 'meeting', scenario: 'meeting', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-reading', scenario: 'meeting-reading', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-decision', scenario: 'meeting-decision', go: ['.nextup .join', 'button.join'] },

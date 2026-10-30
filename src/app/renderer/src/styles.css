@@ -2276,6 +2276,12 @@ button.ob-choose.chosen {
 .proj-item:hover {
   background: rgb(23 32 29 / 0.05);
 }
+/* A press shows the moment it lands, before the next screen is up. */
+.up-item:active,
+.proj-item:active,
+.ev:active:not(:disabled) {
+  background: rgb(23 32 29 / 0.1);
+}
 .up-date {
   flex: none;
   display: grid;
@@ -3435,4 +3441,36 @@ button.round:not(.off) {
 }
 .tools-state.ok {
   color: var(--pine);
+}
+
+/* Pre-join while the meeting's details load: two text-shaped bars where the summary goes. */
+.pj-loading {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 8px;
+  max-width: 42ch;
+}
+.pj-loading i {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--hair) 0%, var(--line) 50%, var(--hair) 100%);
+  background-size: 200% 100%;
+  animation: pj-shimmer 1.2s ease-in-out infinite;
+}
+.pj-loading i:last-child {
+  width: 62%;
+}
+@keyframes pj-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-loading i {
+    animation: none;
+  }
 }
