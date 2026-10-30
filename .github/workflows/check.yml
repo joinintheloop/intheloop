@@ -1,0 +1,32 @@
+# Every pull request and every push to main runs the same gate as `npm run check`:
+# typecheck, lint and tests. Merge only when it's green (CLAUDE.md).
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          # Tests never start Electron; skip its large download.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      # Screenshot and live-preview tests drive headless Chromium.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - run: git config --global user.name ci && git config --global user.email ci@example.invalid
+      - run: npm run check
