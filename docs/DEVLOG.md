@@ -237,11 +237,11 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 ## 2026-10-29: Claude plans each meeting; home shows what's ready
 
 **Built:**
-- **Claude prepares every meeting** ([#26](https://github.com/jackinthesandbox/intheloop/pull/26), ADR-016).
+- **Claude prepares every meeting** (#26, ADR-016).
   - After each build, Sonnet writes the next meeting's plan: a one-line story, sections, the words for each part, what goes on screen, and questions turned into choices. For every choice, it also plans what happens after each answer.
   - Code checks the plan against what was really built before saving it, and falls back to the old fixed script if it's missing, out of date or wrong.
   - The meeting itself runs on a fast model that follows the plan. Meetings are now for presenting, feedback and notes; building during a meeting is opt-in.
-- **Home** ([#27](https://github.com/jackinthesandbox/intheloop/pull/27)):
+- **Home** (#27):
   - The next meeting and whether Claude is ready.
   - Upcoming meetings and each project's status.
   - A week calendar showing time of day and Claude's building time.
@@ -271,15 +271,15 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 ## 2026-10-29 (later): A brain, a natural voice, pins, and a face for any AI
 
 **Built:**
-- **A brain** for the repo ([#28](https://github.com/jackinthesandbox/intheloop/pull/28)) and for the app ([#29](https://github.com/jackinthesandbox/intheloop/pull/29), ADR-017):
+- **A brain** for the repo (#28) and for the app (#29, ADR-017):
   - About me, shared memory, notes per project, sub-projects;
   - five starters (website, event, business, hobby, coaching), each with its own meeting defaults and first questions.
-- **Claude speaks with Kokoro** ([#31](https://github.com/jackinthesandbox/intheloop/pull/31), ADR-018), an open voice model that runs on the Mac. The owner picked Heart after listening to samples. Each voice has a soft-clay portrait drawn by Codex.
-- **Pins** ([#32](https://github.com/jackinthesandbox/intheloop/pull/32)): click anything on the stage and your next words go to Claude with a screenshot of that element. Without a click, every line still says what was under your pointer.
-- **A face for any AI** ([#33](https://github.com/jackinthesandbox/intheloop/pull/33)): five clay presence styles with idle, listening, thinking and speaking motion, the clay orb by default.
+- **Claude speaks with Kokoro** (#31, ADR-018), an open voice model that runs on the Mac. The owner picked Heart after listening to samples. Each voice has a soft-clay portrait drawn by Codex.
+- **Pins** (#32): click anything on the stage and your next words go to Claude with a screenshot of that element. Without a click, every line still says what was under your pointer.
+- **A face for any AI** (#33): five clay presence styles with idle, listening, thinking and speaking motion, the clay orb by default.
 
 **Broke:**
-- **The disk filled up, twice,** mid-build and mid-review. Test runs had left about 700 temp folders (~5 GB) behind. Tests and smoke runs now clean up after themselves ([#34](https://github.com/jackinthesandbox/intheloop/pull/34)).
+- **The disk filled up, twice,** mid-build and mid-review. Test runs had left about 700 temp folders (~5 GB) behind. Tests and smoke runs now clean up after themselves (#34).
 - **Codex reviews found 18 more real bugs.** Two examples:
   - page text from the (builder-written) site could slip instructions to the host;
   - talking in the gap between two spoken sentences didn't interrupt Claude.
@@ -303,7 +303,7 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Built:**
 - The first notarized build. Gatekeeper accepts the app and the DMG ("Notarized Developer ID"), and the packaged app passes all 13 smoke checks with the natural voice.
-- Claude's voice now works out pronunciation itself, from misaki's Apache-2.0 dictionaries, instead of eSpeak NG (GPL-3.0). Numbers, money, times and web addresses are spelled out properly: eSpeak read "$1,250.50" as "dollar one thousand two hundred fifty point five zero zero" ([#37](https://github.com/jackinthesandbox/intheloop/pull/37), ADR-020).
+- Claude's voice now works out pronunciation itself, from misaki's Apache-2.0 dictionaries, instead of eSpeak NG (GPL-3.0). Numbers, money, times and web addresses are spelled out properly: eSpeak read "$1,250.50" as "dollar one thousand two hundred fifty point five zero zero" (#37, ADR-020).
 - Every packaged build now fails if it would ship GPL, LGPL or AGPL code. The first run caught libvips (LGPL), which came in through `sharp`; the app now ships a stub instead.
 - Groundwork for going public: a release checklist, third-party notices, and a security policy.
 
@@ -322,3 +322,20 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 - The owner decides how the DMG handles Claude Code (it's proprietary; see `docs/PUBLIC-RELEASE.md`).
 - The Intel notarized build.
 - Google sign-in for Docs, Slides and Sheets export.
+
+## 2026-10-29: Claude Code stays the person's own, and a clean history
+
+**Built:**
+- The Mac app no longer ships Claude Code. It runs the person's own install, and onboarding shows the one-line installer if it's missing (ADR-021). The DMG went from about 230 MB to 119 MB.
+- The repository was recreated from a rewritten history, with every commit's author email changed to a GitHub noreply address, ahead of going public. The old repository is archived privately. **Pull request numbers in commit titles and in this log up to here (#1 to #39) refer to that archived repository,** not to this one.
+
+**Broke:** nothing in the app. Rewriting history alone wasn't enough: GitHub keeps every old pull request's original commits, which would have kept the old emails readable, hence the fresh repository.
+
+**Learned:**
+- An Agent SDK session on the person's own Claude Code login sees their claude.ai connectors (Google Drive, Docs, Slides, Sheets, Gmail, Calendar). They connect a few seconds after the session starts. That could replace the app's own Google sign-in for exporting work.
+- The packaged app passing its smoke test with no Claude Code inside shows it runs on the installed copy. A test keeps the binary from creeping back into packaging.
+
+**Numbers:** one packaged smoke run and two connector probes on the owner's plan, all small.
+
+**Next:** Google export through the connectors, the Intel DMG, then going public when the owner says so.
+

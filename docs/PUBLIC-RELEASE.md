@@ -9,10 +9,10 @@ What has to be true before the repository goes public and a DMG is offered. Chec
 - [x] **Licences.** The app is MIT. The voice no longer uses eSpeak (GPL) and the packaged app no longer ships libvips (LGPL) (ADR-020). Every packaged build runs `scripts/license-check.mjs`. What ships is listed in `THIRD_PARTY_NOTICES.md`.
 - [x] **Notarized build.** `scripts/package-mac.sh arm64 --notarize inloop` builds, notarizes and staples the app and DMG. Gatekeeper accepts it ("Notarized Developer ID"), and the packaged app passes the 13-step smoke test with the natural voice. (2026-10-29)
 - [x] **No Claude Code in the DMG.** The app runs the person's own install (ADR-021), so nothing of Anthropic's is redistributed except the Agent SDK's JavaScript library. (2026-10-29)
+- [x] **No personal emails in history.** Every commit's author is a GitHub noreply address. The repository was recreated from the rewritten history, because GitHub keeps old pull requests' original commits; the old one is archived privately as `intheloop-archive`. This checkout commits as the noreply address (repo-level git config). (2026-10-29)
 - [x] **`SECURITY.md`** says how to report a vulnerability privately.
 
 ## Before flipping the switch
-- [ ] **Commit author emails become public.** Commits carry `(personal email)` and `(work email)`. Rewriting history to a GitHub noreply address is possible but disruptive; most projects leave it. Owner's call.
 - [ ] **README:** add the demo GIF (Milestone 6) and the DMG download link once a release exists.
 - [ ] **GitHub settings, after it's public:** turn on private vulnerability reporting (Settings → Code security), add topics (`claude`, `agents`, `macos`, `voice`), and create the first release with the notarized DMGs for arm64 and Intel.
 - [ ] **Intel DMG:** build and notarize `scripts/package-mac.sh x64 --notarize inloop` (slow under Rosetta; ~1 GB free needed).
