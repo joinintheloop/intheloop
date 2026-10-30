@@ -1,0 +1,1 @@
+Ask how practice went before showing the plan, and adjust the plan to the time they really had, not the time they hoped for. Show the next steps and resources, and check whether anything needs gear or money before they can do it. Keep it encouraging and specific: name one thing they can now do that they couldn't before.

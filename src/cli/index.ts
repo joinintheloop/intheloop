@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { runBuilder } from '../core/builder/builder.js';
 import { closeBrowser } from '../core/builder/screenshot.js';
 import { inviteFor } from '../core/calendar/invite.js';
@@ -13,7 +13,7 @@ import { compare, listCases, loadHistory, runSuite, saveHistory } from '../core/
 import { RecordedTranscript } from '../core/meeting/channels.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
 import { runMeeting } from '../core/meeting/session.js';
-import { listKinds } from '../core/project/kinds.js';
+import { listLoops, personalLoopsDir } from '../core/project/loops.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
 import { why } from '../core/trace/explore.js';
@@ -89,26 +89,54 @@ program
     console.log(opts.why ? formatWhy(events) : formatTrace(events, billingMode(loadConfig())));
   });
 
+/** For `--help`: never lets a broken personal loop stop the CLI from starting. */
+function loopIdsForHelp(): string {
+  try {
+    return listLoops({ onProblem: () => {} })
+      .map((l) => l.id)
+      .join(', ');
+  } catch {
+    return 'website, event, business, hobby, coaching';
+  }
+}
+
 program
   .command('new')
   .description('Create a project: a git repo under ~/InTheLoop/<name>')
   .argument('<name>', 'lowercase-with-dashes')
-  .option(
-    '--kind <kind>',
-    `what it is: ${listKinds()
-      .map((k) => k.id)
-      .join(', ')}`,
-    'website',
-  )
+  .option('--loop <loop>', `which loop to start from: ${loopIdsForHelp()} (see: inloop loops)`)
+  .addOption(new Option('--kind <kind>', 'older name for --loop').hideHelp())
   .option('--parent <project>', 'make it a sub-project that shares this project’s brain')
-  .action(async (name: string, opts: { kind: string; parent?: string }) => {
+  .action(async (name: string, opts: { loop?: string; kind?: string; parent?: string }) => {
+    const loop = opts.loop ?? opts.kind;
     const store = await createProject(name, undefined, {
-      kind: opts.kind,
+      ...(loop && { loop }),
       ...(opts.parent && { parent: opts.parent }),
     });
     console.log(`${color.green('✓')} created ${store.dir}`);
     console.log(
       color.dim(`next: inloop meet ${name}   (or: inloop process ${name} <transcript.md>)`),
+    );
+  });
+
+program
+  .command('loops')
+  .description('The loops you can start a project from: shipped, and your own in ~/InTheLoop/loops')
+  .action(() => {
+    const problems: string[] = [];
+    const loops = listLoops({
+      onProblem: (p, e) => problems.push(`${p}: ${e.message}`),
+    });
+    for (const l of loops) {
+      const by = l.author ? ` by ${l.author}` : '';
+      const where = l.source === 'personal' ? color.dim(' (yours)') : '';
+      console.log(
+        `${color.bold(l.id.padEnd(12))} ${l.label}${by}${where}\n${' '.repeat(13)}${color.dim(l.blurb)}`,
+      );
+    }
+    for (const p of problems) console.log(`${color.yellow('!')} skipped ${p}`);
+    console.log(
+      color.dim(`\nWrite your own in ${personalLoopsDir()}; see templates/loops/README.md.`),
     );
   });
 

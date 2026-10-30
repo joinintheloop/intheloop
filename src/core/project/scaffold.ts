@@ -4,7 +4,7 @@ import { inloopHome } from '../config.js';
 import { PACKAGE_ROOT } from '../version.js';
 import { ensureHomeBrain, NOTES } from './brain.js';
 import { commit, gitInit } from './git.js';
-import { listKinds } from './kinds.js';
+import { listLoops, personalLoopsDir } from './loops.js';
 import { formatPlan } from './plan.js';
 import { ProjectStore } from './store.js';
 
@@ -25,21 +25,23 @@ export function openProject(name: string, home = inloopHome()): ProjectStore {
 
 /**
  * Creates `<home>/<name>/` from the template as its own git repo, with one initial commit.
- * `kind` picks the starter (website, event, business…); `parent` makes it a sub-project that
- * shares the parent's brain (ADR-017).
+ * `loop` picks the loop (website, event, business…; ADR-024; `kind` is the older name for the
+ * same option); `parent` makes it a sub-project that shares the parent's brain (ADR-017).
  */
 export async function createProject(
   name: string,
   home = inloopHome(),
-  opts: { kind?: string; parent?: string } = {},
+  opts: { loop?: string; kind?: string; parent?: string } = {},
 ): Promise<ProjectStore> {
   // The person's own brain lives beside the projects. (An older project already named "brain"
   // still opens; only new ones can't take the name.)
   if (name === 'brain') throw new Error('"brain" is reserved; pick another name');
   const dir = projectDir(name, home);
   if (existsSync(dir)) throw new Error(`${dir} already exists`);
-  const kind = opts.kind ?? 'website';
-  if (!listKinds().some((k) => k.id === kind)) throw new Error(`no project kind "${kind}"`);
+  const loopId = opts.loop ?? opts.kind ?? 'website';
+  if (!listLoops({ personal: personalLoopsDir(home) }).some((l) => l.id === loopId)) {
+    throw new Error(`no loop "${loopId}"`);
+  }
   if (opts.parent) {
     const parent = openProject(opts.parent, home);
     if (parent.info().parent) throw new Error('a sub-project can’t have sub-projects of its own');
@@ -59,7 +61,7 @@ export async function createProject(
   store.write('sessions.json', `${JSON.stringify({ meetings: [] }, null, 2)}\n`);
   store.write(
     'project.json',
-    `${JSON.stringify({ kind, ...(opts.parent && { parent: opts.parent }) }, null, 2)}\n`,
+    `${JSON.stringify({ loop: loopId, ...(opts.parent && { parent: opts.parent }) }, null, 2)}\n`,
   );
   store.write(NOTES, '# Notes for this project\n');
   ensureHomeBrain(home);

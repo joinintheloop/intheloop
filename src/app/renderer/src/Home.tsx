@@ -603,7 +603,7 @@ function StartProject({
   onCancel?: () => void;
 }) {
   const [starters, setStarters] = useState<Starter[]>([]);
-  const [kind, setKind] = useState('website');
+  const [loop, setLoop] = useState('website');
   const [title, setTitle] = useState('');
   const [parent, setParent] = useState('');
   const [error, setError] = useState('');
@@ -614,11 +614,11 @@ function StartProject({
       .catch(() => setStarters([]));
   }, []);
   const parents = projects.filter((p) => !p.parent);
-  const chosen = starters.find((x) => x.id === kind);
+  const chosen = starters.find((x) => x.id === loop);
   const create = async () => {
     setError('');
     try {
-      onCreated(await api().createProject(slug(title), { kind, ...(parent && { parent }) }));
+      onCreated(await api().createProject(slug(title), { loop, ...(parent && { parent }) }));
     } catch (e) {
       setError(
         (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''),
@@ -636,17 +636,23 @@ function StartProject({
       <fieldset className="starters">
         <legend className="sr-only">What are you starting?</legend>
         {starters.map((x) => (
-          <label key={x.id} className={`starter${x.id === kind ? ' on' : ''}`}>
+          <label key={x.id} className={`starter${x.id === loop ? ' on' : ''}`}>
             <input
               type="radio"
-              name="kind"
+              name="loop"
               value={x.id}
-              checked={x.id === kind}
-              onChange={() => setKind(x.id)}
+              checked={x.id === loop}
+              onChange={() => setLoop(x.id)}
               className="sr-only"
             />
             <span className="starter-label">{x.label}</span>
             <span className="starter-blurb">{x.blurb}</span>
+            {(x.author || x.source === 'personal') && (
+              <span className="starter-by">
+                {x.author ? `by ${x.author}` : 'yours'}
+                {x.author && x.source === 'personal' ? ' · yours' : ''}
+              </span>
+            )}
           </label>
         ))}
       </fieldset>
@@ -662,7 +668,7 @@ function StartProject({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={
-            kind === 'event' ? 'Mia’s 40th' : kind === 'business' ? 'Dog walking' : 'Bakery site'
+            loop === 'event' ? 'Mia’s 40th' : loop === 'business' ? 'Dog walking' : 'Bakery site'
           }
           aria-label="Name"
         />

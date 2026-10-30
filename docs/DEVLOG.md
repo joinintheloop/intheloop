@@ -357,3 +357,21 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** no model runs in this repo. The hub's first sorting run (headless, Sonnet, plan usage) was still running when this entry was written; its result is in the hub's `digests/`.
 
 **Next:** review #1; install the hub's weekly schedule; see whether the first digest's bar is right before trusting the sweep.
+
+## 2026-10-29: Starters become loops
+
+**Built:**
+- The five starting points ("kinds") are now **loops**, each a folder under `templates/loops/`: `loop.json` for the manifest, `builder.md` for what Claude makes between meetings, `host.md` for how the meetings after the first should go (new: a coaching check-in opens with what got in the way, not with the plan). A one-file loop still loads (ADR-024, #5).
+- Personal loops in `~/InTheLoop/loops/` show up in the picker marked "yours", with "by …" credit when the loop names an author; one with a shipped id replaces it. `inloop loops` lists them and names any that failed to load.
+- `templates/loops/README.md` is the contributor guide (the three moments of a loop, the contract, a checklist). `scripts/loop-check.ts` validates a loop folder.
+- The prepared meeting plan goes stale when the loop's text changes, and a project whose loop isn't installed says so in the models' context instead of quietly becoming a website.
+
+**Broke:**
+- The first design let a loop bring Claude Code skills into the project. The plan review (Codex) pointed out that a skill's frontmatter can declare hooks and its body can run commands, both documented behaviour, so a stranger's loop could have run commands. Loop skills are out; a `skills/` folder is refused with a message that says why. The review also showed the free-form `defaults` could carry unbounded text into prompts; it's now a closed, typed schema.
+- A Prettier run reformatted 67 files because the repo formats with Biome, not Prettier. Reverting the untouched files was easy; the files with real edits kept Prettier's 80-column object expansions, which Biome preserves. Round-tripping the originals through both formatters and reverse-applying the difference got the diff back to the intended 17 files.
+
+**Learned:** the contract for community content has to be checked against what the runtime actually honours, not what the app intends. "Skills add instructions only" was false. The narrower claim (a loop can't change which tools Claude has or where it can write) is in the ADR, with the hook finding as the reason. On formatting: read `package.json` scripts before formatting; `npm run format` is the only formatter here.
+
+**Numbers:** no model runs. Tests 204 passing; `npm run check` exit 0.
+
+**Next:** a coaching check-in where the person did the work and Claude built nothing should still be a meeting (the planner counts only commits); example projects for the shipped loops; the loop's fingerprint in each run's prompt manifest.

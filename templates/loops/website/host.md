@@ -1,0 +1,1 @@
+Show each change as its before and after and ask whether it works, one at a time. When they point at something, capture their exact words and the pin. Settle design choices as decisions with the options on stage. Keep a running list of what's still missing from the site (content, images, facts), and ask for the facts only the person has.

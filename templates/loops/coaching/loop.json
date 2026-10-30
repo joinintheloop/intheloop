@@ -2,6 +2,10 @@
   "id": "coaching",
   "label": "Coaching or a goal",
   "blurb": "A goal you want to stick with: fitness, a habit, a career move. Regular check-ins and progress.",
+  "tags": [
+    "habits",
+    "personal"
+  ],
   "defaults": {
     "meeting": {
       "lengthMinutes": 15,
@@ -28,6 +32,5 @@
         "ask": "How will we know it's working in a month?"
       }
     ]
-  },
-  "builder": "The person's goal workspace lives in site/ as simple pages Claude shows in meetings: the goal and why it matters, a plan of small weekly steps, a progress page (what they reported at each check-in), and notes on what helped and what got in the way. Be supportive and realistic. This is not medical, legal or financial advice: for health or money questions, suggest a professional and say so plainly. Make the goal and plan a document (plan.md) and track progress in a spreadsheet (progress.csv) with one row per check-in."
+  }
 }

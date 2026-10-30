@@ -2,6 +2,10 @@
   "id": "hobby",
   "label": "Start a hobby",
   "blurb": "Learn something new: a plan that fits your time, what to get, and what to practise.",
+  "tags": [
+    "learning",
+    "personal"
+  ],
   "defaults": {
     "meeting": {
       "lengthMinutes": 15,
@@ -28,6 +32,5 @@
         "ask": "What would you love to be able to do in a month?"
       }
     ]
-  },
-  "builder": "The person's hobby workspace lives in site/ as simple pages Claude shows in meetings: a learning plan by week that fits their time, a gear or supplies list with rough prices and what's optional, a short list of good free resources, and a practice log page. Keep it encouraging and small: the next week's steps matter most. Never buy anything; recommendations become questions. Make the learning plan a document (plan.md), the gear list a spreadsheet (gear.csv) and the practice log a spreadsheet (practice.csv)."
+  }
 }

@@ -39,8 +39,8 @@ export interface ProjectSummary {
   nextMeeting?: string;
   nextMeetingId?: string;
   status: ProjectStatus;
-  /** What it is (website, event, business, hobby, coaching), and its parent if a sub-project. */
-  kind: string;
+  /** Which loop it was started from (ADR-024), and its parent if a sub-project. */
+  loop: string;
   parent?: string;
   /** Pieces of work on the Work shelf (pages, decks, documents, sheets…). */
   workCount: number;
@@ -53,11 +53,15 @@ export interface ProjectSummary {
   prepared?: { story?: string; segments: number; sections: string[] };
 }
 
-/** A way to start a project, with its suggested defaults (ADR-017). */
+/** A loop you can start a project from, with its suggested defaults (ADR-017, ADR-024). */
 export interface Starter {
   id: string;
   label: string;
   blurb: string;
+  /** Who wrote it; shipped loops have none. */
+  author?: string;
+  /** Shipped with the app, or the person's own (`~/InTheLoop/loops/`). */
+  source: 'shipped' | 'personal';
   lengthMinutes: number;
   frequency: string;
 }
@@ -280,7 +284,11 @@ export type Answer =
 
 export interface InLoopApi {
   listProjects(): Promise<ProjectSummary[]>;
-  createProject(name: string, opts?: { kind?: string; parent?: string }): Promise<ProjectSummary>;
+  /** `loop`: which loop to start from (`kind` is the older name). */
+  createProject(
+    name: string,
+    opts?: { loop?: string; kind?: string; parent?: string },
+  ): Promise<ProjectSummary>;
   /** Everything Claude has made for a project. */
   workList(project: string): Promise<WorkItem[]>;
   /** A preview of a project's work to browse between meetings (off: stop it). */
@@ -297,7 +305,7 @@ export interface InLoopApi {
   workExport(project: string, path: string): Promise<GoogleExport>;
   /** The connectors the person has in Claude (refresh: ask Claude Code again). */
   connectors(refresh?: boolean): Promise<Connector[]>;
-  /** The kinds of project you can start, with their suggested defaults. */
+  /** The loops you can start a project from, with their suggested defaults. */
   starters(): Promise<Starter[]>;
   /** The person's own brain: what Claude should know in every project. */
   getAboutMe(): Promise<string>;

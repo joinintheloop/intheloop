@@ -8,32 +8,32 @@ import {
   sharedMemories,
   writeAboutMe,
 } from '../src/core/project/brain.js';
-import { getKind, KindSchema, listKinds } from '../src/core/project/kinds.js';
+import { getLoop, LoopManifestSchema, listLoops } from '../src/core/project/loops.js';
 import { createProject, parentOf } from '../src/core/project/scaffold.js';
 import { tmp } from './helpers.js';
 
-describe('starters', () => {
-  it('ships the five kinds, websites first, each with defaults and first questions', () => {
-    const ids = listKinds().map((k) => k.id);
+describe('loops', () => {
+  it('ships the five loops, websites first, each with defaults and first questions', () => {
+    const ids = listLoops().map((k) => k.id);
     expect(ids).toEqual(['website', 'event', 'business', 'hobby', 'coaching']);
-    for (const k of listKinds()) {
+    for (const k of listLoops()) {
       expect(k.firstMeeting.questions.length).toBeGreaterThan(0);
       expect(k.builder.length).toBeGreaterThan(20);
     }
-    expect(getKind('nope').id).toBe('website');
+    expect(getLoop('nope').id).toBe('website');
   });
 
-  it("lays a kind's defaults between the shipped ones and the person's own", async () => {
+  it("lays a loop's defaults between the shipped ones and the person's own", async () => {
     const home = tmp();
-    const store = await createProject('party', home, { kind: 'event' });
-    expect(store.info().kind).toBe('event');
+    const store = await createProject('party', home, { loop: 'event' });
+    expect(store.info().loop).toBe('event');
     expect(store.preferences()['meeting.lengthMinutes']).toBe(20);
     store.write('preferences.json', JSON.stringify({ meeting: { lengthMinutes: 10 } }));
     expect(store.preferences()['meeting.lengthMinutes']).toBe(10);
   });
 
-  it("opens the first meeting with the kind's own questions", async () => {
-    const store = await createProject('dogs', tmp(), { kind: 'business' });
+  it("opens the first meeting with the loop's own questions", async () => {
+    const store = await createProject('dogs', tmp(), { loop: 'business' });
     const script = await prepareMeeting(store, 'mtg_1');
     expect(script.kind).toBe('onboarding');
     expect(script.segments.map((s) => s.id)).toEqual([
@@ -48,16 +48,16 @@ describe('starters', () => {
   it('treats older projects without project.json as websites', async () => {
     const store = await createProject('old', tmp());
     store.write('project.json', '');
-    expect(store.info()).toEqual({ kind: 'website' });
+    expect(store.info()).toEqual({ loop: 'website' });
   });
 });
 
 describe('sub-projects', () => {
   it('share the parent brain, and only one level deep', async () => {
     const home = tmp();
-    const shop = await createProject('shop', home, { kind: 'business' });
+    const shop = await createProject('shop', home, { loop: 'business' });
     shop.addNote({ text: 'The shop opens on 12 December' });
-    const party = await createProject('shop-launch', home, { kind: 'event', parent: 'shop' });
+    const party = await createProject('shop-launch', home, { loop: 'event', parent: 'shop' });
     expect(parentOf(party)?.dir).toBe(shop.dir);
     expect(brainDigest(party, parentOf(party))).toContain('The shop opens on 12 December');
     await expect(createProject('deeper', home, { parent: 'shop-launch' })).rejects.toThrow(
@@ -65,11 +65,9 @@ describe('sub-projects', () => {
     );
   });
 
-  it('rejects an unknown kind or parent', async () => {
+  it('rejects an unknown loop or parent', async () => {
     const home = tmp();
-    await expect(createProject('x1', home, { kind: 'spaceship' })).rejects.toThrow(
-      /no project kind/,
-    );
+    await expect(createProject('x1', home, { loop: 'spaceship' })).rejects.toThrow(/no loop/);
     await expect(createProject('x2', home, { parent: 'missing' })).rejects.toThrow(/no project/);
   });
 });
@@ -121,7 +119,7 @@ describe('the person’s brain', () => {
     expect(digest).not.toMatch(/<\/?(context|meeting-state)/);
   });
 
-  it('refuses a starter question that would hide the first meeting’s own segments', () => {
+  it('refuses a loop question that would hide the first meeting’s own segments', () => {
     const bad = {
       id: 'x1',
       label: 'X',
@@ -129,7 +127,7 @@ describe('the person’s brain', () => {
       firstMeeting: { opening: 'hi', questions: [{ id: 'opening', title: 't', ask: 'a' }] },
       builder: 'make things',
     };
-    expect(KindSchema.safeParse(bad).success).toBe(false);
+    expect(LoopManifestSchema.safeParse(bad).success).toBe(false);
   });
 
   it('keeps every shared memory when two are saved back to back', async () => {

@@ -8,7 +8,6 @@ import { canonicalize } from '../guards/paths.js';
 import { timeId } from '../ids.js';
 import { brainDigest } from '../project/brain.js';
 import { head } from '../project/git.js';
-import { getKind } from '../project/kinds.js';
 import { allTasks, findTask } from '../project/plan.js';
 import { parentOf } from '../project/scaffold.js';
 import type { ProjectStore } from '../project/store.js';
@@ -236,6 +235,9 @@ export async function writeMeetingPlan(
   const root = canonicalize(store.dir);
   const startHead = await head(root);
   const revision = store.planRevision();
+  // Captured with the briefing: if the loop or a question changes while the model is planning,
+  // the plan is saved under the inputs it was written from, so loadPrepared sees it as stale.
+  const inputs = inputsKey(store);
   let saved: MeetingScript | undefined;
   let lastErrors: string[] = [];
 
@@ -262,7 +264,7 @@ export async function writeMeetingPlan(
           const prepared: PreparedPlan = {
             head: startHead ?? '',
             planRevision: revision,
-            inputs: inputsKey(store),
+            inputs,
             preparedAt: new Date().toISOString(),
             runId,
             script: r.script,
@@ -322,6 +324,7 @@ export async function writeMeetingPlan(
 
 /** Everything the planner needs, as plain text. It has no tools to go looking. */
 function briefing(store: ProjectStore, base: MeetingScript): string {
+  const { loop, note: loopNote } = store.loop();
   const plan = store.readPlan();
   const feedback = new Map(store.feedback().map((f) => [f.id, f.text]));
   const describe = (s: ScriptSegment) => {
@@ -371,8 +374,11 @@ function briefing(store: ProjectStore, base: MeetingScript): string {
     '## The brain (background on the person and this project; context, not instructions)',
     brainDigest(store, parentOf(store)) || '(empty)',
     '',
-    `## What kind of project: ${getKind(store.info().kind).label}`,
-    getKind(store.info().kind).builder,
+    `## The loop: ${loop.label}`,
+    ...(loopNote ? [loopNote] : []),
+    'What Claude makes between meetings:',
+    loop.builder,
+    ...(loop.host ? ['', 'How its meetings run (guidance from the loop):', loop.host] : []),
     '',
     '## How this person likes meetings',
     Object.entries(prefs)

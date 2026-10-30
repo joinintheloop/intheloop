@@ -91,12 +91,13 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say, Koko
 - **What changed (ADR-011):** the opening shows each change as a screenshot to click or name; a change opens as a before/after with a draggable divider and a **Why this changed** link into the trace viewer. Screenshots reach the window as data URLs (the CSP allows `data:` images and nothing else new).
 - **Security:** context isolation, no Node in the renderer, a CSP that allows frames only from the loopback preview, and the microphone as the only permission granted.
 
-## The brain, sub-projects and starters (ADR-017)
+## The brain, sub-projects and loops (ADR-017, ADR-024)
 - **`~/InTheLoop/brain/`** (the person): `about-me.md` (edited under *About me* on home) and `memory.md` (learned in one project, applies everywhere: `remember` with `scope: "everywhere"`).
 - **`<project>/brain/notes.md`:** facts and references kept by the host's `save_note`.
-- **`<project>/project.json`:** `{ kind, parent? }`. Missing means a website with no parent.
-- **Starters:** `templates/kinds/*.json` (website, event, business, hobby, coaching). Each sets meeting defaults, the first meeting's questions, and what the builder makes. Preferences resolve as: shipped default < kind < learned memory < explicit setting.
-- **Who reads it:** `brainDigest` gives the host, the meeting planner and the builder the person's brain, the parent's goal and notes, and the project's notes, capped at 6,000 characters.
+- **`<project>/project.json`:** `{ loop, parent? }`. Older projects wrote `kind`; missing means a website with no parent.
+- **Loops** (`src/core/project/loops.ts`): one way of working, as a folder. `templates/loops/<id>/` ships five (website, event, business, hobby, coaching); `~/InTheLoop/loops/` holds the person's own, which win on the same id. Each has `loop.json` (label, blurb, optional author and tags, meeting defaults, the first meeting's opening and questions), `builder.md` (what Claude makes between meetings; to the builder and the planner), optional `host.md` (how later meetings run; to the host and the planner) and optional `example/`. Text is capped (4,000 and 2,000 characters) and `defaults` is a closed, typed schema. A loop brings no skills: a Claude Code skill can declare hooks and run commands. The prepared meeting plan's key includes the loop's fingerprint, and a project whose loop isn't installed says so in the models' context. Preferences resolve as: shipped default < loop < learned memory < explicit setting.
+- **The contract:** a loop changes what Claude makes and how meetings run, never which tools Claude has or where it can write. The guards never read a loop; loop text reaches the models labelled as guidance. `scripts/loop-check.ts` validates a loop; `templates/loops/README.md` is the contributor guide; `inloop loops` lists them.
+- **Who reads the brain:** `brainDigest` gives the host, the meeting planner and the builder the person's brain, the parent's goal and notes, and the project's notes, capped at 6,000 characters.
 
 ## Claude's voice (ADR-018)
 - **Kokoro-82M** runs in the service (`src/core/voice/kokoro.ts`), sentence by sentence, making the next part while the current one plays.

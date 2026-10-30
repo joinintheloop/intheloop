@@ -22,7 +22,7 @@ open "mac/build/In the Loop.app"
 
 (`npm run app` runs the older Electron build.)
 
-Pick or create a project, or start from a starter: plan an event, start a business, pick up a hobby, or coaching. Before every meeting there's a device check, like a video call's: see that your mic hears you, pick your mic and speaker, test the speaker, and optionally turn on your camera (only you see it; video never leaves your Mac). In the meeting it listens the whole time, like a normal call. Mute with ⌘D, or switch to push-to-talk in the side panel. Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
+Pick or create a project, or start from a **loop**: plan an event, start a business, pick up a hobby, or coaching. A loop is one way of working with Claude, as a folder: the first meeting's questions, what gets built in between, and how later meetings run. Write your own in `~/InTheLoop/loops/`, or contribute one (see [`templates/loops/README.md`](templates/loops/README.md)). A loop can change what Claude makes and how meetings run, never which tools Claude has or where it can write. Before every meeting there's a device check, like a video call's: see that your mic hears you, pick your mic and speaker, test the speaker, and optionally turn on your camera (only you see it; video never leaves your Mac). In the meeting it listens the whole time, like a normal call. Mute with ⌘D, or switch to push-to-talk in the side panel. Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
 
 Claude presents whatever suits the work: a web page, a slide deck, a document or a spreadsheet, all on the same stage. Between meetings, **See the work** opens everything Claude has made. Pin any part, down to one slide or one cell, and leave a note; Claude gets it with a screenshot and starts on it if it's free.
 
@@ -37,7 +37,7 @@ Requires macOS, Node 22+, and Claude Code installed and logged in (or an API key
 ```bash
 npm install
 npm run inloop -- doctor --install       # checks auth + SDK, installs headless Chromium for screenshots
-npm run inloop -- new bakery             # creates ~/InTheLoop/bakery, its own git repo
+npm run inloop -- new bakery             # creates ~/InTheLoop/bakery, its own git repo (--loop event|business|hobby|coaching)
 npm run inloop -- meet bakery            # a live meeting in the terminal (add --voice to hear it)
 #   or replay a recorded meeting:
 npm run inloop -- process bakery fixtures/transcripts/onboarding-bakery.md

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { head } from '../project/git.js';
-import { getKind, type Kind } from '../project/kinds.js';
+import { type Loop, loopFingerprint } from '../project/loops.js';
 import { allTasks, findTask } from '../project/plan.js';
 import type { ProjectStore } from '../project/store.js';
 import { kindOf } from '../work/render.js';
@@ -38,9 +38,16 @@ export async function loadPrepared(store: ProjectStore): Promise<PreparedPlan | 
   return p;
 }
 
-/** What else a plan is written from besides HEAD and plan.md: the open questions. */
+/**
+ * What else a plan is written from besides HEAD and plan.md: the open questions, and the loop's
+ * guidance (editing a personal loop's host.md or builder.md makes a plan stale, ADR-024).
+ */
 export function inputsKey(store: ProjectStore): string {
-  return createHash('sha256').update(store.read('questions.md')).digest('hex').slice(0, 16);
+  return createHash('sha256')
+    .update(store.read('questions.md'))
+    .update(loopFingerprint(store.loop().loop))
+    .digest('hex')
+    .slice(0, 16);
 }
 
 /**
@@ -61,7 +68,7 @@ export async function prepareMeeting(
   opts: { fresh?: boolean } = {},
 ): Promise<MeetingScript> {
   const last = store.lastHeldMeeting();
-  if (!last) return onboardingScript(meetingId, getKind(store.info().kind));
+  if (!last) return onboardingScript(meetingId, store.loop().loop);
   if (!opts.fresh) {
     const prepared = await loadPrepared(store);
     if (prepared) return { ...prepared.script, meetingId };
@@ -169,10 +176,10 @@ export async function prepareMeeting(
   return { meetingId, kind: 'regular', prepStatus, segments, author: 'code' };
 }
 
-/** The first meeting: what the project is, then the kind's own questions, then a first plan. */
-function onboardingScript(meetingId: string, kind: Kind): MeetingScript {
-  const first = kind.id === 'website' ? 'What are we building?' : `${kind.label}: what is it?`;
-  const questions = kind.firstMeeting.questions;
+/** The first meeting: what the project is, then the loop's own questions, then a first plan. */
+function onboardingScript(meetingId: string, loop: Loop): MeetingScript {
+  const first = loop.id === 'website' ? 'What are we building?' : `${loop.label}: what is it?`;
+  const questions = loop.firstMeeting.questions;
   return {
     meetingId,
     kind: 'onboarding',
@@ -182,7 +189,7 @@ function onboardingScript(meetingId: string, kind: Kind): MeetingScript {
       {
         id: 'opening',
         title: 'Welcome',
-        say: kind.firstMeeting.opening,
+        say: loop.firstMeeting.opening,
         stage: {
           kind: 'agenda',
           items: [first, ...questions.map((q) => q.ask), 'First plan', 'Next meeting'].slice(0, 7),

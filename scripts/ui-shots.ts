@@ -141,7 +141,7 @@ function mockBridge(args: { scenario: string; site: string }) {
     status: 'waiting',
     changes: 0,
     openQuestions: 0,
-    kind: 'event',
+    loop: 'event',
     parent: 'crumb',
   };
   const projects =
@@ -339,6 +339,7 @@ function mockBridge(args: { scenario: string; site: string }) {
         blurb: 'A site for a business, an event or yourself. Claude builds it; you react to it.',
         lengthMinutes: 25,
         frequency: 'every 2 days',
+        source: 'shipped',
       },
       {
         id: 'event',
@@ -346,6 +347,7 @@ function mockBridge(args: { scenario: string; site: string }) {
         blurb: 'A party, a wedding, a trip or a launch: the plan, budget, guest list and to-dos.',
         lengthMinutes: 20,
         frequency: 'twice a week',
+        source: 'shipped',
       },
       {
         id: 'business',
@@ -354,6 +356,7 @@ function mockBridge(args: { scenario: string; site: string }) {
           'From idea to first customers: the one-pager, who it’s for, pricing and first steps.',
         lengthMinutes: 30,
         frequency: 'weekly',
+        source: 'shipped',
       },
       {
         id: 'hobby',
@@ -362,12 +365,23 @@ function mockBridge(args: { scenario: string; site: string }) {
           'Learn something new: a plan that fits your time, what to get, and what to practise.',
         lengthMinutes: 15,
         frequency: 'weekly',
+        source: 'shipped',
       },
       {
         id: 'coaching',
         label: 'Coaching or a goal',
         blurb: 'A goal you want to stick with: fitness, a habit, a career move.',
         lengthMinutes: 15,
+        frequency: 'weekly',
+        source: 'shipped',
+      },
+      {
+        id: 'thesis',
+        label: 'Write a thesis',
+        blurb: 'Chapters, a reading list and a timeline; a weekly check-in on what you wrote.',
+        author: 'Sam Okafor',
+        source: 'personal',
+        lengthMinutes: 20,
         frequency: 'weekly',
       },
     ],

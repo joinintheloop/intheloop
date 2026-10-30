@@ -2929,6 +2929,10 @@ button.round:not(.off) {
   line-height: 1.4;
   color: var(--ink-2);
 }
+.starter-by {
+  font-size: 12px;
+  color: var(--ink-3);
+}
 .start-defaults {
   margin: 0;
   font-size: 13px;

@@ -35,7 +35,7 @@ import type { StageItem } from '../core/meeting/stage.js';
 import { LivePreview } from '../core/preview/live.js';
 import { ensureHomeBrain, readAboutMe, writeAboutMe } from '../core/project/brain.js';
 import { commit, discardChanges } from '../core/project/git.js';
-import { listKinds } from '../core/project/kinds.js';
+import { listLoops } from '../core/project/loops.js';
 import { allTasks } from '../core/project/plan.js';
 import { createProject, openProject } from '../core/project/scaffold.js';
 import { dueBooking } from '../core/project/store.js';
@@ -143,9 +143,9 @@ export class InLoopService {
       case 'projects:create': {
         const n = str(a, 63) ?? '';
         const o = (b ?? {}) as Record<string, unknown>;
-        const kind = str(o.kind, 31);
+        const loop = str(o.loop, 31) ?? str(o.kind, 31);
         const parent = str(o.parent, 63);
-        await createProject(n, undefined, { ...(kind && { kind }), ...(parent && { parent }) });
+        await createProject(n, undefined, { ...(loop && { loop }), ...(parent && { parent }) });
         return this.summary(n);
       }
       case 'work:list': {
@@ -171,12 +171,16 @@ export class InLoopService {
         return this.leaveNote(store, text, parseAnchor(str(c, 2000)));
       }
       case 'projects:starters':
-        return listKinds().map((k) => {
-          const m = (k.defaults.meeting ?? {}) as { lengthMinutes?: number; frequency?: string };
+        return listLoops({
+          onProblem: (p, e) => console.warn(`[loops] skipped ${p}: ${e.message}`),
+        }).map((l) => {
+          const m = (l.defaults.meeting ?? {}) as { lengthMinutes?: number; frequency?: string };
           return {
-            id: k.id,
-            label: k.label,
-            blurb: k.blurb,
+            id: l.id,
+            label: l.label,
+            blurb: l.blurb,
+            ...(l.author && { author: l.author }),
+            source: l.source,
             lengthMinutes: m.lengthMinutes ?? 25,
             frequency: m.frequency ?? 'every 2 days',
           };
@@ -329,7 +333,7 @@ export class InLoopService {
     const info = store.info();
     return {
       name,
-      kind: info.kind,
+      loop: info.loop,
       ...(info.parent && { parent: info.parent }),
       title: plan.title || name,
       // A new project's plan says "_Not set yet._"; show nothing rather than raw markdown.

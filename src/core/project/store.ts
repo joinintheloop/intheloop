@@ -15,7 +15,7 @@ import type { TraceWriter } from '../trace/writer.js';
 import { PACKAGE_ROOT } from '../version.js';
 import { NOTES, sharedMemories } from './brain.js';
 import { formatItem, type Item, type ItemStatus, parseItem } from './items.js';
-import { getKind } from './kinds.js';
+import { type ListLoopsOptions, LOOP_ID, type Loop, loopFor, personalLoopsDir } from './loops.js';
 import { findTask, formatPlan, type Plan, parsePlan } from './plan.js';
 
 /**
@@ -355,23 +355,36 @@ export class ProjectStore {
       .at(-1);
   }
 
-  // ── what kind of project, its parent, its notes (ADR-017) ─────────────────────────────
+  // ── which loop, its parent, its notes (ADR-017, ADR-024) ──────────────────────────────
 
-  /** `project.json`: the project's kind and, for a sub-project, its parent. Older projects have
-   * none, and are websites with no parent. */
-  info(): { kind: string; parent?: string } {
+  /** `project.json`: the project's loop and, for a sub-project, its parent. Older projects wrote
+   * `kind` instead of `loop`, or nothing at all: those are websites with no parent. */
+  info(): { loop: string; parent?: string } {
     try {
       const raw = JSON.parse(this.read('project.json') || '{}') as {
+        loop?: unknown;
         kind?: unknown;
         parent?: unknown;
       };
+      const loop = typeof raw.loop === 'string' ? raw.loop : raw.kind;
+      // A hand-edited value that isn't an id would otherwise reach prompts as it is.
       return {
-        kind: typeof raw.kind === 'string' ? raw.kind : 'website',
+        loop: typeof loop === 'string' && LOOP_ID.test(loop) ? loop : 'website',
         ...(typeof raw.parent === 'string' && { parent: raw.parent }),
       };
     } catch {
-      return { kind: 'website' };
+      return { loop: 'website' };
     }
+  }
+
+  /** Where this project's personal loops live: beside it, in its home (never the developer's). */
+  loopOptions(): ListLoopsOptions {
+    return { personal: personalLoopsDir(dirname(this.dir)) };
+  }
+
+  /** The loop this project runs in, and a note when the one it names isn't installed. */
+  loop(): { loop: Loop; note?: string } {
+    return loopFor(this.info(), this.loopOptions());
   }
 
   /** Facts and references for this project, kept in its brain. */
@@ -436,8 +449,8 @@ export class ProjectStore {
    */
   preferences(): Record<string, unknown> {
     const defaults = JSON.parse(readFileSync(DEFAULTS_FILE, 'utf8')) as Record<string, unknown>;
-    // shipped default < the project kind's default < learned memory < explicit setting
-    const resolved = { ...flatten(defaults), ...flatten(getKind(this.info().kind).defaults) };
+    // shipped default < the loop's default < learned memory < explicit setting
+    const resolved = { ...flatten(defaults), ...flatten(this.loop().loop.defaults) };
     // Learned in any project and meant for all of them, then learned in this one.
     for (const m of sharedMemories(dirname(this.dir))) {
       if (m.attrs.key && m.attrs.value !== undefined) resolved[m.attrs.key] = coerce(m.attrs.value);
