@@ -71,6 +71,24 @@ export interface WorkItem {
   updatedAt: string;
 }
 
+/** The latest Google copy of a piece of work (ADR-022). */
+export interface GoogleExport {
+  path: string;
+  /** "Google Docs", "Google Sheets" or "Google Slides". */
+  app: string;
+  url: string;
+  exportedAt: string;
+}
+
+/** One of the person's own connectors, as their Claude Code reports it (ADR-022). */
+export interface Connector {
+  name: string;
+  /** "Google Drive" for "claude.ai Google Drive". */
+  label: string;
+  status: string;
+  tools: number;
+}
+
 /** One block on the home calendar. */
 export interface CalendarEvent {
   project: string;
@@ -273,6 +291,12 @@ export interface InLoopApi {
     text: string,
     anchor?: string,
   ): Promise<{ id: string; building: boolean }>;
+  /** The latest Google copy of each piece of work, by path. */
+  workExports(project: string): Promise<Record<string, GoogleExport>>;
+  /** Makes a Google Doc, Sheet or Slides copy through the person's own connectors. */
+  workExport(project: string, path: string): Promise<GoogleExport>;
+  /** The connectors the person has in Claude (refresh: ask Claude Code again). */
+  connectors(refresh?: boolean): Promise<Connector[]>;
   /** The kinds of project you can start, with their suggested defaults. */
   starters(): Promise<Starter[]>;
   /** The person's own brain: what Claude should know in every project. */

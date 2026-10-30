@@ -33,6 +33,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 | `src/core/project/` | `ProjectStore` (the only writer of managed files), plan/item parsing, app-owned git, scaffolding. |
 | `src/core/builder/` | Builder role options, its 5 tools, headless screenshots (from a loopback server that serves only `site/`; every other request is blocked, including `file://`), the per-project queue and lock. |
 | `src/core/meeting/` | Phase reducer, host tools, `Channel` port, inbox, prep (`prepare.ts` code-built script, `presenter.ts` model-written plan, ADR-016), the session orchestrator, and `changes.ts` (what changed since the last meeting, with before/after screenshots rendered from git, ADR-011). |
+| `src/core/connectors/` | The person's own Claude connectors, called with no model turn, and the copy to Google Docs, Sheets and Slides (ADR-022). |
 | `src/core/calendar/` | `.ics` invites and prefilled Google Calendar links for booked meetings (ADR-010). |
 | `src/core/links.ts` | Strict parsing of `inloop://session/<project>/<meeting>` links. |
 | `src/service/` | `InLoopService`: everything the app does (projects, meetings and the build after them, voice in, trace and calendar lookups), shell-neutral, with all input validation. `AppChannel` (the meeting's channel for any window). `stdio.ts` serves it as newline-delimited JSON-RPC to non-Electron shells (ADR-012). |
@@ -109,6 +110,11 @@ src/core/voice/     SpeechToText (whisper.cpp) and TextToSpeech (macOS say, Koko
 - **Rendering:** the site server renders decks, documents and sheets to pages (`src/core/work/render.ts`) with stable ids for pins (`#slide-3`, `#cell-B4`, `#para-7`). The stage, screenshots and before/after need nothing special.
 - **The Work shelf:** `listWork` (`src/core/work/list.ts`) feeds the Work menu in the meeting's stage bar (back and forward, phone or desktop width, slide controls) and the Work view between meetings.
 - **Notes:** `work:note` saves a note as feedback with a screenshot, adds a plan task linked to it, and starts a build when Claude is free.
+
+## Outside tools: the person's Claude connectors (ADR-022)
+- The app has no integrations of its own. `src/core/connectors/session.ts` opens the person's Claude Code with no tools and no prompt, lists their connectors (`connectors:list`, shown on Home as **Connected tools**) and calls connector tools over the SDK's `mcp_call` control request, with no model turn.
+- **Copy to Google** (`src/core/connectors/google.ts`, `work:export`): a document goes as HTML to a Google Doc, a sheet as CSV to a Google Sheet, a deck to Google Slides through one batch of Slides requests. Only work on the shelf can be copied. Each copy is new; `.inloop/exports.json` keeps them and the Work view links the latest.
+- The host and builder still run with connectors turned off (ADR-005).
 
 ## Roles
 

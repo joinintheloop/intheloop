@@ -15,6 +15,15 @@ import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
 import { closeBrowser, screenshotSite } from '../core/builder/screenshot.js';
 import { inviteFor } from '../core/calendar/invite.js';
 import { inloopHome, loadConfig } from '../core/config.js';
+import {
+  type ExportRecord,
+  exportToGoogle,
+  GOOGLE_APP,
+  googleKind,
+  latestExports,
+  toolsFor,
+} from '../core/connectors/google.js';
+import { type Connectors, connectorLabel, openConnectors } from '../core/connectors/session.js';
 import { promote, rateRun } from '../core/evals/candidates.js';
 import type { InLoopLink } from '../core/links.js';
 import { parseAnchor } from '../core/meeting/anchor.js';
@@ -76,7 +85,13 @@ export interface ServiceOptions {
   audioOut?: AudioOut;
   /** Promoting a run writes an eval case into the source repo, so only dev builds may. */
   allowPromote: boolean;
+  /** The person's connectors through their Claude Code (ADR-022). Tests pass a fake. */
+  connectors?: () => Connectors;
 }
+
+const CONNECTORS_TTL_MS = 5 * 60_000;
+
+type ConnectorView = { name: string; label: string; status: string; tools: number };
 
 /** Where a calendar invite should open: a file for the OS to open, or a web page. */
 export type CalendarTarget = { kind: 'path' | 'url'; value: string };
@@ -137,6 +152,16 @@ export class InLoopService {
         const store = openProject(str(a, 63) ?? '');
         return listWork(join(store.dir, 'site'));
       }
+      case 'work:exports': {
+        const store = openProject(str(a, 63) ?? '');
+        return Object.fromEntries(
+          Object.entries(latestExports(store.dir)).map(([k, r]) => [k, googleExport(r)]),
+        );
+      }
+      case 'work:export':
+        return this.exportWork(str(a, 63) ?? '', str(b, 500) ?? '');
+      case 'connectors:list':
+        return this.connectorList(a === true);
       case 'work:preview':
         return this.workPreview(str(a, 63) ?? '', b === true);
       case 'work:note': {
@@ -763,6 +788,50 @@ export class InLoopService {
    * A note on the work between meetings, with what it's about (a pin) and a screenshot of it. It
    * becomes feedback, so the next build or meeting picks it up (ADR-019).
    */
+  private connectorCache: { at: number; list: ConnectorView[] } | undefined;
+
+  private openConnectors(): Connectors {
+    return (this.opts.connectors ?? openConnectors)();
+  }
+
+  /** The person's connectors, from their own Claude Code; asked at most every few minutes. */
+  private async connectorList(refresh: boolean): Promise<ConnectorView[]> {
+    const cached = this.connectorCache;
+    if (cached && !refresh && Date.now() - cached.at < CONNECTORS_TTL_MS) return cached.list;
+    const c = this.openConnectors();
+    try {
+      const list = (await c.servers()).map((s) => ({
+        name: s.name,
+        label: connectorLabel(s.name),
+        status: s.status,
+        tools: s.tools.length,
+      }));
+      this.connectorCache = { at: Date.now(), list };
+      return list;
+    } finally {
+      c.close();
+    }
+  }
+
+  /**
+   * A Google copy of one piece of work, made through the person's own connectors. Only paths
+   * on the Work shelf, so the window can't name any other file.
+   */
+  private async exportWork(project: string, path: string) {
+    const store = openProject(project);
+    const item = listWork(join(store.dir, 'site')).find((i) => i.path === path);
+    const kind = item && googleKind(item.path);
+    if (!kind) throw new Error('Only documents, sheets and slide decks go to Google.');
+    const c = this.openConnectors();
+    try {
+      const have = new Set((await c.servers()).flatMap((s) => s.tools));
+      if (!toolsFor(kind).every((t) => have.has(t))) throw new Error(CONNECT_GOOGLE);
+      return googleExport(await exportToGoogle(c, store.dir, path));
+    } finally {
+      c.close();
+    }
+  }
+
   private async leaveNote(
     store: ReturnType<typeof openProject>,
     text: string,
@@ -885,3 +954,14 @@ export class InLoopService {
     };
   }
 }
+
+const googleExport = (r: ExportRecord) => ({
+  path: r.path,
+  app: GOOGLE_APP[r.kind],
+  url: r.url,
+  exportedAt: r.exportedAt,
+});
+
+/** What to tell someone whose Google connector isn't there, or isn't reachable. */
+export const CONNECT_GOOGLE =
+  'Connect Google Drive in Claude first (claude.ai → Settings → Connectors), with Claude Code signed in to the same Claude account.';

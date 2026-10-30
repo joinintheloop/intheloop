@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CalendarEvent,
+  Connector,
   InLoopApi,
   ProjectStatus,
   ProjectSummary,
@@ -119,7 +120,7 @@ export function Home({
   const [needsTools, setNeedsTools] = useState(false);
   const [week, setWeek] = useState(() => startOfWeek(new Date()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [sheet, setSheet] = useState<'start' | 'brain' | null>(null);
+  const [sheet, setSheet] = useState<'start' | 'brain' | 'tools' | null>(null);
 
   const refresh = useCallback(() => {
     void api().listProjects().then(setProjects);
@@ -222,6 +223,9 @@ export function Home({
               Claude account
             </button>
           )}
+          <button type="button" className="link" onClick={() => setSheet('tools')}>
+            Connected tools
+          </button>
           {onAudio && (
             <button type="button" className="link" onClick={onAudio}>
               Audio and voice
@@ -284,6 +288,11 @@ export function Home({
       {sheet === 'brain' && (
         <Sheet title="About me" onClose={() => setSheet(null)}>
           <AboutMe onClose={() => setSheet(null)} />
+        </Sheet>
+      )}
+      {sheet === 'tools' && (
+        <Sheet title="Connected tools" onClose={() => setSheet(null)}>
+          <ConnectedTools onClose={() => setSheet(null)} />
         </Sheet>
       )}
     </div>
@@ -737,6 +746,71 @@ function Sheet({
       >
         <h2>{title}</h2>
         {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The connectors the person has in Claude (ADR-022). In the Loop adds none of its own: what's
+ * connected in Claude is what it can use, through their Claude Code.
+ */
+function ConnectedTools({ onClose }: { onClose: () => void }) {
+  const [list, setList] = useState<Connector[] | null>(null);
+  const [error, setError] = useState('');
+  const load = (refresh: boolean) => {
+    setList(null);
+    setError('');
+    void api()
+      .connectors(refresh)
+      .then(setList)
+      .catch((e: Error) => {
+        setList([]);
+        setError(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+      });
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load once when the sheet opens
+  useEffect(() => load(false), []);
+  return (
+    <div className="tools-sheet">
+      <p className="start-defaults">
+        In the Loop uses the tools you've connected in Claude, through your Claude Code. Right now
+        that's copying documents, sheets and decks to Google. Add or remove tools at claude.ai, in
+        Settings → Connectors.
+      </p>
+      {list === null ? (
+        <p className="start-defaults">Asking Claude Code…</p>
+      ) : list.length ? (
+        <ul className="tools-list">
+          {list.map((c) => (
+            <li key={c.name}>
+              <span className="tools-name">{c.label}</span>
+              <span className={`tools-state ${c.status === 'connected' ? 'ok' : ''}`}>
+                {c.status === 'connected'
+                  ? 'Connected'
+                  : c.status === 'needs-auth'
+                    ? 'Needs sign-in in Claude'
+                    : c.status}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !error && (
+          <p className="start-defaults">
+            No tools found. Connect some at claude.ai, and check Claude Code is signed in to the
+            same Claude account.
+          </p>
+        )
+      )}
+      {error && <p className="error">{error}</p>}
+      <div className="start-row">
+        <button type="button" className="quiet" onClick={() => load(true)}>
+          Check again
+        </button>
+        <button type="button" className="quiet" onClick={onClose}>
+          Close
+        </button>
       </div>
     </div>
   );

@@ -24,4 +24,4 @@ Option 3 now, with Google as an export and sync step on top later.
 - **Everything stays in the project's history.** Every piece of work is a file in git, so before/after, "why did this change" and pins work the same for a spreadsheet as for a web page.
 - **No sign-in and nothing leaves the Mac.**
 - **Measured:** a live build on a "Plan an event" project chose a sheet for the budget and the guest list, a document for the plan and a deck for the family pitch, all unprompted beyond the new guidance (`run_01m64kqxhkp873t9s3fkc90s4a`). `scripts/work-shots.ts` rendered all ten views with no errors or overflow.
-- **Google later:** export a deck to Slides, a document to Docs and a sheet to Sheets, and read comments back, using `drive.file` (files the app created) to keep Google's review light. The stage model doesn't change.
+- **Google later:** export a deck to Slides, a document to Docs and a sheet to Sheets, and read comments back, using `drive.file` (files the app created) to keep Google's review light. The stage model doesn't change. (Built in ADR-022, through the person's own Claude connectors instead of an OAuth client.)

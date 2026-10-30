@@ -313,6 +313,25 @@ function mockBridge(args: { scenario: string; site: string }) {
     ],
     workPreview: async () => ({ origin: site.replace(/\/$/, '') }),
     workNote: async () => ({ id: 'fb_1', building: true }),
+    workExports: async () => ({
+      'budget.csv': {
+        path: 'budget.csv',
+        app: 'Google Sheets',
+        url: 'https://docs.google.com/spreadsheets/d/x',
+        exportedAt: at(0, 9),
+      },
+    }),
+    workExport: async () => {
+      throw new Error(
+        'Connect Google Drive in Claude first (claude.ai → Settings → Connectors), with Claude Code signed in to the same Claude account.',
+      );
+    },
+    connectors: async () => [
+      { name: 'claude.ai Google Drive', label: 'Google Drive', status: 'connected', tools: 11 },
+      { name: 'claude.ai Google Slides', label: 'Google Slides', status: 'connected', tools: 4 },
+      { name: 'claude.ai Slack', label: 'Slack', status: 'connected', tools: 27 },
+      { name: 'claude.ai Spotify', label: 'Spotify', status: 'needs-auth', tools: 0 },
+    ],
     starters: async () => [
       {
         id: 'website',
@@ -439,6 +458,7 @@ const STEPS: Step[] = [
   { name: 'account-no-claude', scenario: 'no-claude' },
   { name: 'start-sheet', scenario: 'home-ready', go: ['.new-link'] },
   { name: 'about-me', scenario: 'home-ready', go: ['.side-links .link'] },
+  { name: 'connected-tools', scenario: 'home-ready', go: ['text=Connected tools'] },
   { name: 'voice-step', scenario: 'home-ready', go: ['text=Audio and voice'] },
   { name: 'prejoin', scenario: 'home-ready', go: ['.nextup .join'] },
   { name: 'meeting', scenario: 'meeting', go: ['.nextup .join', 'button.join'] },
@@ -448,6 +468,20 @@ const STEPS: Step[] = [
   { name: 'meeting-deck', scenario: 'meeting-deck', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-sheet', scenario: 'meeting-sheet', go: ['.nextup .join', 'button.join'] },
   { name: 'work-view', scenario: 'home-ready', go: ['text=See the work'] },
+  {
+    name: 'work-google',
+    scenario: 'home-ready',
+    go: [
+      'text=See the work',
+      '.shelf-item:has-text("The plan for the day")',
+      'text=Copy to Google Docs',
+    ],
+  },
+  {
+    name: 'work-google-copied',
+    scenario: 'home-ready',
+    go: ['text=See the work', '.shelf-item:has-text("Budget")'],
+  },
   {
     name: 'work-view-sheet',
     scenario: 'home-ready',

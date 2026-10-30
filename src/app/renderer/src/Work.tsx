@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { InLoopApi, ProjectSummary, WorkItem } from '../../shared/ipc';
+import type { GoogleExport, InLoopApi, ProjectSummary, WorkItem } from '../../shared/ipc';
 import { anchorFor, type Look, toLook } from './look';
 
 /**
@@ -211,6 +211,79 @@ export function WorkShelf({
   );
 }
 
+const GOOGLE_APP: Partial<Record<WorkItem['kind'], string>> = {
+  doc: 'Google Docs',
+  sheet: 'Google Sheets',
+  slides: 'Google Slides',
+};
+
+/**
+ * A Google copy of the open document, sheet or deck, made through the person's own Google
+ * connectors in Claude (ADR-022). The file here stays the original; each copy is fresh.
+ */
+export function GoogleCopy({ project, item }: { project: string; item: WorkItem | undefined }) {
+  const [copies, setCopies] = useState<Record<string, GoogleExport>>({});
+  const [busy, setBusy] = useState(false);
+  // An error belongs to the piece of work it happened on.
+  const [error, setError] = useState<{ path: string; text: string } | null>(null);
+  useEffect(() => {
+    void api()
+      .workExports(project)
+      .then(setCopies)
+      .catch(() => {});
+  }, [project]);
+  const app = item && GOOGLE_APP[item.kind];
+  if (!item || !app) return null;
+  const copy = copies[item.path];
+  const make = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api().workExport(project, item.path);
+      setCopies((c) => ({ ...c, [item.path]: r }));
+    } catch (e) {
+      setError({
+        path: item.path,
+        text: (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="google-copy">
+      {copy ? (
+        <>
+          {/* The shells open new windows' web links in the browser. */}
+          <button
+            type="button"
+            className="join"
+            onClick={() => window.open(copy.url, '_blank', 'noopener')}
+          >
+            Open in {app}
+          </button>
+          <button type="button" className="link" disabled={busy} onClick={() => void make()}>
+            {busy ? 'Copying…' : 'Make a fresh copy'}
+          </button>
+          <p className="google-when">
+            Copied{' '}
+            {new Date(copy.exportedAt).toLocaleString([], {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })}
+            . Later changes here aren't in it.
+          </p>
+        </>
+      ) : (
+        <button type="button" className="quiet" disabled={busy} onClick={() => void make()}>
+          {busy ? `Copying to ${app}…` : `Copy to ${app}`}
+        </button>
+      )}
+      {error?.path === item.path && <p className="error small">{error.text}</p>}
+    </div>
+  );
+}
+
 /**
  * Between meetings: browse everything Claude made, pin any part of it, and leave a note. The note
  * becomes feedback with its screenshot, so the next build or meeting picks it up.
@@ -299,6 +372,10 @@ export function WorkView({ project, onBack }: { project: ProjectSummary; onBack:
           Everything Claude has made. Open anything, pin a part, leave a note.
         </p>
         <WorkShelf items={items} page={history.page} onOpen={open} />
+        <GoogleCopy
+          project={project.name}
+          item={items.find((i) => i.path === history.page?.split('#')[0])}
+        />
       </aside>
       <main className="work-main">
         <WorkBar
