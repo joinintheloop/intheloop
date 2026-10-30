@@ -339,3 +339,21 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Next:** Google export through the connectors, the Intel DMG, then going public when the owner says so.
 
+## 2026-10-29: What the field says, from a hub
+
+**Built:**
+- `docs/brain/field/`: claims from AI leaders, builders and users with provenance (who, where, date, timestamp, link), six topic pages on what we believe, and `applied.md` for where a claim changed something here (#1, ADR-023).
+- The claims don't come from this repo. A private hub, `ai-brain`, finds each source once (a watchlist of podcasts, blogs, release feeds and Reddit), transcribes it, files a claim with a checked quote, and sends a weekly pull request to each project brain that wants it. In the Loop is one of several; the others are the owner's private projects.
+- A `/brain` skill for adding a source from any terminal, asking the brain a question, and recording where a claim was applied.
+- Seven seed claims, including today's Sam Altman episode of Cheeky Pint. The owner's note said "at 14:00"; the captions put it at 00:13:58, and the quote is filed with the caption wording.
+
+**Broke:**
+- YouTube captions failed until yt-dlp was given node as its JavaScript runtime (`No supported JavaScript runtime could be found`).
+- Reddit's `.json` endpoints return 403 from here; the RSS feeds work, then return 429 when hit back to back. The fetcher now paces them.
+- OpenAI's harness-engineering post returned 403 to a plain fetch, so that claim is filed as unverified, read through a mirror.
+
+**Learned:** every claim should carry a `why-here` line written for the project that receives it. Without it, the same quote reads as trivia in one repo and as evidence in another. That lives in the hub's `sorter.md` and in each delivered file.
+
+**Numbers:** no model runs in this repo. The hub's first sorting run (headless, Sonnet, plan usage) was still running when this entry was written; its result is in the hub's `digests/`.
+
+**Next:** review #1; install the hub's weekly schedule; see whether the first digest's bar is right before trusting the sweep.

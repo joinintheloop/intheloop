@@ -7,6 +7,7 @@ What we know that isn't code: the thinking behind In the Loop, what the owner ha
 | [`philosophy.md`](philosophy.md) | The thesis: why meetings instead of chat, why not an editor and a CLI |
 | [`owner-notes.md`](owner-notes.md) | Durable things the owner said: preferences, decisions, product direction, with the date |
 | [`research/`](research/) | One dated file per finding: the question, what we found, the evidence and sources, what we decided |
+| [`field/`](field/) | What the field says: claims from AI leaders, builders and users with provenance, delivered weekly from the private ai-brain hub, plus topic pages and where each claim was applied (ADR-023) |
 | `private/` | Gitignored. Notes that shouldn't go public with the repo (people, money, unreleased plans) |
 
 **Adding to it:**
