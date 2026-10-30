@@ -21,7 +21,7 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 - `npm run redteam`: live guardrail check
 
 ## The brain
-`docs/brain/` holds what isn't code: the philosophy, durable things the owner said (`owner-notes.md`), and dated research. Read it before product decisions. When the owner states a lasting preference or direction, add it to `owner-notes.md` (quoted, dated). When you research or measure something, add `research/YYYY-MM-DD-topic.md`. `docs/brain/private/` is gitignored, for anything that shouldn't go public. `docs/brain/field/` is what the field says, delivered from the private ai-brain hub as weekly `brain/<week>` PRs; `/brain add <url>` sends a source there, `/brain apply` records what a claim changed here (ADR-023).
+`docs/brain/` holds what isn't code: the philosophy, durable things the owner said (`owner-notes.md`), and dated research. Read it before product decisions. When the owner states a lasting preference or direction, add it to `owner-notes.md` (quoted, dated). When you research or measure something, add `research/YYYY-MM-DD-topic.md`. Anything that shouldn't go public goes in the private companion repo, `~/Documents/intheloop-private/brain/` (`docs/brain/private/` here is gitignored as a fallback). `docs/brain/field/` is what the field says, delivered from the private ai-brain hub as weekly `brain/<week>` PRs; `/brain add <url>` sends a source there, `/brain apply` records what a claim changed here (ADR-023).
 
 ## Layout
 - `src/core/`: everything headless. **No CLI or Electron imports here.** The Electron main process (M3), the eval runner (M2) and a future phone or email channel all reuse it, so anything UI-specific goes behind the `Channel` port.
