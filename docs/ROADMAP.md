@@ -63,7 +63,7 @@ Codex on the person's own ChatGPT plan, as a second agent for the host, builder 
 In build order:
 1. Step-by-step setup when no agent is installed, which teaches people to install only from official sites (#19).
 2. Start the agent when a loop is opened, and show it getting ready, on top of #17 (#18).
-3. Listening only or no audio as a full meeting with a chat sidebar, then Meet-style views (#25).
+3. Listening only or no audio as a full meeting with a chat sidebar, then Meet-style views (#25), with click to go next between slides and sections, which also cuts the host off (#36).
 4. A loop cursor and ring for pointing at the stage (#20).
 5. A brain across loops: a short loop index, memory split into do and don't, and the host saying when a "don't" applies; a Brain screen later (#21).
 6. Share one of your windows live in a meeting, with sending to the model consented separately from capture (#22).
@@ -75,6 +75,7 @@ Codex and Fable reviewed this order on 2026-10-30. Setup moved first because wit
 Grouped by where they appear, so each fits an existing screen (see `docs/brain/ui-principles.md`). These come after the "Next up" list.
 - **Before the meeting** (#27): pre-read, ready-time forecast, homework for you, build diary, your week in loops.
 - **How the host runs the meeting** (#28): hard stop, how's-it-feeling check-in, looking back every fifth round, finish that thought, catch the misunderstanding, teach the voice a name.
+- **Explaining the app** (#35): the host shows the approved loop graphic when asked how In the Loop works.
 - **Trust on the stage** (#29): put it back, receipts, keep this working, audition the other answer, open on phone, and later meeting inside the work.
 - **Side panel and end screen** (#30): parking lot, minutes with a grace window, small sounds.
 - **Between meetings** (#31): nudges, autonomy dial, publishing the live site through your connector.
