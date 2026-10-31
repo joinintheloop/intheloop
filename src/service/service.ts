@@ -6,6 +6,7 @@ import {
   type Answer,
   type CalendarEvent,
   CLAUDE_VOICES,
+  type Notice,
   type ProjectStatus,
   type ProjectSummary,
   type SessionLinkInfo,
@@ -71,6 +72,7 @@ import {
 } from '../core/voice/providers.js';
 import { listWork } from '../core/work/list.js';
 import { AppChannel, prepareLine } from './app-channel.js';
+import { buildNotice, NudgeLedger, reminderPlan } from './notices.js';
 
 /**
  * Everything the app does, with no window in it: projects, voice settings, running a meeting
@@ -295,6 +297,9 @@ export class InLoopService {
       }
       case 'calendar:target':
         return this.calendarTarget(a, b, c);
+      case 'notices:plan':
+        // The reminders the shell should have pending; it replaces whatever else it has.
+        return { reminders: reminderPlan(await this.listProjects(), new Date()) };
       case 'join:info': {
         const project = str(a, 63) ?? '';
         const id = str(b, 64);
@@ -732,21 +737,50 @@ export class InLoopService {
           console.warn(`[prep] using the fixed script: ${prep.errors.join('; ')}`);
         const n = b.state.commits.length;
         const q = b.state.questions.length;
+        const status = b.outcome.isError ? 'failed' : 'done';
+        const notice = await this.buildNotice(project, status, n, q).catch(() => undefined);
         emit({
           type: 'build',
           project,
-          status: b.outcome.isError ? 'failed' : 'done',
+          status,
           text: `Claude is ready: ${n} change${n === 1 ? '' : 's'} to show${q ? `, ${q} question${q === 1 ? '' : 's'} for you` : ''}. You can meet before the booked time.`,
+          ...(notice && { notice }),
         });
         emit(this.usageEvent());
       } catch (err) {
-        emit({ type: 'build', project, status: 'failed', text: (err as Error).message });
+        const notice = await this.buildNotice(project, 'failed', 0, 0).catch(() => undefined);
+        emit({
+          type: 'build',
+          project,
+          status: 'failed',
+          text: (err as Error).message,
+          ...(notice && { notice }),
+        });
       } finally {
         if (this.jobs.get(project) === job) this.jobs.delete(project);
         emit({ type: 'projects-changed' });
       }
     })();
     job.finished = done;
+  }
+
+  /** The notification a finished build earns, within the nudge limit (notices.ts). */
+  private async buildNotice(
+    project: string,
+    status: 'done' | 'failed',
+    changes: number,
+    questions: number,
+  ): Promise<Notice | undefined> {
+    const ledger = new NudgeLedger(inloopHome());
+    const now = new Date();
+    const d = buildNotice(
+      { project: await this.summary(project), status, changes, questions },
+      now,
+      ledger.last(project),
+    );
+    if (!d.notice) return undefined;
+    ledger.record(project, d.day);
+    return d.notice;
   }
 
   /** Stops a project's background build or planning and waits for it to wind down. */
@@ -974,6 +1008,8 @@ export class InLoopService {
   }
 
   async resolveLink(link: InLoopLink): Promise<SessionLinkInfo> {
+    // A notification's project link: that project's pre-join, as starting it from home would.
+    if (link.kind === 'project') return this.joinInfo(link.project);
     const store = openProject(link.project);
     this.prepareOpening(link.project);
     const meetings = store.meetings();

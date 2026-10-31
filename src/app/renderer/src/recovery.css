@@ -1,0 +1,168 @@
+/* The background service's states (Recovery.tsx). Above everything, including sheets and the
+   trace viewer. */
+
+.rec-lost {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: var(--room);
+  animation: rec-fade 0.2s ease-out;
+}
+.rec-card {
+  max-width: 32rem;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+}
+.rec-mark {
+  width: 48px;
+  height: 48px;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 2;
+  stroke-linecap: round;
+  margin-bottom: 0.25rem;
+}
+.rec-card h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.rec-card > p {
+  margin: 0 0 0.4rem;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.rec-card > button {
+  min-width: 8.5rem;
+  min-height: 44px;
+}
+.rec-details {
+  margin-top: 0.6rem;
+  color: var(--ink-3);
+  font-size: 0.86rem;
+  max-width: 26rem;
+}
+.rec-details summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+}
+.rec-details summary::-webkit-details-marker {
+  display: none;
+}
+.rec-details summary::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.rec-details[open] summary::before {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.rec-details summary:hover {
+  color: var(--ink-2);
+}
+.rec-details p {
+  margin: 0.5rem 0 0;
+  text-align: left;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.rec-details code {
+  font:
+    0.82rem ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+}
+
+/* While the service restarts by itself: one small line at the top, nothing to do. */
+.rec-pill,
+.rec-notice {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  font-size: 0.88rem;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.16);
+  animation: rec-drop 0.2s ease-out;
+  max-width: min(36rem, calc(100vw - 32px));
+}
+.rec-notice {
+  padding-right: 0.4rem;
+}
+.rec-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
+  flex: none;
+}
+.rec-close:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.12);
+}
+.rec-spin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.3);
+  border-top-color: currentColor;
+  animation: rec-turn 0.8s linear infinite;
+  flex: none;
+}
+
+@keyframes rec-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rec-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rec-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-lost,
+  .rec-pill,
+  .rec-notice {
+    animation: none;
+  }
+  .rec-spin {
+    animation-duration: 2.4s;
+  }
+}

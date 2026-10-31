@@ -200,8 +200,43 @@ export type UiEvent =
       status: 'started' | 'progress' | 'done' | 'failed' | 'paused';
       text: string;
       project?: string;
+      /** For the native shell: the notification to post, if this one earns one. */
+      notice?: Notice;
     }
+  /**
+   * The Mac app's background service: running, stopped and restarting by itself, or stopped
+   * again (lost: the window offers Restart).
+   */
+  | { type: 'service'; state: ServiceState; detail?: string }
   | { type: 'error'; message: string };
+
+export type ServiceState = 'running' | 'reconnecting' | 'lost';
+
+/** A notification the Mac app posts (src/service/notices.ts decides them). */
+export interface Notice {
+  /** Stable per project (and booking), so a newer notice replaces an older one. */
+  id: string;
+  project: string;
+  title: string;
+  body: string;
+  /** Where a click goes: an inloop:// link to that meeting's or that project's pre-join. */
+  link: string;
+  /** When to deliver it (ISO); absent means now. */
+  at?: string;
+}
+
+/** Text the window had typed but not sent, keyed by the field it was in. */
+export type Draft = { key: string; value: string };
+
+/**
+ * What the window gets back after the shell reloaded it to recover: why, whether a meeting was
+ * cut short, and the drafts it had stashed.
+ */
+export interface Recovery {
+  reason: 'service' | 'webkit';
+  meeting: boolean;
+  drafts: Draft[];
+}
 
 export interface AudioStatus {
   /** prompt: macOS hasn't asked yet; the window explains before asking (`MediaApi.allowMic`). */
@@ -367,7 +402,18 @@ export interface InLoopApi {
   /** Present in the native app: how it reaches Claude (ADR-002). */
   account?: AccountApi;
   /** Present in the native app: what this Mac still needs (git comes with Apple's tools). */
-  app?: { checks(): Promise<{ git: boolean }>; installTools(): Promise<void> };
+  app?: {
+    checks(): Promise<{ git: boolean }>;
+    installTools(): Promise<void>;
+    /** The background service's state, for a window that loads after it changed. */
+    serviceState?(): Promise<{ state: ServiceState; detail?: string }>;
+    /** Starts the background service again after it was lost. */
+    restartService?(): Promise<void>;
+    /** Keeps the window's unsent text with the shell, which outlives the page. */
+    stashDrafts?(drafts: Draft[]): void;
+    /** Once, after the shell reloaded the window to recover; otherwise null. */
+    recovery?(): Promise<Recovery | null>;
+  };
   /** Tests only (INLOOP_FAKE_MIC): a WAV to feed the mic pipeline instead of the OS microphone. */
   fakeMic(): Promise<ArrayBuffer | null>;
 }

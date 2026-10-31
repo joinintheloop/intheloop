@@ -11,11 +11,18 @@ final class Service {
   private var nextId = 0
   private var waiting: [Int: (Result<Any, Error>) -> Void] = [:]
   private let lock = NSLock()
+  /// Set once the process has gone: calls fail at once instead of waiting for a reply.
+  private var exited = false
 
   var onEvent: (([String: Any]) -> Void)?
   var onShell: (([String: Any]) -> Void)?
   var onReady: (() -> Void)?
-  var onExit: ((Int32) -> Void)?
+  /// The process ended, with a one-line description for the log and the window's details.
+  var onExit: ((String) -> Void)?
+
+  /// The window shows this, and every call still waiting fails with it.
+  static let lostMessage = "Lost the connection to In the Loop's background service."
+  var pid: Int32 { proc.processIdentifier }
 
   struct Failure: LocalizedError {
     let message: String
@@ -71,9 +78,26 @@ final class Service {
       self?.receive(h.availableData)
     }
     proc.terminationHandler = { [weak self] p in
-      DispatchQueue.main.async { self?.onExit?(p.terminationStatus) }
+      let how =
+        p.terminationReason == .uncaughtSignal
+        ? "stopped by signal \(p.terminationStatus)" : "exited with code \(p.terminationStatus)"
+      DispatchQueue.main.async {
+        self?.failAll()
+        self?.onExit?(how)
+      }
     }
     try proc.run()
+  }
+
+  /// The process is gone: every call still waiting gets an error now, not never.
+  private func failAll() {
+    lock.lock()
+    exited = true
+    let pending = waiting
+    waiting = [:]
+    lock.unlock()
+    output.fileHandleForReading.readabilityHandler = nil
+    for done in pending.values { done(.failure(Failure(message: Service.lostMessage))) }
   }
 
   static func findNode() throws -> URL {
@@ -89,11 +113,20 @@ final class Service {
 
   func call(_ method: String, _ params: [Any] = [], done: @escaping (Result<Any, Error>) -> Void) {
     lock.lock()
+    if exited {
+      lock.unlock()
+      return done(.failure(Failure(message: Service.lostMessage)))
+    }
     nextId += 1
     let id = nextId
     waiting[id] = done
     lock.unlock()
-    send(["id": id, "method": method, "params": params])
+    if !send(["id": id, "method": method, "params": params]) {
+      lock.lock()
+      let d = waiting.removeValue(forKey: id)
+      lock.unlock()
+      d?(.failure(Failure(message: Service.lostMessage)))
+    }
   }
 
   /// Fire and forget (e.g. `tts:done`).
@@ -105,10 +138,18 @@ final class Service {
     try? input.fileHandleForWriting.close()
   }
 
-  private func send(_ msg: [String: Any]) {
-    guard var data = try? JSONSerialization.data(withJSONObject: msg) else { return }
+  /// False if the message couldn't be written. The throwing write: the old `write(_:)` raises an
+  /// Objective-C exception (a crash) once the service has gone and the pipe is broken.
+  @discardableResult
+  private func send(_ msg: [String: Any]) -> Bool {
+    guard var data = try? JSONSerialization.data(withJSONObject: msg) else { return false }
     data.append(0x0A)
-    input.fileHandleForWriting.write(data)
+    do {
+      try input.fileHandleForWriting.write(contentsOf: data)
+      return true
+    } catch {
+      return false
+    }
   }
 
   private func receive(_ chunk: Data) {

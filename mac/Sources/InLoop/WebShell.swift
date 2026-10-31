@@ -96,6 +96,10 @@ let bridgeScript = """
     app: {
       checks: () => call('app:checks'),
       installTools: () => call('app:install-tools'),
+      serviceState: () => call('app:service'),
+      restartService: () => call('app:restart-service'),
+      stashDrafts: (drafts) => post({ id: 0, method: 'app:stash', params: [drafts] }),
+      recovery: () => call('app:recovery'),
     },
     account: {
       status: () => call('account:status'),
@@ -123,10 +127,35 @@ let bridgeScript = """
 })();
 """
 
+/// Shown only when the app's own page keeps failing to load or crashing: no bridge, no app code,
+/// just what happened and a way to try again.
+let fallbackPage = """
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{height:100%;margin:0}
+body{display:grid;place-items:center;background:#f3f5f2;color:#17201d;
+font:15px/1.5 system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;text-align:center}
+main{max-width:28rem;padding:2rem}
+h1{font-size:1.3rem;font-weight:600;margin:0 0 .6rem}
+p{color:#4a5752;margin:0 0 1.2rem;text-wrap:balance}
+a{display:inline-block;background:#17201d;color:#fff;border-radius:999px;padding:.6rem 1.4rem;text-decoration:none}
+a:focus-visible{outline:2px solid #2f6f62;outline-offset:2px}
+</style></head><body><main>
+<h1>In the Loop’s window couldn’t load.</h1>
+<p>Your projects are untouched. Try again, or quit and reopen the app.</p>
+<a href="inloop-app://app/index.html" autofocus>Try again</a>
+</main></body></html>
+"""
+
 final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
   let view: ChromeWebView
   /// Calls from the window: (method, params, reply). Reply with a JSON-able value or an error.
   var onCall: ((String, [Any], @escaping (Result<Any, Error>) -> Void) -> Void)?
+  /// WebKit's page process crashed (or was killed): the page, and its state, are gone.
+  var onPageCrash: (() -> Void)?
+
+  static let appURL = URL(string: "inloop-app://app/index.html")!
+  /// Page crashes and failed loads in the last minute: past a few, stop reloading in a loop.
+  private var failures: [Date] = []
 
   init(renderer: URL) {
     let config = WKWebViewConfiguration()
@@ -156,7 +185,56 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
       view.isInspectable = true
       view.debugMenus = true
     }
-    view.load(URLRequest(url: URL(string: "inloop-app://app/index.html")!))
+    view.load(URLRequest(url: Self.appURL))
+  }
+
+  /// Loads the app's page afresh: its home screen, the safe place to come back to.
+  func reloadApp() {
+    view.load(URLRequest(url: Self.appURL))
+  }
+
+  /// True while failures are rare enough to keep reloading; false means show the fallback page.
+  private func noteFailure() -> Bool {
+    let now = Date()
+    failures = failures.filter { now.timeIntervalSince($0) < 60 } + [now]
+    return failures.count <= 3
+  }
+
+  // ── when the page itself fails ──────────────────────────────────────────────────────────
+
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    Log.write("[web] the page's process ended")
+    pageGeneration += 1
+    onPageCrash?()
+    if noteFailure() { reloadApp() } else { showFallback() }
+  }
+
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error
+  ) { pageLoadFailed(error) }
+
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+    pageLoadFailed(error)
+  }
+
+  /// The app's own page failed to load (its files missing mid-rebuild, say). Try again after a
+  /// moment; if it keeps failing, a plain page that says so, with Try again.
+  private func pageLoadFailed(_ error: Error) {
+    let e = error as NSError
+    // A navigation the app cancelled itself (a link sent to the browser) isn't a failure.
+    if e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled { return }
+    if e.domain == "WebKitErrorDomain" && e.code == 102 { return }
+    Log.write("[web] the page failed to load: \(e.domain) \(e.code) \(e.localizedDescription)")
+    if noteFailure() {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.reloadApp() }
+    } else {
+      showFallback()
+    }
+  }
+
+  private func showFallback() {
+    failures = []
+    view.loadHTMLString(fallbackPage, baseURL: nil)
   }
 
   func send(event: [String: Any]) {
@@ -183,6 +261,9 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     guard let method = body["method"] as? String else { return }
     let id = body["id"] as? Int ?? 0
     let params = body["params"] as? [Any] ?? []
+    // A reply belongs to the page that asked: one arriving after a reload would resolve an
+    // unrelated call in the new page, whose ids start again at 1 (Codex review).
+    let page = pageGeneration
     onCall?(method, params) { [weak self] result in
       guard id != 0, let self else { return }
       let js: String
@@ -192,9 +273,17 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
       case .failure(let err):
         js = "window.__inloopResolve(\(id), false, \(Self.json(err.localizedDescription) ?? "\"error\""))"
       }
-      DispatchQueue.main.async { self.view.evaluateJavaScript(js) }
+      DispatchQueue.main.async {
+        guard page == self.pageGeneration else { return }
+        self.view.evaluateJavaScript(js)
+      }
     }
   }
+
+  /// Bumped whenever the page is replaced (or its process dies), so replies to the old page are dropped.
+  private var pageGeneration = 0
+
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { pageGeneration += 1 }
 
   // ── the window around the page ──────────────────────────────────────────────────────────
 
@@ -241,7 +330,8 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
     let url = action.request.url
-    if action.targetFrame?.isMainFrame == true, url?.scheme != "inloop-app" {
+    // `about:blank` is the fallback page's (loadHTMLString without a base URL).
+    if action.targetFrame?.isMainFrame == true, url?.scheme != "inloop-app", url?.scheme != "about" {
       if let url, ["http", "https"].contains(url.scheme) { NSWorkspace.shared.open(url) }
       decisionHandler(.cancel)
       return
