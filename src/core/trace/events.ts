@@ -39,6 +39,8 @@ export const EVENT_DATA = {
     options: z.record(z.string(), z.unknown()),
     /** What the run was asked to work from: task/feedback ids and their revision. */
     inputs: z.record(z.string(), z.unknown()).optional(),
+    /** The process writing the trace, so a reader can tell a run that died from one still going. */
+    pid: z.number().int().optional(),
   }),
   'session.init': z.object({
     session_id: z.string(),

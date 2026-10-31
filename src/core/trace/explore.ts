@@ -124,15 +124,85 @@ export function runInfo(events: TraceEvent[]): RunInfo {
  * that gets more events (including the commit written just after `run.end`) changes size, so it
  * is re-read.
  */
-const infoCache = new Map<string, { key: string; info: RunInfo }>();
+const infoCache = new Map<string, { key: string; info: RunInfo; live: Liveness }>();
 function cachedInfo(path: string): RunInfo {
   const st = statSync(path);
   const key = `${st.size}:${st.mtimeMs}`;
-  const hit = infoCache.get(path);
-  if (hit?.key === key) return hit.info;
-  const info = runInfo(readLive(path));
-  infoCache.set(path, { key, info });
-  return info;
+  let hit = infoCache.get(path);
+  if (hit?.key !== key) {
+    const events = readLive(path);
+    hit = { key, info: runInfo(events), live: livenessOf(events) };
+    infoCache.set(path, hit);
+  }
+  // Whether it's still going depends on the clock and the process table, so it's never cached.
+  return withLiveness(hit.info, hit.live);
+}
+
+// ── Runs that stopped without finishing ───────────────────────────────────────────────────
+
+/** What the trace says about whether its run is still going. */
+export interface Liveness {
+  ended: boolean;
+  /** The process that wrote it, when recorded (older traces don't have it). */
+  pid?: number;
+  /** When it last wrote anything, in ms. */
+  lastAt: number;
+}
+
+/** How long a run with no recorded process may go silent before it counts as stopped. */
+export const QUIET_MS = 30 * 60_000;
+/** Even with its process apparently alive (process ids get reused), this much silence means stopped. */
+export const SILENT_MS = 6 * 3_600_000;
+
+export function livenessOf(events: TraceEvent[]): Liveness {
+  const start = events.find((e) => e.type === 'run.start');
+  const pid = start ? dataOf(start, 'run.start').pid : undefined;
+  const last = events.at(-1);
+  return {
+    ended: events.some((e) => e.type === 'run.end'),
+    ...(pid !== undefined && { pid }),
+    lastAt: last ? Date.parse(last.ts) : 0,
+  };
+}
+
+/** Whether a process is still running. EPERM means it exists but belongs to someone else. */
+export function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * Whether a run that never wrote `run.end` has stopped anyway, because the app quit or crashed
+ * mid-run: the process that wrote it is gone, or it has been silent far too long.
+ */
+export function isInterrupted(l: Liveness, now = Date.now(), alive = pidAlive): boolean {
+  if (l.ended || !l.lastAt) return false;
+  const quiet = now - l.lastAt;
+  if (l.pid !== undefined) return quiet > SILENT_MS || !alive(l.pid);
+  return quiet > QUIET_MS;
+}
+
+/**
+ * A run's summary as of now. One that stopped without finishing is marked `interrupted` and
+ * given the length it reached, so nothing shows it as running (or polls it) forever.
+ */
+export function withLiveness(
+  info: RunInfo,
+  l: Liveness,
+  now = Date.now(),
+  alive = pidAlive,
+): RunInfo {
+  if (!isInterrupted(l, now, alive)) return info;
+  const startedAt = Date.parse(info.startedAt);
+  return {
+    ...info,
+    interrupted: true,
+    durationMs: Number.isNaN(startedAt) ? 0 : Math.max(0, l.lastAt - startedAt),
+  };
 }
 
 /** A run's saved rating, if it has one. */

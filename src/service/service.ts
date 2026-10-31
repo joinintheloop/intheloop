@@ -45,11 +45,13 @@ import type { TraceEvent } from '../core/trace/events.js';
 import {
   isRunId,
   listRuns,
+  livenessOf,
   loadRun,
   ratingOf,
   runInfo,
   timeline,
   why,
+  withLiveness,
 } from '../core/trace/explore.js';
 import { billingMode, lastPlanUsage } from '../core/usage.js';
 import {
@@ -270,7 +272,8 @@ export class InLoopService {
         const { dir, id } = this.runPath(a, b);
         const events = loadRun(dir, id);
         const rating = ratingOf(dir, id);
-        return { info: { ...runInfo(events), ...(rating && { rating }) }, items: timeline(events) };
+        const info = withLiveness(runInfo(events), livenessOf(events));
+        return { info: { ...info, ...(rating && { rating }) }, items: timeline(events) };
       }
       case 'trace:why': {
         const r = str(b, 64) ?? '';

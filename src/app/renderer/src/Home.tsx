@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   CalendarEvent,
-  Connector,
   InLoopApi,
   ProjectStatus,
   ProjectSummary,
   Starter,
 } from '../../shared/ipc';
+import { startOfDay, startOfWeek } from './calendar-layout';
+import { LoadError, Pending, Skeleton, useLoad, Waiting } from './Loading';
+import { WeekCalendar } from './WeekCalendar';
 
 /**
  * Home: what's coming up and where each project stands. The next meeting is the hero, and when
@@ -17,7 +19,6 @@ import type {
 
 const api = (): InLoopApi => window.inloop;
 const DAY = 86_400_000;
-const HOUR_PX = 48;
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -31,25 +32,6 @@ export function shortWhen(iso: string): string {
   if (days === 1) return `Tomorrow ${t}`;
   if (days === -1) return `Yesterday ${t}`;
   return `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}, ${t}`;
-}
-
-function startOfDay(d: Date): Date {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-
-/** `d` moved by whole calendar days, keeping local midnight across daylight saving changes. */
-function addDays(d: Date, n: number): Date {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
-function startOfWeek(d: Date): Date {
-  const x = startOfDay(d);
-  x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); // Monday
-  return x;
 }
 
 /** A plain line about where a project stands, and its tone. */
@@ -170,7 +152,7 @@ export function Home({
         <p className="home-brand">In the Loop</p>
         <section>
           <h2 className="side-h">Upcoming</h2>
-          {upcoming.length === 0 && <p className="side-empty">No meetings booked.</p>}
+          {projects && upcoming.length === 0 && <p className="side-empty">No meetings booked.</p>}
           <ol className="upcoming">
             {upcoming.map((p) => {
               const s = statusLine(p);
@@ -250,6 +232,12 @@ export function Home({
               Install command line tools
             </button>
           </div>
+        )}
+        {projects === null && (
+          <Waiting message="Your projects didn't load." onRetry={refresh}>
+            <Skeleton lines={3} className="home-skel" label="Loading your projects" />
+            <Skeleton lines={1} className="home-skel home-skel-week" label="Loading your week" />
+          </Waiting>
         )}
         {projects && projects.length === 0 && <FirstRun projects={[]} onCreated={onStart} />}
         {focus && (
@@ -422,157 +410,6 @@ function NextUp({
             Add to calendar
           </button>
         )}
-      </div>
-    </section>
-  );
-}
-
-// ── The week ─────────────────────────────────────────────────────────────────────────────────
-
-function WeekCalendar({
-  week,
-  events,
-  projects,
-  onWeek,
-  onPick,
-}: {
-  week: Date;
-  events: CalendarEvent[];
-  projects: ProjectSummary[];
-  onWeek: (d: Date) => void;
-  onPick: (project: string) => void;
-}) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
-  }, []);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
-  // Working hours by default, stretched to fit whatever is on the calendar.
-  let from = 8;
-  let to = 20;
-  for (const e of events) {
-    const s = new Date(e.start);
-    const end = new Date(e.end);
-    if (startOfDay(s).getTime() === startOfDay(end).getTime()) {
-      from = Math.min(from, s.getHours());
-      to = Math.max(to, end.getHours() + (end.getMinutes() ? 1 : 0));
-    }
-  }
-  const hours = Array.from({ length: to - from }, (_, i) => from + i);
-  const byName = new Map(projects.map((p) => [p.name, p]));
-  const top = (d: Date) => ((d.getHours() - from) * 60 + d.getMinutes()) * (HOUR_PX / 60);
-  const today = startOfDay(new Date(now)).getTime();
-  const label = `${days[0]!.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })} – ${days[6]!.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}`;
-
-  return (
-    <section className="week" aria-label="This week">
-      <header className="week-head">
-        <h2>{label}</h2>
-        <div className="week-nav">
-          <button
-            type="button"
-            className="quiet"
-            aria-label="Previous week"
-            onClick={() => onWeek(addDays(week, -7))}
-          >
-            ‹
-          </button>
-          <button type="button" className="quiet" onClick={() => onWeek(startOfWeek(new Date()))}>
-            Today
-          </button>
-          <button
-            type="button"
-            className="quiet"
-            aria-label="Next week"
-            onClick={() => onWeek(addDays(week, 7))}
-          >
-            ›
-          </button>
-        </div>
-        <ul className="week-legend">
-          <li>
-            <i className="lg-ready" />
-            Claude is ready
-          </li>
-          <li>
-            <i className="lg-booked" />
-            Booked
-          </li>
-          <li>
-            <i className="lg-build" />
-            Claude building
-          </li>
-        </ul>
-      </header>
-      <div className="week-grid" style={{ ['--rows' as string]: hours.length }}>
-        <div className="week-corner" />
-        {days.map((d) => (
-          <div key={d.getTime()} className={`week-day${d.getTime() === today ? ' today' : ''}`}>
-            <span>{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
-            <b>{d.getDate()}</b>
-          </div>
-        ))}
-        <div className="week-hours">
-          {hours.map((h) => (
-            <span key={h} style={{ height: HOUR_PX }}>
-              {new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}
-            </span>
-          ))}
-        </div>
-        {days.map((d) => {
-          const dayStart = d.getTime();
-          const dayEnd = addDays(d, 1).getTime();
-          const mine = events.filter((e) => {
-            const s = Date.parse(e.start);
-            return s >= dayStart && s < dayEnd;
-          });
-          return (
-            <div key={dayStart} className="week-col" style={{ height: hours.length * HOUR_PX }}>
-              {hours.map((h) => (
-                <span key={h} className="week-line" style={{ top: (h - from) * HOUR_PX }} />
-              ))}
-              {mine.map((e) => {
-                const s = new Date(e.start);
-                const end = new Date(Math.min(Date.parse(e.end), dayEnd - 1));
-                const y = Math.max(0, top(s));
-                const h = Math.max(e.kind === 'build' ? 6 : 38, top(end) - top(s));
-                const p = byName.get(e.project);
-                const isNext = e.kind === 'meeting' && p?.nextMeetingId === e.meetingId;
-                const ready = isNext && p?.status === 'ready';
-                const building = isNext && (p?.status === 'building' || p?.status === 'planning');
-                if (e.kind === 'build')
-                  return (
-                    <span
-                      key={`${e.project}-${e.start}`}
-                      className="ev build"
-                      style={{ top: y, height: h }}
-                      title={`Claude built ${e.title}, ${time(e.start)}–${time(e.end)}`}
-                    />
-                  );
-                return (
-                  <button
-                    key={`${e.project}-${e.start}`}
-                    type="button"
-                    className={`ev ${e.kind}${ready ? ' ready' : ''}`}
-                    style={{ top: y, height: h }}
-                    onClick={() => onPick(e.project)}
-                    disabled={e.kind === 'held'}
-                  >
-                    <b>{e.title}</b>
-                    <span>
-                      {time(e.start)}
-                      {ready ? ' · Claude is ready' : building ? ' · building' : ''}
-                    </span>
-                  </button>
-                );
-              })}
-              {dayStart === today && (
-                <span className="now-line" style={{ top: top(new Date(now)) }} aria-hidden="true" />
-              )}
-            </div>
-          );
-        })}
       </div>
     </section>
   );
@@ -762,21 +599,13 @@ function Sheet({
  * connected in Claude is what it can use, through their Claude Code.
  */
 function ConnectedTools({ onClose }: { onClose: () => void }) {
-  const [list, setList] = useState<Connector[] | null>(null);
-  const [error, setError] = useState('');
-  const load = (refresh: boolean) => {
-    setList(null);
-    setError('');
-    void api()
-      .connectors(refresh)
-      .then(setList)
-      .catch((e: Error) => {
-        setList([]);
-        setError(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
-      });
-  };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: load once when the sheet opens
-  useEffect(() => load(false), []);
+  // Asking Claude Code starts a session and waits for claude.ai's connectors to settle (up to
+  // 15s in core), so it gets longer than most waits. Try again asks for a fresh answer.
+  const tools = useLoad((attempt) => api().connectors(attempt > 0), 'tools', {
+    timeoutMs: 30_000,
+    timeoutMessage:
+      "Claude Code didn't answer in 30 seconds. Check it's installed and signed in, then try again.",
+  });
   return (
     <div className="tools-sheet">
       <p className="start-defaults">
@@ -784,36 +613,41 @@ function ConnectedTools({ onClose }: { onClose: () => void }) {
         that's copying documents, sheets and decks to Google. Add or remove tools at claude.ai, in
         Settings → Connectors.
       </p>
-      {list === null ? (
-        <p className="start-defaults">Asking Claude Code…</p>
-      ) : list.length ? (
-        <ul className="tools-list">
-          {list.map((c) => (
-            <li key={c.name}>
-              <span className="tools-name">{c.label}</span>
-              <span className={`tools-state ${c.status === 'connected' ? 'ok' : ''}`}>
-                {c.status === 'connected'
-                  ? 'Connected'
-                  : c.status === 'needs-auth'
-                    ? 'Needs sign-in in Claude'
-                    : c.status}
-              </span>
-            </li>
+      <div className="tools-body">
+        {tools.status === 'loading' && (
+          <Skeleton rows={4} className="tools-skel" label="Asking Claude Code for your tools" />
+        )}
+        {tools.status === 'error' && <LoadError message={tools.error} onRetry={tools.retry} />}
+        {tools.status === 'ready' &&
+          (tools.data.length ? (
+            <ul className="tools-list">
+              {tools.data.map((c) => (
+                <li key={c.name}>
+                  <span className="tools-name">{c.label}</span>
+                  <span className={`tools-state ${c.status === 'connected' ? 'ok' : ''}`}>
+                    {c.status === 'connected'
+                      ? 'Connected'
+                      : c.status === 'needs-auth'
+                        ? 'Needs sign-in in Claude'
+                        : c.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="start-defaults">
+              No tools found. Connect some at claude.ai, and check Claude Code is signed in to the
+              same Claude account.
+            </p>
           ))}
-        </ul>
-      ) : (
-        !error && (
-          <p className="start-defaults">
-            No tools found. Connect some at claude.ai, and check Claude Code is signed in to the
-            same Claude account.
-          </p>
-        )
-      )}
-      {error && <p className="error">{error}</p>}
+      </div>
       <div className="start-row">
-        <button type="button" className="quiet" onClick={() => load(true)}>
-          Check again
-        </button>
+        {tools.status === 'loading' && <Pending label="Asking Claude Code" />}
+        {tools.status === 'ready' && (
+          <button type="button" className="quiet" onClick={tools.retry}>
+            Check again
+          </button>
+        )}
         <button type="button" className="quiet" onClick={onClose}>
           Close
         </button>

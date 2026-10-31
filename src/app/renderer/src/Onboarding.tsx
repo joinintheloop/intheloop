@@ -8,6 +8,7 @@ import {
   type VoiceList,
   type VoiceSettings,
 } from '../../shared/ipc';
+import { cleanError, GIVE_UP_MS, LoadError, Pending, withTimeout } from './Loading';
 import { account, media, useUiEvents } from './media';
 import { AudioLine, Bars, MicIcon } from './PreJoin';
 import {
@@ -198,9 +199,16 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showLogin, setShowLogin] = useState(false);
-  useEffect(() => {
-    void account?.status().then(setStatus);
-  }, []);
+  const [statusError, setStatusError] = useState('');
+  const check = () => {
+    setStatusError('');
+    if (!account) return;
+    withTimeout(account.status(), GIVE_UP_MS, 'Checking Claude on this Mac took too long.').then(
+      setStatus,
+      (e) => setStatusError(cleanError(e)),
+    );
+  };
+  useEffect(check, []);
   const acct = account;
   if (!acct) return null;
 
@@ -225,6 +233,12 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
         In the Loop runs on Claude Code on your Mac, with your own Anthropic API key. You pay
         Anthropic directly for what meetings and builds use, and the app shows the cost as it goes.
       </p>
+      {!status &&
+        (statusError ? (
+          <LoadError message={statusError} onRetry={check} />
+        ) : (
+          <Pending label="Checking how Claude is set up on this Mac" />
+        ))}
       {status && !status.claudeCode && (
         <div className="ob-guide" role="status">
           <p className="ob-guide-title">First, install Claude Code</p>

@@ -1,6 +1,7 @@
 /**
  * Screenshots every screen and state of the window, with a fake bridge in place of the service:
- * home (ready, building, empty), pre-join, the meeting (presenting, reading, a decision) and
+ * home (ready, building, empty, loading, a busy week), sheets (connected tools loading and
+ * failing), the trace viewer (a stopped build, loading), pre-join, the meeting (presenting, reading, a decision) and
  * the build after it, at two window sizes. Free and fast, for checking layout after UI changes.
  * The real app still needs a look (WebKit, not Chromium; real audio): see mac-smoke.ts.
  *
@@ -189,7 +190,62 @@ function mockBridge(args: { scenario: string; site: string }) {
       start: at(2, 14, 30),
       end: at(2, 14, 55),
     },
-  ].filter((e) => projects.some((p) => p.name === e.project));
+  ];
+  // A busy week, like the owner's: two meetings at the same time, a third just after, a late
+  // one, and a build running towards midnight.
+  if (scenario === 'home-busy-week')
+    events.push(
+      {
+        project: 'crumb',
+        title: 'test-site',
+        kind: 'held',
+        start: at(-1, 21, 4),
+        end: at(-1, 21, 9),
+      },
+      {
+        project: 'garden',
+        title: 'test-event',
+        kind: 'held',
+        start: at(-1, 21, 4),
+        end: at(-1, 21, 9),
+      },
+      {
+        project: 'crumb',
+        title: 'test-site',
+        kind: 'held',
+        start: at(-1, 21, 17),
+        end: at(-1, 21, 22),
+      },
+      {
+        project: 'crumb',
+        title: 'test-site',
+        kind: 'build',
+        start: at(-1, 21, 20),
+        end: at(-1, 23, 50),
+      },
+      {
+        project: 'crumb',
+        title: 'test-site',
+        kind: 'meeting',
+        start: at(-2, 22, 30),
+        end: at(-2, 22, 55),
+      },
+      {
+        project: 'wedding',
+        title: wedding.title,
+        kind: 'meeting',
+        start: at(0, 9),
+        end: at(0, 9, 25),
+      },
+      {
+        project: 'garden',
+        title: garden.title,
+        kind: 'meeting',
+        start: at(0, 9, 10),
+        end: at(0, 9, 40),
+      },
+    );
+  const shown = events.filter((e) => projects.some((p) => p.name === e.project));
 
   const plan = {
     type: 'plan',
@@ -298,21 +354,93 @@ function mockBridge(args: { scenario: string; site: string }) {
     output: '',
   };
   const ok = async () => undefined;
+  // The trace: a finished meeting, and the build after it that stopped when the app quit.
+  const flags = {
+    denials: 0,
+    errors: 0,
+    violations: 0,
+    questions: 0,
+    commits: 1,
+    missingReasons: 0,
+    rejectedPhases: 0,
+  };
+  const tokens = { input: 12000, output: 3100, cached: 4000 };
+  const hostRun = {
+    runId: 'run_01host0000000',
+    role: 'host',
+    startedAt: at(-1, 21, 4),
+    durationMs: 169_800,
+    outcome: 'success',
+    isError: false,
+    model: 'claude-haiku-5-5',
+    turns: 2,
+    tokens,
+    estUsd: 0,
+    flags,
+    title: 'Meeting',
+  };
+  const buildRun = {
+    ...hostRun,
+    runId: 'run_01build000000',
+    role: 'builder',
+    parentRunId: hostRun.runId,
+    startedAt: at(-1, 21, 7),
+    durationMs: 1_260_000,
+    outcome: undefined,
+    interrupted: true,
+    model: 'claude-sonnet-5',
+    turns: 14,
+    flags: { ...flags, commits: 0 },
+    title: 'Build',
+  };
+  const traceItems = (role: string) =>
+    [
+      ['run', 'Meeting started', 'claude-haiku-5-5, subscription'],
+      ['phase', 'Opening', ''],
+      ['said', 'Claude', 'Welcome back. Three things changed since Tuesday.'],
+      ['heard', 'You', 'Start with the name, it still feels small.'],
+      ['tool', 'show_segment', 'Showing the bigger bakery name, before and after.'],
+      ['feedback', 'Feedback noted', 'Make the name bigger on phones too (fb_01name)'],
+      ['commit', 'Bigger bakery name on phones', 'deadbeef, site/styles.css'],
+      ['end', role === 'host' ? 'Meeting ended' : 'Last event before the app quit', ''],
+    ].map(([kind, title, detail], i) => ({
+      seq: i,
+      at: i * 9_400,
+      kind,
+      title,
+      ...(detail && { detail }),
+      tone: kind === 'commit' ? 'good' : 'plain',
+      flags: [],
+      refs: [],
+    }));
+  const connectorList = [
+    { name: 'claude.ai Google Drive', label: 'Google Drive', status: 'connected', tools: 11 },
+    { name: 'claude.ai Google Slides', label: 'Google Slides', status: 'connected', tools: 4 },
+    { name: 'claude.ai Slack', label: 'Slack', status: 'connected', tools: 27 },
+    { name: 'claude.ai Spotify', label: 'Spotify', status: 'needs-auth', tools: 0 },
+  ];
+  const workItems = [
+    { path: 'index.html', kind: 'page', title: 'Home page', updatedAt: at(0, 9) },
+    {
+      path: 'party.slides.md',
+      kind: 'slides',
+      title: "Mia's 40th",
+      count: 4,
+      updatedAt: at(0, 9),
+    },
+    { path: 'budget.csv', kind: 'sheet', title: 'Budget', count: 10, updatedAt: at(0, 9) },
+    { path: 'plan.md', kind: 'doc', title: 'The plan for the day', updatedAt: at(0, 9) },
+  ];
   (window as unknown as { inloop: unknown }).inloop = {
-    listProjects: async () => projects,
+    listProjects: async () => {
+      if (scenario === 'home-loading') await new Promise(() => {});
+      return projects;
+    },
     createProject: async (name: string) => ({ ...garden, name, title: name, status: 'new' }),
-    workList: async () => [
-      { path: 'index.html', kind: 'page', title: 'Home page', updatedAt: at(0, 9) },
-      {
-        path: 'party.slides.md',
-        kind: 'slides',
-        title: "Mia's 40th",
-        count: 4,
-        updatedAt: at(0, 9),
-      },
-      { path: 'budget.csv', kind: 'sheet', title: 'Budget', count: 10, updatedAt: at(0, 9) },
-      { path: 'plan.md', kind: 'doc', title: 'The plan for the day', updatedAt: at(0, 9) },
-    ],
+    workList: async () => {
+      if (scenario === 'work-loading') await new Promise(() => {});
+      return workItems;
+    },
     workPreview: async () => ({ origin: site.replace(/\/$/, '') }),
     workNote: async () => ({ id: 'fb_1', building: true }),
     workExports: async () => ({
@@ -328,12 +456,14 @@ function mockBridge(args: { scenario: string; site: string }) {
         'Connect Google Drive in Claude first (claude.ai → Settings → Connectors), with Claude Code signed in to the same Claude account.',
       );
     },
-    connectors: async () => [
-      { name: 'claude.ai Google Drive', label: 'Google Drive', status: 'connected', tools: 11 },
-      { name: 'claude.ai Google Slides', label: 'Google Slides', status: 'connected', tools: 4 },
-      { name: 'claude.ai Slack', label: 'Slack', status: 'connected', tools: 27 },
-      { name: 'claude.ai Spotify', label: 'Spotify', status: 'needs-auth', tools: 0 },
-    ],
+    connectors: async () => {
+      if (scenario === 'tools-loading') await new Promise(() => {});
+      if (scenario === 'tools-error')
+        throw new Error(
+          "Error invoking remote method 'connectors': Error: Claude Code didn't answer in time.",
+        );
+      return connectorList;
+    },
     starters: async () => [
       {
         id: 'website',
@@ -391,7 +521,7 @@ function mockBridge(args: { scenario: string; site: string }) {
     getAboutMe: async () =>
       '# About me\n\nI run a small bakery with my partner. Mornings are busy; meetings after 2pm work best.\n',
     setAboutMe: ok,
-    calendar: async () => events,
+    calendar: async () => shown,
     getVoice: async () => ({
       listening: 'always',
       speak: true,
@@ -429,9 +559,15 @@ function mockBridge(args: { scenario: string; site: string }) {
       listeners.push(fn);
       return () => listeners.splice(listeners.indexOf(fn), 1);
     },
-    traceRuns: async () => ({ groups: [], billing: 'subscription' }),
-    traceRun: async () => ({ info: {}, items: [] }),
-    traceWhy: async () => ({}),
+    traceRuns: async () => {
+      if (scenario === 'trace-loading') await new Promise(() => {});
+      return { groups: [{ run: hostRun, children: [buildRun] }], billing: 'subscription' };
+    },
+    traceRun: async (_p: string, id: string) =>
+      id === buildRun.runId
+        ? { info: buildRun, items: traceItems('build') }
+        : { info: hostRun, items: traceItems('host') },
+    traceWhy: async () => ({ commits: [] }),
     rateRun: async () => ({ candidate: false }),
     promoteRun: async () => '',
     fakeMic: async () => null,
@@ -473,15 +609,41 @@ function mockBridge(args: { scenario: string; site: string }) {
   };
 }
 
-type Step = { name: string; scenario: string; go?: string[] };
+type Step = {
+  name: string;
+  scenario: string;
+  go?: string[];
+  /** Scrolled to the bottom before the shot. */
+  scroll?: string;
+  /** Hovered before the shot. */
+  hover?: string;
+  /** Must be on screen at this size, or it's reported. */
+  expect?: Record<string, string>;
+};
 const STEPS: Step[] = [
   { name: 'home-ready', scenario: 'home-ready' },
   { name: 'home-building', scenario: 'home-building' },
   { name: 'home-empty', scenario: 'home-empty' },
+  { name: 'home-loading', scenario: 'home-loading' },
+  { name: 'home-busy-week', scenario: 'home-busy-week' },
+  // The same week scrolled to the bottom: the late meeting and the build stay inside the card.
+  { name: 'home-busy-week-late', scenario: 'home-busy-week', scroll: '.week-grid' },
+  // At 1180 a day is too narrow for three side by side: one combined card, its list on hover.
+  {
+    name: 'home-busy-week-combined',
+    scenario: 'home-busy-week',
+    hover: '.cal-group',
+    expect: { '1180': '.cal-group .cal-group-list' },
+  },
   { name: 'account-no-claude', scenario: 'no-claude' },
   { name: 'start-sheet', scenario: 'home-ready', go: ['.new-link'] },
   { name: 'about-me', scenario: 'home-ready', go: ['.side-links .link'] },
   { name: 'connected-tools', scenario: 'home-ready', go: ['text=Connected tools'] },
+  { name: 'connected-tools-loading', scenario: 'tools-loading', go: ['text=Connected tools'] },
+  { name: 'connected-tools-error', scenario: 'tools-error', go: ['text=Connected tools'] },
+  { name: 'trace', scenario: 'home-ready', go: ['text=Trace'] },
+  { name: 'trace-stale-run', scenario: 'home-ready', go: ['text=Trace', '.run-row.child'] },
+  { name: 'trace-loading', scenario: 'trace-loading', go: ['text=Trace'] },
   { name: 'voice-step', scenario: 'home-ready', go: ['text=Audio and voice'] },
   { name: 'prejoin', scenario: 'home-ready', go: ['.nextup .join'] },
   { name: 'prejoin-loading', scenario: 'prejoin-loading', go: ['.proj-item'] },
@@ -493,6 +655,7 @@ const STEPS: Step[] = [
   { name: 'meeting-deck', scenario: 'meeting-deck', go: ['.nextup .join', 'button.join'] },
   { name: 'meeting-sheet', scenario: 'meeting-sheet', go: ['.nextup .join', 'button.join'] },
   { name: 'work-view', scenario: 'home-ready', go: ['text=See the work'] },
+  { name: 'work-loading', scenario: 'work-loading', go: ['text=See the work'] },
   {
     name: 'work-google',
     scenario: 'home-ready',
@@ -546,6 +709,33 @@ for (const size of SIZES) {
       problems.push(`${step.name}@${size.tag}: ${(err as Error).message.split('\n')[0]}`);
     }
     await page.waitForTimeout(500);
+    if (step.scroll) {
+      await page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (el) el.scrollTop = el.scrollHeight;
+      }, step.scroll);
+      await page.waitForTimeout(100);
+    }
+    if (step.hover) {
+      try {
+        await page.hover(step.hover, { timeout: 2000 });
+        await page.waitForTimeout(150);
+      } catch (err) {
+        problems.push(`${step.name}@${size.tag}: ${(err as Error).message.split('\n')[0]}`);
+      }
+    }
+    const expected = step.expect?.[size.tag];
+    if (expected && !(await page.locator(expected).first().isVisible()))
+      problems.push(`${step.name}@${size.tag}: expected ${expected} on screen`);
+    // A meeting card narrower than this can't be read; overlapping ones should have combined.
+    const slivers = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('.week-col > .cal-ev:not(.build)')].filter(
+          (el) => el.getBoundingClientRect().width < 68,
+        ).length,
+    );
+    if (slivers)
+      problems.push(`${step.name}@${size.tag}: ${slivers} meeting cards too narrow to read`);
     // Anything wider than the window means something will be cut off or scroll sideways.
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,

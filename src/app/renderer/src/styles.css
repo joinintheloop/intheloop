@@ -372,7 +372,8 @@ button.join {
   white-space: nowrap;
 }
 .footnote {
-  margin-top: 40px;
+  max-width: 72ch;
+  margin: 0;
   color: var(--ink-3);
   font-size: 13px;
 }
@@ -941,9 +942,6 @@ button.trace-open {
   color: var(--bs-ink-3);
   padding: 16px;
 }
-.trace-error {
-  color: var(--bs-red);
-}
 
 .trace-head {
   grid-column: 1 / -1;
@@ -1220,6 +1218,66 @@ button.trace-open {
 }
 .flag.question {
   color: var(--bs-amber);
+}
+
+.run-stopped {
+  font: 600 11px var(--ui);
+  color: var(--bs-amber);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.run-note {
+  margin: -4px 0 12px;
+  max-width: 64ch;
+  color: var(--bs-ink-2);
+}
+.trace .skel-line,
+.trace .skel-row i {
+  background: linear-gradient(90deg, var(--bs-2) 0%, var(--bs-3) 50%, var(--bs-2) 100%);
+  background-size: 200% 100%;
+}
+.trace .skel-row {
+  border-bottom-color: var(--bs-line);
+}
+.trace-skel {
+  padding: 4px 10px;
+  gap: 0;
+}
+/* Run rows are a title over a time, not a name beside a state. */
+.trace-skel .skel-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 0;
+  border: 0;
+}
+.trace-skel .skel-row i:last-child {
+  width: 46%;
+  height: 9px;
+}
+.spine-skel {
+  padding: 14px 20px;
+}
+.trace .load-error {
+  margin: 14px;
+  background: rgb(236 118 128 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(236 118 128 / 0.3);
+  color: var(--bs-red);
+  font-size: 13px;
+}
+.trace .load-error button {
+  border: 1px solid var(--bs-line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  color: var(--bs-ink);
+}
+.trace-side .load-error {
+  margin: 0;
+}
+.trace .pending {
+  color: var(--bs-ink-3);
+  font-size: 13px;
 }
 
 /* Details and the why chain. */
@@ -2296,7 +2354,7 @@ button.ob-choose.chosen {
 /* A press shows the moment it lands, before the next screen is up. */
 .up-item:active,
 .proj-item:active,
-.ev:active:not(:disabled) {
+.cal-ev:active:not(:disabled) {
   background: rgb(23 32 29 / 0.1);
 }
 .up-date {
@@ -2521,10 +2579,15 @@ button.ob-choose.chosen {
 }
 
 .week {
-  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 420px;
+  min-height: 0;
+  padding: 18px 20px 0;
   border-radius: 18px;
   background: var(--panel);
   box-shadow: 0 0 0 1px var(--hair);
+  overflow: hidden;
 }
 .week-head {
   display: flex;
@@ -2575,10 +2638,26 @@ button.ob-choose.chosen {
 .lg-build {
   background: repeating-linear-gradient(135deg, #dfe6e1 0 3px, #f3f5f2 3px 6px);
 }
+/* The whole day, scrolling under a header of days that stays put. */
 .week-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   grid-template-columns: 52px repeat(7, minmax(0, 1fr));
   grid-template-rows: auto auto;
+  padding-bottom: 12px;
+}
+.week-grid:focus-visible {
+  outline-offset: -2px;
+}
+.week-corner,
+.week-day {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--panel);
 }
 .week-corner {
   border-bottom: 1px solid var(--hair);
@@ -2621,6 +2700,87 @@ button.ob-choose.chosen {
 .week-col {
   position: relative;
   border-left: 1px solid var(--hair);
+  overflow-y: clip;
+}
+/* Meetings too many to sit side by side: one card, and the list on hover, focus or click. */
+.cal-group {
+  position: absolute;
+  z-index: 1;
+  left: 3px;
+  right: 3px;
+}
+.cal-group > .cal-ev {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.cal-group-list {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  left: 0;
+  display: none;
+  width: 220px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    0 12px 30px -12px rgb(0 0 0 / 0.3);
+}
+.cal-group-list.up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.cal-group-list.left {
+  left: auto;
+  right: 0;
+}
+/* Open, it rises above the now line and the days next to it. */
+.cal-group:hover,
+.cal-group:focus-within {
+  z-index: 5;
+}
+.cal-group:hover .cal-group-list,
+.cal-group:focus-within .cal-group-list {
+  display: block;
+}
+.cal-group-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: inset 3px 0 0 var(--pine);
+  color: #1f4f45;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: left;
+}
+.cal-group-item + .cal-group-item,
+.cal-group-list li + li {
+  margin-top: 4px;
+}
+.cal-group-item b {
+  font-size: 12px;
+}
+.cal-group-item:hover:not(:disabled) {
+  background: var(--pine-soft);
+}
+.cal-group-item.ready {
+  box-shadow: inset 3px 0 0 var(--amber);
+  color: var(--amber-ink);
+}
+.cal-group-item.held {
+  box-shadow: inset 3px 0 0 #b8c0b8;
+  color: var(--ink-3);
+  opacity: 1;
 }
 .week-line {
   position: absolute;
@@ -2629,10 +2789,10 @@ button.ob-choose.chosen {
   height: 1px;
   background: #eef1ec;
 }
-.ev {
+.cal-ev {
   position: absolute;
   left: 4px;
-  right: 4px;
+  width: calc(100% - 8px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2647,32 +2807,32 @@ button.ob-choose.chosen {
   line-height: 1.3;
   text-align: left;
 }
-.ev b {
+.cal-ev b {
   max-width: 100%;
   overflow: hidden;
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ev span {
+.cal-ev span {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ev.ready {
+.cal-ev.ready {
   z-index: 1;
   background: var(--amber-soft);
   box-shadow: inset 3px 0 0 var(--amber);
   color: var(--amber-ink);
 }
-.ev.held {
+.cal-ev.held {
   background: #eef1ec;
   box-shadow: inset 3px 0 0 #b8c0b8;
   color: var(--ink-3);
   opacity: 1;
 }
-.ev.build {
+.cal-ev.build {
   left: 2px;
   right: auto;
   width: 8px;
@@ -2877,7 +3037,7 @@ button.round:not(.off) {
 }
 
 /* Calendar: Claude's building time as a faint band behind the day. */
-.ev.build {
+.cal-ev.build {
   left: 0;
   right: 0;
   width: auto;
@@ -2886,8 +3046,8 @@ button.round:not(.off) {
   background: repeating-linear-gradient(135deg, rgb(47 111 98 / 0.12) 0 4px, transparent 4px 9px);
   pointer-events: auto;
 }
-.ev.meeting,
-.ev.held {
+.cal-ev.meeting,
+.cal-ev.held {
   z-index: 1;
 }
 
@@ -3460,25 +3620,38 @@ button.round:not(.off) {
   color: var(--pine);
 }
 
-/* Pre-join while the meeting's details load: two text-shaped bars where the summary goes. */
-.pj-loading {
+/* ── Waiting (Loading.tsx): skeletons shaped like the content, a small spinner for actions ── */
+.wait-hidden {
+  visibility: hidden;
+}
+.skeleton {
   display: grid;
   gap: 10px;
-  margin: 4px 0 8px;
-  max-width: 42ch;
 }
-.pj-loading i {
+.skel-line,
+.skel-row i {
   display: block;
-  height: 14px;
-  border-radius: 7px;
+  height: 12px;
+  border-radius: 6px;
   background: linear-gradient(90deg, var(--hair) 0%, var(--line) 50%, var(--hair) 100%);
   background-size: 200% 100%;
-  animation: pj-shimmer 1.2s ease-in-out infinite;
+  animation: shimmer 1.4s ease-in-out infinite;
 }
-.pj-loading i:last-child {
+.skel-line:last-child:not(:first-of-type) {
   width: 62%;
 }
-@keyframes pj-shimmer {
+.skel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.skel-row i:last-child {
+  width: 18%;
+}
+@keyframes shimmer {
   from {
     background-position: 100% 0;
   }
@@ -3486,10 +3659,143 @@ button.round:not(.off) {
     background-position: -100% 0;
   }
 }
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  opacity: 0.7;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: #fbf3ef;
+  box-shadow: inset 0 0 0 1px rgb(196 72 60 / 0.25);
+  color: #7a2a14;
+  font-size: 14px;
+}
+.load-error p {
+  flex: 1 1 24ch;
+  margin: 0;
+}
+.load-error button {
+  padding: 5px 14px;
+  font-size: 13px;
+}
 @media (prefers-reduced-motion: reduce) {
-  .pj-loading i {
+  .skel-line,
+  .skel-row i,
+  .spinner {
     animation: none;
   }
+}
+
+/* Pre-join while the meeting's details load: two text-shaped bars where the summary goes. */
+.pj-loading {
+  margin: 4px 0 8px;
+  max-width: 42ch;
+}
+.pj-loading .skel-line {
+  height: 14px;
+  border-radius: 7px;
+}
+
+/* Home before the projects arrive: the hero card's shape. */
+.home-skel {
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.home-skel {
+  min-height: 220px;
+  align-content: start;
+}
+.home-skel .skel-line:first-of-type {
+  width: 46%;
+  height: 22px;
+  border-radius: 8px;
+}
+.home-skel-week {
+  flex: 1 0 420px;
+  min-height: 0;
+}
+.home-skel-week .skel-line:first-of-type {
+  width: 28%;
+  height: 16px;
+}
+
+/* Connected tools: the result rows' place is held, so nothing jumps when they arrive. */
+.tools-body {
+  min-height: 150px;
+  margin: 4px 0 18px;
+}
+.tools-body .tools-list {
+  margin: 0;
+}
+
+/* About me while it loads: the box shimmers instead of sitting blank. */
+.about-me textarea:disabled {
+  background: linear-gradient(90deg, var(--panel) 0%, var(--hair) 50%, var(--panel) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* The Work view: a page-shaped skeleton over the frame until the page has loaded. */
+.frame-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  padding: 48px max(32px, 8%);
+  background: var(--panel);
+}
+.frame-wait.load-error,
+.frame-wait.shelf-empty {
+  inset: 32px auto auto 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 48px));
+  padding: 12px 14px;
+}
+.frame-wait.shelf-empty {
+  background: none;
+  text-align: center;
+}
+.frame-skel {
+  gap: 14px;
+}
+.frame-skel .skel-line:first-of-type {
+  width: 40%;
+  height: 26px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+}
+.shelf-skel {
+  margin: 4px 8px;
+  gap: 0;
 }
 
 /* Pre-join: Dictation is off. Amber when a fallback still hears you, red-brown when nothing will. */

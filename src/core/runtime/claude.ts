@@ -75,6 +75,7 @@ export class ClaudeAgentRuntime implements AgentRuntime {
       ...(meta.projectHead && { project_head: meta.projectHead }),
       options: snapshotOptions(options),
       ...(meta.inputs && { inputs: meta.inputs }),
+      pid: process.pid,
     });
 
     const started = Date.now();

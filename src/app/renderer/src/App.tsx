@@ -14,6 +14,7 @@ import type {
 } from '../../shared/ipc';
 import { Home } from './Home';
 import { CcIcon, ChatIcon, LeaveIcon, PlayIcon, PointIcon, SpeakerIcon, TraceIcon } from './icons';
+import { GIVE_UP_MS, withTimeout } from './Loading';
 import { anchorFor, type Look, toLook } from './look';
 import { firstName, MyAvatar, useMyName } from './me';
 import { cameraPrefs, media, startCamera, stopCamera, webMicId } from './media';
@@ -64,7 +65,12 @@ export function App() {
   );
   // The trace viewer, optionally opened on the "why" of one commit.
   const [trace, setTrace] = useState<{ why?: string } | null>(null);
-  const openTrace = useCallback((why?: string) => setTrace(why ? { why } : {}), []);
+  // Only a string is a commit to explain. Home's Trace link passes its click event here, which
+  // used to open the viewer on "why <event>" and show "not a commit or feedback id".
+  const openTrace = useCallback(
+    (why?: unknown) => setTrace(typeof why === 'string' && why ? { why } : {}),
+    [],
+  );
   const closeTrace = useCallback(() => setTrace(null), []);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -146,7 +152,10 @@ export function App() {
                   ? { kind: 'prejoin', link }
                   : v,
               );
-            api.joinInfo(p.name).then(fill, () => fill(provisional));
+            // A slow or failed answer still lets them join, with what Home knew.
+            withTimeout(api.joinInfo(p.name), GIVE_UP_MS, 'slow').then(fill, () =>
+              fill(provisional),
+            );
           }}
           onTrace={openTrace}
           onWork={(p) => setView({ kind: 'work', project: p })}

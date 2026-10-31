@@ -28,6 +28,11 @@ export interface RunInfo {
   durationMs?: number;
   /** `success`, `error_max_turns`, … or undefined while the run is still going. */
   outcome?: string;
+  /**
+   * No `run.end`, and the evidence says it isn't going (its process is gone, or it has been
+   * silent too long): the app quit or crashed mid-run. `durationMs` is then how far it got.
+   */
+  interrupted?: boolean;
   isError: boolean;
   model: string;
   turns: number;

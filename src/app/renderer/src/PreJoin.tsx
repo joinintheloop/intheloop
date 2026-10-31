@@ -7,6 +7,7 @@ import {
   type SessionLinkInfo,
   type VoiceList,
 } from '../../shared/ipc';
+import { Skeleton, useDelayed } from './Loading';
 import { MyAvatar } from './me';
 import {
   cameraPrefs,
@@ -47,6 +48,7 @@ export function PreJoin({
   const [claude, setClaude] = useState<ClaudeVoiceId | null>(null);
   const [speech, setSpeech] = useState<{ state: string; fallback: boolean } | null>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const slow = useDelayed(loading);
 
   useUiEvents((e) => {
     if (e.type === 'mic') setLevel(e.level);
@@ -299,13 +301,12 @@ export function PreJoin({
 
       <section className="pj-right">
         <p className="prejoin-project">{link.project.title}</p>
-        <h1>{loading ? 'Getting your meeting ready' : heading}</h1>
+        {/* A fast answer never shows the loading words; the space stays so nothing jumps. */}
+        <h1 className={loading && !slow ? 'wait-hidden' : undefined}>
+          {loading ? 'Getting your meeting ready' : heading}
+        </h1>
         {loading ? (
-          <div className="pj-loading" role="status" aria-live="polite">
-            <span className="sr-only">Loading what changed since last time</span>
-            <i aria-hidden="true" />
-            <i aria-hidden="true" />
-          </div>
+          <Skeleton lines={2} className="pj-loading" label="Loading what changed since last time" />
         ) : null}
         {!loading && readiness && (
           <p className={`prejoin-ready${busy ? ' busy' : ''}`}>

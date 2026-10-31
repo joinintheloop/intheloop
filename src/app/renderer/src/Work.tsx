@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GoogleExport, InLoopApi, ProjectSummary, WorkItem } from '../../shared/ipc';
+import { LoadError, Skeleton, Spinner, useLoad, Waiting } from './Loading';
 import { anchorFor, type Look, toLook } from './look';
 
 /**
@@ -263,7 +264,13 @@ export function GoogleCopy({ project, item }: { project: string; item: WorkItem 
             Open in {app}
           </button>
           <button type="button" className="link" disabled={busy} onClick={() => void make()}>
-            {busy ? 'Copying…' : 'Make a fresh copy'}
+            {busy ? (
+              <>
+                <Spinner /> Copying
+              </>
+            ) : (
+              'Make a fresh copy'
+            )}
           </button>
           <p className="google-when">
             Copied{' '}
@@ -276,7 +283,13 @@ export function GoogleCopy({ project, item }: { project: string; item: WorkItem 
         </>
       ) : (
         <button type="button" className="quiet" disabled={busy} onClick={() => void make()}>
-          {busy ? `Copying to ${app}…` : `Copy to ${app}`}
+          {busy ? (
+            <>
+              <Spinner /> Copying to {app}
+            </>
+          ) : (
+            `Copy to ${app}`
+          )}
         </button>
       )}
       {error?.path === item.path && <p className="error small">{error.text}</p>}
@@ -290,7 +303,6 @@ export function GoogleCopy({ project, item }: { project: string; item: WorkItem 
  */
 export function WorkView({ project, onBack }: { project: ProjectSummary; onBack: () => void }) {
   const [items, setItems] = useState<WorkItem[]>([]);
-  const [origin, setOrigin] = useState('');
   const [device, setDevice] = useState<Device>('desktop');
   const [pointing, setPointing] = useState(false);
   const [pinned, setPinned] = useState<Look | null>(null);
@@ -302,18 +314,21 @@ export function WorkView({ project, onBack }: { project: ProjectSummary; onBack:
   const history = useStageHistory();
   const slides = useSlides(frame);
 
+  // The list and the preview server load side by side, each with a timeout and Try again.
+  const list = useLoad(() => api().workList(project.name), project.name, {
+    timeoutMessage: "Claude's work took too long to load. Try again in a moment.",
+  });
+  const preview = useLoad(() => api().workPreview(project.name, true), project.name, {
+    timeoutMessage: "The preview didn't start. Try again in a moment.",
+  });
+  useEffect(() => () => void api().workPreview(project.name, false), [project.name]);
+  const loaded = list.status === 'ready' ? list.data : null;
   useEffect(() => {
-    void api()
-      .workList(project.name)
-      .then((list) => {
-        setItems(list);
-        if (list[0]) history.push(list[0].path);
-      });
-    void api()
-      .workPreview(project.name, true)
-      .then((r) => setOrigin(r?.origin ?? ''));
-    return () => void api().workPreview(project.name, false);
-  }, [project.name, history.push]);
+    if (!loaded) return;
+    setItems(loaded);
+    if (loaded[0]) history.push(loaded[0].path);
+  }, [loaded, history.push]);
+  const origin = preview.status === 'ready' ? (preview.data?.origin ?? '') : '';
 
   // Pins come back from the previewed page (untrusted: validated by toLook).
   useEffect(() => {
@@ -360,6 +375,10 @@ export function WorkView({ project, onBack }: { project: ProjectSummary; onBack:
     }
   };
   const src = origin && history.page ? `${origin}/${history.page}` : '';
+  // Each page shows a skeleton until it has loaded, and Try again if it never does.
+  const frameKey = `${src}#${reload}`;
+  const [loadedKey, setLoadedKey] = useState('');
+  const failed = list.status === 'error' ? list : preview.status === 'error' ? preview : undefined;
 
   return (
     <div className="work-view">
@@ -371,7 +390,11 @@ export function WorkView({ project, onBack }: { project: ProjectSummary; onBack:
         <p className="work-sub">
           Everything Claude has made. Open anything, pin a part, leave a note.
         </p>
-        <WorkShelf items={items} page={history.page} onOpen={open} />
+        {list.status === 'loading' ? (
+          <Skeleton rows={4} className="shelf-skel" label="Loading Claude's work" />
+        ) : (
+          list.status === 'ready' && <WorkShelf items={items} page={history.page} onOpen={open} />
+        )}
         <GoogleCopy
           project={project.name}
           item={items.find((i) => i.path === history.page?.split('#')[0])}
@@ -397,20 +420,39 @@ export function WorkView({ project, onBack }: { project: ProjectSummary; onBack:
           onSlide={slides.go}
         />
         <div className={`work-frame ${device}`}>
-          {src ? (
+          {failed ? (
+            <LoadError className="frame-wait" message={failed.error} onRetry={failed.retry} />
+          ) : loaded && !loaded.length ? (
+            <p className="frame-wait shelf-empty">Nothing to show yet.</p>
+          ) : (
+            loadedKey !== frameKey && (
+              <div className="frame-wait">
+                <Waiting
+                  key={frameKey}
+                  message="This is taking a long time to open."
+                  onRetry={() => {
+                    if (src) setReload((r) => r + 1);
+                    else preview.retry();
+                  }}
+                >
+                  <Skeleton lines={5} className="frame-skel" label="Opening the work" />
+                </Waiting>
+              </div>
+            )
+          )}
+          {src && (
             <iframe
-              key={`${src}#${reload}`}
+              key={frameKey}
               ref={frame}
               title="Claude's work"
               src={src}
               sandbox="allow-scripts allow-same-origin allow-forms"
               className={pointing ? 'site pointing' : 'site'}
-              onLoad={() =>
-                frame.current?.contentWindow?.postMessage({ type: 'inloop:embedded' }, '*')
-              }
+              onLoad={() => {
+                setLoadedKey(frameKey);
+                frame.current?.contentWindow?.postMessage({ type: 'inloop:embedded' }, '*');
+              }}
             />
-          ) : (
-            <p className="shelf-empty">Opening…</p>
           )}
         </div>
         <form

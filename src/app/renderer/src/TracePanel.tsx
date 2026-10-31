@@ -7,6 +7,7 @@ import type {
   TimelineItem,
   Why,
 } from '../../shared/ipc';
+import { cleanError, GIVE_UP_MS, LoadError, Pending, Skeleton, withTimeout } from './Loading';
 
 /**
  * The trace viewer: the back of the room. Every meeting, live edit and build is a run with a
@@ -43,8 +44,10 @@ const REASON_SOURCES: Record<string, string> = {
 };
 
 const api = (window as unknown as { inloop: InLoopApi }).inloop;
-const errText = (e: unknown) =>
-  (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+const errText = cleanError;
+const SLOW = 'The trace took too long to read. Try again in a moment.';
+/** Still being written: no end yet, and not one that stopped without finishing. */
+const running = (r: RunInfo) => r.outcome === undefined && !r.interrupted;
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 const k = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${n}`;
@@ -66,7 +69,8 @@ export function TracePanel(props: {
 }) {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [project, setProject] = useState(props.project ?? '');
-  const [groups, setGroups] = useState<RunGroup[]>([]);
+  // null until the first answer, so "No runs yet" never flashes while the list loads.
+  const [groups, setGroups] = useState<RunGroup[] | null>(null);
   const [billing, setBilling] = useState<'subscription' | 'api'>('subscription');
   const [runId, setRunId] = useState('');
   const [run, setRun] = useState<{ info: RunInfo; items: TimelineItem[] } | null>(null);
@@ -76,7 +80,9 @@ export function TracePanel(props: {
   const [pickedSeq, setPickedSeq] = useState<number | null>(null);
   const [whyRef, setWhyRef] = useState(props.why ?? '');
   const initialWhy = useRef(props.why);
-  const [error, setError] = useState('');
+  // A failed load shows where its content would be; a failed refresh keeps what's on screen.
+  const [runsError, setRunsError] = useState('');
+  const [runError, setRunError] = useState('');
 
   // Switching project clears the run in the same update, so no load ever pairs the new project
   // with the old project's run id.
@@ -84,8 +90,9 @@ export function TracePanel(props: {
     setProject(p);
     setRunId('');
     setRun(null);
-    setGroups([]);
-    setError('');
+    setGroups(null);
+    setRunsError('');
+    setRunError('');
   };
 
   useEffect(() => {
@@ -103,14 +110,14 @@ export function TracePanel(props: {
   const loadRuns = useCallback(async () => {
     if (!project) return;
     try {
-      const r = await api.traceRuns(project);
+      const r = await withTimeout(api.traceRuns(project), GIVE_UP_MS, SLOW);
       if (current.current.project !== project) return;
-      setError('');
+      setRunsError('');
       setGroups(r.groups);
       setBilling(r.billing);
       setRunId((id) => id || r.groups[0]?.run.runId || '');
     } catch (e) {
-      if (current.current.project === project) setError(errText(e));
+      if (current.current.project === project) setRunsError(errText(e));
     }
   }, [project]);
 
@@ -118,12 +125,12 @@ export function TracePanel(props: {
     if (!project || !runId) return;
     const stale = () => current.current.project !== project || current.current.runId !== runId;
     try {
-      const r = await api.traceRun(project, runId);
+      const r = await withTimeout(api.traceRun(project, runId), GIVE_UP_MS, SLOW);
       if (stale()) return;
       setRun(r);
-      setError('');
+      setRunError('');
     } catch (e) {
-      if (!stale()) setError(errText(e));
+      if (!stale()) setRunError(errText(e));
     }
   }, [project, runId]);
 
@@ -133,6 +140,8 @@ export function TracePanel(props: {
 
   useEffect(() => {
     setPickedSeq(null);
+    setRun((r) => (r && r.info.runId === runId ? r : null));
+    setRunError('');
     // Opened from a change on stage: keep its "why" up until the first run has loaded.
     if (initialWhy.current) {
       setWhyRef(initialWhy.current);
@@ -144,13 +153,12 @@ export function TracePanel(props: {
   }, [loadRun, runId]);
 
   // A run still being written (the meeting you're in, a build in progress) refreshes itself.
-  const live = run !== null && run.info.outcome === undefined;
+  const live = run !== null && running(run.info);
   // Keep refreshing while anything in the project is running (a meeting you've stopped looking
   // at, the build that starts after it), and for a few seconds after the selected run ends,
   // because the harness writes the meeting's commit and contract checks just after run.end.
-  const anyRunning = groups.some(
-    (g) => g.run.outcome === undefined || g.children.some((c) => c.outcome === undefined),
-  );
+  // A run that stopped without finishing doesn't count, or the viewer would poll it forever.
+  const anyRunning = (groups ?? []).some((g) => running(g.run) || g.children.some(running));
   const endedAt =
     run?.info.durationMs !== undefined ? Date.parse(run.info.startedAt) + run.info.durationMs : 0;
   const settling = endedAt > 0 && Date.now() - endedAt < 15_000;
@@ -221,8 +229,14 @@ export function TracePanel(props: {
       </header>
 
       <nav className="trace-runs" aria-label="Runs">
-        {groups.length === 0 && <p className="trace-empty">No runs yet. Hold a meeting first.</p>}
-        {groups.map((g) => (
+        {groups === null &&
+          (runsError ? (
+            <LoadError className="trace-load-error" message={runsError} onRetry={loadRuns} />
+          ) : (
+            <Skeleton rows={4} className="trace-skel" label="Reading the runs" />
+          ))}
+        {groups?.length === 0 && <p className="trace-empty">No runs yet. Hold a meeting first.</p>}
+        {groups?.map((g) => (
           <div key={g.run.runId} className="run-group">
             <RunRow run={g.run} on={runId === g.run.runId} onPick={setRunId} />
             {g.children.map((c) => (
@@ -233,6 +247,13 @@ export function TracePanel(props: {
       </nav>
 
       <section className="trace-main" aria-label="Timeline">
+        {!run &&
+          (runId || (groups === null && !runsError)) &&
+          (runError ? (
+            <LoadError className="trace-load-error" message={runError} onRetry={loadRun} />
+          ) : (
+            <Skeleton rows={6} className="trace-skel spine-skel" label="Reading this run" />
+          ))}
         {run && (
           <>
             <div className="run-head">
@@ -240,6 +261,7 @@ export function TracePanel(props: {
                 {ROLE_NAMES[run.info.role] ?? run.info.role}
                 <span className="run-when">{when(run.info.startedAt)}</span>
                 {live && <span className="run-live">Live</span>}
+                {run.info.interrupted && <span className="run-stopped">Interrupted</span>}
               </h3>
               <p className="run-facts">
                 <span>{run.info.model}</span>
@@ -252,6 +274,12 @@ export function TracePanel(props: {
                   <span className="bad">{run.info.outcome}</span>
                 )}
               </p>
+              {run.info.interrupted && (
+                <p className="run-note">
+                  This run stopped before it finished, most likely because the app quit or the Mac
+                  slept. Everything it did up to then is below.
+                </p>
+              )}
               <fieldset className="filters" aria-label="Show">
                 {FILTERS.map((f) => (
                   <button
@@ -303,7 +331,6 @@ export function TracePanel(props: {
       </section>
 
       <aside className="trace-side" aria-label="Details">
-        {error && <p className="trace-error">{error}</p>}
         {whyRef ? (
           <WhyView project={project} ref_={whyRef} billing={billing} onFollow={follow} />
         ) : picked ? (
@@ -345,7 +372,8 @@ function RunRow(props: {
         {props.child
           ? `${r.title === ROLE_NAMES[r.role] ? '' : `${ROLE_NAMES[r.role]}, `}${new Date(r.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
           : when(r.startedAt)}
-        {r.outcome === undefined && ', running'}
+        {running(r) && ', running'}
+        {r.interrupted && ', interrupted'}
         {r.isError && `, ${r.outcome ?? 'error'}`}
       </span>
       <span className="run-marks">
@@ -423,20 +451,29 @@ function WhyView(props: {
 }) {
   const [w, setW] = useState<Why | null>(null);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is Try again
   useEffect(() => {
     let alive = true;
     setW(null);
     setError('');
-    api.traceWhy(props.project, props.ref_).then(
+    withTimeout(api.traceWhy(props.project, props.ref_), GIVE_UP_MS, SLOW).then(
       (r) => alive && setW(r),
       (e) => alive && setError(errText(e)),
     );
     return () => {
       alive = false;
     };
-  }, [props.project, props.ref_]);
-  if (error) return <p className="trace-error">{error}</p>;
-  if (!w) return <p className="meta">Tracing…</p>;
+  }, [props.project, props.ref_, attempt]);
+  if (error)
+    return (
+      <LoadError
+        className="trace-load-error"
+        message={error}
+        onRetry={() => setAttempt((a) => a + 1)}
+      />
+    );
+  if (!w) return <Pending className="trace-pending" label="Following the change back" />;
   if (!w.commits.length) {
     return (
       <div className="why">
@@ -583,7 +620,7 @@ function RunActions(props: { project: string; info: RunInfo; onRated: () => void
       />
       <button
         type="button"
-        disabled={!score || info.outcome === undefined}
+        disabled={!score || running(info)}
         onClick={() =>
           api.rateRun(props.project, info.runId, score, note).then(
             (r) => {
@@ -607,7 +644,7 @@ function RunActions(props: { project: string; info: RunInfo; onRated: () => void
         />
         <button
           type="button"
-          disabled={!caseName.trim() || info.outcome === undefined}
+          disabled={!caseName.trim() || running(info)}
           onClick={() =>
             api.promoteRun(props.project, info.runId, caseName.trim()).then(
               (dir) => setStatus(`Case written to ${dir}. Add its checks, then run npm run eval.`),
