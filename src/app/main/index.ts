@@ -158,6 +158,13 @@ function createWindow(): void {
       sandbox: false,
     },
   });
+  // Full screen has no traffic lights; the window drops the room it keeps for them (window.css).
+  const fullScreen = (on: boolean) =>
+    void win?.webContents.executeJavaScript(
+      `document.documentElement.toggleAttribute('data-fullscreen', ${on})`,
+    );
+  win.on('enter-full-screen', () => fullScreen(true));
+  win.on('leave-full-screen', () => fullScreen(false));
   // Links in the previewed site open in the browser (web links only), never in the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);

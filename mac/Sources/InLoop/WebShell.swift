@@ -124,7 +124,7 @@ let bridgeScript = """
 """
 
 final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
-  let view: WKWebView
+  let view: ChromeWebView
   /// Calls from the window: (method, params, reply). Reply with a JSON-able value or an error.
   var onCall: ((String, [Any], @escaping (Result<Any, Error>) -> Void) -> Void)?
 
@@ -139,14 +139,23 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     config.userContentController.addUserScript(
       WKUserScript(source: bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     config.mediaTypesRequiringUserActionForPlayback = []
-    view = WKWebView(frame: .zero, configuration: config)
+    view = ChromeWebView(frame: .zero, configuration: config)
     view.setValue(false, forKey: "drawsBackground")
+    // An app window, not a page: no pinch-zoom of the whole interface.
+    view.allowsMagnification = false
+    view.allowsBackForwardNavigationGestures = false
     super.init()
     // Only the app's own page gets the bridge's replies (forMainFrameOnly above covers the rest).
     config.userContentController.add(self, name: "inloop")
+    // Where the window can be dragged from (window-chrome.ts).
+    config.userContentController.add(self, name: "chrome")
     view.navigationDelegate = self
     view.uiDelegate = self
-    if ProcessInfo.processInfo.environment["INLOOP_INSPECT"] == "1" { view.isInspectable = true }
+    view.onWindow = { [weak self] window in self?.watch(window) }
+    if ProcessInfo.processInfo.environment["INLOOP_INSPECT"] == "1" {
+      view.isInspectable = true
+      view.debugMenus = true
+    }
     view.load(URLRequest(url: URL(string: "inloop-app://app/index.html")!))
   }
 
@@ -158,8 +167,20 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
   func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
     // The bridge is for the app page only, never the previewed site in its iframe.
     guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == "inloop-app",
-      let body = message.body as? [String: Any], let method = body["method"] as? String
+      let body = message.body as? [String: Any]
     else { return }
+    if message.name == "chrome" {
+      let rects = { (key: String) -> [CGRect] in
+        (body[key] as? [[NSNumber]] ?? []).compactMap { r in
+          r.count == 4
+            ? CGRect(x: r[0].doubleValue, y: r[1].doubleValue, width: r[2].doubleValue, height: r[3].doubleValue)
+            : nil
+        }
+      }
+      view.setRegions(drag: rects("drag"), holes: rects("holes"))
+      return
+    }
+    guard let method = body["method"] as? String else { return }
     let id = body["id"] as? Int ?? 0
     let params = body["params"] as? [Any] ?? []
     onCall?(method, params) { [weak self] result in
@@ -174,6 +195,45 @@ final class WebShell: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
       DispatchQueue.main.async { self.view.evaluateJavaScript(js) }
     }
   }
+
+  // ── the window around the page ──────────────────────────────────────────────────────────
+
+  private var watched: [NSObjectProtocol] = []
+
+  /// Keeps the page told about the window: the title bar's height (the strip that drags it),
+  /// and full screen, where the traffic lights go away and so does the room kept for them.
+  private func watch(_ window: NSWindow) {
+    for o in watched { NotificationCenter.default.removeObserver(o) }
+    let center = NotificationCenter.default
+    watched = [
+      center.addObserver(forName: NSWindow.willEnterFullScreenNotification, object: window, queue: .main) {
+        [weak self] _ in self?.sendChrome(fullScreen: true)
+      },
+      center.addObserver(forName: NSWindow.willExitFullScreenNotification, object: window, queue: .main) {
+        [weak self] _ in self?.sendChrome(fullScreen: false)
+      },
+      // The title bar's height can only be measured once the window is out of full screen.
+      center.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) {
+        [weak self] _ in self?.sendChrome()
+      },
+    ]
+    sendChrome()
+  }
+
+  private func sendChrome(fullScreen: Bool? = nil) {
+    guard let window = view.window else { return }
+    let full = fullScreen ?? window.styleMask.contains(.fullScreen)
+    // Measured outside full screen: entering it, the frame changes after this notification.
+    let strip = full ? 0 : window.titleBarHeight
+    view.evaluateJavaScript(
+      """
+      window.__inloopChrome = { strip: \(strip) };
+      document.documentElement.toggleAttribute('data-fullscreen', \(full));
+      window.dispatchEvent(new Event('inloop-chrome'));
+      """)
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { sendChrome() }
 
   // The window only ever shows the app; the preview's links open in the browser.
   func webView(

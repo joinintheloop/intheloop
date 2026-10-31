@@ -149,7 +149,9 @@ export function Home({
   return (
     <div className="home">
       <aside className="home-side" aria-label="Upcoming and projects">
-        <p className="home-brand">In the Loop</p>
+        <p className="home-brand" data-drag-region>
+          In the Loop
+        </p>
         <section>
           <h2 className="side-h">Upcoming</h2>
           {projects && upcoming.length === 0 && <p className="side-empty">No meetings booked.</p>}

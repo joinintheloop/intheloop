@@ -16,13 +16,23 @@ struct InLoopApp: App {
 
   var body: some Scene {
     Window("In the Loop", id: "main") {
-      WebViewHost(view: model.web.view)
-        .frame(minWidth: 1024, minHeight: 680)
-        .ignoresSafeArea()
-        .background(Color(red: 0.902, green: 0.914, blue: 0.894))
+      MainWindow(web: model.web.view)
     }
     .windowStyle(.hiddenTitleBar)
     .defaultSize(width: 1440, height: 900)
+    .commands {
+      // A one-window app's menu bar. Closing the window leaves the app, and the build, running
+      // in the menu bar. SwiftUI shows no File menu for a lone Window scene, and adds its own
+      // Close and Close All once there is one; AppDelegate tidies those away. The defaults the
+      // app can't honour go: a hidden Toggle Sidebar (⌥⌘S) and a Help item that only says help
+      // isn't available.
+      CommandGroup(replacing: .newItem) {
+        Button("Close Window") { NSApp.keyWindow?.performClose(nil) }
+          .keyboardShortcut("w")
+      }
+      CommandGroup(replacing: .sidebar) {}
+      CommandGroup(replacing: .help) {}
+    }
 
     MenuBarExtra("In the Loop", systemImage: model.status.symbol) {
       Text(model.status.label)
@@ -36,6 +46,21 @@ struct InLoopApp: App {
       Button("Quit In the Loop") { NSApp.terminate(nil) }
         .keyboardShortcut("q")
     }
+  }
+}
+
+/// The window's content: the web view, edge to edge under the title bar.
+struct MainWindow: View {
+  let web: WKWebView
+  @Environment(\.openWindow) private var openWindow
+
+  var body: some View {
+    WebViewHost(view: web)
+      .frame(minWidth: 1024, minHeight: 680)
+      .ignoresSafeArea()
+      .background(Color(red: 0.902, green: 0.914, blue: 0.894))
+      // Notifications, links and the Dock icon reopen the window after it's been closed.
+      .onAppear { AppModel.shared.openMainWindow = { openWindow(id: "main") } }
   }
 }
 
@@ -69,8 +94,26 @@ enum Status: Equatable {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+  func applicationWillFinishLaunching(_ n: Notification) {
+    // One window: no tab bar, and no View menu items for it.
+    NSWindow.allowsAutomaticWindowTabbing = false
+  }
+
   func applicationDidFinishLaunching(_ n: Notification) {
     UNUserNotificationCenter.current().delegate = self
+    // View → Enter Full Screen is Globe-F since macOS 15; ⌃⌘F, the shortcut people learned
+    // before that, still works too.
+    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+      guard e.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.control, .command],
+        e.charactersIgnoringModifiers?.lowercased() == "f",
+        let window = NSApp.keyWindow, window.canBecomeMain
+      else { return e }
+      window.toggleFullScreen(nil)
+      return nil
+    }
+    NotificationCenter.default.addObserver(forName: NSMenu.didAddItemNotification, object: nil, queue: nil) { _ in
+      DispatchQueue.main.async { AppDelegate.tidyFileMenu() }
+    }
     claimLinks()
     AppModel.shared.start()
   }
@@ -90,7 +133,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
   // Closing the window keeps the app (and the build) running in the menu bar.
   func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
 
-  func applicationWillTerminate(_ n: Notification) { AppModel.shared.shutdown() }
+  /// SwiftUI puts its own Close and Close All under our Close Window (see the scene's commands),
+  /// and puts them back whenever it rebuilds the menu bar, which it does between events (on
+  /// activation, say) and as a menu opens. So this runs after every event and whenever an item
+  /// is added to a menu; it's a scan of a few items.
+  func applicationDidUpdate(_ n: Notification) { Self.tidyFileMenu() }
+
+  static func tidyFileMenu() {
+    guard
+      let file = NSApp.mainMenu?.items.first(where: {
+        $0.submenu?.items.contains { $0.title == "Close Window" } == true
+      })?.submenu
+    else { return }
+    let extra = [#selector(NSWindow.performClose(_:)), Selector(("closeAll:"))]
+    guard file.items.contains(where: { $0.action.map(extra.contains) == true }) else { return }
+    for item in file.items where item.action.map(extra.contains) == true { file.removeItem(item) }
+    if let last = file.items.last, last.isSeparatorItem { file.removeItem(last) }
+  }
+
+  // Clicking the Dock icon with the window closed opens it again.
+  func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    if !hasVisibleWindows { AppModel.shared.showWindow() }
+    return false
+  }
+
+  func applicationWillTerminate(_ n: Notification) {
+    // The window's size and place are saved as it moves; once more on the way out, in case
+    // the last move hadn't been written yet.
+    for w in NSApp.windows where !w.frameAutosaveName.isEmpty && !w.styleMask.contains(.fullScreen) {
+      w.saveFrame(usingName: w.frameAutosaveName)
+    }
+    AppModel.shared.shutdown()
+  }
 
   func application(_ app: NSApplication, open urls: [URL]) {
     for url in urls { AppModel.shared.open(link: url) }
@@ -268,9 +342,16 @@ final class AppModel: ObservableObject {
     service?.stop()
   }
 
+  /// Set by the window when it first appears; opens it again once it's been closed.
+  var openMainWindow: (() -> Void)?
+
   func showWindow() {
     NSApp.activate()
-    for w in NSApp.windows where w.canBecomeMain { w.makeKeyAndOrderFront(nil) }
+    let windows = NSApp.windows.filter { $0.canBecomeMain }
+    // A closed window may be gone rather than hidden: the scene makes it again, around the same
+    // web view, so nothing in the page is lost.
+    if windows.isEmpty { openMainWindow?() }
+    for w in windows { w.makeKeyAndOrderFront(nil) }
   }
 
   // ── calls from the window ─────────────────────────────────────────────────────────────────
@@ -706,6 +787,29 @@ final class DebugHook {
     self.web = web
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
+    // The menu bar as built, for checking it without clicking through it.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+      guard let self, let menu = NSApp.mainMenu else { return }
+      try? Self.describe(menu).write(
+        to: dir.appendingPathComponent("menu.txt"), atomically: true, encoding: .utf8)
+    }
+  }
+
+  static func describe(_ menu: NSMenu, depth: Int = 0) -> String {
+    menu.items.map { item in
+      let pad = String(repeating: "  ", count: depth)
+      if item.isSeparatorItem { return "\(pad)---" }
+      let mods = item.keyEquivalentModifierMask
+      let key =
+        item.keyEquivalent.isEmpty
+        ? ""
+        : " [" + (mods.contains(.control) ? "⌃" : "") + (mods.contains(.option) ? "⌥" : "")
+          + (mods.contains(.shift) ? "⇧" : "") + (mods.contains(.command) ? "⌘" : "")
+          + item.keyEquivalent + "]"
+      let action = item.action.map { " (\(NSStringFromSelector($0)))" } ?? ""
+      let line = "\(pad)\(item.title)\(key)\(action)\(item.isHidden ? " hidden" : "")"
+      return item.submenu.map { line + "\n" + describe($0, depth: depth + 1) } ?? line
+    }.joined(separator: "\n")
   }
 
   private func tick() {

@@ -622,7 +622,7 @@ function Meeting(props: {
 
   return (
     <div className={`room call${panelOpen ? ' with-panel' : ''}`}>
-      <header className="room-head">
+      <header className="room-head" data-drag-region>
         <h1>{project.title}</h1>
         <PhaseRail phase={props.after ? 'ended' : phase} />
       </header>

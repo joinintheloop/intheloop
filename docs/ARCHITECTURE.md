@@ -47,6 +47,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 ```
 mac/Sources/InLoop/App.swift      SwiftUI app: window, menu bar item, notifications, inloop:// links, calls from the window
 mac/Sources/InLoop/WebShell.swift WKWebView serving out/renderer over inloop-app://, the window.inloop bridge
+mac/Sources/InLoop/Chrome.swift   the web view's window behaviour: drag regions, title-bar double-click, context menus
 mac/Sources/InLoop/Service.swift  runs src/service/stdio.ts and speaks its JSON-RPC
 mac/Sources/InLoop/Voice.swift    AVAudioEngine mic (voice processing when the devices allow it), voice detector, speech
 mac/Sources/InLoop/Devices.swift  CoreAudio device list and selection
@@ -58,6 +59,12 @@ mac/Sources/InLoop/Screenshotter.swift  offscreen WebKit screenshots for the bui
 - **Audio:** the shell captures the mic and plays the host's speech through one engine, so Apple's echo canceller can subtract it. Where the devices don't support that (a USB webcam mic with separate speakers), it keeps listening and treats a voice clearly louder than the host's echo as an interruption (ADR-014). It says which on screen. `INLOOP_AEC_TEST=1` measures echo on the current hardware; `INLOOP_AEC=speex` turns on the experimental software canceller (vendored SpeexDSP in `mac/Sources/SpeexDSP`).
 - **Pre-join for every meeting:** the device check (camera preview, mic level, pickers, Test speaker, an honest line about interrupting). In the room: mute (⌘D) and camera (⌘E).
 - Closing the window keeps the app, and the build, running in the menu bar.
+- **A Mac window, not a web page (ADR-035):**
+  - The window drags from the strip along the top and from headers marked `data-drag-region`, minus anything clickable. The page reports those regions (`window-chrome.ts`, model in `src/app/shared/window-regions.ts`) and `Chrome.swift` hit-tests each mouse-down before WebKit sees it. Double-clicking them follows System Settings. Electron reads the same attribute through `-webkit-app-region` (`window.css`).
+  - Menus: App (About, Hide, Hide Others, Quit), File (Close Window ⌘W), Edit (Undo through Select All, plus the system's own text items), View (Enter Full Screen; ⌃⌘F works too), Window, Help. No Settings item: settings are separate sheets on home.
+  - Size and position are remembered; the Dock icon reopens a closed window around the same web view.
+  - No pinch-zoom, no whole-window bounce, no Reload or Inspect Element in context menus (`INLOOP_INSPECT=1` keeps them), and chrome text isn't selectable; what was said, the trace and fields are.
+  - Full screen has no traffic lights, so the meeting's and the trace viewer's headers drop the room kept for them (`data-fullscreen` on the root).
 - **Self-contained (ADR-015):** the packaged app carries Node and the service bundled into one file, in `Contents/Resources`.
   - Claude Code is not bundled (ADR-021). Every run uses the person's own install, found by `src/core/runtime/claude-bin.ts`; onboarding shows the installer if it's missing.
   - Speech is recognized on the Mac (`Transcriber.swift`, Apple's on-device recognizer), with whisper.cpp in the service as the fallback.

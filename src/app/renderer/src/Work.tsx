@@ -95,7 +95,10 @@ export function WorkBar(props: {
   const current = props.items.find((i) => i.path === file);
   const isDeck = current?.kind === 'slides' || file?.endsWith('.slides.md');
   return (
-    <div className={`work-bar${props.dark ? ' dark' : ''}`}>
+    <div
+      className={`work-bar${props.dark ? ' dark' : ''}`}
+      data-drag-region={props.dark ? undefined : ''}
+    >
       <div className="wb-nav">
         <button type="button" aria-label="Back" disabled={!props.canBack} onClick={props.onBack}>
           ‹

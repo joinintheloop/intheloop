@@ -206,7 +206,7 @@ export function TracePanel(props: {
 
   return (
     <div className="trace" role="dialog" aria-label="Trace viewer">
-      <header className="trace-head">
+      <header className="trace-head" data-drag-region>
         <h2>Trace</h2>
         <select
           value={project}

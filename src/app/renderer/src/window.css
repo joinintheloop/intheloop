@@ -1,0 +1,76 @@
+/* ── The window: a Mac app, not a web page ─────────────────────────────────────────────────── */
+
+/* The whole window never rubber-bands; lists that scroll still do. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+/* Labels, buttons and headings aren't text you select, and don't show an I-beam. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+/* What you type, and the words worth copying: what was said, the trace, errors, code. */
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+.transcript .line,
+.cap-text,
+.trace-main,
+.trace-side,
+.error,
+.trace-error,
+pre,
+code,
+[data-selectable] {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: auto;
+}
+
+/* Electron moves the window from the same places the Mac app does (window-regions.ts): a strip
+   as tall as the title bar, and headers marked data-drag-region, minus anything clickable. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  pointer-events: none;
+  -webkit-app-region: drag;
+}
+[data-drag-region] {
+  -webkit-app-region: drag;
+}
+a[href],
+button,
+input,
+select,
+textarea,
+iframe,
+video,
+label:has(input[type="radio"], input[type="checkbox"]),
+summary,
+[role="button"],
+[role="link"],
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+[role="slider"],
+[role="switch"],
+[role="checkbox"],
+[role="radio"],
+[contenteditable]:not([contenteditable="false"]),
+[tabindex]:not([tabindex="-1"]),
+[data-no-drag] {
+  -webkit-app-region: no-drag;
+}
+
+/* Full screen has no traffic lights, so headers drop the room kept for them. */
+:root[data-fullscreen] .room-head,
+:root[data-fullscreen] .trace-head {
+  padding-left: 20px;
+}
