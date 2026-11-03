@@ -375,6 +375,69 @@ describe('the app’s own lines', () => {
     });
   });
 
+  it('"go on" after a cut never says the opening lead-in again (ADR-100)', () => {
+    const base = {
+      v: 1,
+      id: 'job_abc123',
+      meetingId: 'm',
+      meetingRunId: 'r',
+      question: 'What are the hours?',
+      why: 'w',
+      need: 'parallel',
+      state: 'ready',
+      pid: 1,
+      at: { requested: '' },
+      rev: 1,
+      result: {
+        ...cannedAnswer('q'),
+        topic: 'hours',
+        spoken: 'Most open at *seven*. Sunday is shorter.',
+        by: { kind: 'claude-worker', model: 'm' },
+      },
+    } as JobRecord;
+    // Cut during the lead-in (the host lab cuts after the first sentence): none of the answer
+    // was heard, so all of it is said, but not as if from the start.
+    const leadOnly = { ...base, delivery: { attempts: 1, interrupted: true, heard: '' } };
+    expect(deliveryLines(leadOnly)).toEqual({
+      lead: 'Picking up where I was on the hours question:',
+      body: 'Most open at *seven*. Sunday is shorter.',
+    });
+    // What was heard is the voice's plain-speech form: it still lines up with the answer.
+    const plain = {
+      ...base,
+      delivery: { attempts: 1, interrupted: true, heard: 'Most open at seven.' },
+    };
+    expect(deliveryLines(plain).body).toBe('Sunday is shorter.');
+    // A correction cut after its first sentence picks up after it, not from the start.
+    const corrected = {
+      ...base,
+      result: { ...base.result!, corrects_host: 'It isn’t eight, as I said.' },
+      delivery: { attempts: 1, interrupted: true, heard: 'It isn’t eight, as I said.' },
+    };
+    expect(deliveryLines(corrected)).toEqual({
+      lead: "The rest of Claude's answer on the hours question:",
+      body: 'Most open at *seven*. Sunday is shorter.',
+    });
+  });
+
+  it('an answer the host just offered waits for their reply, not a short pause (ADR-100)', () => {
+    const clear = {
+      hostBusy: false,
+      speaking: false,
+      personTalking: false,
+      card: false,
+      quietMs: 3000,
+      movedMs: 5000,
+    };
+    const offered = { delivery: { attempts: 0, offered: true } };
+    expect(mayDeliver(clear, { delivery: { attempts: 0 } }).ok).toBe(true);
+    expect(mayDeliver(clear, offered)).toEqual({
+      ok: false,
+      why: 'offered, waiting for their reply',
+    });
+    expect(mayDeliver({ ...clear, quietMs: 10_000 }, offered).ok).toBe(true);
+  });
+
   it('waits for conversational permission, not just silence', () => {
     const clear = {
       hostBusy: false,
@@ -559,6 +622,52 @@ describe('a meeting’s background jobs, race by race', () => {
     expect(channel.said.at(-1)).toMatch(
       /^The rest of Claude's answer on the cost per customer question:/,
     );
+  });
+
+  it('"go on" after a cut in the lead-in carries on, and the trace says it resumed (ADR-100)', async () => {
+    const { store, trace, events } = await project();
+    const { jobs, channel } = meeting(store, trace, supervisor);
+    const r = ask(jobs, 'What are the bakery hours?');
+    // They talk over it after its first sentence, the lead-in, as the host lab's person does.
+    channel.next = { cutAfter: 1 };
+    runner.answer(0, { spoken: 'Most open at seven. Sunday is shorter.', topic: 'hours' });
+    await settle();
+    expect(channel.said).toEqual(["Claude's back on the hours question."]);
+    // "Go on": the host calls share_result.
+    const shared = await jobs.share(r.job!.id);
+    expect(shared.ok).toBe(true);
+    expect(channel.said.at(-1)).toBe(
+      'Picking up where I was on the hours question: Most open at seven. Sunday is shorter.',
+    );
+    const after = new JobBook(store.dir).get(r.job!.id)!;
+    expect(after.state).toBe('said');
+    expect(after.delivery?.resumed).toBe(true);
+    expect(events.filter((e) => e.type === 'job.delivered').at(-1)?.data).toMatchObject({
+      how: 'spoken',
+      via: 'host',
+      resumed: true,
+    });
+  });
+
+  it('after the host offers an answer, a short pause is not a yes (ADR-100)', async () => {
+    const { store, trace } = await project();
+    let busy = true;
+    const { jobs, channel } = meeting(store, trace, supervisor, { busy: () => busy });
+    const r = ask(jobs, 'What are the bakery hours?');
+    runner.answer(0, { spoken: 'Most open at seven.', topic: 'hours' });
+    await settle();
+    // Back while the host was busy: it's offered with their turn ("Want it now?").
+    expect(jobs.noteForTurn()).toMatch(/Want it now\?/);
+    busy = false;
+    // Three seconds of quiet after the offer: still theirs to answer.
+    channel.f.quietMs = 3000;
+    await jobs.tick();
+    expect(channel.said).toEqual([]);
+    expect(new JobBook(store.dir).get(r.job!.id)!.state).toBe('ready');
+    // A long quiet: the app goes ahead.
+    channel.f.quietMs = 10_000;
+    await jobs.tick();
+    expect(channel.said).toEqual(["Claude's back on the hours question. Most open at seven."]);
   });
 
   it('an answer cut off twice is left in the chat, not said a third time', async () => {

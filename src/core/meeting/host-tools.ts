@@ -338,6 +338,21 @@ export function hostServer(ctx: HostContext) {
   });
 }
 
+/**
+ * Each host tool's bare name → its MCP name (ADR-100). The prompts and the app's own messages
+ * name tools bare ("call share_result"), and Haiku and Sonnet hosts sometimes call them that way:
+ * the SDK answered "No such tool available: advance_phase", and the host spent a round trip of
+ * dead air retrying (host lab, 2026-11-02: 25 of 959 calls in 60 meetings, across 15 tools). The
+ * SDK routes an aliased name to the real tool, so the bare call simply works.
+ */
+export function hostToolAliases(ctx: HostContext): Record<string, string> {
+  return Object.fromEntries(
+    hostTools(ctx)
+      .filter((t) => !ctx.leftOut?.includes(t.name))
+      .map((t) => [t.name, `mcp__host__${t.name}`]),
+  );
+}
+
 /** The host's tools, as a list (tests call their handlers directly). */
 export function hostTools(ctx: HostContext) {
   const { store, trace, channel, state, meetingId } = ctx;

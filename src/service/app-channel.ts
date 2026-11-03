@@ -1093,7 +1093,9 @@ export class AppChannel implements Channel {
       return { heard: plain, complete: true };
     }
     const sentences = speechSentences(plain);
-    const started: string[] = [];
+    // Heard only when its playback finished (as with the orb's beats, ADR-043): the sentence
+    // playing when they cut in is said again on "go on", not skipped (ADR-100).
+    const finished: string[] = [];
     let ended = 0;
     let finishedAll = true;
     let held = false;
@@ -1114,13 +1116,14 @@ export class AppChannel implements Channel {
           },
         }),
         onStart: () => {
-          started.push(sentence);
           line.started.push(sentence);
         },
-        onEnd: (finished: boolean) => {
+        onEnd: (done: boolean) => {
           line.ended++;
-          if (finished) ended++;
-          else finishedAll = false;
+          if (done) {
+            ended++;
+            finished.push(sentence);
+          } else finishedAll = false;
           this.lineDone(line);
         },
       })),
@@ -1133,7 +1136,7 @@ export class AppChannel implements Channel {
       return { heard: '', complete: false, held: true };
     }
     return {
-      heard: started.join(' '),
+      heard: finished.join(' '),
       complete: finishedAll && ended === sentences.length,
     };
   }

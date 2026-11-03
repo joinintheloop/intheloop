@@ -388,6 +388,14 @@ describe('the Claude host provider', () => {
     const o = sdk.options[0]!;
     expect(o.model).toBe('claude-haiku-5-5');
     expect(o.allowedTools).toEqual(['mcp__host__*']);
+    // A host tool called by its bare name reaches the tool, not "No such tool" (ADR-100).
+    const aliases = o.toolAliases as Record<string, string>;
+    expect(aliases).toMatchObject({
+      advance_phase: 'mcp__host__advance_phase',
+      save_note: 'mcp__host__save_note',
+      schedule_meeting: 'mcp__host__schedule_meeting',
+    });
+    expect(Object.entries(aliases).every(([k, v]) => v === `mcp__host__${k}`)).toBe(true);
     expect(o.permissionMode).toBe('dontAsk');
     expect(o.includePartialMessages).toBe(true);
     expect(Object.keys(o.mcpServers as object)).toEqual(['host']);

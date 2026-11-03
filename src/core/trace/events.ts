@@ -373,6 +373,8 @@ export const EVENT_DATA = {
     since_asked_ms: z.number(),
     via: z.enum(['idle', 'asked', 'host', 'tap']).optional(),
     cut: z.boolean().optional(),
+    /** Said after a cut, from where it was cut (ADR-100): the lead-in isn't said again. */
+    resumed: z.boolean().optional(),
     after_meeting: z.boolean().optional(),
   }),
   /** A delivery held back when it was about to sound: the person started talking (Codex 3). */

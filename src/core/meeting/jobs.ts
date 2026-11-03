@@ -90,6 +90,8 @@ export interface JobRecord {
     /** Sentences of the answer that were heard before it was cut off. */
     heard?: string;
     interrupted?: boolean;
+    /** Said again after a cut, from where it was cut (ADR-100). */
+    resumed?: boolean;
     /** Times the answer started to be said. */
     attempts: number;
     /** The host offered it ("Want it now?"). */

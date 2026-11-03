@@ -1,6 +1,8 @@
 import { PhrasePicker } from './bridge.js';
 import type { JobRecord } from './jobs.js';
+import { plainSpeech } from './plain-speech.js';
 import { contentWords } from './repeats.js';
+import { speechSentences } from './speech-stream.js';
 
 /**
  * When and how a background job's answer is said (ADR-094). Pure: the meeting gives it what it
@@ -100,17 +102,42 @@ export function deliveryLines(job: JobRecord): { lead: string; body: string } {
   const r = job.result;
   if (!r) return { lead: '', body: '' };
   const about = aboutTopic(job.question, r.topic);
-  const heard = job.delivery?.interrupted ? (job.delivery.heard ?? '') : '';
-  const said = r.spoken;
-  const rest = heard && said.startsWith(heard) ? said.slice(heard.length).trim() : said;
-  if (heard && rest) return { lead: `The rest of Claude's answer on ${about}:`, body: rest };
   const correction = r.corrects_host ? `${r.corrects_host} ` : '';
+  const body = `${correction}${r.spoken}`.trim();
+  if (job.delivery?.interrupted) {
+    // Cut off part-way ("go on", ADR-100): never the opening lead-in again, which they heard
+    // and which made a resumed answer sound restarted (host lab, 2026-11-02). What they heard is
+    // the voice's words (plain speech), so it's matched against both forms of the body.
+    const heard = job.delivery.heard ?? '';
+    const rest = heard ? restAfter(body, heard) : undefined;
+    if (rest) return { lead: `The rest of Claude's answer on ${about}:`, body: rest };
+    if (rest === undefined) return { lead: `Picking up where I was on ${about}:`, body };
+  }
   const lead = r.corrects_host
     ? `A correction from Claude on ${about}:`
     : job.delivery?.decidedBefore
       ? `Claude's back on ${about}, which you've already decided:`
       : `Claude's back on ${about}.`;
-  return { lead, body: `${correction}${said}`.trim() };
+  return { lead, body };
+}
+
+/**
+ * What's left of `body` after the sentences `heard` holds. By words, so the voice's plain-speech
+ * form (no markdown marks, other spacing) still lines up. Undefined when it doesn't line up;
+ * empty when all of it was heard.
+ */
+function restAfter(body: string, heard: string): string | undefined {
+  if (body.startsWith(heard)) return body.slice(heard.length).trim();
+  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const target = norm(heard);
+  const sentences = speechSentences(body);
+  let acc = '';
+  for (let i = 0; i < sentences.length; i++) {
+    acc += norm(plainSpeech(sentences[i]!));
+    if (acc === target) return sentences.slice(i + 1).join(' ');
+    if (!target.startsWith(acc)) break;
+  }
+  return undefined;
 }
 
 /** What the person has on the floor right now, from real signals (ADR-071). */
@@ -136,15 +163,24 @@ export const DELIVERY = {
   quietMs: 2500,
   /** And the person hasn't just moved the meeting. */
   movedMs: 2000,
+  /**
+   * After the host offered the answer ("Want it now?"), the floor is theirs to reply: a short
+   * pause is them thinking, not a yes (ADR-100). Only a long quiet lets the app go ahead.
+   */
+  offeredQuietMs: 10_000,
 };
 
 /**
  * Whether the app may say an answer now without being asked: the floor is clear (nobody
  * talking, nothing queued, no card waiting, the host not mid-reply) and has been for a moment.
  * Conversational permission, not just silence (Codex review, point 3): a card waiting means the
- * person is deciding, and a move means they've just chosen where to go.
+ * person is deciding, and a move means they've just chosen where to go. With `job`: an answer
+ * the host has offered waits for the person's reply, or a long quiet (ADR-100).
  */
-export function mayDeliver(f: FloorView): { ok: true } | { ok: false; why: string } {
+export function mayDeliver(
+  f: FloorView,
+  job?: Pick<JobRecord, 'delivery'>,
+): { ok: true } | { ok: false; why: string } {
   if (f.away) return { ok: false, why: 'away' };
   if (f.personTalking) return { ok: false, why: 'person talking' };
   if (f.speaking) return { ok: false, why: 'speaking' };
@@ -152,6 +188,8 @@ export function mayDeliver(f: FloorView): { ok: true } | { ok: false; why: strin
   if (f.card) return { ok: false, why: 'card waiting' };
   if (f.movedMs < DELIVERY.movedMs) return { ok: false, why: 'just moved' };
   if (f.quietMs < DELIVERY.quietMs) return { ok: false, why: 'not quiet yet' };
+  if (job?.delivery?.offered && f.quietMs < DELIVERY.offeredQuietMs)
+    return { ok: false, why: 'offered, waiting for their reply' };
   return { ok: true };
 }
 

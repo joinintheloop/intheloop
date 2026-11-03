@@ -575,7 +575,7 @@ export class MeetingJobs {
     }
     if (!floor || !mayDeliver(floor).ok) return;
     const ready = pickReady(
-      pending.filter((j) => j.state === 'ready'),
+      pending.filter((j) => j.state === 'ready' && mayDeliver(floor, j).ok),
       { ...this.d.now(), parked: [...this.parked.keys()] },
     );
     if (ready) {
@@ -630,6 +630,7 @@ export class MeetingJobs {
     try {
       const { lead, body } = deliveryLines(saying);
       const text = `${lead} ${body}`.trim();
+      const resumed = saying.delivery?.interrupted === true;
       this.show(saying, { line: plainSpeech(text) });
       const heard = await this.speak([lead, body].filter(Boolean), via, job.id);
       if (heard.held) {
@@ -659,6 +660,7 @@ export class MeetingJobs {
           since_asked_ms: Date.now() - Date.parse(job.at.requested),
           via,
           cut: true,
+          ...(resumed && { resumed }),
         });
         if (shown) {
           this.show(shown);
@@ -668,7 +670,9 @@ export class MeetingJobs {
       }
       if (!heard.complete) {
         // Cut off part-way: kept, and picked up where it was cut next time.
-        const heardBody = heard.heard.startsWith(lead) ? heard.heard.slice(lead.length).trim() : '';
+        // What the voice says is plain speech, so the lead-in is matched in that form too.
+        const said = [lead, plainSpeech(lead)].find((l) => l && heard.heard.startsWith(l));
+        const heardBody = said ? heard.heard.slice(said.length).trim() : '';
         const back = this.book.transition(job.id, 'ready', (r) => ({
           delivery: {
             ...(r.delivery ?? { attempts: 1 }),
@@ -684,13 +688,18 @@ export class MeetingJobs {
           since_asked_ms: Date.now() - Date.parse(job.at.requested),
           via,
           cut: true,
+          ...(resumed && { resumed }),
         });
         if (back) this.show(back);
         return false;
       }
       const said = this.book.transition(job.id, 'said', (r) => ({
         at: { ...r.at, delivered: new Date().toISOString() },
-        delivery: { ...(r.delivery ?? { attempts: 1 }), how: 'spoken' },
+        delivery: {
+          ...(r.delivery ?? { attempts: 1 }),
+          how: 'spoken',
+          ...(resumed && { resumed }),
+        },
       }));
       this.d.trace.emit('transcript.line', { line_id: job.id, speaker: 'claude-worker', text });
       this.d.transcript(`Claude (looked into "${job.question}"): ${text}`);
@@ -700,6 +709,7 @@ export class MeetingJobs {
         wait_ms: Date.now() - ready,
         since_asked_ms: Date.now() - Date.parse(job.at.requested),
         via,
+        ...(resumed && { resumed }),
       });
       if (said) this.show(said);
       this.afterSaid(said ?? saying, text, via);

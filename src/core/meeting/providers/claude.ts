@@ -15,7 +15,7 @@ import type {
   HostRunResult,
   HostTool,
 } from '../host-provider.js';
-import { hostServer, hostTools } from '../host-tools.js';
+import { hostServer, hostToolAliases, hostTools } from '../host-tools.js';
 import { sdkMessages } from '../inbox.js';
 
 /**
@@ -40,6 +40,7 @@ export class ClaudeHostProvider implements HostProvider {
           tools: req.ledger.guard(hostTools(ctx) as HostTool[], req.takeover.inputs, trace),
         })
       : hostServer(ctx);
+    const aliases = hostToolAliases(ctx);
     const options: Options = {
       model: req.model,
       // A sooner first sentence (ADR-078): thinking off and a lower effort are settings.
@@ -51,6 +52,7 @@ export class ClaudeHostProvider implements HostProvider {
       skills: [],
       mcpServers: { host: server },
       allowedTools: ['mcp__host__*'],
+      toolAliases: aliases,
       permissionMode: 'dontAsk',
       hooks: {
         PreToolUse: [
@@ -59,7 +61,8 @@ export class ClaudeHostProvider implements HostProvider {
               guardHook({
                 role: 'host',
                 projectRoot: req.root,
-                allowedTools: ['mcp__host__'],
+                // A bare name the SDK didn't map first is still only ever a host tool.
+                allowedTools: ['mcp__host__', ...Object.keys(aliases)],
                 trace,
               }),
             ],
