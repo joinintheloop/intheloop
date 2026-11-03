@@ -3345,13 +3345,16 @@ function UsageMeter({ usage }: { usage: Usage | null }) {
       </p>
     );
   }
-  const bar = (label: string, v?: number) => (
-    <div className="usage-row">
-      <span>{label}</span>
-      <meter className="usage-bar" min={0} max={1} value={v ?? 0} aria-label={label} />
-      <span className="usage-num">{v === undefined ? 'n/a' : `${Math.round(v * 100)}%`}</span>
-    </div>
-  );
+  // Only the limits the plan has reported: an unknown one showed "n/a" beside an empty bar.
+  const bar = (label: string, v?: number) =>
+    v !== undefined && (
+      <div className="usage-row">
+        <span>{label}</span>
+        <meter className="usage-bar" min={0} max={1} value={v} aria-label={label} />
+        <span className="usage-num">{`${Math.round(v * 100)}%`}</span>
+      </div>
+    );
+  if (usage.fiveHour === undefined && usage.week === undefined) return null;
   return (
     <div className="usage" title="Your Claude plan's limits, shared by meetings and building">
       {bar('5-hour limit', usage.fiveHour)}

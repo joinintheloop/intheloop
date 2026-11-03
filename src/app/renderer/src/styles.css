@@ -2871,7 +2871,11 @@ button.small {
 }
 /* The controls sit in one floating dock, like FaceTime's: glass over the room, lit along its top
    edge, with a real shadow under it. */
+/* Its backdrop blur makes it a stacking context, which trapped the ⋯ menu under the tiles (z 4)
+   when they sat beside it (a narrow window with the panel open): above them, the menu is too. */
 .callbar-center {
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -8622,14 +8626,14 @@ button.quiet.danger-quiet {
   font-size: var(--t-small);
   color: var(--ink-2);
 }
+/* The Move menu (N1): its pill at the row's right edge, so the menu opens toward the middle. */
 .inbox-move {
   grid-area: move;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xs);
-  background: var(--panel);
-  font: var(--t-small) var(--ui);
-  color: var(--ink);
+  max-width: 230px;
+}
+.inbox-move .mb-list {
+  left: auto;
+  right: 0;
 }
 @media (max-width: 1240px) {
   .mood-screen {

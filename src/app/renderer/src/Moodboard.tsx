@@ -23,6 +23,7 @@ import { formatWhen } from '../../shared/when';
 import { ErrorNote, messageOf } from './ErrorNote';
 import { ChevronIcon, CloseIcon, PlusIcon, ReloadIcon, SearchIcon } from './icons';
 import { Skeleton, Spinner } from './Loading';
+import { MenuButton } from './MenuButton';
 import { OuterOffer } from './OuterLoop';
 import { Sheet, SheetActions } from './Sheet';
 import { ClaudeTip, fireTip, SaveFromPhone, showPhoneTip, useTip } from './Tips';
@@ -1191,21 +1192,23 @@ function Inbox({
                     : `Moved here by Claude because ${r.reason}.`}
               </span>
               {r.movedTo === undefined && (
-                <select
+                <MenuButton
                   className="inbox-move"
-                  aria-label={`Move ${r.title || kindWord(r.kind)} to another moodboard`}
+                  label={`Move ${r.title || kindWord(r.kind)} to another moodboard`}
                   value=""
-                  onChange={(e) => void move(r, e.target.value)}
-                >
-                  <option value="">Move…</option>
-                  {home.boards
+                  placeholder="Move…"
+                  options={home.boards
                     .filter((b) => keyId(b.key) !== keyId(r.board))
-                    .map((b) => (
-                      <option key={keyId(b.key)} value={b.key ?? '@account'}>
-                        {b.level === 'sub' ? `   ${b.title}` : b.title}
-                      </option>
-                    ))}
-                </select>
+                    .map((b) => ({
+                      value: b.key ?? '@account',
+                      label: b.title,
+                      // A sub-loop is named with its loop, as the sidebar nests it.
+                      ...(b.level === 'sub' && {
+                        hint: `in ${home.boards.find((p) => p.key === b.parent)?.title ?? b.parent}`,
+                      }),
+                    }))}
+                  onChange={(v) => void move(r, v)}
+                />
               )}
             </li>
           ))}

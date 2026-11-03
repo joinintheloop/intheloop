@@ -3292,6 +3292,12 @@ const STEPS: Step[] = [
     go: ['.side-mood', '.mood-board-row.inbox'],
     min: true,
   },
+  // Its Move menu is the window's menu button (N1), opening toward the middle.
+  {
+    name: 'mood-inbox-move',
+    scenario: 'mood-inbox',
+    go: ['.side-mood', '.mood-board-row.inbox', '.inbox-move .mb-trigger >> nth=0'],
+  },
   // The Outer Loop (ADR-069): Home's card, its page, a dump being sorted and its review, the
   // interview and its proposals, and the quiet offers on empty states.
   { name: 'outer-page', scenario: 'home-ready', go: ['.outer-row-go'], min: true },

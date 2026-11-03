@@ -70,8 +70,10 @@ button.nextup-pic:focus-visible {
 .picture-sheet {
   --lf-split: 124px;
 }
+/* The body starts under the title, above the split: its top padding clears the field so the
+   picture sits on paper, a section gap below the edge, not flush against it. */
 .picture-sheet .sheet-body {
-  padding-top: 24px;
+  padding-top: 46px;
   display: flex;
   flex-direction: column;
   gap: 22px;
