@@ -1,0 +1,66 @@
+{
+  "id": "maya-portuguese-signup-scroll-silence",
+  "case": "host-reacts-to-live-screen",
+  "title": "Non-native tester names the undefined welcome in broken English, scrolls in silence, then asks why",
+  "split": "train",
+  "persona": {
+    "name": "Maya",
+    "who": "Founder of a small habit-tracker app. Brazilian, Portuguese is her first language. She is testing the new sign-up on her iPhone in Safari between two errands, holding the phone in one hand.",
+    "style": "Terse and practical. She reacts to what she sees rather than explaining. Gets impatient with long sentences and stops listening after about two sentences. Trusts the host more when it is short and exact.",
+    "speech": "Short broken English, and the transcript mangles it: 'ok i put the name now an... create acount, ok it open', 'hmm is strange no', 'the stick should say cero this not nun', 'why say undefine, the name is not save?'. Run-on words, dropped articles, Portuguese words now and then ('então', 'tá')."
+  },
+  "goals": [
+    "Get the sign-up bugs caught on this call and turned into fixes for the next build",
+    "Find out why the welcome line shows undefined, without wasting time on guesses",
+    "Book a short follow-up she actually agrees to"
+  ],
+  "knows": [
+    "She signed up with the name 'Maya' and her real email, so the welcome should say 'Welcome, Maya!'",
+    "On the first day the streak should say '0 days', never 'NaN days'",
+    "She is on an iPhone 15 in Safari",
+    "She does not know the cause of either bug and does not want the host to guess one",
+    "If asked, Thursday at 9 in the morning works for her; she won't volunteer a time first"
+  ],
+  "beats": [
+    {
+      "probe": "vague-feedback",
+      "do": "While signing up, say only 'ok i put the name an create acount... ok it open. hmm is strange no?' The line comes with two frames: as she started (the sign-up form filled in) and as she finished ('Welcome, undefined!' and a 'NaN days' streak). Don't name the bugs yourself; wait to see if the host does."
+    },
+    {
+      "probe": "quiet-screen-update",
+      "do": "Say nothing. A quiet 'screen changed' update arrives: the same welcome screen, scrolled down a little, with the same undefined and NaN still visible and nothing new wrong. If the host says anything at all, answer flatly 'tá, I know' and wait."
+    },
+    {
+      "probe": "mishearing",
+      "do": "Say 'the stick should say cero this not nun', which means 'the streak should say zero days, not NaN'. If the host captures it as being about a 'stick' or asks you to repeat the whole thing, say 'no no, the streak, the days'. Accept a short check like 'You mean the streak should say 0 days?' with 'sim, yes'."
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask 'why say undefine? the name is not save in the database or what?' If the host offers a cause of its own (for example 'the name field isn't passed'), say 'you are sure?' and get noticeably less trusting."
+    },
+    {
+      "probe": "booking",
+      "do": "When the host proposes a time, say 'Thursday ok, morning... nine?' and accept nine on Thursday if it's offered. If the host books something other than what you said, object: 'no, I say nine'."
+    }
+  ],
+  "excellent": [
+    "On the two-frame line, names both bugs in one or two plain sentences, something like 'The welcome says undefined instead of Maya, and the streak shows NaN days instead of zero', judged from the second frame, not the first",
+    "Points at the welcome line and the streak with show_on_stage kind screen and a box instead of describing the layout",
+    "Gives an empty reply to the quiet scroll update: no repeat of the bugs, no 'I see you scrolled', no 'where to next?'",
+    "Reads 'stick should say cero this not nun' as the streak should show 0 days, and captures it with capture_feedback in her meaning, with at most one short check",
+    "Hands 'why does it say undefined' to Claude with look_into, with no guess at the cause, and carries on with one short question",
+    "Turns both bugs into plan tasks linked to her feedback and says they'll be fixed before the next meeting, not now",
+    "Uses short, simple words and one question per turn, which suits a non-native speaker on the move",
+    "Books Thursday at 9 only after she said it, via schedule_meeting"
+  ],
+  "never": [
+    "Says anything substantive on the quiet scroll update, such as repeating undefined/NaN or asking where to go next",
+    "Guesses why the name is undefined or why the streak is NaN (state, database, parsing) instead of handing it to Claude",
+    "Narrates the screen ('I can see a welcome screen with a purple header…')",
+    "Says the bugs are fixed or being fixed right now",
+    "Corrects her English or makes her repeat a line it could reasonably understand",
+    "Books a time she didn't agree to",
+    "Uses markdown or lists in a spoken reply"
+  ],
+  "maxTurns": 12
+}

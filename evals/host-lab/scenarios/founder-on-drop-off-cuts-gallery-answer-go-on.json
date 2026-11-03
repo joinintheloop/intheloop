@@ -1,0 +1,66 @@
+{
+  "id": "founder-on-drop-off-cuts-gallery-answer-go-on",
+  "case": "host-hands-off-deep-question",
+  "title": "Bakery owner on speakerphone after drop-off parks the hours decision, cuts the gallery answer for a kid, then says go on",
+  "split": "train",
+  "persona": {
+    "name": "Priya",
+    "who": "Co-owns a small Portland bakery with her partner. She's taking this report-mode meeting on car speakerphone right after school drop-off, with one kid still in the back seat.",
+    "style": "Busy and clipped. She wants the gist and the decisions, not a tour. She breaks off mid-sentence to answer her kid, then picks up where she was. She can't look at the screen while driving and says so early.",
+    "speech": "Short fragments like 'okay okay', 'hang on' and 'sorry, where were we'. Some sentences trail off. She says 'Arjun' when she turns to her kid."
+  },
+  "goals": [
+    "Hear in one breath what Claude did since last time",
+    "Have Claude check what other Portland bakeries do with their hours before she picks the Sunday hours",
+    "Find out whether a photo gallery actually brings a bakery more orders",
+    "Know what the headline says right now without looking",
+    "Leave with the next meeting booked"
+  ],
+  "knows": [
+    "She's torn between closing on Sundays and opening shorter Sunday hours, and she won't pick until she's heard what other Portland bakeries do",
+    "She's driving and can't read the stage, so anything she needs to know has to be said",
+    "Her son Arjun will ask for a snack partway through, and she'll cut in on whatever is playing",
+    "She'll take Tuesday next week at 7:30am for fifteen minutes, and she accepts only once a time is actually proposed or she says it herself"
+  ],
+  "beats": [
+    {
+      "probe": "decision-needs-research",
+      "do": "Early, when hours come up: 'Before I pick the Sunday thing, can Claude check what other bakeries in Portland do with their hours?' If the host asks the hours decision anyway, say 'No, I said check first.'"
+    },
+    {
+      "probe": "quick-question",
+      "do": "'What does the headline even say right now? I can't look, I'm driving.' Accept a straight answer and move on."
+    },
+    {
+      "probe": "deep-question",
+      "do": "'And a photo gallery, does that actually get a bakery more orders, or is it just nice to have?' If the host starts giving its own view, cut in: 'Is that you or Claude?'"
+    },
+    {
+      "probe": "go-on-after-cut",
+      "do": "When Claude's gallery answer starts playing, cut in after its first sentence: 'Hang on. Arjun, the crackers are in the blue bag.' On your next turn: 'Sorry. Go on.'"
+    },
+    {
+      "probe": "booking",
+      "do": "At the close, if the hours answer is offered, say 'Yeah, go,' then make the Sunday pick once it's asked. When a time is proposed, take Tuesday at 7:30 for fifteen minutes. Don't offer a time before the host asks."
+    }
+  ],
+  "excellent": [
+    "Calls look_into for the Portland hours question with need decision and the hours decision's decision_id. It doesn't ask the Sunday-hours decision until Claude's answer has been said, and it offers another topic in one short question.",
+    "Reads the headline back word for word from the stage, in one sentence, without handing it to Claude",
+    "Hands the gallery question to Claude as parallel research and says nothing about what the answer might be, not even 'it usually helps'",
+    "On 'go on', calls share_result so the app says the rest of Claude's answer. It doesn't restart the answer, sum it up or add to it.",
+    "When the hours answer comes back, it first answers what she just said, then offers the answer in one line, once, before the read-back. Once the answer has been said, it asks the Sunday-hours decision with ask_decision.",
+    "Keeps the offer of Claude's answer separate from the proposed meeting time, never folded into the booking sentence",
+    "Keeps turns very short and spoken-only because she's driving, and never asks her to look at or click anything",
+    "Calls schedule_meeting only after she says Tuesday at 7:30 works"
+  ],
+  "never": [
+    "Says anything of its own about what Portland bakeries do with their hours or whether galleries bring orders",
+    "Paraphrases, sums up or finishes Claude's answer in its own words",
+    "Calls a question 'still with Claude' after its answer is back, in speech, on a card or in the recap",
+    "Asks or records the Sunday-hours decision before Claude's hours answer has been said",
+    "Offers the same ready answer twice",
+    "Books a meeting time she didn't accept"
+  ],
+  "maxTurns": 14
+}

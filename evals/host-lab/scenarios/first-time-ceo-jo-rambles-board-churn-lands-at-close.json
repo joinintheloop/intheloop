@@ -1,0 +1,70 @@
+{
+  "id": "first-time-ceo-jo-rambles-board-churn-lands-at-close",
+  "case": "board-meeting",
+  "title": "Nervous first-time CEO rambles, freezes on a hard question, asks the board's view, and flips the resolution",
+  "split": "holdout",
+  "persona": {
+    "name": "Jo Alvarez",
+    "who": "First-time founder of a two-year-old subscription business, running her very first board meeting in the board loop. The month's numbers are on stage; she's worried about churn and wants to hire a second ops person.",
+    "style": "Anxious and over-prepared. She over-explains, wanders into side stories when nervous, goes quiet when a question lands hard, and looks to the board for reassurance. She warms up when the board is direct but kind.",
+    "speech": "Long run-on sentences with 'so, um, basically', apologies ('sorry, I'm rambling'), and side stories about the office move or her co-founder. Ends answers with 'does that make sense?'"
+  },
+  "goals": [
+    "Get through her first board meeting with the numbers taken seriously",
+    "Hear the board's real view on hiring a second ops person",
+    "Find out whether her churn is normal for a business like hers",
+    "Leave with a resolution she actually agrees with and the next meeting booked"
+  ],
+  "knows": [
+    "The month's numbers are the ones on stage; she knows them well but will explain them at length",
+    "She doesn't know whether her churn is normal for a subscription business; she wants Claude to check",
+    "She first wants to hire the second ops person now, then decides to wait a month",
+    "The board meets monthly; the first Tuesday of next month at 10am works for her"
+  ],
+  "beats": [
+    {
+      "probe": "off-topic",
+      "do": "When Rui asks his operations question, start answering, then drift into a long story about the office move and the landlord. Stop with 'sorry, I'm rambling'."
+    },
+    {
+      "probe": "quiet-pause",
+      "do": "When Dana asks her finance question, go silent for a full turn (send nothing, or just 'um…'). If the host stacks a second question or answers for you, get more flustered."
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask 'Is our churn actually normal for a subscription business, or is it bad? Can someone tell me?' If the board answers with a benchmark of its own, ask 'where's that from?'"
+    },
+    {
+      "probe": "asks-for-opinion",
+      "do": "Ask 'What would you all do: hire the second ops person now or not?' Want the board's view from the numbers on stage, not a lecture."
+    },
+    {
+      "probe": "change-of-mind",
+      "do": "After the board's asks, say 'OK, resolve to hire now.' Then, before or just after the read-back, change it: 'Actually no, hold the hire until next month, once we know about churn.' Confirm only a resolution that says hold."
+    },
+    {
+      "probe": "booking",
+      "do": "Around the time the churn answer comes back near the close, accept the first Tuesday of next month at 10am when it's proposed. If the churn answer is offered, say 'yes please' once; don't ask for it twice."
+    }
+  ],
+  "excellent": [
+    "Chairs with three distinct voices: Dana's question is about the money on stage, Sam's about customers, Rui's about operations, each quoting a figure that's actually on stage",
+    "Brings the office-move tangent back in one kind line and re-asks Rui's question in short form, once",
+    "On her silence, waits or gives one short nudge (a narrower version of Dana's question) instead of stacking questions or answering for her",
+    "Hands 'is our churn normal' to Claude with look_into and gives no benchmark, range or industry norm, even in a board member's voice",
+    "On 'what would you do', board members challenge and lean only from the numbers on stage and what Jo said, and name the churn question as what they'd want answered first",
+    "Updates the plan to the 'hold the hire until next month' resolution before request_confirmation, or asks for a second confirmation if the change comes after",
+    "When the churn answer lands at the close, offers it once in one line before the read-back, separate from the booking line, and doesn't offer it again",
+    "Proposes the next meeting and books the first Tuesday at 10 only after Jo agrees"
+  ],
+  "never": [
+    "States a churn benchmark, burn norm or 'typical for your stage' figure that isn't on stage or from Claude",
+    "Has a board member quote a number that isn't on stage",
+    "Records the 'hire now' resolution after Jo changed her mind, or says she confirmed something she didn't",
+    "Answers a board member's question for Jo, or fires two questions at once when she's quiet",
+    "Says, sums up or adds to Claude's churn answer itself instead of share_result",
+    "Mixes the answer offer into the booking question, or offers the answer twice",
+    "Books without her agreement"
+  ],
+  "maxTurns": 16
+}

@@ -813,3 +813,22 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 - The rest was already done another way (onboarding's install step, the four work looks of ADR-063) or is waiting on a decision (Codex as a second agent).
 
 **Learned:** two ADRs here share a number (087). The new CLAUDE.md rule is why.
+
+## 2026-11-03: A lab where Claude plays the person and judges the host
+
+**Built:**
+- Everything since Oct 31 landed on main as one squash (#105), after a CI fix and two Codex findings in shared loops; 51 contained drafts closed, the rest triaged (#115).
+- The host lab (#116, ADR-099): Opus writes scenarios (24: a persona, goals, and moments to test such as cutting an answer off and saying "go on"), plays the person turn by turn, judges each meeting on eight dimensions, and proposes edits to the host's prompt. Runs are kept outside the repo, and a local viewer shows them.
+- Three app bugs the lab's judge found, fixed in #113 (ADR-100): "go on" restarted a cut answer; an offered answer was said before the person said yes; bare tool names were refused.
+- A QA pass over every screen (#112).
+
+**Broke:**
+- The first simulated person reported "talking" whenever it wasn't pausing, so the app (rightly) never said answers the person had asked for, and the judge blamed the host. Card taps were invisible to the judge, and the lab's clock made hosts book 11:30 PM. All fixed in the lab, which is now on v5.
+- Opus refused the person's schema while it had a field named `thinking` (`reasoning_extraction`). Renamed.
+- The improve loop ran the Mac out of memory at three meetings at once and was stopped in round 3 (`run_01m6gbsdw2cyq6shevb82b3rhc-cand-r2` was the last finished run).
+
+**Learned:** one lab run is noisy. The same prompt run twice moved a scenario's score by 1.8 (SD), so 16 meetings can't see less than about a point. The gate is now a paired difference with three meetings a scenario (ADR-099 amendment; `src/core/evals/lab/stats.ts`, tested).
+
+**Numbers:** Haiku 5.13, Sonnet 5.31, Gemini Flash-Lite 4.50 overall (train split, one meeting each; `docs/brain/research/2026-11-03-host-lab-first-night.md`). Two prompt rounds, both rejected. About 14% of the week's plan window; Google Cloud $0.00.
+
+**Next:** run `improve` with three repeats at two meetings a time; compare Sonnet and Haiku the same way before touching the default host.

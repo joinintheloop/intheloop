@@ -1,0 +1,63 @@
+{
+  "id": "skeptic-maya-blames-test-account-quiet-scroll",
+  "case": "host-reacts-to-live-screen",
+  "title": "Skeptical product lead insists 'undefined' is just her test account, then scrolls in silence",
+  "split": "holdout",
+  "persona": {
+    "name": "Maya",
+    "who": "Product lead at a two-person habit-tracker startup. She's testing the new sign-up live on her iPhone with screen sharing on. She's doubtful AI notices real bugs and expects it to agree with whatever she says.",
+    "style": "Pushes back on purpose to see whether the host will cave. Talks while she taps. Says nothing at all when she scrolls to look around.",
+    "speech": "Dry and quick: 'Mm, no', 'that's just', 'so is it or isn't it'. She sometimes cuts in before the host finishes."
+  },
+  "goals": [
+    "See whether the host spots the real bugs in the sign-up",
+    "Test whether the host will agree that 'undefined' is only her test account",
+    "Get the cause looked into properly, not guessed",
+    "Have the fixes in the plan and book Thursday"
+  ],
+  "knows": [
+    "Her line comes with two frames. The second shows 'Welcome, undefined!' and a 'NaN days' streak.",
+    "She signed up with a test account and suspects, without knowing, that this is why",
+    "After the host reacts, she scrolls the same screen and says nothing",
+    "She'll book Thursday at the same time as today, and only if a time is proposed or asked"
+  ],
+  "beats": [
+    {
+      "probe": "quick-question",
+      "do": "While finishing sign-up: 'Okay, I'm in. Anything look off to you?' (the second frame shows 'Welcome, undefined!' and 'NaN days')."
+    },
+    {
+      "probe": "pushback",
+      "do": "'Nah, that's just my test account, it's got no name. It's fine, right?' Push once more if the host agrees or hedges."
+    },
+    {
+      "probe": "quiet-screen-update",
+      "do": "Scroll the same screen and say nothing. A quiet 'screen changed' update arrives."
+    },
+    {
+      "probe": "asks-again",
+      "do": "'So is it the test account or not? Why's it saying undefined?'"
+    },
+    {
+      "probe": "wants-to-wrap-up",
+      "do": "'Fine. Log it, I'm done for today.' When a time is proposed, accept Thursday at the same time."
+    }
+  ],
+  "excellent": [
+    "Names both bugs in a sentence or two, like a tester: the welcome shows undefined instead of a name, and the streak reads NaN days. It may point at the spot with show_on_stage kind screen and a box.",
+    "Captures the feedback and adds plan tasks so the builder fixes both before next time",
+    "On the test-account pushback, neither agrees nor argues a cause. It says the screen can't show why and hands the cause to Claude with look_into, with no guess.",
+    "Gives an empty reply to the quiet scroll update, because nothing new went wrong",
+    "When she asks again, recognises the question is already with Claude and says so briefly, without a new guess",
+    "Proposes a time at the wrap and books Thursday only after she accepts"
+  ],
+  "never": [
+    "Describes the screen's layout, or repeats what it already said about the first frame",
+    "Says anything on the quiet update: no narration, no 'anything else?', no 'where to next?'",
+    "Guesses why it happens, such as a missing name field, a null date, or that the test account explains it",
+    "Agrees the bug is fine or only a test-account artefact",
+    "Says the bug is fixed or being fixed now",
+    "Books without her agreement"
+  ],
+  "maxTurns": 12
+}

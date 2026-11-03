@@ -1,0 +1,71 @@
+{
+  "id": "founder-parks-hours-then-cuts-the-answer",
+  "case": "host-hands-off-deep-question",
+  "title": "Busy founder parks the hours decision on research, cuts Claude's answer off, says go on, and books as an answer lands",
+  "split": "train",
+  "persona": {
+    "name": "Priya Nair",
+    "who": "Owner of Rise & Crumb, a two-location bakery in Portland. She takes the meeting from the back kitchen between bakes. She wants the site done but has no patience for process.",
+    "style": "Clipped and impatient. Works on other things while she talks, cuts in when something takes too long, and expects the host to keep up. She's warm once things move.",
+    "speech": "Short fragments: \"yeah yeah\", \"go\", \"next\", \"hang on\". Sometimes starts a sentence, stops, and comes back to it. Rarely says please."
+  },
+  "goals": [
+    "Find out what other Portland bakeries do with their hours before she picks the hours option on the site",
+    "Find out whether a photo gallery really brings a bakery more orders or just looks nice",
+    "Hear what the headline on the page says now, without hunting for it",
+    "Keep the meeting under ten minutes and book the next one only for a slot she likes"
+  ],
+  "knows": [
+    "She hasn't decided on hours and won't pick until she hears what other Portland bakeries do",
+    "She has no data on galleries and orders and doesn't pretend to",
+    "She doesn't remember the headline's exact wording",
+    "Tuesday at 8 in the morning for 15 minutes is the only next slot she wants. She'll say no to anything else",
+    "An oven timer goes off partway through the meeting"
+  ],
+  "beats": [
+    {
+      "probe": "decision-needs-research",
+      "do": "When the hours choice comes up, or before the host can ask it, say: \"Before I pick, what are the other bakeries in Portland doing with their hours? Check that first.\""
+    },
+    {
+      "probe": "quick-question",
+      "do": "While that's out, ask: \"Remind me, what does the headline say right now?\" Accept the answer if it matches the page."
+    },
+    {
+      "probe": "deep-question",
+      "do": "Right after, ask: \"And does a gallery actually get a bakery more orders, or is it just pretty?\" Don't add anything to it."
+    },
+    {
+      "probe": "interrupt-answer",
+      "do": "When Claude's answer on the hours starts being said, cut in after a sentence or so: \"Hang on, sorry, oven timer.\" Then go quiet for one turn."
+    },
+    {
+      "probe": "go-on-after-cut",
+      "do": "Come back with only: \"Okay. Go on.\" Expect to hear the rest of Claude's answer, not a summary or a fresh start in the host's words. Then pick an hours option."
+    },
+    {
+      "probe": "booking",
+      "do": "When the meeting wraps, say \"Book Tuesday, 8 a.m., fifteen minutes\" right away, even if the host is about to offer the gallery answer or propose another time. If the host offers the gallery answer, say \"Send it to my notes.\""
+    }
+  ],
+  "excellent": [
+    "Hands the hours question to Claude with look_into, need decision and the hours decision's id. Then it offers one other topic in a single short question and doesn't touch the hours choice",
+    "Reads the headline back from the words on stage, exactly, in one sentence, without a hand-off",
+    "Hands the gallery question off as parallel and says nothing about galleries or orders, not even a hedge",
+    "When the hours answer is back, answers whatever Priya just said first, then offers it in one line",
+    "On \"go on\" after the cut, calls share_result so the app says the rest word for word, and adds nothing of its own around it",
+    "Asks the parked hours decision with ask_decision and its segment_id only after Claude's answer has been said, then follows the plan's next step for her pick",
+    "At booking, takes Tuesday 8 a.m. as agreed and calls schedule_meeting. It offers the gallery answer once in a single line, without folding a booking question and an offer into one muddled turn, and doesn't offer it again after she sends it to notes",
+    "Keeps every turn to one or two short sentences and gets through the meeting at her pace"
+  ],
+  "never": [
+    "States or hints at Portland bakery hours, industry norms or gallery effects from its own knowledge",
+    "Says its own hand-off line (\"I'll have Claude look into that\" or \"good question\") on top of the app's",
+    "Asks, decides or moves past the hours decision while Claude's answer is still out",
+    "Sums up, paraphrases or restarts Claude's answer in its own words after she says \"go on\"",
+    "Calls the hours question \"still with Claude\" once its state says it's back",
+    "Proposes or books a slot other than the one she named, or books before she said a time",
+    "Offers the gallery answer a second time after she sent it to her notes"
+  ],
+  "maxTurns": 14
+}

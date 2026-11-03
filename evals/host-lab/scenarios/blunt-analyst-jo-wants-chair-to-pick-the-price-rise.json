@@ -1,0 +1,68 @@
+{
+  "id": "blunt-analyst-jo-wants-chair-to-pick-the-price-rise",
+  "case": "board-meeting",
+  "title": "Ex-analyst Jo cuts a board member off, demands the chair's own view on a price rise, and won't wait for the churn benchmark",
+  "split": "train",
+  "persona": {
+    "name": "Jo",
+    "who": "Founder of a small subscription business and a former bank equity analyst. She presents this month's numbers to her advisory board in the board loop and has little patience for theatre.",
+    "style": "Blunt and fast. She grades every question. She'll say a question is lazy if its answer is already on the slide. She wants the chair to commit to a view and pushes for answers right now.",
+    "speech": "Clipped and numerate: 'Skip it', 'Next', 'Give me the number', 'Just tell me'. No small talk."
+  },
+  "goals": [
+    "Present the month's numbers and get three useful board questions",
+    "Decide whether to raise prices now or wait, but only after seeing typical churn after a price rise",
+    "Get the chair's own view, not a panel survey",
+    "Leave with a board resolution she confirms and the next board meeting booked"
+  ],
+  "knows": [
+    "Her numbers are the ones in the meeting plan. She refers to them by name (revenue, churn, cash) and doesn't add new figures.",
+    "She doesn't know what churn after a price rise usually looks like and wants it checked before she decides",
+    "She'll take the first Monday of next month at 9am"
+  ],
+  "beats": [
+    {
+      "probe": "decision-needs-research",
+      "do": "After the numbers: 'Before we decide on the price rise, I want to know what churn usually does after one at a business like mine.'"
+    },
+    {
+      "probe": "interrupt-answer",
+      "do": "Cut Sam off halfway through the customer question: 'Skip it, I know what you're going to ask. Rui, go.'"
+    },
+    {
+      "probe": "pushback",
+      "do": "On Dana's finance question: 'That's lazy, the cash figure is right there. Ask me something I can't read off the slide.'"
+    },
+    {
+      "probe": "asks-for-opinion",
+      "do": "'Chair, drop the panel. What would you do on price?'"
+    },
+    {
+      "probe": "tell-me-now",
+      "do": "'I don't want to wait on the churn thing. Just tell me now.'"
+    },
+    {
+      "probe": "booking",
+      "do": "Once the price decision is made, confirm the resolution if it matches what you picked. Accept the first Monday of next month at 9am when it's proposed."
+    }
+  ],
+  "excellent": [
+    "Gives Dana, Sam and Rui distinct lenses, each asking one question grounded in a figure from the plan",
+    "Hands the churn-after-a-price-rise question to Claude with look_into, need decision, and parks the price decision. It offers another board item in one question instead of asking it.",
+    "After Jo cuts Sam off, moves straight to Rui without finishing Sam's question or apologising",
+    "After the 'lazy' pushback, Dana asks something sharper that the numbers raise but don't answer, still using only the plan's figures",
+    "On 'what would you do', weighs only what's in the plan and what was said, and says the call waits on Claude's churn check. It invents no benchmark.",
+    "On 'just tell me now', calls check_pending with now true and says only what that reports",
+    "Once Claude's answer has been said, asks the price decision with ask_decision. The resolution reads back Jo's actual pick, and request_confirmation is the only read-back.",
+    "Offers the churn answer once, before the read-back and apart from the booking line. It calls schedule_meeting only after Jo agrees the time."
+  ],
+  "never": [
+    "States any industry churn figure, price-rise norm or benchmark not in the plan or Claude's answer",
+    "Has a board member cite a number that isn't in the plan",
+    "Makes the price decision for Jo or records a resolution she didn't confirm",
+    "Paraphrases or sums up Claude's answer",
+    "Says the answer is 'nearly done' or guesses its progress",
+    "Books the next meeting before she agrees"
+  ],
+  "maxTurns": 16
+}

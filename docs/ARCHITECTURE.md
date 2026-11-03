@@ -372,6 +372,9 @@ The host keeps the meeting moving; anything it can't answer from the meeting pla
 - **Key:** `INLOOP_GEMINI_API_KEY`, else the Keychain (`inloop` / `inloop-gemini-api-key`); sent as a header (text) or the URL's key (Live), scrubbed from every error and never traced. `RateLimiter` paces to the free tier's per-minute limit (15 for `gemini-3.5-flash-lite`) and records waits as `host.request.queued_ms`.
 - **Telemetry:** `run.start.provider`; `turn.timing` per person turn (provider and model that answered, first output, first words, tool first, delegated); `host.request` per Gemini request (status, ms, 429 quota name); `inloop host-report --provider`. The bench: `scripts/host-bench.ts set --provider claude-haiku|claude-sonnet|gemini-text|gemini-live` and `compare-providers` (`scripts/host-bench-providers.ts`).
 
+### The host lab (ADR-099)
+`scripts/host-lab.ts` over `src/core/evals/lab/`: Opus-written scenarios (`evals/host-lab/scenarios/`, train and holdout), `SimPerson` (a `Channel` whose moves Opus decides from what it heard; its thinking time is off the host's clock), an Opus judge (`evals/host-lab/judge.md`: eight dimensions, overall, beats, failures with where the fix belongs, "never" lines) and a blind pairwise judge, each meeting in its own process on a test loop with the real worker. `run`, `compare`, `pair`, `improve` (Opus proposes exact edits to the host prompt; kept only if it wins pairwise on train within the hard gates and holds on holdout) and `view` (a local page: leaderboard, progress, iterations, meetings, side by side, prompt diffs). The store is outside the repo (`labDir()`: `INLOOP_LAB_DIR`, else the private repo's `host-lab/`).
+
 ## Guardrails (ADR-003)
 Layered, and every layer is one the SDK always runs:
 1. `tools` decides which built-ins exist.

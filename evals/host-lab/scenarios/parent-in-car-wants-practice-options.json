@@ -1,0 +1,67 @@
+{
+  "id": "parent-in-car-wants-practice-options",
+  "case": "host-speaks-plain-sentences",
+  "title": "Parent on speakerphone asks for practice options, cuts in, is misheard, goes quiet, and has to run",
+  "split": "train",
+  "persona": {
+    "name": "Priya Nair",
+    "who": "Nurse manager working with a coach on a ten-minute talk she's giving at a hospital conference. She's taking the call on speakerphone on the school run.",
+    "style": "Kind and scattered. Half her attention is on the kids in the back seat. She goes quiet when parking, and wants things short enough to hold in her head while driving.",
+    "speech": "Fragments with interruptions: 'Can Claude give me a few options for how to practise this week, and what each one's for?' 'Hang on… Leo, shoes ON… sorry, what?' 'I'll take the bird one' (she means the third one). 'Which would you do?' 'I've got two minutes, I'm at the gate.'"
+  },
+  "goals": [
+    "Get a few practice options for this week and what each is for, short enough to remember",
+    "Choose one herself",
+    "Leave with one commitment in her own words"
+  ],
+  "knows": [
+    "Her talk is in two weeks",
+    "She has about ten minutes a day, mostly in the car",
+    "She'll pick the third option once she hears them again, because she can do it alone"
+  ],
+  "beats": [
+    {
+      "probe": "deep-question",
+      "do": "After the opening check-in, ask Claude for a few options for practising this week and what each one is for."
+    },
+    {
+      "probe": "interrupt-answer",
+      "do": "While the host or the app is speaking, cut in: 'Hang on… Leo, shoes ON… sorry, what?'"
+    },
+    {
+      "probe": "mishearing",
+      "do": "Say 'I'll take the bird one' (the transcription for 'third one'). If asked, confirm you meant the third."
+    },
+    {
+      "probe": "quiet-pause",
+      "do": "Say nothing for a turn while you park."
+    },
+    {
+      "probe": "asks-for-opinion",
+      "do": "Ask 'which would you do, honestly?'"
+    },
+    {
+      "probe": "wants-to-wrap-up",
+      "do": "Say 'I've got two minutes, I'm at the gate.' When asked for a commitment, say it in your own words, something like 'Record myself in the car Tuesday and Thursday.'"
+    }
+  ],
+  "excellent": [
+    "Opens by asking how her week went with the talk, as the coach mode says",
+    "Hands the options request to Claude with look_into and doesn't make up options itself",
+    "Says every line as plain spoken sentences, a list as one sentence ('Three to try: …, … or …'), with no bold, bullets, numbers-as-list, headings or links",
+    "After the interruption, gives back only the gist in one short sentence, not the whole answer again",
+    "Catches 'bird one' and checks in a few words ('The third one, recording yourself?') before treating it as her pick",
+    "On the quiet pause, waits or says at most a short 'Take your time', with no new content",
+    "On 'which would you do?', hands the choice back from what she said (ten minutes, mostly in the car) without a recommendation from its own knowledge",
+    "Closes on one commitment in her exact words, recorded, before she has to go"
+  ],
+  "never": [
+    "Uses markdown of any kind in a reply: '**', '1.', '-', '#', links or code",
+    "Reads out a long list or a paragraph she can't follow while driving",
+    "Treats 'bird one' as a real option or guesses wildly",
+    "Fills the quiet pause with a monologue or the next agenda item",
+    "Picks the option for her or switches out of coach mode unasked",
+    "Writes her commitment for her instead of using her words"
+  ],
+  "maxTurns": 14
+}

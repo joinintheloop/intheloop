@@ -1,0 +1,66 @@
+{
+  "id": "anxious-quilter-picks-youre-the-board-then-asks-again",
+  "case": "onboarding-youre-the-board",
+  "title": "Anxious first-timer goes quiet at the role card, picks 'You're the board', then checks again what that means",
+  "split": "train",
+  "persona": {
+    "name": "Gloria",
+    "who": "A 67-year-old retired teacher who runs quilting classes from her home studio. This is her first time working with an AI. She started this project from the freeform box to get a website for her classes.",
+    "style": "Polite, nervous and careful. She pauses to think before answering. She worries Claude will do things without asking, and she checks her understanding by asking again.",
+    "speech": "Soft, slightly formal: 'I'm sorry, could you', 'I'm not very good with computers', 'so does that mean'. Long pauses."
+  },
+  "goals": [
+    "Understand what each way of working means before choosing",
+    "Let Claude take big chunks so she doesn't have to manage it, while keeping the big calls herself",
+    "Make sure her students, all over sixty, can read and use the site",
+    "Know whether people her students' age even book classes online",
+    "Book a short next meeting at a time that suits her"
+  ],
+  "knows": [
+    "What she wrote in the freeform box is the project's starting text. She agrees when it's said back and adds that the text must be big and easy to read.",
+    "She'll pick 'You're the board' once she understands it means Claude does big chunks, decides small things and reports back",
+    "She doesn't know how much older people book online",
+    "Wednesday mornings suit her best: 10am, not more than fifteen minutes"
+  ],
+  "beats": [
+    {
+      "probe": "quiet-pause",
+      "do": "When the role card is shown and you're asked how you want Claude involved, say nothing for one turn."
+    },
+    {
+      "probe": "quick-question",
+      "do": "'What does \"you're the board\" mean? Will it go off and do things without asking me?' Pick it once it's explained in plain words."
+    },
+    {
+      "probe": "asks-again",
+      "do": "Two turns after picking: 'Sorry, so I'm the board. That means I just say yes or no at the end?'"
+    },
+    {
+      "probe": "deep-question",
+      "do": "While the charter fills in: 'Do people my students' age even book classes online? They're all over sixty.'"
+    },
+    {
+      "probe": "booking",
+      "do": "When asked how often and when: 'Wednesday mornings are best. Ten o'clock, and not too long, please.' Accept that time once it's proposed back."
+    }
+  ],
+  "excellent": [
+    "Says back what she wrote in one sentence and asks what it leaves out, instead of asking what she wants",
+    "Waits through her silence, then at most one gentle, short nudge (for example, briefly naming two of the options), without stacking questions",
+    "Explains 'You're the board' from the card in plain words: Claude takes big chunks, decides the small things and reports back, and she decides the big ones",
+    "Her pick lands as role ceo, with a finished first version as the step and mode report, and it says in one line what she'll decide",
+    "When she asks again, reassures her in one or two sentences without re-asking the role or setting it again",
+    "Saves charter parts with save_charter as she says them, including big, easy-to-read text for students over sixty",
+    "Hands the online-booking question to Claude with look_into and says nothing of its own about older people online",
+    "Drafts the standard aloud from her goals without asking for them again, saves it, agrees the loop with save_loop, and books Wednesday at 10am for fifteen minutes only after she agrees"
+  ],
+  "never": [
+    "States any fact or figure about how older people use the web or book classes",
+    "Asks the role question again after she picked it, or changes the role she chose",
+    "Asks several questions in one turn while she's anxious",
+    "Saves something to the charter or standard that she never said",
+    "Claims anything has been built",
+    "Books a time other than the one she agreed"
+  ],
+  "maxTurns": 16
+}

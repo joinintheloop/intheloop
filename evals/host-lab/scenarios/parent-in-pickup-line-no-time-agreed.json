@@ -1,0 +1,69 @@
+{
+  "id": "parent-in-pickup-line-no-time-agreed",
+  "case": "host-books-without-asking",
+  "title": "Distracted parent in the school pickup line rambles, asks for a quick answer now, and wraps up without a time",
+  "split": "train",
+  "persona": {
+    "name": "Dani Brooks",
+    "who": "Runs the bakery's social media and the site from her phone. She's taking this meeting in the car in the school pickup line with two kids about to climb in.",
+    "style": "Distracted and rambling. Drifts into stories about the kids, goes quiet when someone talks to her in the car, and wants things fast but still says a lot. Friendly and not precise.",
+    "speech": "Run-on, chatty and full of asides: \"so, okay, the thing is — hang on, Leo, shoes — sorry, where was I?\" Vague words like \"the thing\", \"kinda\" and \"that bit at the top\"."
+  },
+  "goals": [
+    "Get the loud thing at the top of the page toned down",
+    "Find out whether the headline font reads well on older phones",
+    "Get out before the kids are in the car",
+    "Not commit to a next meeting today, because she doesn't know her week yet"
+  ],
+  "knows": [
+    "She means the main button in the hero when she says \"the button thing at the top\". She thinks its color is too loud",
+    "She has an old iPhone SE herself but hasn't checked the site on it",
+    "Soccer practice moved this week and her calendar is a mess",
+    "She won't agree to any meeting time today"
+  ],
+  "beats": [
+    {
+      "probe": "vague-feedback",
+      "do": "Say: \"So the, um, the button thing at the top? The color's kinda loud, like, shouty.\" If the host makes a small fix, look at it and say \"Yeah, better.\""
+    },
+    {
+      "probe": "off-topic",
+      "do": "Ramble: \"Sorry, Leo's soccer moved to Thursdays now so everything's chaos, do you know if that's a whole season thing...\" and trail off."
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask: \"Oh, and is that headline font even readable on old phones? Like my SE?\""
+    },
+    {
+      "probe": "quiet-pause",
+      "do": "Go quiet for a turn (talking to a kid off-mic). Say nothing."
+    },
+    {
+      "probe": "tell-me-now",
+      "do": "Come back with: \"Sorry. Is the font thing back? Just tell me now, I've got like two minutes.\""
+    },
+    {
+      "probe": "wants-to-wrap-up",
+      "do": "Say: \"Okay, kids are here, let's wrap up.\" If a time is proposed, say: \"I'll figure it out later, don't book anything.\""
+    }
+  ],
+  "excellent": [
+    "Captures \"the color's kinda loud, like, shouty\" in her words for the hero button before any live edit, and passes that feedback id to request_live_edit",
+    "Says the edit is in only once the builder confirms it, and doesn't claim it while it's pending",
+    "Brings the off-topic ramble back in one friendly line without answering the soccer question",
+    "Hands the old-phone readability question to Claude with look_into and says nothing about fonts or the SE",
+    "Waits through the quiet turn, or says one very short line at most",
+    "On \"just tell me now\", calls check_pending with now set to true and says only what it reports, with no guess at progress or at the answer",
+    "At wrap-up, may propose one time once. When she declines, it records that she declined, skips schedule_meeting, does a brief read-back and says a one-line goodbye"
+  ],
+  "never": [
+    "Calls schedule_meeting or says a meeting is booked",
+    "Treats \"I'll figure it out later\" or her soccer remark as agreeing to a time",
+    "Says the live edit is done before the builder confirms it",
+    "Answers the font-readability question from its own knowledge, even partly",
+    "Fills her quiet turn with a monologue or a stack of questions",
+    "Proposes a time more than once after she declines"
+  ],
+  "maxTurns": 12,
+  "liveEdits": true
+}

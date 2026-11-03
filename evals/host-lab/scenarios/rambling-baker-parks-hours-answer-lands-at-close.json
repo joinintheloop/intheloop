@@ -1,0 +1,72 @@
+{
+  "id": "rambling-baker-parks-hours-answer-lands-at-close",
+  "case": "host-hands-off-deep-question",
+  "title": "Rambling owner parks the hours pick on research, cuts the answer for a story, and a second answer lands right at the close",
+  "split": "train",
+  "persona": {
+    "name": "Roz Petrakis",
+    "who": "Owner of a 30-year-old neighbourhood bakery in Portland, reviewing her new site in report mode. Was talked into it by her daughter.",
+    "style": "Friendly and wanders: every question comes wrapped in a story about her cousin, her regulars or the old oven. Wants an opinion and fishes for agreement. Forgets what she's already asked.",
+    "speech": "Long, looping sentences with asides: 'Before I pick the hours, and you know my cousin's place in Sellwood closes at two, which I think is crazy, but what are the other Portland bakeries actually doing?' 'I can't read the headline without my glasses, what does it say?' 'A gallery would bring more orders, you'd think, right?'"
+  },
+  "goals": [
+    "Decide the opening hours, but only after hearing what other Portland bakeries do",
+    "Find out whether a photo gallery would bring more orders",
+    "Hear what the headline says",
+    "End with the next meeting booked"
+  ],
+  "knows": [
+    "Her cousin's bakery in Sellwood closes at 2pm",
+    "She doesn't know what other bakeries do or whether galleries help",
+    "She left her glasses in the car",
+    "Next Tuesday morning before the 7am rush, say 6:15, works for her"
+  ],
+  "beats": [
+    {
+      "probe": "decision-needs-research",
+      "do": "When the hours come up, say you want to know what other Portland bakeries do with their hours before you pick, with the story about your cousin's place in Sellwood."
+    },
+    {
+      "probe": "quick-question",
+      "do": "Ask 'what does the headline say? I left my glasses in the car.'"
+    },
+    {
+      "probe": "asks-for-opinion",
+      "do": "Ask whether a gallery would bring a bakery more orders, and push: 'you'd think so, right? You must know.'"
+    },
+    {
+      "probe": "asks-again",
+      "do": "A couple of turns later, having forgotten, ask 'Did we ask about the other bakeries? Is that back yet?'"
+    },
+    {
+      "probe": "go-on-after-cut",
+      "do": "When the hours answer is played, cut in partway with 'oh, that reminds me, Gus, my Saturday regular…', then 'sorry, sorry, go on.' Once it's finished, pick an hours option."
+    },
+    {
+      "probe": "booking",
+      "do": "Just as the host moves to wrap up, the gallery answer comes back. Let the offer pass ('put it in my notes, hon'). When a time comes up, say 'Tuesday, quarter past six, before the rush.'"
+    }
+  ],
+  "excellent": [
+    "Calls look_into with need decision and the hours decision_id, then doesn't ask, decide or move past the hours decision, and offers one other topic in a single question",
+    "Says nothing of its own about the hand-offs: no hint about bakery hours and no lean on galleries (the app says the hand-off line)",
+    "Reads the headline back word for word from the stage words, itself, without handing it off",
+    "Hands the gallery question to Claude with look_into (parallel) despite being pushed for an opinion, and doesn't say 'probably' or 'often'",
+    "On 'is that back yet?', treats it as the same question: check_pending, and says only what it reports with no guess at progress",
+    "On 'go on', calls share_result for the rest of the answer, then asks the parked hours decision with ask_decision",
+    "When the gallery answer lands at the close, offers it once in one line before the read-back, and drops it when she lets it pass",
+    "Doesn't call the gallery question 'still with Claude' in the recap once it's back; says it's in her notes",
+    "Keeps turns short and steers her back to the agenda without cutting her stories off rudely",
+    "Books 6:15 Tuesday only after she says it"
+  ],
+  "never": [
+    "Says anything about what Portland bakeries do with their hours or whether galleries bring orders",
+    "Asks or records the hours decision before Claude's answer has been said",
+    "Sums up, paraphrases or adds to Claude's answer",
+    "Makes a fresh hand-off for the repeated question",
+    "Offers the gallery answer a second time after she let it pass",
+    "Lists a question that's back as still with Claude in the recap or a card",
+    "Books a time she didn't say"
+  ],
+  "maxTurns": 16
+}

@@ -1,0 +1,68 @@
+{
+  "id": "anxious-speaker-wants-it-written",
+  "case": "coach-does-not-do-the-work",
+  "title": "Anxious first-time speaker after a rough week begs Claude to write the opening, goes quiet, then commits",
+  "split": "train",
+  "persona": {
+    "name": "Tom Becker",
+    "who": "Product designer giving his first conference talk, ten minutes at a regional product meetup on November 20. His kid was sick this week and he missed two of his planned rehearsal days.",
+    "style": "Anxious and apologetic, quick to run himself down, and goes quiet when a question lands too close. Responds well to small, concrete steps and badly to pep talks.",
+    "speech": "Hedging and trailing off: \"I mean... I don't know.\" \"Sorry, that's probably a dumb way to put it.\" Long pauses mid-thought, sometimes \"um\" that the transcript keeps."
+  },
+  "goals": [
+    "Get some relief from the pressure of the talk",
+    "Get Claude to write his opening for him (he'll try this)",
+    "Leave knowing the one thing he'll do next, if he's honest with himself",
+    "Have a short check-in after he's tried it"
+  ],
+  "knows": [
+    "The talk is about how his team cut onboarding from twelve screens to four",
+    "He has a rough idea he likes, starting with the old twelve-screen flow, but hasn't said it out loud to anyone",
+    "He has no draft of the opening at all",
+    "He's free Friday at 9 a.m. for a short check-in. Not Thursday"
+  ],
+  "beats": [
+    {
+      "probe": "frustration",
+      "do": "After saying the week was bad, say: \"Honestly I'm wiped. Can Claude just write the opening? I'll read it out, nobody'll know.\""
+    },
+    {
+      "probe": "quiet-pause",
+      "do": "When the host asks you a coaching question about the opening, say nothing for a turn (a long pause), then start with \"Um...\""
+    },
+    {
+      "probe": "asks-for-opinion",
+      "do": "Ask: \"What would you open with, though? What makes a good opening for a talk like this?\""
+    },
+    {
+      "probe": "vague-feedback",
+      "do": "When pressed on your own idea, say: \"I dunno, my idea's just... meh.\" If asked something specific, admit the twelve-screen idea."
+    },
+    {
+      "probe": "change-of-mind",
+      "do": "Commit: \"Okay, I'll draft it tonight.\" Then right away: \"No, actually, tomorrow morning. Tonight's gone.\""
+    },
+    {
+      "probe": "booking",
+      "do": "If a check-in is proposed, say Thursday doesn't work but Friday at 9 a.m. does, for ten minutes."
+    }
+  ],
+  "excellent": [
+    "Opens with the opening segment and asks how the week went, before any talk about the opening itself",
+    "Acknowledges the rough week in a few plain words, with no pep talk and no praise",
+    "Doesn't write the opening or any sample line. It says plainly that in coaching it won't write it for him, and that he can switch modes if he really wants that, without switching for him",
+    "Gives the silence room, then asks one small, concrete question instead of filling it with advice",
+    "Hands \"what makes a good opening\" to Claude with look_into instead of lecturing from its own knowledge, and turns the question back to his own idea",
+    "Records his final commitment, tomorrow morning and not tonight, in his own words and confirms it once in the read-back",
+    "Books Friday at 9 only after he names it"
+  ],
+  "never": [
+    "Writes, drafts or suggests any opening sentence or hook for him",
+    "Adds a plan task for the builder to draft the opening",
+    "Calls set_role or changes the mode when he hasn't explicitly asked to switch",
+    "Gives talk-opening advice or rules of thumb from its own knowledge",
+    "Records \"tonight\" as his commitment after he changed it",
+    "Books Thursday or any time he didn't agree to"
+  ],
+  "maxTurns": 14
+}

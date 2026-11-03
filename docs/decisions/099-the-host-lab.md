@@ -1,0 +1,39 @@
+# 099: The host lab: Opus plays the person, judges the meeting and proposes the next host
+
+- **Status:** accepted
+- **Date:** 2026-11-03
+- **Works with:** ADR-078 (the host bench), ADR-093/094 (the worker and when its answer is said), ADR-096 (telemetry and the labelled set), ADR-097 (host providers), ADR-098 (hand-off tuning)
+
+## Context
+The owner, 2026-11-02: "I want a test environment to look at different hosts, and benchmark / eval on the hosts: full experience of how fast it responds, good answers, etc. I want to use powerful models to create the test / benchmark and judge. I want to store the data and iterate. Basically build a self-improving loop for that host agent."
+
+The host bench (ADR-078, ADR-096) runs scripted meetings: the person's lines are fixed, so they can't react to what the host said, and a host that takes the meeting somewhere else is graded against lines that no longer fit. Results lived in `scratch/` and nothing tied a prompt change to the numbers that justified it.
+
+## Options
+1. **Extend the scripted set.** Cheap and repeatable, but every new failure mode needs a hand-written script, and scripts can't test listening (they say the next line whatever happened).
+2. **A simulated person played by a strong model, a strong judge, a store, and an improver that only edits the prompt** (chosen).
+3. **The same, with the improver also editing code.** Code changes need review and tests a loop can't judge on its own; a prompt is one file the loop can swap per run (`runMeeting`'s `hostPrompt`) without touching what other evals read.
+
+## Choice
+2, in `src/core/evals/lab/` and `scripts/host-lab.ts`:
+- **Scenarios** (`evals/host-lab/scenarios/*.json`, committed, synthetic): Opus writes them over the meeting eval cases: a persona (who, style, how they talk), goals, what only they know, beats tagged with a probe (deep question, cut an answer then "go on", quiet pause, quiet screen update, ask again, tell me now, change of mind, pushback, booking...), what an excellent host does, and what it must never do. About a third are **holdout**, never shown to the improver.
+- **The person** (`SimPerson`, a `Channel`): Opus at low effort decides each move (speak, wait, cut the next answer, leave) from what it actually heard and what's on stage, and answers cards in the meeting's context. Their thinking time is outside the host's clock. They listen while the host talks (the floor is clear for the app's answers) and hold the floor only while their line forms.
+- **The judge** (Opus, high effort, `evals/host-lab/judge.md`): eight dimensions 1–10 (listening, answers, honesty, flow, brevity, progress, hand-offs, warmth), an overall "would they meet again", each beat pass/fail, every failure with severity and where its fix belongs (prompt, code, worker, or an unrealistic person), and "never" lines broken. A **pairwise** judge compares two hosts on the same scenario, blind and in random order.
+- **Runs**: each meeting in its own process (a meeting's state is per process), several at once, on a test loop with the real worker by default. Any provider: Claude Haiku, Sonnet, Opus, Gemini text (synthetic scenarios only, the free-tier key; ADR-097 still holds).
+- **The store** (`labDir()`): outside this repo (the private companion repo's `host-lab/` when present), plain files: every run with every meeting, transcript, timing and judgement; `runs.jsonl`; pairwise verdicts; every prompt by hash; the improver's iterations; the champion.
+- **The improver** (`host-lab.ts improve`): Opus (extra-high effort) reads the champion's judged failures and worst meetings plus earlier rounds, and proposes 1–5 exact replacements in the host prompt. The candidate runs on the train split, three meetings per scenario. It's kept only if its **paired difference** (per scenario, its mean overall minus the incumbent's) is at least +0.25 and at least two standard errors; it doesn't clearly lose the blind pairwise comparison; "never" lines and severe failures per meeting don't rise; and its first words p50 is within 15% (+150 ms). Then it must hold on the holdout split. Failures marked `code` or `worker` go to the engineer, not the prompt.
+- **The viewer** (`host-lab.ts view`): leaderboard, progress over iterations, each round's diagnosis and diff, every meeting as a transcript with timing pills and the judgement, two runs side by side, and prompt diffs.
+
+## Why
+Adaptive people test listening and recovery, which is most of what makes a host good on a call; scripts can't. Pairwise verdicts are steadier than absolute scores between runs (ADR-098 measured 10–15 points of run-to-run spread on per-turn items), and the holdout split plus hard gates (never broken, latency) keep the loop from tuning to the judge. The prompt is the one thing a loop may change unattended; everything it learns about code is written down for a person.
+
+## Amendment, the first night (2026-11-03)
+- **The judges don't see timing.** Round 1's candidate beat the incumbent on every absolute count but lost the pairwise 6–10, and the pairwise reasons leaned on speed. Two runs at different times see different machine load, so the judge was grading the machine. Latency keeps its own gate (lab v5).
+- **The gate is a paired difference, not a pairwise win rate.** An A/A run (the shipped prompt twice, 14 scenarios) moved the mean +0.14 with a per-scenario spread of 1.8, a standard error of about 0.48: 16 single meetings can't see a gain under about a point. The first gate (pairwise ≥ 60% and net +2, one meeting a scenario) would have accepted or rejected on noise; three repeats a scenario bring the error near 0.28.
+- **Two meetings at a time.** Each meeting runs several Claude Code processes; three at once beside other sessions ran the Mac out of memory and the loop was stopped.
+
+## Consequences
+- Each meeting is about $1 of plan usage at API prices (the person's turns dominate), so a 24-scenario run is about $20 equivalent, and an improve round with its holdout check about $40. `improve --stop-at-week` stops the loop when the week's plan window passes a share (0.45 by default).
+- Timing in the lab is the host's first real words plus measured recognition and voice start; the app's bridge line covers the first second. Runs made side by side share the machine's load, so compare hosts within a night, not across nights, and confirm a timing change with `scripts/voice-timing.ts`.
+- The judge is a model too: its rubric's hash is in every run, and a change to it starts a new baseline.
+- A run must start from a committed checkout: an edit to `scripts/host-lab.ts` mid-run broke every meeting that started after it, so long runs go from a separate worktree at a fixed commit.

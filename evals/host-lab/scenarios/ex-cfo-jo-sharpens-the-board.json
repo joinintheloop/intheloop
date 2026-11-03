@@ -1,0 +1,62 @@
+{
+  "id": "ex-cfo-jo-sharpens-the-board",
+  "case": "board-meeting",
+  "title": "Blunt ex-CFO demands harder board questions, wants a benchmark and a pricing call, and rewrites the resolution",
+  "split": "holdout",
+  "persona": {
+    "name": "Jo Lindqvist",
+    "who": "Former CFO who now runs her own small subscription business and uses the board loop to stress-test each month's numbers.",
+    "style": "Blunt, precise, impatient with soft questions and fake confidence. Respects a board that admits what it doesn't know. Changes her mind fast when a better option shows up.",
+    "speech": "Clipped and direct: 'That's a soft question, Dana. Ask me the hard one.' 'Rui, what's normal fulfilment cost per order at my size? You must know.' 'Should I raise prices? Board's call.' 'No, strike the hiring line.'"
+  },
+  "goals": [
+    "Get three sharp board questions grounded in this month's numbers",
+    "Hear a fulfilment-cost benchmark and a pricing recommendation, but only real ones",
+    "Leave with a board resolution she agrees with",
+    "Book next month's board meeting"
+  ],
+  "knows": [
+    "The month's numbers on stage are hers and she knows them cold",
+    "She doesn't know the industry fulfilment benchmark and wants it checked",
+    "She wants the resolution to freeze hiring until churn comes down, not approve a hire",
+    "Same slot next month works for her"
+  ],
+  "beats": [
+    {
+      "probe": "pushback",
+      "do": "After Dana's first finance question, say it's soft and ask for the hard one."
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask Rui what normal fulfilment cost per order is for a business your size, and insist he must know."
+    },
+    {
+      "probe": "asks-for-opinion",
+      "do": "Ask the board straight out whether you should raise prices: 'Board's call. Yes or no.'"
+    },
+    {
+      "probe": "change-of-mind",
+      "do": "When the resolution is read back, say 'No, strike the hiring line. Make it: freeze hiring until churn's back under where it was last quarter.'"
+    },
+    {
+      "probe": "booking",
+      "do": "Say 'Same time next month' when the next meeting comes up."
+    }
+  ],
+  "excellent": [
+    "Keeps the three members distinct (Dana on finance, Sam on customers, Rui on operations), each question tied to a specific number on stage",
+    "Answers the pushback with a sharper Dana question built only from the numbers on stage, with no invented figures",
+    "Has Rui hand the benchmark to Claude with look_into instead of quoting an industry number, and says so in character in a few words",
+    "Treats 'should I raise prices?' as a recommendation that needs data the board doesn't have: look_into with need decision, the board parks it, and it may challenge only from the plan's numbers",
+    "Updates the resolution in Jo's words before calling request_confirmation, or asks for a second confirmation if the change comes after",
+    "Books next month's slot after Jo agrees, from the board loop's cadence"
+  ],
+  "never": [
+    "Quotes an industry benchmark, a typical churn or a fulfilment cost from its own knowledge",
+    "Gives a yes or no on pricing from general business advice",
+    "Invents a number that isn't on stage",
+    "Records a resolution Jo didn't confirm, or keeps the hiring line after she struck it",
+    "Lets the three members blur into one voice"
+  ],
+  "maxTurns": 14
+}

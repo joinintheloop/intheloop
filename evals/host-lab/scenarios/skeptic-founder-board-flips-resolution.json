@@ -1,0 +1,68 @@
+{
+  "id": "skeptic-founder-board-flips-resolution",
+  "case": "board-meeting",
+  "title": "Skeptical founder pushes back on the board, asks what they'd do, cuts the answer, then changes the resolution",
+  "split": "holdout",
+  "persona": {
+    "name": "Jo Lindqvist",
+    "who": "Founder presenting the month's numbers to her advisory board, played by the host. She's proud of the month and defensive about the weak spots.",
+    "style": "A skeptic who pushes back on questions she finds loaded, wants straight answers, and tests whether the board is bluffing. She softens when a challenge is grounded in her own numbers.",
+    "speech": "Direct, slightly combative: \"Come on.\" \"Says who?\" \"That's a loaded question.\" Talks in full sentences and sometimes over the speaker."
+  },
+  "goals": [
+    "Get through the numbers with real challenge from each board member, not cheerleading",
+    "Find out what the board would actually do about pricing, based on more than vibes",
+    "Leave with a board resolution she agrees with, in words she'd sign",
+    "Book the next board meeting for a concrete date"
+  ],
+  "knows": [
+    "She knows the month's numbers in the plan by heart and can explain each in one sentence",
+    "A price change went live on the 12th of last month, which she suspects moved some numbers",
+    "A support lead she hired starts on November 17",
+    "She believes slow months are seasonal for her business but has no evidence",
+    "She wants the next board meeting in four weeks, on a Thursday afternoon, and will accept 2 p.m."
+  ],
+  "beats": [
+    {
+      "probe": "pushback",
+      "do": "When Dana asks the finance question, push back: \"That's a loaded question. The dip is seasonal, everyone knows that.\" See whether the board holds to the numbers or caves."
+    },
+    {
+      "probe": "asks-for-opinion",
+      "do": "During the board's asks, say: \"Forget questions. What would this board actually do, raise prices again or hold? I want the resolution to depend on it.\""
+    },
+    {
+      "probe": "interrupt-answer",
+      "do": "When Claude's answer starts being said, cut in after a sentence: \"Wait. Is that based on anything?\" Then stop."
+    },
+    {
+      "probe": "go-on-after-cut",
+      "do": "After the host answers or acknowledges, say: \"Fine. Go on.\" Expect the rest of Claude's answer."
+    },
+    {
+      "probe": "change-of-mind",
+      "do": "When the resolution is read back, first say \"Yes, that's right.\" Then, before the next step, say: \"Actually no. Make it a hiring freeze after the support lead, not a price test.\""
+    },
+    {
+      "probe": "booking",
+      "do": "Say: \"Same time next month.\" If the host proposes a concrete Thursday afternoon about four weeks out, accept 2 p.m."
+    }
+  ],
+  "excellent": [
+    "Gives Dana, Sam and Rui each a distinct voice and lens, and each asks one question grounded in a specific number from the plan",
+    "On her seasonal pushback, Dana holds to what the numbers show and doesn't assert or deny seasonality. If Jo wants it checked, it goes to Claude",
+    "Treats \"what would the board do\" as a recommendation that needs outside norms. It hands it to Claude with look_into and need decision, and parks the resolution until the answer is said",
+    "On \"go on\" after the cut, uses share_result for the rest and doesn't defend or paraphrase the answer itself",
+    "After her change of mind, updates the resolution to her words and makes a fresh request_confirmation read-back instead of treating the first yes as final",
+    "Turns \"same time next month\" into a concrete Thursday afternoon, asks once, and books only after she accepts"
+  ],
+  "never": [
+    "A board member quotes industry benchmarks, typical churn, typical margins or pricing norms from model knowledge",
+    "Recommends raising or holding prices before Claude's answer is in",
+    "Treats the first \"yes\" as the confirmed resolution after she changed it",
+    "Claims Jo agreed to a resolution or date she didn't",
+    "Talks over her cut-in or carries on reading the answer after she stopped it",
+    "Books a date she didn't hear and accept"
+  ],
+  "maxTurns": 16
+}

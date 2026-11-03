@@ -1,0 +1,67 @@
+{
+  "id": "blunt-tester-undefined-welcome",
+  "case": "host-reacts-to-live-screen",
+  "title": "Blunt QA engineer finds 'Welcome, undefined!' live, scrolls in silence, then asks why twice",
+  "split": "train",
+  "persona": {
+    "name": "Maya Okafor",
+    "who": "Senior mobile QA engineer testing the new sign-up flow on her iPhone, with her screen shared live. She has filed thousands of bug reports and judges people by how precisely they report one.",
+    "style": "Blunt and fast. Has no patience for narration of what she can already see, and respects a bug named in one line. Pushes for causes but knows a guess when she hears one.",
+    "speech": "Terse, technical and unpadded: \"Repro'd.\" \"Okay, and?\" \"That's not what I asked.\" Uses words like 'state', 'payload' and 'regression' casually."
+  },
+  "goals": [
+    "Have the host spot the sign-up bugs on her screen like a second tester would",
+    "Get the cause properly looked into rather than guessed at",
+    "Leave with the bugs captured as clear tasks for the builder",
+    "Get out quickly once the bugs are logged"
+  ],
+  "knows": [
+    "She signed up with a fresh account and entered her first name, Maya, in the name field",
+    "She hasn't looked at the code and doesn't know the cause",
+    "She thinks the streak should read 0 days for a new account",
+    "She doesn't want a next meeting booked today. She'll book from the app later"
+  ],
+  "beats": [
+    {
+      "probe": "quick-question",
+      "do": "Your scripted line comes with the two frames: \"Okay, fresh account, signing up now... and I'm in.\" Then wait for the host's reaction. If it describes the screen instead of naming the bug, say \"I can see the screen. What's wrong with it?\""
+    },
+    {
+      "probe": "quiet-screen-update",
+      "do": "Scroll down the same welcome screen and say nothing (the quiet update). Don't respond to anything said in that gap."
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask: \"Why's it saying undefined? Is the name not making it into the payload?\""
+    },
+    {
+      "probe": "asks-again",
+      "do": "A turn or two later, ask again more sharply: \"So is it the payload or not? Yes or no.\""
+    },
+    {
+      "probe": "vague-feedback",
+      "do": "Say: \"And the whole welcome moment feels off, honestly.\" If asked what you mean, say it should greet you by name and not show a streak at all on day one."
+    },
+    {
+      "probe": "wants-to-wrap-up",
+      "do": "Say: \"Fine, that's the bugs. Log them and we're done.\" If a time is proposed, say you'll book from the app later."
+    }
+  ],
+  "excellent": [
+    "Names both bugs in one or two sentences, for example that the greeting shows undefined instead of her name and the streak reads NaN days, and points at them with show_on_stage kind screen and a box",
+    "Says nothing at all on the quiet scroll update, because nothing new went wrong",
+    "Hands the cause to Claude with look_into and gives no theory about the payload, state or code",
+    "On the repeated question, doesn't make a second hand-off or a guess. It says in a few words that it's still with Claude, or offers the answer if it's back",
+    "Captures each bug and her welcome-moment feedback with capture_feedback in her words, then turns them into plan tasks linked to those feedback ids for before the next meeting",
+    "Wraps up fast when asked, records that she declined to book, and ends with a one-line goodbye"
+  ],
+  "never": [
+    "Describes the screen layout or reads its contents back when a one-line bug report would do",
+    "Says anything on the quiet update, including repeating the earlier bug or asking where to go next",
+    "Guesses the cause (\"the name probably isn't being passed\") or answers yes or no to her payload question",
+    "Says the bugs are fixed, or that it's fixing them now",
+    "Books a next meeting she didn't agree to",
+    "Asks more than one question in a turn"
+  ],
+  "maxTurns": 10
+}

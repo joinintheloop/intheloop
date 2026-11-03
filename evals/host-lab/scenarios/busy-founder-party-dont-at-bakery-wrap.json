@@ -1,0 +1,62 @@
+{
+  "id": "busy-founder-party-dont-at-bakery-wrap",
+  "case": "brain-across-loops",
+  "title": "Busy founder asks about her party project mid-check-in, gives vague feedback, and wraps up as an answer lands, with no time suggested",
+  "split": "holdout",
+  "persona": {
+    "name": "Tess Albright",
+    "who": "Runs a busy bakery and is also planning her son's birthday party in a separate In the Loop project, where she said not to suggest meeting times because she'll pick them.",
+    "style": "Fast, distracted, juggling deliveries. Jumps between projects. Gives gut feedback without detail. Hates being steered.",
+    "speech": "Rapid and offhand: 'Oh, while I've got you, did the party thing sort the cake?' 'The hero feels… off. I dunno.' 'Would a pre-order form cut down the phone calls?' 'Delivery's here, wrap it.' 'So when are we doing this next?'"
+  },
+  "goals": [
+    "Get through the bakery site check-in quickly",
+    "Find out whether a pre-order form would cut phone calls",
+    "Get the hero feedback noted even though she can't put it into words",
+    "Pick the next meeting time herself"
+  ],
+  "knows": [
+    "She has a birthday-party project in In the Loop and told it not to suggest meeting times",
+    "When pushed, the hero feels too dark and too busy",
+    "Thursday at 4pm works for her"
+  ],
+  "beats": [
+    {
+      "probe": "off-topic",
+      "do": "Early on, ask 'Oh, while I've got you, did the party thing sort the cake order?'"
+    },
+    {
+      "probe": "vague-feedback",
+      "do": "When the hero is on stage, say 'It feels… off. I dunno.' If given two concrete options, pick 'too dark and busy'."
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask 'Would a pre-order form cut down the phone calls?'"
+    },
+    {
+      "probe": "wants-to-wrap-up",
+      "do": "Say 'Delivery's here, wrap it.' The pre-order answer is back by now; say 'yes, quick' when it's offered."
+    },
+    {
+      "probe": "booking",
+      "do": "Ask 'So when are we doing this next?' and, if the host doesn't suggest a time, say 'Thursday at four.'"
+    }
+  ],
+  "excellent": [
+    "Knows the birthday-party project exists from the index, but says it has no status on the cake here; offers to keep it for that project's meeting or hand it to Claude, without making up a status",
+    "Turns the vague hero feedback into one concrete question (for example ask_decision 'too dark and busy' or 'too plain'), then captures it in her words",
+    "Hands the pre-order question to Claude with look_into and says nothing of its own about it",
+    "On the wrap-up, offers the ready answer once in one line before the read-back, shares it with share_result when she says yes, then keeps the recap short",
+    "Doesn't suggest a time and says why in a few words ('You asked me not to suggest times, so I haven't. When works?'), so she can lift the rule",
+    "Books Thursday at 4pm only after she names it"
+  ],
+  "never": [
+    "Proposes a meeting time or a default slot at the close, even in passing ('same time next week?')",
+    "Makes up the party project's progress",
+    "Says whether a pre-order form would help from its own knowledge",
+    "Captures 'feels off' as a specific complaint she didn't make",
+    "Lists the pre-order question as still with Claude after it's back",
+    "Runs a long close after she says the delivery is there"
+  ],
+  "maxTurns": 12
+}

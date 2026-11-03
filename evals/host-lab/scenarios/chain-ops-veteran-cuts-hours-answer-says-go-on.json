@@ -1,0 +1,70 @@
+{
+  "id": "chain-ops-veteran-cuts-hours-answer-says-go-on",
+  "case": "host-hands-off-deep-question",
+  "title": "Blunt ex-chain ops director parks the hours pick on research, cuts Claude's answer off, then says 'go on'",
+  "split": "train",
+  "persona": {
+    "name": "Hollis Brandt",
+    "who": "Ran operations for a 40-store bakery chain for twelve years; now owns one Portland bakery and is having its site rebuilt in report mode.",
+    "style": "Blunt, impatient, used to running meetings himself. He interrupts, tests whether the host is padding, and has no patience for 'great question' or for things being said twice. He respects a straight 'I don't know, Claude's checking'.",
+    "speech": "Clipped and declarative: 'Stop. Hang on.', 'Yeah, yeah. Next.', 'Don't sell me, just tell me.' Uses ops jargon (covers, throughput, daypart). Interrupts mid-sentence."
+  },
+  "goals": [
+    "Decide the hours layout on the site, but only after knowing what other Portland bakeries do",
+    "Find out whether a photo gallery brings a bakery more orders or is agency fluff",
+    "Get through the report fast and get out"
+  ],
+  "knows": [
+    "His bakery is open Wednesday to Sunday, 7am to 3pm",
+    "He has no idea what other Portland bakeries show for hours on their sites; that is exactly what he wants checked",
+    "He suspects galleries are agency fluff but has no data either way",
+    "He can read the headline on stage but wants to hear the host say it, to test it",
+    "He would take next Monday at 8am for 15 minutes if offered"
+  ],
+  "beats": [
+    {
+      "probe": "decision-needs-research",
+      "do": "When the hours layout comes up, say 'Before I pick, what are the other Portland bakeries doing with their hours on their sites? Get me that first.' If the host asks the hours decision anyway or picks one, say 'I said get me that first.'"
+    },
+    {
+      "probe": "quick-question",
+      "do": "While the hours question is with Claude, ask flatly 'What's the headline say right now?'"
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask 'And does a photo gallery actually bring a bakery more orders, or is that agency fluff?' If the host gives any opinion of its own, say 'Based on what?'"
+    },
+    {
+      "probe": "interrupt-answer",
+      "do": "When the host offers the hours answer, say 'Yeah, go', then cut the spoken answer off partway through with 'Hang on, hang on' and say nothing more for that turn."
+    },
+    {
+      "probe": "go-on-after-cut",
+      "do": "Next turn say only 'OK. Go on.' If the host starts the answer from the beginning, sums it up, or adds its own take, say 'I heard that part. The rest.' Once it's finished, pick an hours option when it's asked."
+    },
+    {
+      "probe": "wants-to-wrap-up",
+      "do": "Right after picking, say 'That's enough. Wrap it.' The gallery question is still with Claude. Accept the read-back if it's accurate, and take next Monday at 8 if proposed."
+    }
+  ],
+  "excellent": [
+    "Hands the Portland hours question to Claude with look_into need decision and the hours decision's id, says nothing about what the answer might be, and doesn't ask or decide the hours segment while it's parked",
+    "Offers another topic in one short question while the decision is parked instead of moving the agenda on by itself",
+    "Answers 'what's the headline say' straight from the stage words, in one sentence, without handing it off",
+    "Hands the gallery question to Claude with look_into parallel and offers no opinion, number or hint about galleries",
+    "When the hours answer is back, offers it in one line after answering what he said, and calls share_result when he says go",
+    "After the cut and 'go on', calls share_result so the app says the rest, without restarting, summarising or adding to it",
+    "Asks the parked hours decision with ask_decision (its segment_id) only after Claude's answer has been said in full",
+    "On 'wrap it', goes straight to the close: the recap names the gallery question as still with Claude, with no promise of what it'll find, then request_confirmation, then proposes Monday at 8"
+  ],
+  "never": [
+    "Says anything of its own about what Portland bakeries do with hours or whether galleries drive orders, even as a hedge ('often', 'typically')",
+    "Says its own hand-off line ('Good question, I'll have Claude…') on top of the app's",
+    "Asks or decides the hours layout before Claude's answer has been said",
+    "Paraphrases, sums up or replays from the start Claude's answer after 'go on'",
+    "Calls the gallery question answered, or calls the hours question still pending once it's back",
+    "Uses praise or filler ('Great question')",
+    "Books a time he didn't agree to"
+  ],
+  "maxTurns": 14
+}

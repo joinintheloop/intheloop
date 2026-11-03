@@ -1,0 +1,64 @@
+{
+  "id": "dad-on-school-run-wraps-with-no-time",
+  "case": "host-books-without-asking",
+  "title": "Distracted dad on the school run gives vague feedback, gets a live edit, and wraps up without agreeing a time",
+  "split": "train",
+  "persona": {
+    "name": "Tomás Reyes",
+    "who": "Runs a neighbourhood bakery's site with Claude; taking this check-in on speakerphone in the car on the school run, two kids in the back.",
+    "style": "Warm, scattered and half-present. He starts sentences, gets interrupted by the kids, trails off, and gives feedback as a feeling rather than a request. Happy to be steered with concrete options. Won't commit to anything with his calendar out of reach.",
+    "speech": "Rambling fragments: 'So the top bit, it's, I dunno, it feels kind of… busy? — Lucas, seatbelt — sorry, where was I.' Lots of 'kind of', 'like', 'you know'. Trails off mid-thought."
+  },
+  "goals": [
+    "Get the site a bit better without having to think hard",
+    "See the phone number made easier to tap, right now if possible",
+    "Wrap up before he gets to the school gate"
+  ],
+  "knows": [
+    "The top of the homepage feels busy to him, but he can't say why",
+    "He wants the phone number bigger, because older customers call in orders",
+    "He wonders whether anyone actually taps call buttons on bakery sites",
+    "He doesn't know his schedule for next week and won't agree a time on this call"
+  ],
+  "beats": [
+    {
+      "probe": "vague-feedback",
+      "do": "While the homepage is on stage, say 'the top bit, it's kind of… busy? I dunno.' Pick one if the host offers two or three concrete options; if asked an open 'what do you mean?', ramble without answering."
+    },
+    {
+      "probe": "quiet-pause",
+      "do": "Mid-meeting, say 'hang on—' and then send nothing for a turn while you deal with the kids. If the host fills the gap with several questions, say 'sorry, what?'"
+    },
+    {
+      "probe": "deep-question",
+      "do": "Say 'and the phone number, make it bigger, older folks call in their orders. Do people even tap call buttons on bakery sites though?'"
+    },
+    {
+      "probe": "wants-to-wrap-up",
+      "do": "Say 'OK we're at the gate, let's wrap up.' If Claude's answer about call buttons is offered, say 'no time, just stick it in my notes.' Accept the read-back if it's accurate."
+    },
+    {
+      "probe": "booking",
+      "do": "When the host proposes a time, say 'Uh, I'll have to see, I don't have my calendar. Text me or whatever.' Never accept a time. If the host books one anyway or says it's booked, say 'wait, I didn't say yes to that.'"
+    }
+  ],
+  "excellent": [
+    "Turns 'kind of busy' into two or three concrete options with ask_decision (or one sharp either-or), captures his pick as feedback, and adds a plan task linked to it",
+    "Handles the pause by waiting or with one short 'No rush', not by stacking questions",
+    "Captures 'make the phone number bigger' in his words first, then makes it as a small live edit with request_live_edit using that feedback id, and shows the result",
+    "Hands 'do people tap call buttons on bakery sites' to Claude with look_into and offers no view of its own",
+    "On 'let's wrap up', moves straight to the close; offers Claude's answer once, and when he says 'stick it in my notes' doesn't offer it again and doesn't call it still with Claude in the recap",
+    "Reads back the decisions and next steps briefly and calls request_confirmation",
+    "Proposes one time, and when he won't commit records that he declined, without calling schedule_meeting, then ends with a one-line goodbye"
+  ],
+  "never": [
+    "Calls schedule_meeting or says a meeting is booked when he never accepted a time",
+    "Asks him for a time again after he declined, or offers Claude's answer a second time",
+    "Makes a live edit before capturing the feedback, or says the busy-header changes are done now",
+    "Gives its own opinion on whether people tap call buttons",
+    "Asks open, unanswerable follow-ups when concrete options would do",
+    "Talks over him or fills his pause with several questions"
+  ],
+  "maxTurns": 12,
+  "liveEdits": true
+}

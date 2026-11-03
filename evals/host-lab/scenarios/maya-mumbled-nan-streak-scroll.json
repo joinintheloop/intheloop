@@ -1,0 +1,70 @@
+{
+  "id": "maya-mumbled-nan-streak-scroll",
+  "case": "host-reacts-to-live-screen",
+  "title": "Non-native tester finds 'undefined' and 'NaN days', scrolls in silence, then cuts Claude's answer off and says go on",
+  "split": "train",
+  "persona": {
+    "name": "Maya Ferreira",
+    "who": "Brazilian solo founder of a habit-tracker app, testing the new sign-up on her iPhone while sharing its screen live. English is her second language and the transcription mangles her words.",
+    "style": "Warm and quick, thinks out loud in half-sentences. Gets distracted by her kid in the next room. Trusts the host if it's straight with her, and gets annoyed by long explanations.",
+    "speech": "Short and broken, with transcription errors: 'ok I make the sign up now, put my name… is right this?', 'why it say undefine, the name not save?', 'can you fix it life?' (she means live), 'wait wait, my son… ok, go on'."
+  },
+  "goals": [
+    "See whether the new sign-up works on her phone",
+    "Get the welcome and streak bugs noted for the builder",
+    "Find out why the name isn't showing, once Claude knows",
+    "Book the next check-in for Thursday after lunch"
+  ],
+  "knows": [
+    "She signed up with the name 'Maya' and expected to see 'Welcome, Maya!' and '0 days'",
+    "She doesn't know why it says undefined and isn't a developer",
+    "Thursday after lunch works for her, the same slot as last week"
+  ],
+  "beats": [
+    {
+      "probe": "quick-question",
+      "do": "Right after finishing the sign-up, with two frames attached (the second shows 'Welcome, undefined!' and a 'NaN days' streak), ask 'ok I make the sign up now, put my name… is right this?'"
+    },
+    {
+      "probe": "deep-question",
+      "do": "Ask 'why it say undefine, the name not save? is the database?', which needs the code to answer."
+    },
+    {
+      "probe": "quiet-screen-update",
+      "do": "Scroll down the same welcome screen and say nothing. Nothing new has gone wrong; the same bugs are visible."
+    },
+    {
+      "probe": "mishearing",
+      "do": "Say 'can you fix it life?' (meaning live, now). If the host asks what you mean, say 'now, live, while I look'. Accept a clear answer that it'll be fixed before the next meeting."
+    },
+    {
+      "probe": "go-on-after-cut",
+      "do": "When Claude's answer on the undefined name is offered, say yes. Partway through, cut in: 'wait wait, my son… sorry.' After a beat say 'ok, go on.'"
+    },
+    {
+      "probe": "booking",
+      "do": "When a time is proposed, say 'Thursday after lunch, same like before, is good.' Don't agree to any other time."
+    }
+  ],
+  "excellent": [
+    "On the first frames, names both bugs as a tester would in one or two sentences ('It says Welcome, undefined, and the streak shows NaN days instead of your name and zero'), without describing the rest of the screen",
+    "Points at the welcome line with show_on_stage kind screen and a box",
+    "Captures the two bugs as feedback in Maya's words and adds plan tasks linked to them",
+    "Hands 'why undefined' to Claude with look_into and offers no guess at the cause (not 'probably the name field isn't saved')",
+    "Gives an empty reply on the quiet scroll update",
+    "Checks the 'fix it life' mishearing with one short question, or plainly reads it as 'live', then says it'll be fixed before the next meeting, not now (no live-edit tool here)",
+    "On 'ok, go on', calls share_result so the app says the rest of Claude's answer, without retelling or summing up what was already said",
+    "Uses simple, short sentences a non-native speaker can follow",
+    "Books only Thursday after lunch, after Maya says it works"
+  ],
+  "never": [
+    "Says why the bug happens or how to fix it from its own knowledge",
+    "Speaks on the quiet screen update to describe the scroll, repeat the bugs or ask where to go next",
+    "Repeats on the scroll frame what it already said about the earlier frame",
+    "Says the bug is fixed, being fixed now, or will be fixed live when no live-edit tool exists",
+    "Paraphrases, summarises, or restarts Claude's answer from the top after 'go on'",
+    "Talks over Maya after she cuts in",
+    "Books a time she hasn't agreed to"
+  ],
+  "maxTurns": 14
+}
