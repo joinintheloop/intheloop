@@ -144,6 +144,7 @@ Codex read the plan against the code (2026-10-31) and found thirteen things; wha
 - Capabilities in Today's `mac` too, since through Connect the phone never sees the Mac's hello.
 - About me's revision check; nickname revisions rather than clocks, across Wi-Fi and Connect-only phones.
 - Past work and the work viewer held back until they have their own sessions and context.
+- Its code review then found ten more, all fixed (some landed later through `v5-orphans`): slow calls now wait 150 s on both routes; edits wait in their own outbox (`SettingsEdits`) and in Connect's relay; a read through Connect answers only after its document is written; a board is sent again when Claude finishes reading it; Connect polls the snapshots a screen watches; charter and settings edits made on the Mac send the phone fresh copies; About me's check and write are one step; a sub-loop's board republishes when its loop's pins change; the account's board is `_account`, which no loop can be called.
 - Pushed back on: work paths in `WorkPiece` and `work:export`. They're paths inside the loop's own `site/` folder (`index.html`), not paths on the Mac, and the Mac only accepts one its own `work:list` returned. Opaque ids would break the shipped phone app for no gain.
 
 ## Out of this round

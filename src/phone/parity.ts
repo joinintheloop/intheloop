@@ -1,7 +1,8 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 import { z } from 'zod';
 import type {
   BrainView,
@@ -143,19 +144,38 @@ const PIN_STEPS: Record<Route, { px: number; quality: number }[]> = {
 
 /**
  * A JPEG of `src` at most `px` on its long side, cached at `out`, with macOS's `sips` (as the
- * board's own thumbs are made). Undefined without `sips` (Linux CI) or for a file it can't read.
+ * board's own thumbs are made), without blocking the service (a meeting may be running).
+ * Undefined without `sips` (Linux CI) or for a file it can't read.
  */
 export function phoneJpeg(
   src: string,
   out: string,
   px: number,
   quality: number,
-): Buffer | undefined {
+): Promise<Buffer | undefined> {
+  // One conversion per output at a time: two snapshots built together asked for the same thumb,
+  // and one's rename failed and deleted the other's finished file (Codex review of #115, P2).
+  const running = converting.get(out);
+  if (running) return running;
+  const p = convert(src, out, px, quality).finally(() => converting.delete(out));
+  converting.set(out, p);
+  return p;
+}
+
+const converting = new Map<string, Promise<Buffer | undefined>>();
+
+async function convert(
+  src: string,
+  out: string,
+  px: number,
+  quality: number,
+): Promise<Buffer | undefined> {
   if (process.platform !== 'darwin' || !existsSync(src)) return undefined;
+  const tmp = `${out}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp.jpg`;
   try {
     if (!existsSync(out) || statSync(out).mtimeMs < statSync(src).mtimeMs) {
       mkdirSync(dirname(out), { recursive: true });
-      execFileSync(
+      await run(
         'sips',
         [
           '-Z',
@@ -168,17 +188,22 @@ export function phoneJpeg(
           String(quality),
           src,
           '--out',
-          out,
+          tmp,
         ],
-        { stdio: 'ignore', timeout: 15_000 },
+        { timeout: 15_000 },
       );
+      // Renamed into place, so a half-written file is never read as a thumb.
+      renameSync(tmp, out);
     }
     return existsSync(out) ? readFileSync(out) : undefined;
   } catch {
-    rmSync(out, { force: true });
+    // Only this conversion's own file: the cached thumb may be another's good output.
+    rmSync(tmp, { force: true });
     return undefined;
   }
 }
+
+const run = promisify(execFile);
 
 const dataUrl = (b: Buffer) => `data:image/jpeg;base64,${b.toString('base64')}`;
 
@@ -299,18 +324,26 @@ export class PhoneParity {
         ...(opts.log && { log: opts.log }),
         onThumbs: (project) => opts.onStale?.([{ name: 'loop', project }]),
       });
+    this.onStale = opts.onStale;
   }
   private log?: (line: string) => void;
+  private onStale?: (refs: Stale[]) => void;
+  /** About me's check and write, one at a time, so two phones' edits can't both pass. */
+  private aboutMe: Promise<unknown> = Promise.resolve();
 
   /** The Moodboard tab: every board (with a cover) and the inbox. */
   async moodboards(): Promise<MoodboardsSnapshot> {
     const home = this.home();
     const o = (await this.service.call('moodboard:home', [])) as MoodboardHome;
     let covers = 0;
+    const boards = [];
+    for (const b of o.boards.slice(0, 200)) {
+      const cover = covers < 40 ? await this.cover(b.key, home) : undefined;
+      if (cover) covers++;
+      boards.push({ b, cover });
+    }
     return {
-      boards: o.boards.slice(0, 200).map((b) => {
-        const cover = covers < 40 ? this.cover(b.key, home) : undefined;
-        if (cover) covers++;
+      boards: boards.map(({ b, cover }) => {
         const updatedAt = boardUpdatedAt(b.key, home);
         return {
           key: b.key,
@@ -332,22 +365,26 @@ export class PhoneParity {
   }
 
   /** The newest picture on a board, small. */
-  private cover(key: BoardKey, home: string): string | undefined {
+  private async cover(key: BoardKey, home: string): Promise<string | undefined> {
     // Newest first: the first picture that makes a thumb.
     for (const item of readItems(key, home)) {
       // A link whose page only had an icon (ADR-068) is no board's cover.
       const p = item.preview;
       if (item.kind === 'link' && (!p?.w || !p.h || Math.max(p.w, p.h) < 300)) continue;
-      const t = this.thumb(key, item, home);
+      const t = await this.thumb(key, item, home);
       if (t) return t;
     }
     return undefined;
   }
 
-  private thumb(key: BoardKey, item: ReturnType<typeof readItems>[number], home: string) {
+  private async thumb(
+    key: BoardKey,
+    item: ReturnType<typeof readItems>[number],
+    home: string,
+  ): Promise<string | undefined> {
     const src = pictureSource(key, item, home);
     if (!src) return undefined;
-    const jpeg = phoneJpeg(
+    const jpeg = await phoneJpeg(
       src,
       join(phoneDir(key, home), `${item.id}-${THUMB.px}.jpg`),
       THUMB.px,
@@ -364,21 +401,23 @@ export class PhoneParity {
     const v = (await this.service.call('moodboard:view', [key])) as MoodboardView;
     const items = new Map(readItems(key, home).map((i) => [i.id, i]));
     let budget = BOARD_THUMB_BUDGET;
-    const withThumbs = (pins: MoodPin[], from: BoardKey) => {
+    const withThumbs = async (pins: MoodPin[], from: BoardKey) => {
       const parentItems =
         from === key ? items : new Map(readItems(from, home).map((i) => [i.id, i]));
-      return pins.map((p) => {
-        const out = pinOf(p);
+      const out: PhonePin[] = [];
+      for (const p of pins) {
+        const pin = pinOf(p);
         const item = parentItems.get(p.id);
         if (p.picture && item && budget > 0) {
-          const t = this.thumb(from, item, home);
+          const t = await this.thumb(from, item, home);
           if (t && t.length <= budget) {
             budget -= t.length;
-            out.thumb = t;
+            pin.thumb = t;
           }
         }
-        return out;
-      });
+        out.push(pin);
+      }
+      return out;
     };
     // Newest first (as the board keeps them), so the thumbs the budget allows go to what the
     // person saved last.
@@ -386,12 +425,14 @@ export class PhoneParity {
     const kept = own.slice(0, 300);
     const above = v.fromAbove?.slice(0, 300);
     const parentKey = v.fromAbove?.[0]?.inheritedFrom?.key ?? null;
+    const pins = await withThumbs(kept, key);
+    const fromAbove = above && (await withThumbs(above, parentKey));
     return {
       key: v.key,
       title: clip(v.title, 200),
       level: v.level,
-      pins: withThumbs(kept, key),
-      ...(above && { fromAbove: withThumbs(above, parentKey) }),
+      pins,
+      ...(fromAbove && { fromAbove }),
       ...(own.length > kept.length && { more: own.length - kept.length }),
       ...(v.summary && {
         summary: {
@@ -416,7 +457,7 @@ export class PhoneParity {
   }
 
   /** A pin's picture, as large as the route carries: `thumb` is the board's small one. */
-  pin(rawKey: unknown, rawId: unknown, size: unknown, route: Route): PinPicture {
+  async pin(rawKey: unknown, rawId: unknown, size: unknown, route: Route): Promise<PinPicture> {
     const key = keyArg(rawKey);
     const id = z.string().min(1).max(80).parse(rawId);
     const home = this.home();
@@ -425,12 +466,12 @@ export class PhoneParity {
     const src = pictureSource(key, item, home);
     if (!src) throw new Error('That pin has no picture.');
     if (size === 'thumb') {
-      const t = this.thumb(key, item, home);
+      const t = await this.thumb(key, item, home);
       if (!t) throw new Error('That picture couldn’t be made smaller.');
       return { id, jpeg: t };
     }
     for (const step of PIN_STEPS[route]) {
-      const jpeg = phoneJpeg(
+      const jpeg = await phoneJpeg(
         src,
         join(phoneDir(key, home), `${item.id}-${step.px}q${step.quality}.jpg`),
         step.px,
@@ -633,7 +674,7 @@ export class PhoneParity {
       case 'phone:board':
         return { result: await this.board(a), stale: [] };
       case 'phone:pin':
-        return { result: this.pin(a, b, c, route), stale: [] };
+        return { result: await this.pin(a, b, c, route), stale: [] };
       case 'phone:catalog':
         return { result: await this.catalog(), stale: [] };
       case 'projects:create': {
@@ -684,24 +725,29 @@ export class PhoneParity {
       }
       case 'moodboard:read': {
         const key = keyArg(a);
-        // Claude reads it in the background (it takes a while); the board follows when it's done.
-        void this.service.call('moodboard:read', [key]).catch((err: Error) => {
-          this.log?.(`[phone] moodboard read: ${err.message}`);
-        });
+        // Claude reads it in the background (it takes a while); the board follows when it's
+        // done, or when it couldn't be (its "reading" mark goes either way).
+        void this.service
+          .call('moodboard:read', [key])
+          .catch((err: Error) => this.log?.(`[phone] moodboard read: ${err.message}`))
+          .finally(() => this.onStale?.([{ name: 'board', board: key }]));
         return { result: { reading: true }, stale: [{ name: 'board', board: key }] };
       }
       case 'brain:set': {
         const text = z.string().max(20_000).parse(a);
         const rev = z.string().max(40).parse(b);
-        const now = (await this.service.call('brain:get', [])) as string;
-        if (aboutMeRev(now) !== rev)
-          throw new Error(
-            'About me changed on your Mac since you started. Your words are still on your phone.',
-          );
-        await this.service.call('brain:set', [text]);
-        // The revision of what the Mac kept (writing it adds a final newline), not of what came.
-        const kept = (await this.service.call('brain:get', [])) as string;
-        return { result: { aboutMeRev: aboutMeRev(kept) }, stale: [{ name: 'settings' }] };
+        const write = this.aboutMe.then(async () => {
+          const now = (await this.service.call('brain:get', [])) as string;
+          if (aboutMeRev(now) !== rev)
+            throw new Error(
+              'About me changed on your Mac since you started. Your words are still on your phone.',
+            );
+          await this.service.call('brain:set', [text]);
+          // The revision of what the Mac kept (writing it adds a final newline), not of what came.
+          return aboutMeRev((await this.service.call('brain:get', [])) as string);
+        });
+        this.aboutMe = write.catch(() => undefined);
+        return { result: { aboutMeRev: await write }, stale: [{ name: 'settings' }] };
       }
       case 'brain:change':
         await this.service.call('brain:change', [BrainChange.parse(a)]);

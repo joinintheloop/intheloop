@@ -22,7 +22,7 @@ export { phoneEvent };
  *                                   and fresh home snapshots as things change
  *   GET  /v2/snapshot/home          a home snapshot envelope
  *   GET  /v2/snapshot/loop/<name>   one loop's snapshot envelope
- *   GET  /v2/snapshot/moodboards|catalog|settings, /v2/snapshot/board/<key|account>   (ADR-067)
+ *   GET  /v2/snapshot/moodboards|catalog|settings, /v2/snapshot/board/<key|_account>  (ADR-067)
  *   GET  /v2/hello                  the hello envelope
  *   GET  /v2/stage?key=&part=       a JPEG of the stage at phone width (src/phone/stage.ts);
  *                                   without a key, what's on stage now
@@ -307,8 +307,8 @@ export class PhoneBridge {
       json(res, 200, await hub.snapshot('home'));
       return;
     }
-    // ADR-067: the Moodboard, New loop and You tabs' snapshots, and one board (`account`: the
-    // account's own).
+    // ADR-067: the Moodboard, New loop and You tabs' snapshots, and one board (`_account`: the
+    // account's own, a name no loop can have).
     const other = path.match(/^\/v2\/snapshot\/(moodboards|catalog|settings)$/);
     if (other) {
       try {

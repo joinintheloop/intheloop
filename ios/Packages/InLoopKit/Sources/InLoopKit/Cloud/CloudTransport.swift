@@ -287,7 +287,8 @@ public actor CloudTransport: MacTransport {
             throw Self.transportError(error)
         }
         touch()
-        let deadline = Date().addingTimeInterval(durable ? (macIsAwake ? pace.durableWait : 0) : pace.liveWait)
+        let liveWait = PhoneMethod.slow.contains(method) ? PhoneMethod.slowWait : pace.liveWait
+        let deadline = Date().addingTimeInterval(durable ? (macIsAwake ? pace.durableWait : 0) : liveWait)
         repeat {
             if let r = try await receipt(C) { return r }
             if Date() >= deadline { break }
@@ -308,6 +309,22 @@ public actor CloudTransport: MacTransport {
         }
         touch()
         return result
+    }
+
+    /// Snapshots the phone is showing besides Today (a board, settings): `events()` reads each
+    /// again when the Mac republishes it, as it does Today (ADR-067). The screens set it.
+    private var watched: Set<SnapshotRequest> = []
+
+    public func watch(_ requests: Set<SnapshotRequest>) { watched = requests.subtracting([.home]) }
+
+    /// The document a snapshot is published as, when the phone knows it.
+    private func documentId(_ request: SnapshotRequest) -> String? {
+        switch request {
+        case .home: "home"
+        case let .loop(name): progress.loopIds[name]
+        case .moodboards, .catalog, .settings: request.key
+        case let .board(key): progress.boardIds?[key ?? ""]
+        }
     }
 
     /// The Mac's last published Today or loop, decrypted. Works while the Mac sleeps.
@@ -384,6 +401,17 @@ public actor CloudTransport: MacTransport {
                    let r = d["sealed"]?.map?["r"]?.int, r > (progress.seen[homePath] ?? 0),
                    let env = try? await snapshot(.home) {
                     yield(env)
+                }
+                // The other screens' snapshots, the same way (a revision read each, then the
+                // whole document only when it moved).
+                for request in watched.sorted(by: { $0.key < $1.key }) {
+                    guard let id = documentId(request) else { continue }
+                    let path = ConnectPaths.snapshot(U, M, id)
+                    if let d = try? await readMember(path, mask: ["sealed.r"]),
+                       let r = d["sealed"]?.map?["r"]?.int, r > (progress.seen[path] ?? 0),
+                       let env = try? await snapshot(request) {
+                        yield(env)
+                    }
                 }
             }
             if Date().timeIntervalSince(lastPresence) >= pace.presence {

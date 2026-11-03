@@ -1,5 +1,5 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -54,6 +54,31 @@ export function findWhisperModel(configured?: string): string | undefined {
   return candidates.find((p) => existsSync(p));
 }
 
+/**
+ * Removes `inloop-stt-*` folders in `dir` whose mtime is over `maxAgeMs` old. `transcribe` cleans up
+ * after itself, but a process killed mid-run (the warm-up runs on every service start) leaves its
+ * folder behind. Best effort: never throws.
+ */
+export function sweepStaleSttDirs(
+  dir = tmpdir(),
+  maxAgeMs = 60 * 60 * 1000,
+  now = Date.now(),
+): void {
+  try {
+    for (const name of readdirSync(dir)) {
+      if (!name.startsWith('inloop-stt-')) continue;
+      try {
+        const path = join(dir, name);
+        if (now - statSync(path).mtimeMs > maxAgeMs) rmSync(path, { recursive: true, force: true });
+      } catch {
+        // gone already, or not ours to remove
+      }
+    }
+  } catch {
+    // unreadable temp dir: nothing to sweep
+  }
+}
+
 export class WhisperCppSTT implements SpeechToText {
   constructor(
     private model: string,
@@ -80,6 +105,7 @@ export class WhisperCppSTT implements SpeechToText {
 
   /** The first run loads the model and compiles GPU kernels (~10s); later runs take ~0.4s. */
   async warmUp(): Promise<void> {
+    sweepStaleSttDirs();
     await this.transcribe(silentWav(0.5)).catch(() => undefined);
   }
 }

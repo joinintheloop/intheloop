@@ -105,7 +105,10 @@ public actor LANTransport: MacTransport {
     public func call(_ envelope: PhoneEnvelope) async throws -> CallResult {
         let base = try await connectedBase()
         let body = try Wire.encoder().encode(envelope)
-        let (data, code) = try await send(request(base.appending(path: "v2/call"), method: "POST", body: body))
+        var r = request(base.appending(path: "v2/call"), method: "POST", body: body)
+        // A starting point's review or a Google copy takes a while on the Mac (ADR-067).
+        if let m = envelope.call?.method, PhoneMethod.slow.contains(m) { r.timeoutInterval = PhoneMethod.slowWait }
+        let (data, code) = try await send(r)
         if code == 401 { throw TransportError.unpaired }
         if let result = Wire.envelope(data)?.result { return result }
         // Refused before it reached the hub (too big, not allowed): still an answer, so not "unknown".

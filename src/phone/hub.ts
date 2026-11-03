@@ -204,6 +204,8 @@ export const LIVE_ONLY_MS = 2 * 60_000;
  * Connect's mailbox for a Mac that was asleep is refused rather than rendered for nobody.
  */
 const LIVE_READS = new Set<PhoneMethod>(['work:view', 'work:point']);
+/** How long a read through Connect waits for its document to be written. */
+const PUBLISH_WAIT_MS = 8000;
 /** Calls that only make sense during a meeting. */
 const IN_MEETING = new Set<string>([
   'meeting:say',
@@ -231,6 +233,9 @@ const MAC_ONLY = new Set<string>([
   'phone-meeting',
   // The window's loopback preview address (ADR-088).
   'preview',
+  // ADR-067: they only tell the hub which snapshot to send again.
+  'settings-changed',
+  'loop-changed',
 ]);
 /** Events after which Today is out of date. */
 const HOME_CHANGES = new Set<string>([
@@ -307,6 +312,7 @@ export class PhoneHub {
   private leaver?: (caller: PhoneCaller) => Promise<void>;
   private greeter?: (caller: PhoneCaller, intro: PhoneIntro, ts: number) => Promise<PhoneWelcome>;
   private parity: PhoneParity;
+  private publisher?: (ref: SnapshotRef) => Promise<void>;
   private staleTimer?: NodeJS.Timeout;
   private stale = new Map<string, SnapshotRef>();
   private voice: PhoneVoice | undefined;
@@ -358,6 +364,14 @@ export class PhoneHub {
   /** What forgets a phone that unpairs itself (`phone:leave`): `PhoneHost.leave` in the app. */
   onLeave(fn: (caller: PhoneCaller) => Promise<void>): void {
     this.leaver = fn;
+  }
+
+  /**
+   * What writes a snapshot to Connect now (`ConnectMac`, while it relays), so a `phone:*` read
+   * through Connect can answer once its document is there. Undefined: none.
+   */
+  onPublish(fn: ((ref: SnapshotRef) => Promise<void>) | undefined): void {
+    this.publisher = fn;
   }
 
   /** What keeps a phone's nickname (`phone:hello`, ADR-067): `PhoneHost.hello` in the app. */
@@ -469,7 +483,16 @@ export class PhoneHub {
           // Through Connect a big answer can't fit a receipt (64 KB): the phone reads the
           // snapshot's own document, which this publishes now, and gets a pointer here.
           if (route === 'connect') {
-            this.markStale([ref], 0);
+            // Written before the answer, so the pointer leads to a fresh document (bounded:
+            // a slow relay still gets the pointer, and the document follows).
+            if (this.publisher)
+              await Promise.race([
+                this.publisher(ref).catch((err: Error) =>
+                  this.opts.log?.(`[phone] publish ${ref.name}: ${err.message}`),
+                ),
+                new Promise((r) => setTimeout(r, PUBLISH_WAIT_MS)),
+              ]);
+            else this.markStale([ref], 0);
             return { ok: true, result: { snapshot: ref } };
           }
           return { ok: true, result: await this.snapshotData(ref) };
@@ -795,6 +818,8 @@ export class PhoneHub {
     if (e.type === 'moodboard-changed' || e.type === 'moodboard-filed')
       this.markStale([{ name: 'moodboards' }]);
     if (e.type === 'phone-status') this.markStale([{ name: 'settings' }], 5000);
+    if (e.type === 'settings-changed') this.markStale([{ name: 'settings' }]);
+    if (e.type === 'loop-changed') this.markStale([{ name: 'loop', project: e.project }]);
     if (e.type === 'charter' && e.charter.project)
       this.markStale([{ name: 'loop', project: e.charter.project }]);
     // The phone has no charter card: it gets the charter as a text board, again when it changes.

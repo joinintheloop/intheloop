@@ -663,6 +663,13 @@ export type UiEvent =
    * The window shows "This meeting is on your phone" with Take over. Mac only.
    */
   | { type: 'phone-meeting'; project?: string; title?: string }
+  /**
+   * Settings changed on this Mac (About me, memories, voice, how you look): a phone's copy is out
+   * of date (ADR-067). Mac only.
+   */
+  | { type: 'settings-changed' }
+  /** A loop's charter was edited by hand: a phone's copy of the loop is out of date. Mac only. */
+  | { type: 'loop-changed'; project: string }
   /** A voice was installed or removed in System Settings. */
   | { type: 'voices-changed' }
   /**

@@ -86,7 +86,7 @@ export interface WorkViewsOptions {
   /** Cuts and encodes a part from that picture; by default macOS's `sips`. */
   crop?: Cropper;
   /** An image file as a JPEG at most `px` wide or tall; by default `sips` (parity.ts). */
-  image?: (src: string, out: string, px: number, quality: number) => Buffer | undefined;
+  image?: (src: string, out: string, px: number, quality: number) => Promise<Buffer | undefined>;
   /** The loop's folder. */
   dirOf?: (project: string) => string;
   /** New thumbnails were made for a loop: its snapshot is out of date. */
@@ -351,7 +351,7 @@ export class WorkViews {
     const version = this.version(ref);
     if (isPicture(ref.kind, ref.path)) {
       const out = join(dir, '.inloop', 'phone-view', `pic-${sha(ref.path)}-${version}-t.jpg`);
-      const b = this.imageJpeg(join(dir, 'site', ref.path), out, THUMB.w, THUMB.q);
+      const b = await this.imageJpeg(join(dir, 'site', ref.path), out, THUMB.w, THUMB.q);
       if (!b) throw new Error('no picture');
       return b;
     }
@@ -481,12 +481,12 @@ export class WorkViews {
   }
 
   /** An image, or a PDF's first page: one page, one part, the picture itself made small. */
-  private picture(
+  private async picture(
     ref: PieceRef,
     version: string,
     route: Route,
     at: { page?: number; part?: number },
-  ): WorkView {
+  ): Promise<WorkView> {
     if ((at.page ?? 1) > 1 || (at.part ?? 0) > 0) throw new Error('That page isn’t there.');
     const dir = this.dirOf(ref.project);
     const src = join(dir, 'site', ref.path);
@@ -503,7 +503,7 @@ export class WorkViews {
           'phone-view',
           `pic-${sha(ref.path)}-${version}-${px}-${step.q}.jpg`,
         );
-        const b = this.imageJpeg(src, out, px, step.q);
+        const b = await this.imageJpeg(src, out, px, step.q);
         if (!b) throw new Error('This Mac couldn’t make a picture of that.');
         if (b.length <= VIEW_BYTES[route]) {
           jpeg = b;
@@ -530,7 +530,7 @@ export class WorkViews {
     };
   }
 
-  private imageJpeg(src: string, out: string, px: number, q: number): Buffer | undefined {
+  private imageJpeg(src: string, out: string, px: number, q: number): Promise<Buffer | undefined> {
     return (this.opts.image ?? phoneJpeg)(src, out, px, q);
   }
 }

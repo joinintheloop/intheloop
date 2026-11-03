@@ -788,6 +788,7 @@ export class InLoopService {
             via: 'app',
           });
         this.opts.emit({ type: 'projects-changed' });
+        this.opts.emit({ type: 'loop-changed', project: name });
         return this.charterView(name);
       }
       case 'charter:drop': {
@@ -845,6 +846,7 @@ export class InLoopService {
         this.writeConfig((raw) => {
           raw.me = { ...(raw.me && typeof raw.me === 'object' ? raw.me : {}), appearance };
         });
+        this.opts.emit({ type: 'settings-changed' });
         return { name: macUserName(), appearance };
       }
       case 'brain:get':
@@ -856,6 +858,7 @@ export class InLoopService {
         if (a.length > 20_000) throw new Error('About me is limited to 20,000 characters.');
         const text = a;
         writeAboutMe(text);
+        this.opts.emit({ type: 'settings-changed' });
         return undefined;
       }
       case 'brain:view':
@@ -863,6 +866,7 @@ export class InLoopService {
         return this.brainView();
       case 'brain:change':
         this.changeBrain(a);
+        this.opts.emit({ type: 'settings-changed' });
         return this.brainView();
       case 'projects:calendar': {
         const from = Date.parse(str(a, 40) ?? '');
@@ -883,6 +887,8 @@ export class InLoopService {
         const p = (a ?? {}) as Record<string, unknown>;
         const claude = CLAUDE_VOICES.find((v) => v.id === p.claude)?.id;
         if (claude && isNaturalVoice(claude)) void warmKokoro().catch(() => undefined);
+        // A phone's copy of the voice settings is out of date now (ADR-067).
+        queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
         return this.saveVoice({
           ...(p.listening === 'always' || p.listening === 'push-to-talk'
             ? { listening: p.listening }

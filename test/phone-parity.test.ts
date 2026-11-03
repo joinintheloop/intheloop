@@ -19,7 +19,7 @@ import {
   setNickname,
   shownName,
 } from '../src/phone/pairing.js';
-import { PIN_BYTES } from '../src/phone/parity.js';
+import { aboutMeRev, PIN_BYTES } from '../src/phone/parity.js';
 import {
   BoardSnapshot,
   CatalogSnapshot,
@@ -305,6 +305,102 @@ describe('the phone’s new reads and writes, on a scratch home (ADR-067)', () =
       await new Promise((r) => setTimeout(r, 20));
     const names = got.flatMap((e) => (e.body.kind === 'snapshot' ? [e.body.name] : []));
     expect(names).toEqual(expect.arrayContaining(['moodboards', 'board']));
+    h.close();
+  });
+});
+
+describe('keeping the phone’s copies fresh (Codex review)', () => {
+  const saved = process.env.INLOOP_HOME;
+  const home = tmp();
+  let service: InLoopService;
+  const events: { type: string }[] = [];
+  beforeAll(async () => {
+    process.env.INLOOP_HOME = home;
+    await createProject('crumb', home);
+    service = new InLoopService({
+      emit: (e) => events.push(e),
+      allowPromote: false,
+      noSpeech: true,
+    });
+  });
+  afterAll(() => {
+    if (saved === undefined) delete process.env.INLOOP_HOME;
+    else process.env.INLOOP_HOME = saved;
+  });
+
+  const until = async (ok: () => boolean) => {
+    const end = Date.now() + 5000;
+    while (!ok() && Date.now() < end) await new Promise((r) => setTimeout(r, 20));
+  };
+
+  it('a charter or settings edit made on the Mac sends the phone a fresh copy', async () => {
+    const got: PhoneEnvelope[] = [];
+    const h = new PhoneHub({ service, ledger: new CommandLedger(), mac: 'M', snapshotDelayMs: 10 });
+    h.subscribe((e) => got.push(e));
+    await service.call('charter:set', ['crumb', { parts: { done: 'Ten orders.' } }]);
+    await service.call('brain:set', ['From the Mac.']);
+    for (const e of events.splice(0)) h.publish(e as never);
+    await until(() => got.filter((e) => e.body.kind === 'snapshot').length >= 2);
+    const names = got.flatMap((e) => (e.body.kind === 'snapshot' ? [e.body.name] : []));
+    expect(names).toEqual(expect.arrayContaining(['loop', 'settings']));
+    // Neither event goes to a phone itself.
+    expect(got.some((e) => e.body.kind === 'events')).toBe(false);
+    h.close();
+  });
+
+  it('two phones editing About me from the same revision: one wins, one is told', async () => {
+    const h = new PhoneHub({ service, ledger: new CommandLedger(), mac: 'M' });
+    const rev = aboutMeRev((await service.call('brain:get', [])) as string);
+    const [a, b] = await Promise.all([
+      h.handle(call('brain:set', ['From phone A.', rev])),
+      h.handle(call('brain:set', ['From phone B.', rev])),
+    ]);
+    expect([resultOf(a).ok, resultOf(b).ok].sort()).toEqual([false, true]);
+    h.close();
+  });
+
+  it('through Connect, a read answers once its document is written', async () => {
+    const h = new PhoneHub({ service, ledger: new CommandLedger(), mac: 'M' });
+    const written: string[] = [];
+    h.onPublish(async (ref) => {
+      await new Promise((r) => setTimeout(r, 30));
+      written.push(ref.name);
+    });
+    const r = resultOf(await h.handle(call('phone:settings', []), { connect: 'P1' }));
+    expect(r.result).toEqual({ snapshot: { name: 'settings' } });
+    expect(written).toEqual(['settings']);
+    h.close();
+  });
+
+  it('sends the board again when Claude has finished reading it', async () => {
+    const got: PhoneEnvelope[] = [];
+    let finish: () => void = () => undefined;
+    const slow = {
+      inMeeting: false,
+      liveMeeting: () => undefined,
+      summary: async () => ({}) as ProjectSummary,
+      call: (m: string, args: unknown[]) =>
+        m === 'moodboard:read'
+          ? new Promise((r) => {
+              finish = () => r(null);
+            })
+          : service.call(m, args),
+    };
+    const h = new PhoneHub({
+      service: slow,
+      ledger: new CommandLedger(),
+      mac: 'M',
+      snapshotDelayMs: 10,
+    });
+    h.subscribe((e) => got.push(e));
+    expect(resultOf(await h.handle(call('moodboard:read', ['crumb']))).result).toEqual({
+      reading: true,
+    });
+    await until(() => got.length >= 1);
+    const before = got.length;
+    finish();
+    await until(() => got.length > before);
+    expect(got.at(-1)?.body).toMatchObject({ kind: 'snapshot', name: 'board', board: 'crumb' });
     h.close();
   });
 });

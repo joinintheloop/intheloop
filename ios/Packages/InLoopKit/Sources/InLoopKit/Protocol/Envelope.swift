@@ -330,16 +330,19 @@ public enum PhoneMethod {
     /// Calls that take longer than the usual answer (the Mac fetches, or Claude works): give
     /// them about two minutes. A retry with the same id waits for the first.
     public static let slow: Set<String> = [startingReview, workExport, createLoop, startingStart]
-    /// Writes that may wait for a sleeping Mac, as notes do: settings and moodboard edits.
+    /// Writes that may wait for a sleeping Mac, as notes do: settings and moodboard edits. They
+    /// go in their own outbox (`SettingsEdits`), not the notes'.
     public static let parityQueueable: Set<String> = [charterSet, moodboardAdd, moodboardChange, aboutMeSet,
                                                       memoryChange, voiceSet, hello]
+    /// How long to wait for a `slow` call's answer, on either route.
+    public static let slowWait: TimeInterval = 150
 
     /// Written offline, safe to deliver later: the Mac applies each id once. Everything else is
     /// live, and is never replayed after a gap (a meeting may have ended, an ask been answered).
     public static let queueable: Set<String> = [workNote, answerQuestion, moodboardSave]
-    /// Calls that may wait in Connect's relay for a sleeping Mac: the queueable ones, and leaving
-    /// (the Mac forgets the phone when it wakes). Only `queueable` ones go in the outbox.
-    public static let durable: Set<String> = queueable.union([leave])
+    /// Calls that may wait in Connect's relay for a sleeping Mac: the queueable ones, the
+    /// settings and moodboard edits, and leaving (the Mac forgets the phone when it wakes).
+    public static let durable: Set<String> = queueable.union(parityQueueable).union([leave])
 }
 
 extension PhoneEnvelope {

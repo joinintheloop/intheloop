@@ -105,7 +105,8 @@ export interface ConnectState {
 }
 
 /** What Connect needs from the phone hub (src/phone/hub.ts). */
-export type PhoneHubPort = Pick<PhoneHub, 'handle' | 'subscribe' | 'snapshot'>;
+export type PhoneHubPort = Pick<PhoneHub, 'handle' | 'subscribe' | 'snapshot'> &
+  Partial<Pick<PhoneHub, 'onPublish'>>;
 
 export interface ConnectOptions {
   hub: PhoneHubPort;
@@ -158,6 +159,12 @@ export class ConnectMac {
   private unsubscribeHub?: () => void;
   private heartbeat?: NodeJS.Timeout;
   private queue: Promise<unknown> = Promise.resolve();
+  /**
+   * Writes a phone asked for (publishNow), in order among themselves but not behind `queue`: the
+   * read that asks runs on `queue` itself, so queueing behind it waited out the hub's timeout
+   * (Codex review of #115, P1).
+   */
+  private asked: Promise<unknown> = Promise.resolve();
   private inFlight = new Set<string>();
   private timers = new Map<string, NodeJS.Timeout>();
   private lastPublish = new Map<string, number>();
@@ -678,6 +685,8 @@ export class ConnectMac {
     });
     this.count('writes');
     this.unsubscribeHub = this.opts.hub.subscribe((env) => this.onEvents(env));
+    // A phone's read through Connect waits for its document (ADR-067).
+    this.opts.hub.onPublish?.((ref) => this.publishNow(ref));
     for (const [P, rec] of Object.entries(this.state.phones ?? {}))
       if (!rec.revokedAt) this.listen(P);
     this.heartbeat = setInterval(() => void this.beat().catch(() => {}), HEARTBEAT_MS);
@@ -702,6 +711,7 @@ export class ConnectMac {
     this.heartbeat = undefined;
     this.unsubscribeHub?.();
     this.unsubscribeHub = undefined;
+    this.opts.hub.onPublish?.(undefined);
     unwatchFile(this.file, this.onStateFile);
     for (const u of this.listeners.values()) u();
     this.listeners.clear();
@@ -951,6 +961,17 @@ export class ConnectMac {
     return this.publishEnvelope(await this.opts.hub.snapshot(toRef(name, project)));
   }
 
+  /**
+   * Writes a snapshot now, for a phone that asked for it through Connect, unless it was written
+   * in the last few seconds (a phone refreshing over and over costs one write, not many).
+   */
+  async publishNow(ref: SnapshotRef): Promise<void> {
+    if (this.now() - (this.lastPublish.get(publishedId(ref)) ?? 0) < 3000) return;
+    const run = this.asked.then(() => this.publish(ref));
+    this.asked = run.catch(() => undefined);
+    await run;
+  }
+
   /** Opaque, stable id for a board's snapshot document (ADR-067): its loop's name stays inside. */
   boardId(key: string | null): string {
     if (!this.state.idKey) throw new Error('Connect is off.');
@@ -991,9 +1012,12 @@ export class ConnectMac {
       // republished, so a phone can open it while the Mac sleeps (ADR-067).
       const boards = body.data.boards.map((b) => ({ ...b, cloudId: this.boardId(b.key) }));
       env.body = { ...body, data: { ...body.data, boards } };
+      const byKey = new Map(boards.map((b) => [b.key ?? '', b]));
       for (const b of boards) {
         const k = `board:${b.key ?? ''}`;
-        const h = `${b.count}|${b.updatedAt ?? ''}|${b.title}`;
+        // A sub-loop's board shows its loop's pins too: it changes when they do.
+        const parent = b.parent ? byKey.get(b.parent) : undefined;
+        const h = `${b.count}|${b.updatedAt ?? ''}|${b.title}|${parent?.updatedAt ?? ''}`;
         if (this.loopHashes.get(k) === h) continue;
         this.loopHashes.set(k, h);
         this.schedule({ name: 'board', board: b.key });

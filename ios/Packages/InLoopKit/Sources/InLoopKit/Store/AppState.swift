@@ -94,9 +94,11 @@ public struct AppState: Sendable, Equatable {
     /// A board the phone has is older than the moodboards list says it is: read it again.
     public func boardIsStale(_ key: String?) -> Bool {
         guard let have = boards[key ?? ""] else { return true }
-        guard let listed = moodboards?.value.boards.first(where: { $0.key == key }),
-              let updated = listed.updatedAt.flatMap(ISODate.parse) else { return false }
-        return updated > have.receivedAt
+        guard let all = moodboards?.value.boards, let listed = all.first(where: { $0.key == key }) else { return false }
+        // A sub-loop's board shows its loop's pins too: it's stale when either changed.
+        let parent = listed.parent.flatMap { p in all.first { $0.key == p } }
+        let changed = [listed.updatedAt, parent?.updatedAt].compactMap { $0.flatMap(ISODate.parse) }
+        return changed.contains { $0 > have.receivedAt }
     }
 
     /// A loop's summary from whichever snapshot is newer: Today's arrives on every change (a

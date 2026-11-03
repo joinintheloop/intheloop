@@ -805,3 +805,11 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Next:**
 - "Go on" after cutting an answer off, and quiet screen updates, still trip the host.
 - Try the real worker in a real meeting (the plan's weekly window was at 93% today, above the point where the app stops starting new answers).
+
+## 2026-11-02: What the old drafts still had
+
+**Built:**
+- Went through the seven draft PRs whose commits weren't in this preview. Four small things were still worth having and are now here: the phone fixes from the code review of #99 that hadn't landed (slow calls wait 150 s, edits wait in Connect's relay, a read through Connect answers after its document is written, About me's check and write as one step, phone thumbnails made without blocking the service, and the phone told when settings or a charter change on the Mac); sweeping old speech temp folders (829 had piled up); the rule that parallel work gets its ADR numbers up front; and the round-1 eval history with one eval check fixed.
+- The rest was already done another way (onboarding's install step, the four work looks of ADR-063) or is waiting on a decision (Codex as a second agent).
+
+**Learned:** two ADRs here share a number (087). The new CLAUDE.md rule is why.

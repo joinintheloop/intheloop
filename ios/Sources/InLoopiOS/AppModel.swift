@@ -950,6 +950,12 @@ final class AppModel {
         case notDelivered(String)
     }
 
+    /// The snapshots on screen besides Today, so Connect reads them again when the Mac
+    /// republishes them (on the Wi-Fi the stream sends them anyway).
+    func watch(_ requests: Set<SnapshotRequest>) {
+        Task { [cloud] in await cloud?.watch(requests) }
+    }
+
     /// A new nickname for this iPhone: kept here, and told to the Mac now if it's there (it hears
     /// it again on every connect).
     func setNickname(_ raw: String) async {

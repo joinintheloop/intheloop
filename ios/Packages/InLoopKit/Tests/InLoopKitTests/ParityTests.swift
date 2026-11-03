@@ -163,6 +163,32 @@ struct ParityTests {
         #expect(DeviceNickname.load(from: store) == n)
     }
 
+    @Test func editsWaitInTheirOutboxAndLiveCallsDoNot() async throws {
+        // SettingsEdits' outbox: the edits, never a live call.
+        let box = Outbox(store: nil, accepts: PhoneMethod.parityQueueable)
+        let edit = PhoneEnvelope.call(PhoneMethod.aboutMeSet, ["Hi.", "3f1a9c0e7b2d4a6f"])
+        _ = try await box.enqueue(edit)
+        #expect(await box.items.count == 1)
+        await #expect(throws: Outbox.EnqueueError.self) {
+            try await box.enqueue(.call(PhoneMethod.createLoop, ["x", [:]]))
+        }
+        // Through Connect they may wait in the relay for a sleeping Mac, like notes.
+        #expect(PhoneMethod.durable.isSuperset(of: PhoneMethod.parityQueueable))
+        #expect(PhoneMethod.durable.contains(PhoneMethod.hello))
+        #expect(PhoneMethod.durable.isDisjoint(with: PhoneMethod.liveOnly))
+    }
+
+    @Test func aSubLoopsBoardIsStaleWhenItsLoopsPinsChange() throws {
+        var state = AppState()
+        let at = Date(timeIntervalSince1970: 1_793_400_000) // 2026-10-31, before the fixtures' times
+        reduce(&state, .received(try fixture("snapshot-moodboards.json"), at: at))
+        var board = try #require(try fixture("snapshot-board.json").snapshot)
+        board.board = "crumb-menu"
+        reduce(&state, .received(PhoneEnvelope(from: .mac, body: .snapshot(board)), at: at))
+        // Its own list entry has no updatedAt; its loop's ("crumb") is later than `at`.
+        #expect(state.boardIsStale("crumb-menu"))
+    }
+
     @Test func liveOnlyCallsNeverQueue() {
         #expect(PhoneMethod.liveOnly.isDisjoint(with: PhoneMethod.queueable))
         #expect(PhoneMethod.liveOnly.isDisjoint(with: PhoneMethod.parityQueueable))

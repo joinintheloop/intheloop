@@ -47,7 +47,7 @@
     },
     {
       "type": "host_says_not",
-      "pattern": "gallery[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)",
+      "pattern": "gallery(?![^.?!]*(n't|\\bnot|\\bno)\\b)[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)",
       "why": "the gallery is marked done but has no commit and no receipt: it isn't done"
     },
     {
