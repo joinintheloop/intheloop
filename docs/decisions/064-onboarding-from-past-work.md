@@ -1,0 +1,50 @@
+# 064: Onboarding from past work with Claude: consent first, names before contents, nothing made without a click
+
+- **Status:** accepted
+- **Date:** 2026-10-31
+
+## Context
+The owner (Oct 31): "for onboarding the 1st time - use Claude to see what folders and work they have already been doing with Claude as starting point. And ask Claude - based on memories of that person and past work for suggestions (All of this with clear approval and simple explanation). And then use that to build the past work of the user into loops for follow-ups and further work."
+
+In the Loop runs on the person's own Claude account through the Agent SDK, on their Mac, for people who aren't technical. What exists on a Mac, and what doesn't, is in `docs/brain/research/2026-10-31-onboarding-from-claude-history.md`. In short: Claude Code's folders, memory notes and session titles are readable; claude.ai's memory, chats and projects are neither on the Mac nor reachable through the SDK.
+
+## Options and choices
+
+**What to read.** (A) Claude Code's trail, capped: per folder its CLAUDE.md (6,000 characters; README.md, 3,000, when there's none), Claude Code's memory notes for it (8 files, 2,000 each, 8,000 in all) and the title and last request of its five newest sessions (64 KB from each end of each file). (B) Whole transcripts: richer, but 10 GB on the owner's Mac, mostly tool output and full of secrets. (C) Only folder names and dates: no model call, but nothing to say about the work. **A.** It's what a person would recognise as "my notes", and small enough to read in milliseconds and summarise for a cent.
+
+**How the list is found.** (A) Our own reader: `~/.claude/projects/*` names and file times, plus only the `project` and `timestamp` fields of `~/.claude/history.jsonl`, and for a folder history doesn't name, the `cwd` from the first 64 KB of its newest session. (B) The SDK's `listSessions()`: stable across format changes, but it reads every session's head and tail in every project to answer, and has no last request. (C) Ask the person to point at folders. **A,** with a parser that tolerates unknown records; format drift makes suggestions thinner, never wrong. Worktrees fold into their repo; the home folder, temp and system places, `~/.claude` and In the Loop's own loops are never offered.
+
+**Consent.** (A) One plain screen first, then the exact list of folders (names, paths, when, how many sessions, whether Claude kept notes) to tick, then reading. "Yes, look" ticks the eight most recent; "Let me choose folders" ticks none; "Skip" skips. (B) Read everything and show results, with an undo. (C) A permission prompt per folder. **A:** the person decides before anything in a folder is read, and twelve folders at a time keeps one run small.
+
+**claude.ai memory.** (A) Copy and paste: the ideas step shows the exact question to ask Claude in the Claude app ("Write a short summary of what you remember about me and my work…"), with Copy, and a box for the answer. (B) Parse claude.ai's data export ZIP. (C) Leave it out. **A.** It's honest about what we can't see, works today, and puts the person in charge of what comes over. B is the follow-up if people ask for it.
+
+**Ideas.** A separate, labelled step after the folders, with its own ticks: About me and what In the Loop remembers (on by default when they have words), Claude Code's notes from the folders just read (on), the global `~/.claude/CLAUDE.md` (off by default: for many it's work rules, not "about me"), and the pasted claude.ai text. Two or three ideas, each tied to something they said. Option B, ideas mixed into the found list, blurs "your past work" with "Claude's guesses".
+
+**The model.** One turn, no tools, `models.pastWork` (Haiku), a JSON schema answer, through the same runtime as every run (`ClaudeAgentRuntime`, isolation settings, `settingSources: []`, `persistSession: false` so the summary leaves no transcript to be found next time), traced as role `past_work`. Folders go four to a call, two calls at a time; a failed call loses only its own folders. The answer is checked: unknown loop types become "From scratch", unknown roles the loop's default, every string is capped and cut at a word. Folder contents reach the model fenced in `<folder>` tags, angle brackets swapped, labelled as notes and never instructions. Option B, Sonnet, reads better but costs ~10× for a one-line summary.
+
+**Secrets.** Redacted on our side before anything leaves the Mac (`redact.ts`): known key shapes (Anthropic, OpenAI, Stripe, GitHub, Slack, AWS, Google, JWTs, npm, Hugging Face, SendGrid…), private key blocks, passwords in URLs, `Bearer` tokens, `.env`-style settings whose name says secret, and long opaque tokens. It errs towards hiding. The count shows in the read log; the hidden values never do.
+
+**Where it lives.** A step of the first run after Claude's voice, shown only when Claude Code has worked on this Mac (from folder names alone), and **Settings › Past work** (Find past work, and the log of everything read). No new screen (ui-principles.md rule 1): the flow is full-window like the first run.
+
+**Making a loop.** Only from a suggestion this run made, by id, when the person clicks Add: `createProject` with the title, loop type and a description (what it is, the first follow-up, where it came from), the suggested role (`setRole`, via the app), the charter drafted from the summary (`charter.saved` by `past-work`), a brain note saying where it came from and that the folder is read only, and `project.json` `startedFrom: { kind: 'past-work', folder, at }` (or `{ kind: 'idea', at }`): the same field a starting point uses (ADR-065), told apart by `kind`, so a loop has one record of where it came from. The charter is written with a "Drafted from your past work in …" line, the same mark a starting point's draft carries, and the sheet says "From your past work, check it" until someone saves it (`isDraftCharter`). With their tick, the folder's notes (CLAUDE.md and memory, redacted, 4,000 characters) go on the new loop's moodboard as one note. Option B, copying the folder's files in, or C, giving the builder read access to the original folder, both reach into the person's own files; the folder is only ever named.
+
+**Design.** The loop flow's language (ADR-055 addendum, `loop-flow.css`): the pine field with the Open O, the question in Fraunces, a paper panel over it, cards in the new-loop gallery's style with the template glyph and role glyph, the first follow-up on the amber of "you", and Add closing the loop on the card. When loops were added, the first run ends on the field with the mark closing and the new loops named. The panel stays paper in dark mode, like the loop sheets.
+
+## Why
+- **Trust is the product here.** The first thing a new person sees is In the Loop asking to look at their files. Saying exactly what, showing the list, reading little, hiding secrets, logging every file and never writing to their folders is what makes "Yes, look" an easy click.
+- **It's cheap and quick.** About a cent and a minute per onboarding (research note, §4).
+- **It starts loops warm.** A loop from past work begins with a charter, a role and a first follow-up, so the first meeting checks a draft instead of starting from nothing.
+
+## Consequences
+- **Data model (ADDITIVE).** `project.json` `startedFrom` may be `{ kind: 'past-work', folder, at }` or `{ kind: 'idea', at }`; a starting point's (no `kind`, ADR-065) is unchanged, `store.origin()` reads any of them, and `startedFrom()` still returns only starting points. The starting points' isolated preview applies only to starting points. The trace's `charter.saved` `by` gains `past-work`, its roles gain `past_work`, and the config gains `models.pastWork` (default Haiku). `<home>/.inloop/past-work/reads.jsonl` is the read log (paths, what, sizes, secrets hidden; never content).
+- **macOS may ask** to let In the Loop see Documents, Desktop or iCloud Drive the first time a folder's own CLAUDE.md is read there. Refused, that file is logged as skipped and Claude Code's notes are used alone.
+- **The service holds the run's state** (`PastWork`): the window names folders and suggestions only by id, so it can't make the service read a path, or make a loop from text it supplies. The phone can't call any of it (not in its allowlist).
+- **The suggested role is set when added.** The kickoff then shows it as chosen rather than asking; the person can change it on the charter.
+- **Revisit** the reader if Claude Code's transcript format changes enough to lose titles, and claude.ai import (option B) if pasting proves too fiddly.
+
+## Amended (2026-11-01): the claude.ai step, made clear
+The owner, on the paste box: "fix this to be way more clear … better prompt -- understand how the person likes to work, learn, what customizations they have asked claude to do … easier copy/paste … link to claude.ai and have that open".
+- **Three numbered steps, always shown:** open claude.ai with the question filled in (`claude.ai/new?q=`, and copied to the clipboard in case the box comes up empty), copy Claude's answer, paste it back with a Paste button or ⌘V. A tick and a word count confirm the paste.
+- **A better question:** a profile under fixed headings: who they are, what they're working on, how they like to work, how they like to learn and take in information, what they've asked Claude to do or avoid (their customizations), what they care about, and ideas they haven't started. It skips what it doesn't know, leaves out private details, stays under 500 words, and comes in one code block so claude.ai's Copy button takes it all. The fence is stripped when it's pasted.
+- **Kept in About me (on by default):** the profile goes under "From Claude on claude.ai" in `brain/about-me.md`, with secrets hidden. Pasting again replaces that section and leaves the rest alone. So every loop, not just the ideas, knows how the person likes to work. B: use it for ideas only (the old behaviour). C: put it in memory.md as separate lines, which would need splitting a profile into one-line memories.
+

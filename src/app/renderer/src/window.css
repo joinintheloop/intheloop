@@ -69,8 +69,8 @@ summary,
   -webkit-app-region: no-drag;
 }
 
-/* Full screen has no traffic lights, so headers drop the room kept for them. */
-:root[data-fullscreen] .room-head,
+/* Full screen has no traffic lights, so headers drop the room kept for them (the meeting's strip
+   shrinks through --top in styles.css). */
 :root[data-fullscreen] .trace-head {
   padding-left: 20px;
 }

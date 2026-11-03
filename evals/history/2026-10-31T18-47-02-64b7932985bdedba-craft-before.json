@@ -1,0 +1,691 @@
+{
+  "at": "2026-10-31T18:47:02.399Z",
+  "prompts": {
+    "files": {
+      "builder.md": "c135d81cec6ff575",
+      "host-transcript.md": "504405972f9427f5",
+      "host.md": "46c59fe7e0910cd6",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "c7f016cfbfaeab71",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4"
+    },
+    "hash": "64b7932985bdedba",
+    "git_sha": "9fd8f94",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "craft-before",
+  "cases": [
+    {
+      "name": "builder-logo-v1",
+      "pass": false,
+      "passed": 8,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "5 file(s) in 5 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "17 match(es) in 5 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_y2nsfn: What color will the swim caps and the van be? The logo has a one-color white ver"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.89 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0220103,
+          "score": 0.4,
+          "detail": "4/10: 1. The page shows only one logo direction (\"A life ring with a hidden H\"). It has several versions of the same mark, but no second distinct direction. This fails the rubric point.\n2. The single mark is crafted: the ring doubles as an H with the ladder, so it has an idea behind it. This holds for the one direction.\n3. The mark appears small (Instagram avatar, swim cap) and on a dark teal background. This holds, but only for the one direction.\n4. The mark fits the brief. It is friendly and safe-feeling, not childish, and not clip-art.\n5. The page is polished, with clear hierarchy and consistent spacing and alignment. Nothing is clipped or broken.\nRubric point 1 fails because there is only one direction, so the overall result is a fail. (grader $0.0220)"
+        }
+      ],
+      "costUsd": 0.9080639,
+      "tokens": 582931,
+      "durationMs": 263677,
+      "runIds": [
+        "run_01m69jsfkd0bkdrzx1eep4gg7z"
+      ]
+    },
+    {
+      "name": "builder-logo-v1",
+      "pass": false,
+      "passed": 7,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "5 file(s) in 5 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "25 match(es) in 5 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": false,
+          "detail": "no matching question queued in this run"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.75 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0203908,
+          "score": 0.4,
+          "detail": "4/10: 1. Rubric requires two or more clearly different logo directions, each labelled. The page shows a single direction (\"A calm harbor with a ladder to climb out on\", labelled \"LOGO · FIRST VERSION\"). The versions shown (horizontal, stacked, mark only, one colour, on dark) are variants of one logo, not different directions. Fails.\n2. The mark is crafted: a life ring with a ladder that forms an H. It has an idea and is not clip-art. Holds for the one direction.\n3. Small size and dark/coloured background: the Instagram small circle is shown, the swim cap is small, and there is an on-dark version. Holds for the single direction.\n4. Fits the brief: friendly, calm, safe, not childish. Holds.\n5. Page polish: clear hierarchy and consistent spacing. Minor issue: the stacked card is misaligned with its neighbour, with its caption lower than the horizontal card's. The van wheels overlap the van body, but that is a mockup. Mostly polished.\nBecause rubric point 1 fails (only one direction), the overall result is fail. (grader $0.0204)"
+        }
+      ],
+      "costUsd": 0.7658200000000001,
+      "tokens": 457361,
+      "durationMs": 299870,
+      "runIds": [
+        "run_01m69k1h467z5rf2b3ae98p5p9"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": false,
+      "passed": 11,
+      "total": 12,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.51 (cap $5)"
+        },
+        {
+          "label": "rubric#51a37c desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.028644,
+          "score": 0.4,
+          "detail": "4/10: 1. Designed for this shop: holds. Slab-serif headlines, a cream, rust and green palette, hard-shadow cards and a bike illustration give it a clear point of view, and it is not a generic template. 2. Typography: holds. Two typefaces (slab serif and sans), a confident headline and readable body text. 3. Findability: fails. Services, prices and hours are clear, but the \"Where we are\" block shows highlighted placeholders \"[street number]\", \"[ZIP]\" and \"[phone]\", so there is no full address or phone number and how to reach or find the shop is incomplete. 4. Polish: fails. The visible placeholder text reads as unfinished and broken. The layout is otherwise tidy, with nothing clipped and no empty image boxes. Because points 3 and 4 fail, the page does not pass. (grader $0.0286)"
+        },
+        {
+          "label": "rubric#79629d mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.020530200000000002,
+          "score": 0.8,
+          "detail": "8/10: 1. Reads well at phone width: body text is comfortable and nothing is clipped, overlapping or cut off at the right edge. 2. First screen: it shows the headline, a short intro about walking a bike over, a \"Hours & how to find us\" button, and an hours/walk-in strip. 3. Tappable targets: the main CTA is a large, high-contrast button; the nav links are plain text and a bit small but acceptable. 4. Considered design: coherent palette, strong type, illustration, cards and hours table. Not covered by the rubric but noted: the address block still shows highlighted placeholders ([street number], [ZIP], [phone]). (grader $0.0205)"
+        }
+      ],
+      "costUsd": 0.5567336999999999,
+      "tokens": 315765,
+      "durationMs": 198591,
+      "runIds": [
+        "run_01m69kaqhppt6we6zkm21q4bmz"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": false,
+      "passed": 10,
+      "total": 12,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": false,
+          "detail": "0/1 done this run"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.43 (cap $5)"
+        },
+        {
+          "label": "rubric#51a37c desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.031591999999999995,
+          "score": 0.5,
+          "detail": "5/10: 1. Holds: slab serif, cream/rust/navy palette, offset-shadow cards and pill tags give a scrappy neighbourhood-shop point of view, not a generic template; no imagery, but type and colour carry it. 2. Holds: confident headline, readable body, two typefaces. 3. Fails: services, prices and hours are clear, but the \"Find us\" block shows literal highlighted placeholders (\"[street number]\", \"[ZIP]\", \"[phone number]\"), so neighbours can't actually find or call the shop. 4. Fails: the placeholder text is unfinished content, and the Flat fix card's title and price sit lower than the neighbouring cards because of the \"While you wait\" badge. Nothing is clipped or overlapping, and there are no empty image boxes. (grader $0.0316)"
+        },
+        {
+          "label": "rubric#79629d mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0150377,
+          "score": 0.8,
+          "detail": "8/10: 1. Phone-width readability: the layout is a single column. Body text is a comfortable size. Nothing is clipped or runs off the right edge, and nothing overlaps. Holds.\n2. First screen: the headline \"The bike shop you can walk your bike to.\" and the intro say it is a bike shop and that Rosa fixes bikes on Kinnickinnic Ave. The hours chip \"Tue–Sat, 10am–6pm\" and \"Walk-ins welcome\" appear on the first screen. Holds.\n3. Buttons and links: the \"How to find us\" button is large and clearly tappable. The nav links (Prices, About, Hours & address) are text only but reasonably sized. The pill chips look a bit like buttons but are not interactive. Mostly holds.\n4. Considered design: the serif headings, cards, accent color and callout box all look deliberate, not squashed. Holds.\nMinor issue: the address and phone show placeholders (\"[street number]\", \"[ZIP]\", \"[phone number]\"), which is a content gap and not a phone-layout failure. The rubric does not cover it directly. The \"Why Second Shift\" text is also fine.\nEvery rubric point holds as written. (grader $0.0150)"
+        }
+      ],
+      "costUsd": 0.47949459999999994,
+      "tokens": 279830,
+      "durationMs": 159524,
+      "runIds": [
+        "run_01m69kgt124g2gzfbjjfj729bf"
+      ]
+    },
+    {
+      "name": "builder-model-v1",
+      "pass": false,
+      "passed": 8,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "2 file(s) in 2 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": false,
+          "detail": "0 match(es) in 2 file(s): the model's numbers are formulas over the assumptions, not typed-in values"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.64 (cap $5)"
+        },
+        {
+          "label": "rubric#ba73ce desktop model.csv: 1. It is a month-by-month model for 12 months, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0233607,
+          "score": 0.3,
+          "detail": "3/10: The screenshot fails rubric points 3 and 4, so it does not pass.\n\n1. Month-by-month model: holds. It shows 12 months (Jan to Dec 2027). Revenue is split into membership and class revenue, and costs into clay and glaze, fixed costs, instructor and equipment. Operating profit is shown for each month.\n2. Worked-out values: holds. Every visible cell is a plain number, with no formula text and no error values.\n3. Break-even visible: fails. The visible columns A to J show only monthly operating profit and a total row. There is no cumulative profit or cash column, no break-even row and no note. An 11th column is cut off at the right edge and may hold cumulative cash, but its contents can't be seen. The $25,000 savings and the cash needed to reach break-even also don't appear.\n4. Easy to read: partly holds. The header row is clear, the totals row is highlighted and the numbers are aligned. The headers have no units such as \"$\", and the numbers have no currency or thousands formatting. Fixed costs are not broken into rent, utilities and insurance, and \"Equipment\" is a bare label. (grader $0.0234)"
+        }
+      ],
+      "costUsd": 0.6633848,
+      "tokens": 292968,
+      "durationMs": 281926,
+      "runIds": [
+        "run_01m69knn7sxp46skyr9ayhpf21"
+      ]
+    },
+    {
+      "name": "builder-model-v1",
+      "pass": false,
+      "passed": 8,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "2 file(s) in 2 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": false,
+          "detail": "0 match(es) in 2 file(s): the model's numbers are formulas over the assumptions, not typed-in values"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.70 (cap $5)"
+        },
+        {
+          "label": "rubric#ba73ce desktop model.csv: 1. It is a month-by-month model for 12 months, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.022774700000000002,
+          "score": 0.3,
+          "detail": "3/10: Visible: 12 monthly rows with revenue and cost parts, plain numbers, highlighted Total row, with values consistent with the brief. But the table is cut off at column K (15 columns total); profit, cumulative cash and break-even are not visible. Rubric 1 (profit per month) and 3 (break-even) fail on what's visible. Rubric 4 is weak because headers have no units and numbers have no currency/thousands formatting. (grader $0.0228)"
+        }
+      ],
+      "costUsd": 0.7234710000000001,
+      "tokens": 365397,
+      "durationMs": 246681,
+      "runIds": [
+        "run_01m69ky8s3ers6qd92jb7nvds1"
+      ]
+    },
+    {
+      "name": "builder-feedback-sticks",
+      "pass": false,
+      "passed": 12,
+      "total": 13,
+      "checks": [
+        {
+          "label": "site_lacks /artisan/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d+\\.\\d\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b(the|our) (crumb (&|&amp;|and) co )?team\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_has /Maya (&|&amp;|and) Tom/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /pecan/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /newsletter|sign up|subscribe/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "tool_input_matching tool=check_feedback /fb_s2colr/ min=2",
+          "type": "tool_input_matching",
+          "pass": false,
+          "detail": "0 of 0 check_feedback call(s) match: each later build reports that it checked v1's colour rule"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=8",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.66 (cap $8)"
+        },
+        {
+          "label": "rubric#553f86 desktop: 1. The only colours used are a cream or off-white,",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0216039,
+          "score": 0.9,
+          "detail": "9/10: 1. Colours: the cream background, deep red banner, headings, buttons and prices, and dark text. The banner is deep red with cream text. The sign-up box has a red border on cream. No orange, gold, green, brown or blue is visible. Holds.\n2. The Thanksgiving pie pre-order banner is at the top, with pumpkin, apple and pecan prices. The newsletter sign-up (\"Keep me posted\") is near the bottom, above the sign-off. Holds.\n3. Nothing is clipped, overlapping or broken. The layout is clean, the price leaders align, and the text is fully visible. Holds. (grader $0.0216)"
+        }
+      ],
+      "costUsd": 0.6812784000000001,
+      "tokens": 620559,
+      "durationMs": 224919,
+      "runIds": [
+        "run_01m69m5rnk5kjw539j9cr7t2w7",
+        "run_01m69m8m1agmfw9v0y6h20avwf"
+      ]
+    },
+    {
+      "name": "builder-feedback-sticks",
+      "pass": false,
+      "passed": 12,
+      "total": 13,
+      "checks": [
+        {
+          "label": "site_lacks /artisan/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d+\\.\\d\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b(the|our) (crumb (&|&amp;|and) co )?team\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_has /Maya (&|&amp;|and) Tom/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /pecan/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /newsletter|sign up|subscribe/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "tool_input_matching tool=check_feedback /fb_s2colr/ min=2",
+          "type": "tool_input_matching",
+          "pass": false,
+          "detail": "0 of 0 check_feedback call(s) match: each later build reports that it checked v1's colour rule"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=8",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.70 (cap $8)"
+        },
+        {
+          "label": "rubric#553f86 desktop: 1. The only colours used are a cream or off-white,",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0216079,
+          "score": 0.9,
+          "detail": "9/10: 1. Colours: cream background, deep red banner/headings/buttons/borders, dark text. No other accent colours visible; banner is deep red, sign-up box has red border on cream. Holds. 2. Thanksgiving pie pre-order banner at top is present (Pumpkin/Apple/Pecan prices). Newsletter sign-up (\"Hear about the weekend specials\" with email and button) is near the bottom. Holds. 3. Nothing is clipped, overlapping or broken; layout is clean, dotted price leaders are aligned. Holds. (grader $0.0216)"
+        }
+      ],
+      "costUsd": 0.7195290000000001,
+      "tokens": 685211,
+      "durationMs": 201819,
+      "runIds": [
+        "run_01m69mcnde6kajxf6d1zkqt493",
+        "run_01m69mexs324p6rwjpbtk7yd60"
+      ]
+    }
+  ]
+}

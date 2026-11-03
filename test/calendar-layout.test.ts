@@ -6,6 +6,7 @@ import {
   openingMinute,
   placeCard,
   startOfWeek,
+  visibleHours,
 } from '../src/app/renderer/src/calendar-layout.js';
 
 const MIN = 60_000;
@@ -167,5 +168,48 @@ describe('openingMinute', () => {
 
   it('opens on 8 AM for an empty week', () => {
     expect(openingMinute(monday, [], new Date(2026, 11, 1).getTime())).toBe(8 * 60);
+  });
+});
+
+describe('visibleHours', () => {
+  const monday = startOfWeek(new Date(2026, 9, 28)); // Mon 26 Oct 2026
+  const at = (day: number, h: number, m = 0) => new Date(2026, 9, 26 + day, h, m).toISOString();
+  const later = new Date(2026, 11, 1).getTime(); // a now outside the week
+
+  it('shows a working day for an empty week', () => {
+    expect(visibleHours(monday, [], later)).toEqual({ from: 8, to: 18 });
+  });
+
+  it('covers the meetings and builds with an hour either side', () => {
+    const events = [
+      { start: at(1, 9, 30), end: at(1, 10, 0) },
+      { start: at(3, 14, 0), end: at(3, 16, 20) },
+    ];
+    expect(visibleHours(monday, events, later)).toEqual({ from: 8, to: 18 });
+  });
+
+  it('grows a short span to the minimum, around its middle', () => {
+    const events = [{ start: at(2, 12, 0), end: at(2, 12, 30) }];
+    // 11 to 14 with the margins, grown to six hours.
+    const r = visibleHours(monday, events, later);
+    expect(r.to - r.from).toBe(6);
+    expect(r.from).toBeLessThanOrEqual(11);
+    expect(r.to).toBeGreaterThanOrEqual(14);
+  });
+
+  it('includes now in the current week', () => {
+    const now = new Date(2026, 9, 28, 21, 30).getTime();
+    const events = [{ start: at(1, 9, 0), end: at(1, 9, 30) }];
+    expect(visibleHours(monday, events, now)).toEqual({ from: 8, to: 23 });
+  });
+
+  it('shows the whole day for a build that runs past midnight', () => {
+    const events = [{ start: at(2, 23, 0), end: at(3, 1, 0) }];
+    expect(visibleHours(monday, events, later)).toEqual({ from: 0, to: 24 });
+  });
+
+  it('ignores other weeks', () => {
+    const events = [{ start: at(9, 3, 0), end: at(9, 4, 0) }];
+    expect(visibleHours(monday, events, later)).toEqual({ from: 8, to: 18 });
   });
 });

@@ -1,0 +1,37 @@
+{
+  "inloop": 1,
+  "name": "Household groceries",
+  "promise": "A shared grocery list for your phone, sorted by aisle, with what’s for dinner",
+  "after": "Your own list on your phone, in your shop’s aisle order, with this week’s dinners",
+  "for": "A household that shops together and keeps forgetting the basil",
+  "author": "Jack",
+  "loop": "website",
+  "role": "collaborator",
+  "step": "day",
+  "involve": "taste",
+  "kickoff": [
+    "Who shops in your house, and do you shop together or take turns?",
+    "Which shop do you go to most, and what order are its aisles in?",
+    "What do you cook most weeks? Name three or four dinners.",
+    "Anything you never want to run out of?",
+    "Any diets, allergies or things nobody will eat?"
+  ],
+  "charter": {
+    "what": "A grocery list for our household that lives on our phones: sorted by aisle, quick to tick off in the shop, with a few dinners for the week that add their ingredients.",
+    "goals": "A list we actually use every week, in our shop's aisle order, with our own dinners on it.",
+    "done": "We do a whole week's shop from it without a paper list, and both of us can add to it.",
+    "look": "Like a market stall, not a supermarket app: deep green, warm paper, one tomato red for dinner. Big, friendly words; easy to use with one hand.",
+    "audience": "Our household, on our phones, often in a busy shop.",
+    "constraints": "Works on a phone with one hand. No accounts or sign-ups. Nothing to install."
+  },
+  "moodboard": {
+    "prompt": "Show me a shop or market you love, and a list or app you’ve liked using. A photo of your fridge door counts.",
+    "images": [
+      { "file": "moodboard/palette.png", "why": "The colours: market green, paper-bag cream, tomato red for dinner" },
+      { "file": "moodboard/type.png", "why": "A friendly serif for big words, a plain sans for the list" },
+      { "file": "moodboard/aisles.png", "why": "Aisles as cards with a coloured tab, like the signs over a shop's aisles" }
+    ]
+  },
+  "work": ["site"],
+  "license": "MIT"
+}

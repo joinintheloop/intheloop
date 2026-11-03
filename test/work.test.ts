@@ -1,7 +1,7 @@
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { serveSite } from '../src/core/builder/screenshot.js';
+import { serveSite, shotPath } from '../src/core/builder/screenshot.js';
 import { pageOf } from '../src/core/meeting/changes.js';
 import { listWork } from '../src/core/work/list.js';
 import { colName, kindOf, parseCsv, renderWork, splitSlides } from '../src/core/work/render.js';
@@ -105,6 +105,24 @@ describe('the Work shelf', () => {
       const r = await fetch(`${origin}/budget.csv`);
       expect(r.headers.get('content-type')).toContain('text/html');
       expect(await r.text()).toContain('id="cell-B2"');
+    } finally {
+      server.close();
+    }
+  });
+
+  it('frames an image on its own page for screenshots, since a bare SVG never finishes one', async () => {
+    const site = join(tmp(), 'site');
+    mkdirSync(site, { recursive: true });
+    writeFileSync(join(site, 'mark one.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    expect(shotPath('mark one.svg')).toBe('mark one.svg?frame');
+    expect(shotPath('pitch.slides.md#3')).toBe('pitch.slides.md#3');
+    const { origin, server } = await serveSite(site);
+    try {
+      const framed = await fetch(`${origin}/mark%20one.svg?frame`);
+      expect(framed.headers.get('content-type')).toContain('text/html');
+      expect(await framed.text()).toContain('<img src="/mark%20one.svg"');
+      const bare = await fetch(`${origin}/mark%20one.svg`);
+      expect(bare.headers.get('content-type')).toBe('image/svg+xml');
     } finally {
       server.close();
     }

@@ -97,6 +97,17 @@ export function canTransition(from: Phase, to: Phase, facts: MeetingFacts): Tran
   return missing.length ? { ok: false, missing } : { ok: true };
 }
 
+/**
+ * Why the host can't ask for the close's confirmation yet, if it can't. Only in `close`, where the
+ * plan already holds what was agreed: a yes asked for earlier is spent by the plan update that has
+ * to follow it, and asking a person for the same yes twice costs them a turn (board and coaching
+ * evals ran out of a real person's patience this way).
+ */
+export function confirmationBlocker(phase: Phase): string | undefined {
+  if (phase === 'close') return undefined;
+  return `Not asked: read the next steps back in close. First update the plan with what was agreed (update_plan), then advance_phase to close${phase === 'opening' ? ' (from the opening, through review or feedback)' : ''}, then request_confirmation.`;
+}
+
 /** Unmet conditions for each phase reachable from here, shown to the host every turn. */
 export function blockers(from: Phase, facts: MeetingFacts): Record<string, string[]> {
   const out: Record<string, string[]> = {};

@@ -136,6 +136,8 @@ export class Mic {
         this.inSpeech = true;
         this.silentMs = 0;
         this.speech = [...this.preroll];
+        // The loud frames that started the turn are speech too (Codex 17, as in Voice.swift).
+        this.voicedMs = this.loud * ms;
       }
     } else {
       this.speech.push(f);

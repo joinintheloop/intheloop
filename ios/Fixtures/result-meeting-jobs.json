@@ -1,0 +1,23 @@
+{
+  "v": 2,
+  "id": "fx-result-meeting-jobs",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-meeting-jobs",
+    "ok": true,
+    "result": {
+      "jobs": [
+        {
+          "id": "job_k3m9xq",
+          "question": "What does one customer cost on Instagram compared with the newsletter?",
+          "state": "working",
+          "since": 1793640000000,
+          "note": "Still looking",
+          "rev": 2
+        }
+      ]
+    }
+  }
+}

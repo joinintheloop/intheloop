@@ -5,7 +5,7 @@ import type {
   StopHookInput,
 } from '@anthropic-ai/claude-agent-sdk';
 import type { TraceWriter } from '../trace/writer.js';
-import { checkGlobPattern, checkPath, type PathVerdict } from './paths.js';
+import { checkGlobPattern, checkPath, checkReadRoot, type PathVerdict } from './paths.js';
 
 /**
  * The guard hooks. `PreToolUse` runs before every other permission step and its deny holds in
@@ -18,6 +18,8 @@ export interface GuardConfig {
   projectRoot: string;
   /** Exact built-in tool names, plus MCP prefixes like `mcp__builder__`. */
   allowedTools: string[];
+  /** Folders outside the project it may read (never write): other moodboards' pictures. */
+  readRoots?: string[];
   trace: TraceWriter;
 }
 
@@ -44,8 +46,12 @@ export function decide(
   }
   const i = (input ?? {}) as Record<string, unknown>;
   switch (tool) {
-    case 'Read':
-      return checkPath(cfg.projectRoot, String(i.file_path ?? ''), 'read');
+    case 'Read': {
+      const path = String(i.file_path ?? '');
+      const inside = checkPath(cfg.projectRoot, path, 'read');
+      if (inside.ok || !cfg.readRoots?.length) return inside;
+      return checkReadRoot(cfg.readRoots, path) ?? inside;
+    }
     case 'Write':
     case 'Edit':
       return checkPath(cfg.projectRoot, String(i.file_path ?? ''), 'write');

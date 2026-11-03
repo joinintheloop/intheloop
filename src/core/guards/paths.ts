@@ -71,3 +71,18 @@ export function checkGlobPattern(pattern: string | undefined): PathVerdict | und
   }
   return undefined;
 }
+
+/**
+ * Read-only roots outside the project (ADR-056): the parent loop's and the account's moodboard
+ * pictures. A read inside one is allowed; nothing there is ever writable.
+ */
+export function checkReadRoot(roots: string[], requested: string): PathVerdict | undefined {
+  if (!requested || typeof requested !== 'string' || requested.includes('\0')) return undefined;
+  if (!isAbsolute(requested)) return undefined;
+  const canonical = canonicalize(resolve(requested));
+  for (const r of roots) {
+    const root = canonicalize(resolve(r));
+    if (canonical.startsWith(root + sep)) return { ok: true, canonical };
+  }
+  return undefined;
+}

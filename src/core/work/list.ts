@@ -1,5 +1,6 @@
 import { closeSync, existsSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
+import { isPlaceholder } from './placeholder.js';
 import { kindOf, splitSlides, type WorkKind } from './render.js';
 
 /** One thing Claude made, as the Work shelf and the stage list it. */
@@ -32,7 +33,8 @@ const SKIP = new Set(['node_modules', 'assets', 'css', 'js', 'fonts', 'img', 'im
 
 /**
  * Everything in site/ a person would look at: pages, decks, documents, sheets, PDFs, and images
- * that aren't just part of a page (those live under assets/ or img/). Newest first.
+ * that aren't just part of a page (those live under assets/ or img/). Newest first. The new
+ * project's placeholder page isn't listed, so a loop with nothing made lists nothing.
  */
 export function listWork(siteDir: string, maxDepth = 3): WorkItem[] {
   if (!existsSync(siteDir)) return [];
@@ -65,7 +67,10 @@ export function listWork(siteDir: string, maxDepth = 3): WorkItem[] {
       const kind = kindOf(name);
       if (!kind) continue;
       const path = relative(siteDir, full).split(sep).join('/');
-      items.push({ path, kind, updatedAt: st.mtime.toISOString(), ...describe(full, kind, name) });
+      const about = describe(full, kind, name);
+      // The template's placeholder page holds the site's place; it isn't work (placeholder.ts).
+      if (!about) continue;
+      items.push({ path, kind, updatedAt: st.mtime.toISOString(), ...about });
     }
   };
   walk(siteDir, 0);
@@ -77,7 +82,11 @@ export function listWork(siteDir: string, maxDepth = 3): WorkItem[] {
   });
 }
 
-function describe(full: string, kind: WorkKind, name: string): { title: string; count?: number } {
+function describe(
+  full: string,
+  kind: WorkKind,
+  name: string,
+): { title: string; count?: number } | undefined {
   const plain = basename(name).replace(
     /\.(slides\.md|md|csv|html?|pdf|png|jpe?g|webp|gif|svg)$/i,
     '',
@@ -86,10 +95,15 @@ function describe(full: string, kind: WorkKind, name: string): { title: string; 
   if (kind === 'image' || kind === 'pdf') return { title: pretty };
   const text = head(full);
   if (kind === 'page') {
+    if (isPlaceholder(text)) return undefined;
     const t = /<title>([^<]{1,120})<\/title>/i.exec(text)?.[1]?.trim();
     return { title: t || (plain === 'index' ? 'Home page' : pretty) };
   }
-  const heading = /^#\s+(.+)$/m.exec(text)?.[1]?.trim();
+  // A deck's `{@name}` markers (#38) aren't part of its title.
+  const heading = /^#\s+(.+)$/m
+    .exec(text)?.[1]
+    ?.replace(/\s*\{@[a-z][a-z0-9-]{0,30}\}/g, '')
+    .trim();
   if (kind === 'slides') return { title: heading || pretty, count: splitSlides(text).length };
   if (kind === 'sheet')
     return { title: pretty, count: Math.max(0, text.trim().split(/\r?\n/).length - 1) };

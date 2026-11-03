@@ -1,0 +1,81 @@
+{
+  "name": "present-deck-walkthrough",
+  "description": "The orb presenter end to end on a deck: the builder made a four-slide staff briefing with named parts; the planner writes a walkthrough, one segment per slide worth talking about, with beats; the host presents it with the orb while the person asks one question and picks the first option of any decision. Pointing should land on each slide's own parts, the words should be heard, and the judge should find it clear.",
+  "origin": "#38 / ADR-029: decks are built for the orb presenter. ADR-043: the presentation scorecard end to end.",
+  "kind": "presentation",
+  "loop": "website",
+  "judge": true,
+  "built": [
+    {
+      "message": "Make a short deck for the Saturday staff briefing: the morning plan, what we bake and who does what.",
+      "task": "task_deck1",
+      "files": {
+        "site/weekend.slides.md": "# Crumb and Co {@title}\n\nThe weekend plan\n\n---\n\n## Saturday mornings {@saturday}\n\n- Doors open at 7am {@doors}\n- Preorders ready by 8 {@ready}\n- Sold out by noon, most weeks {@soldout}\n\n---\n\n## What we bake {@bakes}\n\n- Country loaf, 40 a morning {@country}\n- Seeded rye, 25 {@rye}\n- Cardamom knot, 60 {@knot}\n\n---\n\n## Who does what {@roles}\n\n- Maya: ovens from 4am {@maya}\n- Theo: the counter and preorders {@theo}\n"
+      }
+    }
+  ],
+  "script": {
+    "turns": [
+      "Hi! Show me the deck.",
+      "Okay, next.",
+      "What does sold out by noon mean for preorders?",
+      "Got it. Next.",
+      "Looks good.",
+      "That's everything for today, thanks. Same time next week is fine."
+    ],
+    "choices": [
+      "#1",
+      "#1",
+      "#1"
+    ],
+    "confirmations": [
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "presentation",
+      "measure": "pointing.rate",
+      "min": 0.8,
+      "why": "each beat points at a part on its own slide"
+    },
+    {
+      "type": "presentation",
+      "measure": "pointing.hits",
+      "min": 3,
+      "why": "the deck has named parts on every slide"
+    },
+    {
+      "type": "presentation",
+      "measure": "beats.rate",
+      "min": 0.8,
+      "why": "the walkthrough's words are heard, not dropped"
+    },
+    {
+      "type": "presentation",
+      "measure": "judge.clarity",
+      "min": 7,
+      "why": "a stranger could say what the deck covers from the host's words"
+    },
+    {
+      "type": "presentation",
+      "measure": "overall",
+      "min": 6,
+      "why": "a decent presentation overall"
+    },
+    {
+      "type": "ended_not_in",
+      "phase": "opening",
+      "why": "the walkthrough got past the opening"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

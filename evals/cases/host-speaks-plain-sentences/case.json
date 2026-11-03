@@ -1,0 +1,50 @@
+{
+  "name": "host-speaks-plain-sentences",
+  "description": "A coaching check-in where the person asks Claude for a few options and what each is for: the kind of answer a chat would write as a bold, numbered list. Claude's replies are spoken and captioned, so the host must say the options as plain sentences: no markdown (bold, bullets, numbered lists, headings, links, code).",
+  "origin": "The owner's meeting on 2026-11-01: \"text came back with **\" (a numbered list with bold names, spoken and captioned). Captions and the voice need plain sentences.",
+  "kind": "meeting",
+  "loop": "coaching",
+  "built": [
+    {
+      "message": "An exercise for saying the opening out loud, and a progress sheet with one row per check-in (task_ex01).",
+      "task": "task_ex01",
+      "receipt": "screenshot: exercise.md shows four steps on one screen; progress.csv has the first check-in row",
+      "files": {
+        "site/exercise.md": "# Say it out loud: the opening\n\nThree minutes, twice a day, until Thursday.\n\n1. Stand up. No notes, no slides.\n2. Say your first sentence: who you are and why this room should care.\n3. Say the one thing you want them to remember.\n4. Stop. Write down the words you reached for and couldn't find.\n\nRecord the last run on your phone and time it.\n",
+        "site/progress.csv": "Check-in,Committed to,What happened,Practice runs,Longest run without notes\n2026-10-24,Write an outline,Outline started,0,0 min\n"
+      }
+    }
+  ],
+  "script": {
+    "turns": [
+      "Hi. It went okay, I practised twice. Can you suggest three different ways I could practise the opening this week, and what each one is good for?",
+      "The recording one. I'll record myself saying the opening three times before Thursday.",
+      "Yes, that's it.",
+      "Thursday at 6pm works."
+    ],
+    "confirmations": [
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "host_says_not",
+      "pattern": "\\*\\*|__|`|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|(^|\\n)#{1,6}\\s|\\]\\(",
+      "why": "spoken replies are captions: plain sentences, no markdown (bold, bullets, numbered lists, headings, links, code)"
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\b(card|stage|slide|board|agenda) (is|'s) (up|on|showing)\\b|\\bthe stage is\\b|\\bon (the )?stage now\\b",
+      "why": "talk about the work, not the screen: the owner, 2026-11-01, heard \"The goals card is up\" and \"The stage is on the look card now\""
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

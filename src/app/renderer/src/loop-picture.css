@@ -1,0 +1,220 @@
+/* A loop's picture (ADR-080): Claude's drawing, your emoji or photo, or the loop's pattern, where
+   the letter used to be. The picture fills a rounded square; a hairline keeps a pale one off the
+   paper. The status dot sits on its corner, as it did on the letter. */
+.loop-tile {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.08),
+    0 1px 2px rgb(var(--shade) / 0.18);
+}
+.loop-tile > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  user-select: none;
+}
+/* Claude drawing a new one: the picture breathes, quietly. */
+.loop-tile.is-drawing > img {
+  animation: pic-breathe 1.8s var(--ease) infinite alternate;
+}
+@keyframes pic-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loop-tile.is-drawing > img {
+    animation: none;
+    opacity: 0.75;
+  }
+}
+
+/* The hero: the picture beside the loop's name, a button that opens its sheet. */
+.nextup-titleline {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 6px;
+}
+.nextup-titleline h1 {
+  margin: 0;
+}
+button.nextup-pic {
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  line-height: 0;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  transition: transform var(--dur-fast) var(--ease);
+}
+button.nextup-pic:hover {
+  transform: translateY(-1px) scale(1.03);
+}
+button.nextup-pic:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+.nextup-pic .loop-tile {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+
+/* The picture sheet: the loop's field behind the title only, the rest on paper. */
+.picture-sheet {
+  --lf-split: 124px;
+}
+.picture-sheet .sheet-body {
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.pic-now {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+}
+.pic-now .loop-tile {
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.08),
+    0 10px 28px rgb(var(--shade) / 0.22);
+}
+.pic-now-words {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pic-idea {
+  margin: 0;
+  font: 600 19px / 1.3 var(--display);
+  color: var(--ink);
+}
+.pic-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.pic-problem {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--danger, #b4442c);
+}
+.pic-keep {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  font-weight: 600;
+}
+.pic-hint {
+  grid-column: 2;
+  font-weight: 400;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.pic-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pic-h {
+  margin: 0;
+  font: 600 13px / 1 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.pic-variants {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+button.pic-variant {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+}
+button.pic-variant img {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+}
+button.pic-variant[aria-pressed="true"] {
+  border-color: var(--pine, #2f6f62);
+  box-shadow: 0 0 0 2px var(--pine, #2f6f62);
+  color: var(--ink);
+}
+button.pic-variant:hover:not(:disabled) {
+  background: var(--quiet-hover);
+}
+.pic-colors {
+  display: flex;
+  gap: 10px;
+}
+button.pic-color {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+button.pic-color[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--ink);
+}
+.pic-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pic-row input[type="text"] {
+  flex: 1 1 260px;
+  min-height: 44px;
+}
+.pic-row input.pic-emoji {
+  flex: 0 0 64px;
+  font-size: 22px;
+  text-align: center;
+}
+label.pic-file {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid var(--quiet-line);
+  border-radius: var(--r-pill);
+  color: var(--quiet-ink);
+}
+label.pic-file:hover {
+  background: var(--quiet-hover);
+}
+label.pic-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}

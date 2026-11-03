@@ -1,0 +1,115 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-home",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "home",
+    "rev": 12,
+    "data": {
+      "mac": {
+        "name": "Jack's Mac mini",
+        "awake": true,
+        "at": "2026-10-30T17:00:00.000Z",
+        "capabilities": [
+          "meetings",
+          "moodboard",
+          "moodboards",
+          "new-loop",
+          "settings",
+          "jump"
+        ]
+      },
+      "loops": [
+        {
+          "name": "crumb",
+          "title": "Crumb and Co website",
+          "goal": "A one-page site for a sourdough bakery on Alberta Street, with preorders.",
+          "status": "ready",
+          "openTasks": 3,
+          "doneTasks": 9,
+          "workCount": 4,
+          "changes": 3,
+          "openQuestions": 1,
+          "lastMeeting": "2026-10-31T16:00:00.000Z",
+          "nextMeeting": "2026-10-31T17:00:00.000Z",
+          "nextMeetingId": "mtg_2026_10_31_crumb",
+          "prepared": {
+            "story": "The site is ready to take preorders.",
+            "segments": 5,
+            "sections": [
+              "What changed",
+              "Your call",
+              "Next"
+            ]
+          }
+        },
+        {
+          "name": "party",
+          "title": "Mia's 40th garden party",
+          "goal": "",
+          "status": "building",
+          "openTasks": 5,
+          "doneTasks": 2,
+          "workCount": 2,
+          "changes": 0,
+          "progress": {
+            "done": 2,
+            "total": 5,
+            "current": "menu page"
+          }
+        }
+      ],
+      "calendar": [
+        {
+          "project": "crumb",
+          "title": "Crumb and Co website",
+          "kind": "meeting",
+          "start": "2026-10-31T17:00:00.000Z",
+          "end": "2026-10-31T17:25:00.000Z",
+          "meetingId": "mtg_2026_10_31_crumb"
+        },
+        {
+          "project": "party",
+          "title": "Mia's 40th garden party",
+          "kind": "build",
+          "start": "2026-10-31T15:00:00.000Z",
+          "end": "2026-10-31T15:40:00.000Z"
+        }
+      ],
+      "inbox": [
+        {
+          "kind": "question",
+          "project": "crumb",
+          "id": "q_logo",
+          "text": "Use your Instagram logo, or keep the drawn emblem?",
+          "state": "open"
+        },
+        {
+          "kind": "feedback",
+          "project": "crumb",
+          "id": "fb_k2x9",
+          "text": "Make the preorder button green.",
+          "state": "queued",
+          "at": "2026-10-30T17:00:00.000Z"
+        }
+      ],
+      "live": {
+        "project": "crumb",
+        "title": "Crumb and Co website",
+        "startedAt": "2026-10-31T17:00:00.000Z"
+      },
+      "moodboardFiled": [
+        {
+          "id": "mb_01jbz8k2x9w3q4r5s6t7v8w9xy",
+          "board": "crumb",
+          "boardTitle": "Crumb and Co website",
+          "by": "claude",
+          "reason": "it matches the warm bakery colors you pinned",
+          "at": "2026-10-30T17:00:00.000Z"
+        }
+      ]
+    }
+  }
+}

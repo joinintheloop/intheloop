@@ -1,0 +1,101 @@
+[
+  {
+    "root": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "purpose": "claim",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "inv_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    ],
+    "info": "inloop/connect/v1/claim|macUidAbc123|0123456789abcdef01234567|inv_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "key": "cdd4c904db29a199a1a9ee8d4a4e659adf6650ca7bdc2dcd3c7ce017330a0a12"
+  },
+  {
+    "root": "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f",
+    "purpose": "wrap",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "phoneUidXyz789"
+    ],
+    "info": "inloop/connect/v1/wrap|macUidAbc123|0123456789abcdef01234567|phoneUidXyz789",
+    "key": "e13329f1da929c4ae91a773d223d7442477c231672b81e93d065ea8133525550"
+  },
+  {
+    "root": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "purpose": "command",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "phoneUidXyz789"
+    ],
+    "info": "inloop/connect/v1/command|macUidAbc123|0123456789abcdef01234567|phoneUidXyz789",
+    "key": "6df837fee9f8b770729cd1bc5fa29d8a2d87f71c0e998ae67b7278d913ea8bbf"
+  },
+  {
+    "root": "303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f",
+    "purpose": "receipt",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "phoneUidXyz789"
+    ],
+    "info": "inloop/connect/v1/receipt|macUidAbc123|0123456789abcdef01234567|phoneUidXyz789",
+    "key": "d161d91be229e690aff1f050c08658d48cce7046a46e311401e1f24226b5b4fb"
+  },
+  {
+    "root": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+    "purpose": "snapshot",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "1"
+    ],
+    "info": "inloop/connect/v1/snapshot|macUidAbc123|0123456789abcdef01234567|1",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613"
+  },
+  {
+    "root": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+    "purpose": "snapshot",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "2"
+    ],
+    "info": "inloop/connect/v1/snapshot|macUidAbc123|0123456789abcdef01234567|2",
+    "key": "bfe8b46c3454930957d8298ccd6c7a6eb93f8a206a055507636e130cb37b7365"
+  },
+  {
+    "root": "505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f",
+    "purpose": "events",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "7"
+    ],
+    "info": "inloop/connect/v1/events|macUidAbc123|0123456789abcdef01234567|7",
+    "key": "a17c998c8e47d5f3ad583905799482a0b33c1b0a23dafbf4ab7202b8d3d7dccb"
+  },
+  {
+    "root": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+    "purpose": "meeting",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "1"
+    ],
+    "info": "inloop/connect/v1/meeting|macUidAbc123|0123456789abcdef01234567|1",
+    "key": "72e1556aff3808d03a1bbc6765e6fe481bcfadc81b3ebdf71ac46dea510412dd"
+  },
+  {
+    "root": "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+    "purpose": "label",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "1"
+    ],
+    "info": "inloop/connect/v1/label|macUidAbc123|0123456789abcdef01234567|1",
+    "key": "0ddf7c75f667761754479f4fe456c0be1704cd835df2b158e6bdc567027aac01"
+  }
+]

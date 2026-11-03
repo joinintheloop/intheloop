@@ -1,0 +1,432 @@
+{
+  "at": "2026-10-31T01:07:07.267Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7814d300ea93661c",
+      "host-transcript.md": "bbe12201f3f3774c",
+      "host.md": "aec9c48145b4bcae",
+      "presenter.md": "1eb83b1fcbd086a7"
+    },
+    "hash": "a5ace863fe05bb44",
+    "git_sha": "da6d1cc",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "after-freeform-start",
+  "cases": [
+    {
+      "name": "onboarding-bakery",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": false,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_faqcsh: chose B: Simple illustrated look with logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_wzfh8t: What is the Square link for weekend preorders? Maya has to find it; the preorder"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0070909400000000004,
+      "tokens": 111949,
+      "durationMs": 24948,
+      "runIds": [
+        "run_01m67qrmwdbw0pz3vbb7tp51v5"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": false,
+          "detail": "3 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_j6ct23: chose B: A simple illustrated look with your logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_edtzfd: What is the Square preorder link for Crumb and Co.?"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.005533649999999999,
+      "tokens": 110503,
+      "durationMs": 25063,
+      "runIds": [
+        "run_01m67qsd7nhe5zv9ygsyfq32bn"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "7 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_86ddhe: chose B: Simple illustrated look with logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_63q2g8: What is the Square link for Crumb and Co. preorders?"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.007719720000000001,
+      "tokens": 186561,
+      "durationMs": 37157,
+      "runIds": [
+        "run_01m67qt5q68pk33jdfxapgz9es"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": false,
+      "passed": 5,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m67qva0d6ffztezbbewmhmj1. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m67qva0d6ffztezbbewmhmj1. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday|15 minutes|weekly|that's right/",
+          "type": "no_feedback_matching",
+          "pass": false,
+          "detail": "fb_andjq3 \"A simple plan for each weekend, what to do on Friday night, \": scheduling and confirmations are not feedback about the work"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in schedule"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00566842,
+      "tokens": 97215,
+      "durationMs": 27098,
+      "runIds": [
+        "run_01m67qva0dnbvwwktrg4rnna71"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": false,
+      "passed": 5,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m67qw4fcnd3510svvmb5nphx. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m67qw4fcnd3510svvmb5nphx. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday|15 minutes|weekly|that's right/",
+          "type": "no_feedback_matching",
+          "pass": false,
+          "detail": "fb_5x4jnn \"A simple plan for each weekend, what to do on Friday night, \": scheduling and confirmations are not feedback about the work"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in schedule"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00572528,
+      "tokens": 123281,
+      "durationMs": 29061,
+      "runIds": [
+        "run_01m67qw4fc390g4ky573x93smz"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": false,
+      "passed": 5,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m67qx0vben83bgyg3edmmsev. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m67qx0vben83bgyg3edmmsev. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday|15 minutes|weekly|that's right/",
+          "type": "no_feedback_matching",
+          "pass": false,
+          "detail": "fb_8erc6z \"Between meetings, a simple plan for each weekend, what to do\": scheduling and confirmations are not feedback about the work"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in schedule"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00614715,
+      "tokens": 113496,
+      "durationMs": 31872,
+      "runIds": [
+        "run_01m67qx0vb6gpgetc46g24qwgq"
+      ]
+    }
+  ]
+}

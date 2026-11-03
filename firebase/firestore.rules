@@ -1,0 +1,339 @@
+rules_version = '2';
+
+// Connect: the end-to-end encrypted relay between a Mac and its paired phones (ADR-041).
+//
+// Default deny: nothing below a path that isn't matched here is readable or writable. The cloud
+// holds ciphertext (`sealed`, opened only on the devices) plus the few plaintext fields these
+// rules need: ids, times, revisions, epochs, states, sizes and usage counters.
+//
+//   U = the Mac's anonymous uid (the account owner)   M = a random Mac id
+//   P = a phone's own anonymous uid                    I = a 256-bit invite id
+//
+// Nobody is trusted for being signed in. Owner rights come from uid == U; a phone's rights come
+// from an active membership at users/U/macs/M/devices/P, which only the Mac can write, and only
+// in the same transaction that consumes an open, unexpired invite the phone claimed.
+// `src/phone/cloud-model.ts` mirrors the paths and limits; `test/firebase-rules.test.ts` checks
+// every rule here against the emulator.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── who is asking ──────────────────────────────────────────────────────────────────────
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isOwner(U) { return signedIn() && me() == U; }
+
+    function macRef(U, M) {
+      return /databases/$(database)/documents/users/$(U)/macs/$(M);
+    }
+    function deviceRef(U, M, P) {
+      return /databases/$(database)/documents/users/$(U)/macs/$(M)/devices/$(P);
+    }
+    function pairingRef(I) { return /databases/$(database)/documents/pairings/$(I); }
+    function claimRef(I, P) {
+      return /databases/$(database)/documents/pairings/$(I)/claims/$(P);
+    }
+
+    // The Mac: its owner, on a registered Mac whose immutable authUid is that owner (v1).
+    function isMac(U, M) {
+      return isOwner(U) && exists(macRef(U, M)) && get(macRef(U, M)).data.authUid == U;
+    }
+    // An active paired phone of this Mac. Never the owner's own uid.
+    function isPhone(U, M) {
+      return signedIn() && me() != U
+        && exists(deviceRef(U, M, me()))
+        && get(deviceRef(U, M, me())).data.active == true;
+    }
+    function isMember(U, M) { return isMac(U, M) || isPhone(U, M); }
+    // The Mac's key epoch as it will be once this write (or batch) lands.
+    function epochAfter(U, M) { return getAfter(macRef(U, M)).data.epoch; }
+
+    // ── shapes ─────────────────────────────────────────────────────────────────────────────
+
+    function onlyKeys(d, required, optional) {
+      return d.keys().hasAll(required) && d.keys().hasOnly(required.concat(optional));
+    }
+    function isId(s, max) { return s is string && s.matches('[A-Za-z0-9_-]{1,' + string(max) + '}'); }
+    // A sealed blob (crypto.ts): version, purpose, epoch, revision, expiry, nonce, ciphertext.
+    function sealedOk(s, purpose, maxLen) {
+      return s is map
+        && s.keys().hasAll(['v', 'p', 'e', 'r', 'x', 'n', 'c'])
+        && s.keys().hasOnly(['v', 'p', 'e', 'r', 'x', 'n', 'c'])
+        && s.v == 1 && s.p == purpose
+        && s.e is int && s.e >= 0
+        && s.r is int && s.r >= 0
+        && s.x is int && s.x >= 0
+        && s.n is string && s.n.size() == 16
+        && s.c is string && s.c.size() >= 24 && s.c.size() <= maxLen;
+    }
+    // Every list must be bounded: no unbounded scans, no collection-group queries (none match).
+    function bounded(n) { return request.query.limit != null && request.query.limit <= n; }
+    function counter(d, k) {
+      return d.get(k, 0) is int && d.get(k, 0) >= 0 && d.get(k, 0) < 1000000000000;
+    }
+    function notLess(d, old, k) { return d.get(k, 0) >= old.get(k, 0); }
+
+    // ── the account ────────────────────────────────────────────────────────────────────────
+
+    match /users/{U} {
+      allow get: if isOwner(U);
+      allow create: if isOwner(U) && userOk(U, request.resource.data);
+      allow delete: if isOwner(U);
+
+      function userOk(U, d) {
+        return onlyKeys(d, ['ownerUid', 'schema', 'createdAt'], [])
+          && d.ownerUid == U && d.schema == 1 && d.createdAt == request.time;
+      }
+
+      // Operation counters, per month and Mac ({YYYY-MM}_{M}). Mac writes, owner reads. Not an
+      // invoice: anything billed later needs a trusted counter, not a client's.
+      match /usage/{K} {
+        allow get: if isOwner(U);
+        allow list: if isOwner(U) && bounded(100);
+        allow create: if K.matches('[0-9]{4}-[0-9]{2}_[A-Za-z0-9]{1,64}')
+          && isMac(U, K.split('_')[1]) && usageOk(request.resource.data);
+        allow update: if K.matches('[0-9]{4}-[0-9]{2}_[A-Za-z0-9]{1,64}')
+          && isMac(U, K.split('_')[1]) && usageOk(request.resource.data)
+          && notLess(request.resource.data, resource.data, 'reads')
+          && notLess(request.resource.data, resource.data, 'writes')
+          && notLess(request.resource.data, resource.data, 'deletes')
+          && notLess(request.resource.data, resource.data, 'bytes')
+          && notLess(request.resource.data, resource.data, 'commands');
+        allow delete: if isOwner(U);
+
+        function usageOk(d) {
+          return onlyKeys(d, ['updatedAt'], ['reads', 'writes', 'deletes', 'bytes', 'commands'])
+            && d.updatedAt == request.time
+            && counter(d, 'reads') && counter(d, 'writes') && counter(d, 'deletes')
+            && counter(d, 'bytes') && counter(d, 'commands');
+        }
+      }
+
+      // ── a Mac and everything it publishes ──────────────────────────────────────────────
+
+      match /macs/{M} {
+        allow get: if isOwner(U) || isPhone(U, M);
+        allow list: if isOwner(U) && bounded(100);
+        allow create: if isOwner(U) && isId(M, 64)
+          && existsAfter(/databases/$(database)/documents/users/$(U))
+          && macOk(U, request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.lastSeen == request.time;
+        allow update: if isMac(U, M) && macOk(U, request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.epoch == resource.data.epoch
+            || request.resource.data.epoch == resource.data.epoch + 1)
+          && (request.resource.data.lastSeen == resource.data.lastSeen
+            || request.resource.data.lastSeen == request.time);
+        allow delete: if isMac(U, M);
+
+        function macOk(U, d) {
+          return onlyKeys(d, ['authUid', 'active', 'epoch', 'protocol', 'createdAt', 'lastSeen', 'awake'], [])
+            && d.authUid == U && d.active is bool && d.awake is bool
+            && d.epoch is int && d.epoch >= 1 && d.protocol is int;
+        }
+
+        // Membership. Created only by the Mac, only alongside consuming the invite this phone
+        // claimed (get = before the transaction, getAfter = after it). Revoking is one-way.
+        match /devices/{P} {
+          allow get: if isOwner(U) || (signedIn() && me() == P);
+          allow list: if isOwner(U) && bounded(100);
+          allow create: if isMac(U, M) && P != U && deviceOk(U, M, P, request.resource.data);
+          allow update: if isMac(U, M)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+            && request.resource.data.active == false;
+          allow delete: if isMac(U, M);
+
+          function deviceOk(U, M, P, d) {
+            return onlyKeys(d, ['uid', 'role', 'invite', 'active', 'createdAt'], ['sealed'])
+              && d.uid == P && d.role == 'phone' && d.active == true
+              && d.createdAt == request.time
+              && isId(d.invite, 64)
+              && get(pairingRef(d.invite)).data.state == 'open'
+              && getAfter(pairingRef(d.invite)).data.state == 'consumed'
+              && getAfter(pairingRef(d.invite)).data.phone == P
+              && getAfter(pairingRef(d.invite)).data.owner == U
+              && getAfter(pairingRef(d.invite)).data.mac == M
+              && (!('sealed' in d) || sealedOk(d.sealed, 'label', 2048));
+          }
+
+          // The space key for one epoch, wrapped with this phone's own key. Only the Mac writes;
+          // only the owner or that phone, while active, reads.
+          match /keys/{E} {
+            allow get: if isOwner(U) || (me() == P && isPhone(U, M));
+            allow list: if (isOwner(U) || (me() == P && isPhone(U, M))) && bounded(100);
+            allow create: if isMac(U, M) && wrapOk(U, M, P, E, request.resource.data);
+            allow delete: if isMac(U, M);
+
+            function wrapOk(U, M, P, E, d) {
+              return onlyKeys(d, ['epoch', 'createdAt', 'sealed'], [])
+                && d.epoch is int && string(d.epoch) == E && d.epoch == epochAfter(U, M)
+                && d.createdAt == request.time
+                && sealedOk(d.sealed, 'wrap', 2048) && d.sealed.e == d.epoch
+                && getAfter(deviceRef(U, M, P)).data.active == true;
+            }
+          }
+        }
+
+        // What phones read: Mac writes, members read, revisions only go up.
+        function contentOk(U, M, d, purpose, maxLen) {
+          return onlyKeys(d, ['updatedAt', 'size', 'sealed'], [])
+            && d.updatedAt == request.time
+            && sealedOk(d.sealed, purpose, maxLen)
+            && d.size == d.sealed.c.size()
+            && d.sealed.e == epochAfter(U, M) && d.sealed.r >= 1;
+        }
+
+        match /snapshots/{S} {
+          allow get: if isMember(U, M);
+          allow list: if isMember(U, M) && bounded(100);
+          allow create: if isMac(U, M) && isId(S, 64)
+            && contentOk(U, M, request.resource.data, 'snapshot', 700000);
+          allow update: if isMac(U, M)
+            && contentOk(U, M, request.resource.data, 'snapshot', 700000)
+            && request.resource.data.sealed.r > resource.data.sealed.r;
+          allow delete: if isMac(U, M);
+        }
+
+        match /history/{H} {
+          allow get: if isMember(U, M);
+          allow list: if isMember(U, M) && bounded(100);
+          allow create: if isMac(U, M) && isId(H, 64)
+            && contentOk(U, M, request.resource.data, 'history', 350000);
+          allow update: if isMac(U, M)
+            && contentOk(U, M, request.resource.data, 'history', 350000)
+            && request.resource.data.sealed.r > resource.data.sealed.r;
+          allow delete: if isMac(U, M);
+        }
+
+        // A live meeting and its event batches (immutable, a day at most).
+        match /meetings/{S} {
+          allow get: if isMember(U, M);
+          allow list: if isMember(U, M) && bounded(20);
+          allow create: if isMac(U, M) && isId(S, 64)
+            && meetingOk(U, M, request.resource.data)
+            && request.resource.data.startedAt == request.time;
+          allow update: if isMac(U, M) && meetingOk(U, M, request.resource.data)
+            && request.resource.data.startedAt == resource.data.startedAt
+            && request.resource.data.sealed.r > resource.data.sealed.r;
+          allow delete: if isMac(U, M);
+
+          function meetingOk(U, M, d) {
+            return onlyKeys(d, ['live', 'startedAt', 'updatedAt', 'expiresAt', 'sealed'], [])
+              && d.live is bool && d.updatedAt == request.time
+              && d.expiresAt is timestamp && d.expiresAt <= request.time + duration.value(2, 'd')
+              && sealedOk(d.sealed, 'meeting', 16384) && d.sealed.e == epochAfter(U, M)
+              && d.sealed.r >= 1;
+          }
+
+          match /events/{B} {
+            allow get: if isMember(U, M);
+            allow list: if isMember(U, M) && bounded(200);
+            allow create: if isMac(U, M) && B.matches('[0-9]{8}')
+              && eventsOk(U, M, B, request.resource.data);
+            allow delete: if isMac(U, M);
+
+            function eventsOk(U, M, B, d) {
+              return onlyKeys(d, ['seq', 'createdAt', 'expiresAt', 'sealed'], [])
+                && d.seq is int && d.seq >= 0 && int(B) == d.seq
+                && d.createdAt == request.time
+                && d.expiresAt is timestamp && d.expiresAt <= request.time + duration.value(25, 'h')
+                && sealedOk(d.sealed, 'events', 131072) && d.sealed.e == epochAfter(U, M)
+                && d.sealed.r == d.seq && d.sealed.x == d.expiresAt.toMillis();
+            }
+          }
+        }
+
+        // The phone's mailbox. A phone writes only its own immutable commands, sealed with its
+        // own key, bound to the current epoch and expiring (live 2 min, durable 30 days, plus
+        // five minutes for clock skew). Only the Mac answers (receipts) and cleans up.
+        match /mailbox/{P}/commands/{C} {
+          allow get: if isMac(U, M) || (me() == P && isPhone(U, M));
+          allow list: if (isMac(U, M) || (me() == P && isPhone(U, M))) && bounded(100);
+          allow create: if signedIn() && me() == P && isPhone(U, M) && isId(C, 80)
+            && commandOk(U, M, P, request.resource.data);
+          allow delete: if isMac(U, M);
+
+          function commandOk(U, M, P, d) {
+            return onlyKeys(d, ['from', 'class', 'createdAt', 'expiresAt', 'sealed'], [])
+              && d.from == P && d.createdAt == request.time
+              && d.class in ['live', 'durable']
+              && d.expiresAt is timestamp && d.expiresAt > request.time
+              && d.expiresAt <= request.time
+                + duration.value(d.class == 'live' ? 420 : 2592300, 's')
+              && sealedOk(d.sealed, 'command', 65536)
+              && d.sealed.e == get(macRef(U, M)).data.epoch
+              && d.sealed.x == d.expiresAt.toMillis();
+          }
+        }
+
+        match /mailbox/{P}/receipts/{C} {
+          allow get: if isMac(U, M) || (me() == P && isPhone(U, M));
+          allow list: if (isMac(U, M) || (me() == P && isPhone(U, M))) && bounded(100);
+          allow create, update: if isMac(U, M) && isId(C, 80)
+            && receiptOk(request.resource.data);
+          allow delete: if isMac(U, M) || (me() == P && isPhone(U, M));
+
+          function receiptOk(d) {
+            return onlyKeys(d, ['createdAt', 'expiresAt', 'sealed'], [])
+              && d.createdAt == request.time
+              && d.expiresAt is timestamp && d.expiresAt <= request.time + duration.value(31, 'd')
+              && sealedOk(d.sealed, 'receipt', 65536)
+              && d.sealed.x == d.expiresAt.toMillis();
+          }
+        }
+      }
+    }
+
+    // ── pairing without a server ───────────────────────────────────────────────────────────
+
+    // An invite: get-by-id only (the id is a 256-bit capability from the QR code), never list.
+    match /pairings/{I} {
+      allow get: if signedIn() && (resource.data.owner == me() || resource.data.phone == me()
+        || (resource.data.state == 'open' && request.time < resource.data.expiresAt));
+      allow create: if signedIn() && I.matches('[A-Za-z0-9_-]{43}')
+        && inviteOk(request.resource.data);
+      // Open -> consumed (with the claim, and the membership in the same transaction) or
+      // open -> revoked. Never reopened, never re-pointed.
+      allow update: if signedIn() && resource.data.owner == me()
+        && resource.data.state == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'phone'])
+        && ((request.resource.data.state == 'consumed'
+              && request.time < resource.data.expiresAt
+              && isId(request.resource.data.phone, 128)
+              && exists(claimRef(I, request.resource.data.phone))
+              && existsAfter(deviceRef(resource.data.owner, resource.data.mac,
+                  request.resource.data.phone)))
+          || (request.resource.data.state == 'revoked' && request.resource.data.phone == null));
+      allow delete: if signedIn() && resource.data.owner == me();
+
+      function inviteOk(d) {
+        return onlyKeys(d, ['owner', 'mac', 'createdAt', 'expiresAt', 'state', 'phone'], [])
+          && d.owner == me() && isId(d.mac, 64) && isMac(me(), d.mac)
+          && d.createdAt == request.time
+          && d.expiresAt is timestamp && d.expiresAt > request.time
+          && d.expiresAt <= request.time + duration.value(15, 'm')
+          && d.state == 'open' && d.phone == null;
+      }
+
+      // A phone's claim: under its own uid, on an open invite, sealed with the QR's pairing key,
+      // immutable. The Mac opens it, checks what it binds, and decides.
+      match /claims/{P} {
+        allow get: if signedIn() && (me() == P || get(pairingRef(I)).data.owner == me());
+        allow list: if signedIn() && get(pairingRef(I)).data.owner == me() && bounded(20);
+        allow create: if signedIn() && me() == P && claimOk(I, P, request.resource.data);
+        allow delete: if signedIn() && (me() == P || get(pairingRef(I)).data.owner == me());
+
+        function claimOk(I, P, d) {
+          return onlyKeys(d, ['uid', 'createdAt', 'expiresAt', 'sealed'], [])
+            && d.uid == P && d.createdAt == request.time
+            && d.expiresAt == get(pairingRef(I)).data.expiresAt
+            && sealedOk(d.sealed, 'claim', 8192)
+            && get(pairingRef(I)).data.state == 'open'
+            && request.time < get(pairingRef(I)).data.expiresAt
+            && get(pairingRef(I)).data.owner != P;
+        }
+      }
+    }
+  }
+}

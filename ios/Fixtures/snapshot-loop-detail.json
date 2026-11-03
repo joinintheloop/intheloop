@@ -1,0 +1,139 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-loop-detail",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "loop",
+    "rev": 5,
+    "project": "crumb",
+    "data": {
+      "loop": {
+        "name": "crumb",
+        "title": "Crumb and Co website",
+        "goal": "A one-page site for a sourdough bakery on Alberta Street, with preorders.",
+        "status": "ready",
+        "openTasks": 3,
+        "doneTasks": 9,
+        "workCount": 4,
+        "changes": 3,
+        "openQuestions": 1,
+        "lastMeeting": "2026-10-31T16:00:00.000Z",
+        "nextMeeting": "2026-10-31T17:00:00.000Z",
+        "nextMeetingId": "mtg_2026_10_31_crumb",
+        "prepared": {
+          "story": "The site is ready to take preorders.",
+          "segments": 5,
+          "sections": [
+            "What changed",
+            "Your call",
+            "Next"
+          ]
+        },
+        "role": "employee"
+      },
+      "work": [
+        {
+          "path": "index.html",
+          "kind": "page",
+          "title": "Home page",
+          "updatedAt": "2026-10-31T15:00:00.000Z",
+          "thumb": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAACKADAAQAAAABAAAACAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgACAAIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMACQkJCQkJEAkJEBYQEBAWHhYWFhYeJh4eHh4eJi4mJiYmJiYuLi4uLi4uLjc3Nzc3N0BAQEBASEhISEhISEhISP/bAEMBCwwMEhESHxERH0szKjNLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS//dAAQAAf/aAAwDAQACEQMRAD8A1KKKK8Y9k//Z"
+        },
+        {
+          "path": "decks/pitch.slides.md",
+          "kind": "slides",
+          "title": "Pitch",
+          "count": 6,
+          "updatedAt": "2026-10-31T14:00:00.000Z"
+        }
+      ],
+      "meetings": [],
+      "questions": [],
+      "charter": {
+        "role": "employee",
+        "step": "day",
+        "involve": "decisions",
+        "roleChosen": true,
+        "parts": [
+          {
+            "field": "what",
+            "heading": "What this loop is",
+            "hint": "In a sentence",
+            "group": "The loop",
+            "text": "A one-page site for the bakery, with preorders."
+          },
+          {
+            "field": "done",
+            "heading": "Done when",
+            "hint": "How you’ll know",
+            "group": "Goals",
+            "text": ""
+          }
+        ],
+        "startedFrom": {
+          "kind": "starting-point",
+          "repo": "bakers/site-kit",
+          "name": "Bakery site",
+          "draft": false
+        }
+      },
+      "plan": {
+        "title": "Crumb and Co website",
+        "goal": "Preorders by Friday.",
+        "phases": [
+          {
+            "title": "Launch",
+            "tasks": [
+              {
+                "id": "task_a1",
+                "text": "Preorder button",
+                "status": "done"
+              },
+              {
+                "id": "task_b2",
+                "text": "Hours on phones",
+                "status": "doing"
+              },
+              {
+                "id": "task_c3",
+                "text": "Menu page",
+                "status": "todo"
+              }
+            ]
+          }
+        ]
+      },
+      "standard": "## What good looks like\nWarm, quick, and the preorder is one tap away.",
+      "decisions": [
+        {
+          "id": "dec_1",
+          "text": "Use the drawn emblem",
+          "meeting": "mtg_2026_10_28_crumb"
+        }
+      ],
+      "feedback": [
+        {
+          "id": "fb_k2x9",
+          "text": "Make the preorder button green.",
+          "state": "queued"
+        },
+        {
+          "id": "fb_a1b2",
+          "text": "Bigger bakery name.",
+          "state": "done",
+          "meeting": "mtg_2026_10_28_crumb"
+        }
+      ],
+      "exports": [
+        {
+          "path": "budget.csv",
+          "app": "Google Sheets",
+          "url": "https://docs.google.com/spreadsheets/d/abc",
+          "exportedAt": "2026-10-31T13:00:00.000Z"
+        }
+      ]
+    }
+  }
+}

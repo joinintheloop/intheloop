@@ -1,0 +1,218 @@
+name: InLoopiOS
+options:
+  bundleIdPrefix: com.intheloop
+  deploymentTarget:
+    iOS: "18.0"
+# Release (ADR-052): signing, the version and the build number live in Config/Base.xcconfig,
+# with the team in a gitignored Config/Local.xcconfig.
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+packages:
+  InLoopKit:
+    path: Packages/InLoopKit
+targets:
+  InLoopiOS:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/InLoopiOS
+      # ios-save (ADR-057): the Save sheet, shared with the share extension.
+      - Sources/SaveShared
+      # The protocol fixtures (and the demo set), for INLOOP_FIXTURES=1 runs: screenshots, the demo video.
+      - path: Fixtures
+        type: folder
+        buildPhase: resources
+      # Connect's Firebase project (public identifiers; the security rules decide access).
+      - path: Resources/GoogleService-Info.plist
+        buildPhase: resources
+      # ios-background (ADR-051): the Live Activity's attributes, shared with InLoopWidgets.
+      - Sources/Shared
+      # Release (ADR-052): the icon, accent and launch colors; the privacy manifest.
+      - path: Resources/Assets.xcassets
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: InLoopKit
+      # ios-background (ADR-051): the call pill's widget extension, embedded.
+      - target: InLoopWidgets
+      # ios-save (ADR-057): "Save to In the Loop" in the share sheet, embedded.
+      - target: InLoopShare
+      # ADR-088: sharing the screen live in a meeting, iOS's broadcast upload extension, embedded.
+      - target: InLoopBroadcast
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.intheloop.ios
+        PRODUCT_NAME: In the Loop
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: In the Loop
+        # Landscape is for the meeting only; everything else stays upright (Orientation in CallSheets.swift).
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "In the Loop listens while you're unmuted in a meeting, so you can talk to Claude. What you say becomes words on this iPhone."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "In the Loop turns what you say in a meeting into words on this iPhone, and sends only the words to your Mac."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "In the Loop finds your Mac on this Wi-Fi so you can see your loops and meetings."
+        INFOPLIST_KEY_NSCameraUsageDescription: "In the Loop reads the pairing code your Mac shows, and takes the photos you save to a moodboard."
+        TARGETED_DEVICE_FAMILY: "1"
+        # ios-background (ADR-051): the meeting's Live Activity.
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        # Release (ADR-052). Signing itself is in Config/Base.xcconfig.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: Resources/InLoopiOS.entitlements
+    info:
+      path: Resources/Info.plist
+      properties:
+        # ios-background (ADR-051): a meeting on the phone keeps going when it locks.
+        UIBackgroundModes: [audio]
+        NSBonjourServices: ["_inloop._tcp"]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.intheloop.ios.pair
+            CFBundleURLSchemes: [inloop]
+        # Release (ADR-052): versions from Config/Base.xcconfig; launch on the paper color;
+        # encryption is standard and the OS's own (CryptoKit, TLS), so exempt.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        InLoopGitCommit: $(INLOOP_GIT_COMMIT)
+        # ios-save (ADR-057): the App Group shared with the share extension (Config/Base.xcconfig).
+        InLoopAppGroup: $(INLOOP_APP_GROUP)
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+  # ios-background (ADR-051): the meeting in progress on the Lock Screen and in the Dynamic
+  # Island. Only a Live Activity for now; it draws InLoopKit's CallPill.
+  InLoopWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Sources/InLoopWidgets
+      - Sources/Shared
+    dependencies:
+      - package: InLoopKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.intheloop.ios.widgets
+        PRODUCT_NAME: InLoopWidgets
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: In the Loop
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+    info:
+      path: Resources/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: In the Loop
+        # Release (ADR-052): App Store Connect rejects an extension whose versions differ from the app's.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  # ios-save (ADR-057): "Save to In the Loop" in iOS's share sheet. It writes saves to the App
+  # Group and the app delivers them; it never talks to the Mac itself.
+  InLoopShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Sources/InLoopShare
+      - Sources/SaveShared
+      - path: Sources/InLoopiOS/Theme.swift
+    dependencies:
+      - package: InLoopKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.intheloop.ios.share
+        PRODUCT_NAME: InLoopShare
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: In the Loop
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: Resources/InLoopShare.entitlements
+    info:
+      path: Resources/Share-Info.plist
+      properties:
+        CFBundleDisplayName: In the Loop
+        # Release (ADR-052): the same versions as the app.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        InLoopAppGroup: $(INLOOP_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareViewController
+          NSExtensionAttributes:
+            # Pictures (Photos, screenshots), web pages and links (Safari), and text.
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+  # ADR-088: sharing your screen live in a meeting. iOS's broadcast upload extension: it keeps
+  # the latest frame, downscaled, in the App Group, and the app picks what Claude sees. It never
+  # talks to the Mac itself.
+  InLoopBroadcast:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Sources/InLoopBroadcast
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: InLoopKit
+      - sdk: ReplayKit.framework
+      - sdk: CoreImage.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.intheloop.ios.broadcast
+        PRODUCT_NAME: InLoopBroadcast
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: In the Loop
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: Resources/InLoopBroadcast.entitlements
+    info:
+      path: Resources/Broadcast-Info.plist
+      properties:
+        CFBundleDisplayName: In the Loop
+        # Release (ADR-052): the same versions as the app.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        InLoopAppGroup: $(INLOOP_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+  # ios-save (ADR-057): the share sheet and Save, driven like a person would (screenshots and
+  # the live check). Its own scheme, so `InLoopiOS`'s tests stay headless.
+  InLoopUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: InLoopiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.intheloop.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: InLoopiOS
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  InLoopiOS:
+    build:
+      targets:
+        InLoopiOS: all
+    test:
+      targets:
+        - package: InLoopKit/InLoopKitTests
+  InLoopUITests:
+    build:
+      targets:
+        InLoopiOS: all
+        InLoopUITests: [test]
+    test:
+      targets:
+        - InLoopUITests

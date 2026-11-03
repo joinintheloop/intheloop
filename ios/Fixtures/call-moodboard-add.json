@@ -1,0 +1,18 @@
+{
+  "v": 2,
+  "id": "fx-call-moodboard-add",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "moodboard:add",
+    "args": [
+      null,
+      {
+        "kind": "color",
+        "color": "#E8A33D",
+        "why": "The crust"
+      }
+    ]
+  }
+}

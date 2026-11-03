@@ -1,12 +1,20 @@
-import { cpSync, existsSync, mkdirSync, renameSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+} from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { inloopHome } from '../config.js';
 import { PACKAGE_ROOT } from '../version.js';
-import { ensureHomeBrain, NOTES } from './brain.js';
+import { ensureHomeBrain, NOTES, sharedMemories } from './brain.js';
 import { commit, gitInit } from './git.js';
-import { listLoops, personalLoopsDir } from './loops.js';
+import { type Loop, listLoops, OPEN_LOOP, personalLoopsDir } from './loops.js';
 import { formatPlan } from './plan.js';
-import { ProjectStore } from './store.js';
+import { DESCRIPTION_MAX, type PastOrigin, ProjectStore } from './store.js';
 
 const TEMPLATE = join(PACKAGE_ROOT, 'templates', 'project');
 
@@ -23,22 +31,69 @@ export function openProject(name: string, home = inloopHome()): ProjectStore {
   return new ProjectStore(dir);
 }
 
+export interface CreateProjectOptions {
+  /** The name as the person wrote it, in any language; the folder name is only storage (Codex 38). */
+  title?: string;
+  /** The loop to start from (website, event…; ADR-024). None: the open loop (ADR-034). */
+  loop?: string;
+  /** The older name for `loop`. */
+  kind?: string;
+  /** Makes it a sub-project that shares this project's brain (ADR-017). */
+  parent?: string;
+  /** What the person wrote they want to work on; the first meeting starts from it. */
+  description?: string;
+  /** Meeting length and how often, as picked when starting; kept only where they differ. */
+  lengthMinutes?: number;
+  frequency?: string;
+  /**
+   * Copies a starting point in (ADR-065) before the first commit, and says where it came from in
+   * that commit: "owner/repo@sha".
+   */
+  seed?: (store: ProjectStore) => void | Promise<void>;
+  startedFrom?: string;
+  /**
+   * Started from the person's past work or an idea Claude suggested (ADR-064): kept as
+   * `project.json` `startedFrom`, the same field a starting point uses, told apart by `kind`.
+   */
+  origin?: PastOrigin;
+}
+
+/**
+ * Gives a project made before a skill existed the template's newer skills (ADR-058), so an older
+ * project gets the craft skills too. Only missing ones: a project's own copies are left alone.
+ * The builder can't write `.claude/`, so this is the app's job, done before each build.
+ */
+export function addMissingSkills(dir: string): string[] {
+  const from = join(TEMPLATE, '.claude', 'skills');
+  const to = join(dir, '.claude', 'skills');
+  if (!existsSync(from)) return [];
+  const added: string[] = [];
+  for (const name of readdirSync(from)) {
+    if (existsSync(join(to, name))) continue;
+    cpSync(join(from, name), join(to, name), { recursive: true });
+    added.push(name);
+  }
+  return added;
+}
+
 /**
  * Creates `<home>/<name>/` from the template as its own git repo, with one initial commit.
- * `loop` picks the loop (website, event, business…; ADR-024; `kind` is the older name for the
- * same option); `parent` makes it a sub-project that shares the parent's brain (ADR-017).
+ * With no loop picked it runs in the open loop, whose first meeting agrees the project's own
+ * loop with the person (ADR-034).
  */
 export async function createProject(
   name: string,
   home = inloopHome(),
-  opts: { loop?: string; kind?: string; parent?: string } = {},
+  opts: CreateProjectOptions = {},
 ): Promise<ProjectStore> {
   // The person's own brain lives beside the projects. (An older project already named "brain"
   // still opens; only new ones can't take the name.)
-  if (name === 'brain') throw new Error('"brain" is reserved; pick another name');
+  // Folders of their own in the home: the brain, and the account's moodboard (ADR-056).
+  if (name === 'brain' || name === 'moodboard')
+    throw new Error(`"${name}" is reserved; pick another name`);
   const dir = projectDir(name, home);
   if (existsSync(dir)) throw new Error(`${dir} already exists`);
-  const loopId = opts.loop ?? opts.kind ?? 'website';
+  const loopId = opts.loop ?? opts.kind ?? OPEN_LOOP;
   if (!listLoops({ personal: personalLoopsDir(home) }).some((l) => l.id === loopId)) {
     throw new Error(`no loop "${loopId}"`);
   }
@@ -52,25 +107,112 @@ export async function createProject(
   renameSync(join(dir, 'gitignore'), join(dir, '.gitignore'));
 
   const store = new ProjectStore(dir);
-  store.write('plan.md', formatPlan({ title: name, goal: '', phases: [] }));
+  // The plan's title is what Home shows: the person's own words when they gave a name.
+  const title = opts.title?.replace(/\s+/g, ' ').trim().slice(0, 80) || name;
+  store.write('plan.md', formatPlan({ title, goal: '', phases: [] }));
   store.write('feedback.md', '# Feedback\n');
   store.write('questions.md', '# Open questions\n');
   store.write('decisions.md', '# Decisions\n');
   store.write('memory.md', '# What I have learned about working with you\n');
   store.write('preferences.json', '{}\n');
   store.write('sessions.json', `${JSON.stringify({ meetings: [] }, null, 2)}\n`);
+  const description = opts.description?.trim().slice(0, DESCRIPTION_MAX);
   store.write(
     'project.json',
-    `${JSON.stringify({ loop: loopId, ...(opts.parent && { parent: opts.parent }) }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        loop: loopId,
+        ...(opts.parent && { parent: opts.parent }),
+        ...(description && { description }),
+        ...(opts.origin && { startedFrom: opts.origin }),
+      },
+      null,
+      2,
+    )}\n`,
   );
   store.write(NOTES, '# Notes for this project\n');
+  saveStartingRhythm(store, opts);
   ensureHomeBrain(home);
   mkdirSync(join(dir, 'transcripts'), { recursive: true });
   mkdirSync(join(dir, 'meetings'), { recursive: true });
 
+  if (opts.seed) {
+    try {
+      await opts.seed(store);
+    } catch (e) {
+      // A half-made project would show on Home; take it away and say why.
+      rmSync(dir, { recursive: true, force: true });
+      throw e;
+    }
+  }
+
   await gitInit(dir);
-  await commit(dir, `Start project ${name}`, { 'InLoop-Event': 'project-created' });
+  await commit(
+    dir,
+    opts.startedFrom
+      ? `Start project ${name}, started from ${opts.startedFrom}`
+      : `Start project ${name}`,
+    {
+      'InLoop-Event': 'project-created',
+      ...(opts.startedFrom && { 'InLoop-Started-From': opts.startedFrom }),
+    },
+  );
   return store;
+}
+
+/**
+ * The meeting length and frequency a new project in `loop` would use before anyone changes
+ * them: the shipped default, then the loop's, then what was learned for every project. The
+ * start sheet shows these, so an untouched sheet shows what the project will really do.
+ */
+export function startingRhythm(
+  loop: Pick<Loop, 'defaults'>,
+  home = inloopHome(),
+): { lengthMinutes: number; frequency: string } {
+  const shipped = JSON.parse(
+    readFileSync(join(PACKAGE_ROOT, 'templates', 'defaults', 'preferences.json'), 'utf8'),
+  ) as { meeting?: { lengthMinutes?: number; frequency?: string } };
+  let lengthMinutes = loop.defaults.meeting?.lengthMinutes ?? shipped.meeting?.lengthMinutes ?? 25;
+  let frequency = loop.defaults.meeting?.frequency ?? shipped.meeting?.frequency ?? 'every 2 days';
+  for (const m of sharedMemories(home)) {
+    const n = Number(m.attrs.value);
+    if (m.attrs.key === 'meeting.lengthMinutes' && Number.isInteger(n) && n >= 5 && n <= 180)
+      lengthMinutes = n;
+    if (m.attrs.key === 'meeting.frequency' && m.attrs.value?.trim())
+      frequency = m.attrs.value.trim().slice(0, 40);
+  }
+  return { lengthMinutes, frequency };
+}
+
+/**
+ * The meeting length and frequency picked when starting, kept as preferences learned in this
+ * project, and only where they differ from what the project would use anyway. Being learned
+ * rather than set, anything the person says in a later meeting (`remember`) overrides them.
+ */
+function saveStartingRhythm(store: ProjectStore, opts: CreateProjectOptions): void {
+  const prefs = store.preferences();
+  const length = opts.lengthMinutes;
+  if (
+    length !== undefined &&
+    Number.isInteger(length) &&
+    length >= 5 &&
+    length <= 180 &&
+    prefs['meeting.lengthMinutes'] !== length
+  )
+    store.addMemory({
+      text: `Meetings of ${length} minutes`,
+      evidence: 'picked when starting the project',
+      key: 'meeting.lengthMinutes',
+      value: String(length),
+    });
+  const frequency = opts.frequency?.trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (frequency && prefs['meeting.frequency'] !== frequency)
+    store.addMemory({
+      text: `Meet ${frequency}`,
+      evidence: 'picked when starting the project',
+      key: 'meeting.frequency',
+      value: frequency,
+    });
 }
 
 /** A sub-project's parent, whose brain it shares; undefined for a top-level project. */

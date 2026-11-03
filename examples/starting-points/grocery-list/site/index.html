@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4a37">
+  <title>Our groceries</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <p class="kicker">The Parker house · this week</p>
+    <h1>Groceries</h1>
+    <p class="tally"><span id="left">0</span> to get · <span id="got">0</span> in the basket</p>
+    <form class="add" id="add" autocomplete="off">
+      <label class="sr" for="item">Add something</label>
+      <input id="item" name="item" placeholder="Add something… (milk, basil)" maxlength="60">
+      <label class="sr" for="aisle">Aisle</label>
+      <select id="aisle" name="aisle"></select>
+      <button type="submit">Add</button>
+    </form>
+  </header>
+
+  <main>
+    <section class="aisles" id="aisles" aria-label="The list, by aisle"></section>
+
+    <section class="dinner" aria-labelledby="dinner-h">
+      <div class="dinner-head">
+        <h2 id="dinner-h">What’s for dinner?</h2>
+        <p>Pick a night. Tap a meal and what it needs goes on the list.</p>
+      </div>
+      <div class="meals" id="meals"></div>
+    </section>
+
+    <p class="clear-row"><button class="quiet" id="clear" type="button">Take the ticked things off</button></p>
+  </main>
+
+  <footer class="foot">
+    <p>Kept on this phone. Made with In the Loop.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

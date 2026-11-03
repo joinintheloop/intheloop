@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The broadcast extension's entitlements (ADR-088): only the App Group it shares with the app,
+  where it keeps the latest frame of a live screen share and reads whether a meeting is on. The
+  id is INLOOP_APP_GROUP in Config/Base.xcconfig. Its App ID (com.intheloop.ios.broadcast) needs
+  the App Group capability, as the share extension's does (docs/phone/RELEASE.md, "App Group").
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(INLOOP_APP_GROUP)</string>
+	</array>
+</dict>
+</plist>

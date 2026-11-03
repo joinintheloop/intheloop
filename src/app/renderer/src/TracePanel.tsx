@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { stripWrapper } from '../../shared/errors';
 import type {
   InLoopApi,
   ProjectSummary,
@@ -7,7 +8,10 @@ import type {
   TimelineItem,
   Why,
 } from '../../shared/ipc';
-import { cleanError, GIVE_UP_MS, LoadError, Pending, Skeleton, withTimeout } from './Loading';
+import { formatTime, formatWhen } from '../../shared/when';
+import { GIVE_UP_MS, LoadError, Pending, Skeleton, withTimeout } from './Loading';
+import { MenuButton } from './MenuButton';
+import { useDialog } from './Sheet';
 
 /**
  * The trace viewer: the back of the room. Every meeting, live edit and build is a run with a
@@ -44,7 +48,8 @@ const REASON_SOURCES: Record<string, string> = {
 };
 
 const api = (window as unknown as { inloop: InLoopApi }).inloop;
-const errText = cleanError;
+// The trace is the back of the room: it keeps the technical message, minus the IPC wrapper.
+const errText = (e: unknown) => stripWrapper((e as Error).message);
 const SLOW = 'The trace took too long to read. Try again in a moment.';
 /** Still being written: no end yet, and not one that stopped without finishing. */
 const running = (r: RunInfo) => r.outcome === undefined && !r.interrupted;
@@ -53,13 +58,7 @@ const k = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${n}`;
 const tokensLabel = (r: RunInfo) =>
   `${k(r.tokens.input + r.tokens.output + r.tokens.cached)} tokens`;
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+const when = (iso: string) => formatWhen(iso);
 
 export function TracePanel(props: {
   project?: string;
@@ -172,13 +171,10 @@ export function TracePanel(props: {
     return () => clearInterval(t);
   }, [polling, loadRun, loadRuns]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') props.onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [props.onClose]);
+  // Modal like a sheet (focus in, Tab kept inside, the window behind inert, focus back on close),
+  // and Esc is the trace's: the meeting under it keeps going but doesn't also stop Claude.
+  const box = useRef<HTMLDivElement>(null);
+  const onDialogKey = useDialog(box, props.onClose);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -205,21 +201,24 @@ export function TracePanel(props: {
   };
 
   return (
-    <div className="trace" role="dialog" aria-label="Trace viewer">
+    <div
+      ref={box}
+      className="trace"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Trace viewer"
+      tabIndex={-1}
+      onKeyDown={onDialogKey}
+    >
       <header className="trace-head" data-drag-region>
         <h2>Trace</h2>
-        <select
-          value={project}
-          onChange={(e) => changeProject(e.target.value)}
-          aria-label="Project"
+        <MenuButton
           className="trace-project"
-        >
-          {projects.map((p) => (
-            <option key={p.name} value={p.name}>
-              {p.title}
-            </option>
-          ))}
-        </select>
+          label="Project"
+          value={project}
+          options={projects.map((p) => ({ value: p.name, label: p.title }))}
+          onChange={changeProject}
+        />
         <p className="trace-hint">
           Every meeting, live edit and build, and why each change was made.
         </p>
@@ -231,7 +230,7 @@ export function TracePanel(props: {
       <nav className="trace-runs" aria-label="Runs">
         {groups === null &&
           (runsError ? (
-            <LoadError className="trace-load-error" message={runsError} onRetry={loadRuns} />
+            <LoadError className="trace-load-error" message={runsError} onRetry={loadRuns} raw />
           ) : (
             <Skeleton rows={4} className="trace-skel" label="Reading the runs" />
           ))}
@@ -250,7 +249,7 @@ export function TracePanel(props: {
         {!run &&
           (runId || (groups === null && !runsError)) &&
           (runError ? (
-            <LoadError className="trace-load-error" message={runError} onRetry={loadRun} />
+            <LoadError className="trace-load-error" message={runError} onRetry={loadRun} raw />
           ) : (
             <Skeleton rows={6} className="trace-skel spine-skel" label="Reading this run" />
           ))}
@@ -324,7 +323,7 @@ export function TracePanel(props: {
                   </button>
                 </li>
               ))}
-              {shown.length === 0 && <li className="trace-empty">Nothing here.</li>}
+              {shown.length === 0 && <li className="trace-empty">Nothing here</li>}
             </ol>
           </>
         )}
@@ -370,7 +369,7 @@ function RunRow(props: {
       </span>
       <span className="run-sub">
         {props.child
-          ? `${r.title === ROLE_NAMES[r.role] ? '' : `${ROLE_NAMES[r.role]}, `}${new Date(r.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
+          ? `${r.title === ROLE_NAMES[r.role] ? '' : `${ROLE_NAMES[r.role]}, `}${formatTime(r.startedAt)}`
           : when(r.startedAt)}
         {running(r) && ', running'}
         {r.interrupted && ', interrupted'}
@@ -428,7 +427,7 @@ function Inspector({ item, onFollow }: { item: TimelineItem; onFollow: (r: strin
               <pre className={t.result.isError ? 'bad' : ''}>{t.result.content.slice(0, 4000)}</pre>
             </>
           )}
-          {!t.result && <p className="meta">No result recorded.</p>}
+          {!t.result && <p className="meta">No result recorded</p>}
         </>
       ) : (
         item.detail && (
@@ -471,6 +470,7 @@ function WhyView(props: {
         className="trace-load-error"
         message={error}
         onRetry={() => setAttempt((a) => a + 1)}
+        raw
       />
     );
   if (!w) return <Pending className="trace-pending" label="Following the change back" />;

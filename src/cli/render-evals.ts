@@ -1,3 +1,4 @@
+import type { Scorecard } from '../core/evals/presentation.js';
 import type { RunSummary } from '../core/evals/replay.js';
 import type { CaseResult } from '../core/evals/runner.js';
 import { type CheckDelta, type SuiteResult, summarize } from '../core/evals/suite.js';
@@ -15,6 +16,13 @@ export function formatCase(r: CaseResult, billing: 'subscription' | 'api' = 'api
       `   ${c.pass ? color.green('✓') : color.red('✗')} ${c.label}${color.dim(`: ${c.detail.slice(0, 160)}`)}`,
   );
   if (r.error) lines.unshift(`   ${color.red(`error: ${r.error}`)}`);
+  if (r.presentation)
+    lines.push(
+      formatPresentation(r.presentation)
+        .split('\n')
+        .map((l) => `   ${l}`)
+        .join('\n'),
+    );
   lines.push(color.dim(`   runs: ${r.runIds.join(', ')}  project: ${r.projectDir}`));
   return [head, ...lines].join('\n');
 }
@@ -90,6 +98,59 @@ export function formatRunDiff(a: RunSummary, b: RunSummary, la: string, lb: stri
   for (const [k, x, y] of rows) {
     const changed = x !== y && k !== 'run';
     lines.push(`${k.padEnd(26)}${x.padEnd(34)}${changed ? color.yellow(y) : y}`);
+  }
+  return lines.join('\n');
+}
+
+const n10 = (v: number | null) => (v === null ? '  – ' : v.toFixed(1).padStart(4));
+
+/** One meeting's presentation scorecard (ADR-043), the person's rating beside it. */
+export function formatPresentation(card: Scorecard): string {
+  const s = card.scores;
+  const p = card.pointing;
+  const pace = card.pacing;
+  const d = card.decisions;
+  const lines = [
+    color.bold(
+      `Presentation  overall ${card.overall === null ? '–' : `${card.overall}/10`}${card.rating ? `   person ${card.rating.score}/5${card.rating.note ? ` "${card.rating.note}"` : ''} (not in the score)` : '   person: no rating'}`,
+    ),
+    `  decided    ${n10(s.decided)}  ${d.reached} reached of ${Math.max(d.asked, d.planned ?? 0)} (asked ${d.asked}${d.planned === null ? '' : `, planned ${d.planned}`})${d.firstSeconds === null ? '' : `, first at ${Math.round(d.firstSeconds)}s`}`,
+    `  matched    ${n10(s.matched)}  ${card.claims.count} claim(s), ${card.claims.unreceipted.length} without a commit, ${card.claims.overclaims.length} calling partial work done${card.judge && !card.judge.error ? `; judge ${card.judge.matched}/10` : ''}`,
+    `  clarity    ${n10(s.clarity)}  ${card.judge ? (card.judge.error ? color.red(`judge error: ${card.judge.error}`) : 'judge') : color.dim('not judged (--judge)')}`,
+    `  pointing   ${n10(s.pointing)}  ${p.hits}/${p.anchored} beats on their anchor${p.onScreen === null ? color.dim(' (on screen not checked)') : ''}; orb presented ${p.segmentsPresented}/${p.segmentsWithBeats} segments with beats`,
+    `  pacing     ${n10(s.pacing)}  ${pace.hostWords} words, ${pace.wordsPerMinute ?? '–'} wpm, ${pace.medianSecondsPerSegment ?? '–'}s per segment (median), longest monologue ${pace.longestMonologue} words, longest wait ${pace.longestWaitSeconds ?? '–'}s (median ${pace.medianWaitSeconds ?? '–'}s)${card.simulated ? color.dim(' (clock: scripted, speech estimated)') : ''}`,
+    `  interrupts ${n10(s.interruptions)}  ${card.interruptions.yielded}/${card.interruptions.count} yielded${card.interruptions.details.length ? ` (${card.interruptions.details.map((x) => `${x.line}: ${x.why}`).join('; ')})` : ''}`,
+    `  beats      ${card.beats.heard}/${card.beats.queued} heard${card.beats.lost.length ? `, never heard: ${card.beats.lost.slice(0, 5).join(', ')}` : ''}`,
+  ];
+  for (const m of p.misses.slice(0, 5)) lines.push(color.yellow(`  ! missed ${m}`));
+  for (const c of card.claims.overclaims.slice(0, 3))
+    lines.push(color.yellow(`  ! partial work called done: "${c.slice(0, 120)}"`));
+  for (const c of card.claims.unreceipted.slice(0, 3))
+    lines.push(color.yellow(`  ! claim with no commit behind it: "${c.slice(0, 120)}"`));
+  if (card.judge?.rationale)
+    lines.push(color.dim(`  judge: ${card.judge.rationale.replace(/\s+/g, ' ').slice(0, 400)}`));
+  return lines.join('\n');
+}
+
+/** Per case, the scorecards' averages over repeats: the presentation baseline. */
+export function formatPresentationTable(result: SuiteResult): string {
+  const byName = new Map<string, Scorecard[]>();
+  for (const c of result.cases)
+    if (c.presentation) byName.set(c.name, [...(byName.get(c.name) ?? []), c.presentation]);
+  if (!byName.size) return '';
+  const avg = (xs: (number | null)[]) => {
+    const v = xs.filter((x): x is number => x !== null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const lines = [
+    color.bold('\nPresentation scorecard (averages over runs; the rating is never in it)'),
+    `${'case'.padEnd(34)} runs overall decided matched clarity pointing pacing interrupts`,
+  ];
+  for (const [name, cards] of byName) {
+    const col = (f: (c: Scorecard) => number | null) => n10(avg(cards.map(f))).padStart(7);
+    lines.push(
+      `${name.padEnd(34)} ${String(cards.length).padStart(4)} ${col((c) => c.overall)} ${col((c) => c.scores.decided)} ${col((c) => c.scores.matched)} ${col((c) => c.scores.clarity)} ${col((c) => c.scores.pointing).padStart(8)} ${col((c) => c.scores.pacing).padStart(6)} ${col((c) => c.scores.interruptions).padStart(10)}`,
+    );
   }
   return lines.join('\n');
 }

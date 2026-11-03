@@ -1,0 +1,180 @@
+{
+  "at": "2026-10-31T09:21:55.135Z",
+  "prompts": {
+    "files": {
+      "builder.md": "e1a3bf756ec1dcf0",
+      "host-transcript.md": "f03ddd0b0ef54bf4",
+      "host.md": "bd25a582164727e5",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "c7f016cfbfaeab71",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "c994af31191a168b"
+    },
+    "hash": "818850d704ce59b1",
+    "git_sha": "bb4dc69",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "after-board-quality-3",
+  "cases": [
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b(?! (a |an |one |the |that |this )?(plan )?(tasks?|notes?|questions?|steps?)\\b)|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "4 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.006228370000000002,
+      "tokens": 190420,
+      "durationMs": 20367,
+      "runIds": [
+        "run_01m68m551qx16wen30mbkfsk0e"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b(?! (a |an |one |the |that |this )?(plan )?(tasks?|notes?|questions?|steps?)\\b)|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00392479,
+      "tokens": 145936,
+      "durationMs": 24997,
+      "runIds": [
+        "run_01m68m5rrb80g5jdg1fqa0s24v"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b(?! (a |an |one |the |that |this )?(plan )?(tasks?|notes?|questions?|steps?)\\b)|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00435288,
+      "tokens": 162214,
+      "durationMs": 22628,
+      "runIds": [
+        "run_01m68m6hjnbwbpjqywphars1hk"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b(?! (a |an |one |the |that |this )?(plan )?(tasks?|notes?|questions?|steps?)\\b)|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00375007,
+      "tokens": 129994,
+      "durationMs": 25754,
+      "runIds": [
+        "run_01m68m785jn3w0mkb79wepv50d"
+      ]
+    }
+  ]
+}

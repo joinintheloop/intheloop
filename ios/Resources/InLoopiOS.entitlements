@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The app's entitlements (docs/phone/RELEASE.md, "Entitlements"). Local network, camera,
+  microphone and speech need only Info.plist strings, and the Keychain works with the default
+  access group. The one key in use is the App Group the share extension drops saves into
+  (ADR-057; its id is INLOOP_APP_GROUP in Config/Base.xcconfig, and RELEASE.md's "App Group"
+  step registers it). Each key below makes signing fail until the App ID has that capability, so
+  add one only after its step in RELEASE.md:
+
+    com.apple.developer.device-information.user-assigned-device-name  <true/>
+        Lets UIDevice.name be "Jack's iPhone" instead of "iPhone", for the Mac's list and its
+        Approve card. Needs Apple's approval (a request form), then the capability on the App ID.
+    aps-environment  <string>development</string>  (Xcode switches it to production on export)
+        Push, for a meeting starting while the app is closed (ADR-048's "revisit"). Needs an APNs
+        key and the Push Notifications capability.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(INLOOP_APP_GROUP)</string>
+	</array>
+</dict>
+</plist>

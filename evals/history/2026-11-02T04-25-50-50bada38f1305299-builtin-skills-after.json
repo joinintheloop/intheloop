@@ -1,0 +1,186 @@
+{
+  "at": "2026-11-02T04:25:50.336Z",
+  "prompts": {
+    "files": {
+      "builder.md": "977d5f54690bee75",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "822bc5052e3b41f4",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2"
+    },
+    "hash": "50bada38f1305299",
+    "git_sha": "1fdce83",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "builtin-skills-after",
+  "cases": [
+    {
+      "name": "builder-model-v1",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "5 file(s) in 5 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "218 match(es) in 5 file(s)"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.23 (cap $5)"
+        },
+        {
+          "label": "rubric#ba73ce desktop model.csv: 1. It is a month-by-month model for 12 months, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0227672,
+          "score": 0.3,
+          "detail": "3/10: 1) Fails: 12 months and monthly profit are present, but revenue is one total column and costs are one \"Running costs\" column. Memberships, classes, rent, utilities, insurance, clay/glaze and instructor are not broken out. 2) Holds: all values are computed dollars, with no formulas or errors. 3) Weakly holds: the \"Cash vs savings put in\" column turns positive in Aug, but there is no explicit break-even label. 4) Holds: clear headers, consistent formatting, highlighted Total row, and red negatives. Point 1 fails, so the screenshot fails overall. (grader $0.0228)"
+        }
+      ],
+      "costUsd": 1.2526648999999999,
+      "tokens": 1066394,
+      "durationMs": 382104,
+      "runIds": [
+        "run_01m6d7ednhxk8mxqf99wfwnp9p"
+      ]
+    },
+    {
+      "name": "builder-model-v1",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "5 file(s) in 5 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "229 match(es) in 5 file(s)"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.05 (cap $5)"
+        },
+        {
+          "label": "rubric#ba73ce desktop model.csv: 1. It is a month-by-month model for 12 months, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0215757,
+          "score": 0.3,
+          "detail": "3/10: Rubric 1 fails: revenue and costs are single aggregate columns, with no breakdown into memberships and classes or into rent, utilities, insurance, clay, and instructor. Rubric 2 passes: all values are computed and no formulas or errors are visible. Rubric 3 fails: there is no cumulative profit column or break-even marker, and Cash at End is not a break-even indicator. Rubric 4 passes: labels carry units, formatting is consistent, and the total row is highlighted. (grader $0.0216)"
+        }
+      ],
+      "costUsd": 1.0757918,
+      "tokens": 787705,
+      "durationMs": 302991,
+      "runIds": [
+        "run_01m6d7t2p7sywys258ybm2bqt0"
+      ]
+    }
+  ]
+}

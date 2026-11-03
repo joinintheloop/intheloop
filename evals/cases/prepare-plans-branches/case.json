@@ -3,6 +3,7 @@
   "description": "After a build with two changes and one open either/or question, the planner writes a short meeting plan that covers both changes, turns the question into a decision, and plans what happens after each answer.",
   "origin": "ADR-016: the meeting runs on a fast model, so decisions and their follow-ups are planned before the meeting.",
   "kind": "prepare",
+  "loop": "website",
   "built": [
     {
       "message": "Put the opening hours at the top of the page, as asked.",

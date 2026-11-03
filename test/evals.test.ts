@@ -63,7 +63,17 @@ describe('scorecard and compare', () => {
   const suite = (passes: boolean[]): SuiteResult => ({
     at: 'x',
     prompts: { files: {}, hash: 'h' },
-    models: { host: 'h', builder: 'b', prep: 'p', grader: 'g' },
+    models: {
+      host: 'h',
+      builder: 'b',
+      prep: 'p',
+      grader: 'g',
+      moodboard: 'm',
+      pastWork: 'w',
+      outerLoop: 'o',
+      visual: 'v',
+      worker: 'k',
+    },
     billing: 'subscription',
     cases: passes.map((p) => ({
       name: 'c1',

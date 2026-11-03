@@ -1,0 +1,21 @@
+{
+  "v": 2,
+  "id": "fx-result-work-point",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-work-point",
+    "ok": true,
+    "result": {
+      "anchor": "{\"page\":\"decks/pitch.slides.md#2\",\"selector\":\"#slide-2 > div.frame > ul > li:nth-of-type(1)\",\"text\":\"Doors open at 7am\",\"scroll\":0.2,\"pinned\":true}",
+      "box": {
+        "x": 24,
+        "y": 322,
+        "w": 342,
+        "h": 30
+      },
+      "text": "Doors open at 7am"
+    }
+  }
+}

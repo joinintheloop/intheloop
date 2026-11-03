@@ -1,0 +1,42 @@
+{
+  "id": "financial-model",
+  "label": "A financial model",
+  "blurb": "The numbers behind a plan: revenue, costs, cash and what has to be true, in a sheet you can change and understand.",
+  "card": { "promise": "The numbers behind a plan, in a sheet you get.", "after": "A working model, and what has to be true" },
+  "tags": [
+    "business",
+    "planning"
+  ],
+  "defaults": {
+    "role": "employee",
+    "step": "day",
+    "involve": "taste",
+    "meeting": {
+      "lengthMinutes": 25,
+      "frequency": "twice a week",
+      "focus": "walk the model and its assumptions, test what-ifs, decide the numbers only you know"
+    }
+  },
+  "firstMeeting": {
+    "opening": "Say in one sentence how this works: I build the model between meetings with every assumption written down, and in meetings we walk it and test what-ifs together. Then ask what the model is for.",
+    "questions": [
+      {
+        "id": "decision",
+        "title": "What it's for",
+        "ask": "What decision will this model help you make: raising money, a price, hiring, whether to start at all?"
+      },
+      {
+        "id": "numbers",
+        "title": "What you know",
+        "ask": "Which numbers do you already know (prices, costs, sales so far), and which are guesses?"
+      },
+      {
+        "id": "horizon",
+        "title": "How far ahead",
+        "ask": "How far ahead should it look, by month or by year?"
+      }
+    ],
+    "moodboard": "a model, a report or a dashboard they've found easy to read, if they have one",
+    "deliverable": "a first model: an assumptions sheet, a monthly sheet that runs on it, and a one-page summary of what has to be true"
+  }
+}

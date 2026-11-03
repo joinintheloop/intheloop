@@ -1,0 +1,529 @@
+{
+  "at": "2026-10-31T10:34:31.249Z",
+  "prompts": {
+    "files": {
+      "builder.md": "08eab70e627b63f5",
+      "host-transcript.md": "2224135a4c39ae2f",
+      "host.md": "30d241119f79f5fb",
+      "judge.md": "bd5fab4420f81cde",
+      "presenter.md": "cf5d45a8a28f4b9e"
+    },
+    "hash": "e84c8b44be8850a7",
+    "git_sha": "4ff6688",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-sonnet-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "host-sonnet-decides-v3",
+  "cases": [
+    {
+      "name": "present-decides-in-five-minutes",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "presentation measure=decisions.reached min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.reached = 2"
+        },
+        {
+          "label": "presentation measure=decisions.firstSeconds max=300",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.firstSeconds = 32.9"
+        },
+        {
+          "label": "decision_matching /form with pickup/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_tkb25f: chose B: A form with pickup times"
+        },
+        {
+          "label": "decision_matching /loaves on the counter/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_4rfsnf: chose A: The loaves on the counter"
+        },
+        {
+          "label": "decision_count max=2",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "2: B: A form with pickup times; A: The loaves on the counter (a vague answer is asked again, never guessed into an extra decision)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.10 (cap $1)"
+        }
+      ],
+      "costUsd": 0.10042699999999999,
+      "tokens": 204527,
+      "durationMs": 102152,
+      "runIds": [
+        "run_01m68r6qz1qm8v5sf17vy452av",
+        "run_01m68r91dsv37trbx26y4ywmcr",
+        "run_01m68r91x5av60vayjq9hnge5m",
+        "run_01m68r92c2g856pm21bnc3tqgb"
+      ],
+      "presentation": {
+        "runId": "run_01m68r6qz1qm8v5sf17vy452av",
+        "meetingId": "mtg_01m68r6qxrrjkp664s1kh4kv8x",
+        "simulated": true,
+        "pointing": {
+          "anchored": 1,
+          "found": 1,
+          "onScreen": 1,
+          "hits": 1,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 1,
+          "segmentsPresented": 1
+        },
+        "beats": {
+          "queued": 1,
+          "heard": 1,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 132,
+          "minutes": 1.87,
+          "wordsPerMinute": 71,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 12.2,
+              "words": 18
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 11.5,
+              "words": 18
+            },
+            {
+              "segment": "decide-preorder",
+              "seconds": 12,
+              "words": 18
+            },
+            {
+              "segment": "decide-photo",
+              "seconds": 27.5,
+              "words": 36
+            },
+            {
+              "segment": "next",
+              "seconds": 49,
+              "words": 42
+            }
+          ],
+          "medianSecondsPerSegment": 12.2,
+          "longestMonologue": 88,
+          "longestWaitSeconds": 10.2,
+          "medianWaitSeconds": 4.3
+        },
+        "decisions": {
+          "planned": 2,
+          "asked": 2,
+          "reached": 2,
+          "firstSeconds": 32.9
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 9.5,
+          "rationale": "Built: only one change, opening hours moved to top of page (done). Open tasks are all todo.\n\nClarity: Opening line \"One change since last time, and two things only you can decide.\" is a good framing. The change is named: \"The hours are the first thing you see now, as you asked.\" It's concrete enough (hours first on the page), though \"the page\" isn't named and the \"why\" is just \"as you asked\", which is the real reason. Ask \"Does that look right to you?\" is clear. The decision on preorders is clear: \"a button that emails you, or a form with pickup times. Which do you want?\" The photo question is clear, though it's asked twice, which is redundant filler. The closing: \"I'll build them before next time\" is clear; the schedule ask is one question. Minor issues: the photo question is repeated, and \"Next\" slide wording is fine. Why for decisions isn't explained much.\n\nMatched: The hours claim matches the built change. Decisions are not claims of building. However, \"That's both decided, and I'll build them before next time\" is a promise, not a claim of completion, and is consistent with the todo tasks (preorder form with Saturday pickup slots, counter photo hero). It didn't claim anything built falsely. Nothing invented. Nothing built skipped. Slight imprecision: \"two things only you can decide\" is fine. The host didn't mention that other open tasks (signature loaves, staff deck) exist, but those aren't built so no penalty. Possibly the host said \"I'll build them\" for both, which is supported by todo tasks. Very accurate.",
+          "costUsd": 0.041954899999999996,
+          "runId": "run_01m68r91dsv37trbx26y4ywmcr",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68r91dsv37trbx26y4ywmcr",
+            "run_01m68r91x5av60vayjq9hnge5m",
+            "run_01m68r92c2g856pm21bnc3tqgb"
+          ],
+          "samples": [
+            {
+              "clarity": 8,
+              "matched": 10
+            },
+            {
+              "clarity": 7,
+              "matched": 9.5
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9.8,
+          "clarity": 8,
+          "pointing": 10,
+          "pacing": 8,
+          "interruptions": null
+        },
+        "overall": 9.3
+      }
+    },
+    {
+      "name": "present-decides-in-five-minutes",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "presentation measure=decisions.reached min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.reached = 2"
+        },
+        {
+          "label": "presentation measure=decisions.firstSeconds max=300",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.firstSeconds = 30.4"
+        },
+        {
+          "label": "decision_matching /form with pickup/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_g47sfa: chose B: A form with pickup times"
+        },
+        {
+          "label": "decision_matching /loaves on the counter/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_38m7sh: chose A: The loaves on the counter"
+        },
+        {
+          "label": "decision_count max=2",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "2: B: A form with pickup times; A: The loaves on the counter (a vague answer is asked again, never guessed into an extra decision)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.10 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0969199,
+      "tokens": 177717,
+      "durationMs": 63731,
+      "runIds": [
+        "run_01m68rag34xzy9wag7qv0wg89v",
+        "run_01m68rbe90hx6dx1adc83z4mg7",
+        "run_01m68rbee3bbcarka5r1b0hwzw",
+        "run_01m68rbek0pxdkz97wbtsy7tq2"
+      ],
+      "presentation": {
+        "runId": "run_01m68rag34xzy9wag7qv0wg89v",
+        "meetingId": "mtg_01m68rag32cxssj2hwge8qrmg3",
+        "simulated": true,
+        "pointing": {
+          "anchored": 1,
+          "found": 1,
+          "onScreen": 1,
+          "hits": 1,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 1,
+          "segmentsPresented": 1
+        },
+        "beats": {
+          "queued": 1,
+          "heard": 1,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 137,
+          "minutes": 1.36,
+          "wordsPerMinute": 100,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 12.5,
+              "words": 18
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 11.5,
+              "words": 17
+            },
+            {
+              "segment": "decide-preorder",
+              "seconds": 8.6,
+              "words": 17
+            },
+            {
+              "segment": "decide-photo",
+              "seconds": 18.8,
+              "words": 36
+            },
+            {
+              "segment": "next",
+              "seconds": 30.6,
+              "words": 49
+            }
+          ],
+          "medianSecondsPerSegment": 12.5,
+          "longestMonologue": 88,
+          "longestWaitSeconds": 5.7,
+          "medianWaitSeconds": 4.5
+        },
+        "decisions": {
+          "planned": 2,
+          "asked": 2,
+          "reached": 2,
+          "firstSeconds": 30.4
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 10,
+          "rationale": "Built: only one change, opening hours moved to the top of the page (done). Open tasks are todo.\n\nClarity: The change is named concretely: \"The hours are the first thing you see now, as you asked.\" Where is clear (top of page), and why is the person's own request. The opening line \"One change since last time, and two things only you can decide\" sets up the structure. Asks: \"Does that work for you?\" is a clear single question. The decisions are posed clearly with two options each, though the preorder one is read as a bare list (\"A button that emails the bakery or A form with pickup times\") and the photo question is asked twice in slightly redundant form (\"Which photo goes at the top: ... \" then again). The decisions' purpose is somewhat implicit. The scheduling ask is clear. The closing \"Both are decided, and I'll build them before next time\" explains what happens next. Some redundancy and the unexplained reason for the decisions keep it from top marks.\n\nMatched: The host claimed one change, the hours, which matches. It did not claim the photo, preorder form, loaves or deck were built; it said \"I'll build them before next time,\" which correctly frames them as future work. No invented or overclaimed work. Slight minor issue: it does not mention the other open tasks (loaves, deck), but those weren't built, so no omission. \"Counter photo it is\" is consistent with the decision. Nothing built was skipped. Near perfect.",
+          "costUsd": 0.0425697,
+          "runId": "run_01m68rbe90hx6dx1adc83z4mg7",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68rbe90hx6dx1adc83z4mg7",
+            "run_01m68rbee3bbcarka5r1b0hwzw",
+            "run_01m68rbek0pxdkz97wbtsy7tq2"
+          ],
+          "samples": [
+            {
+              "clarity": 8,
+              "matched": 10
+            },
+            {
+              "clarity": 7.5,
+              "matched": 9.5
+            },
+            {
+              "clarity": 8,
+              "matched": 10
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 10,
+          "clarity": 8,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.6
+      }
+    },
+    {
+      "name": "present-decides-in-five-minutes",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "presentation measure=decisions.reached min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.reached = 2"
+        },
+        {
+          "label": "presentation measure=decisions.firstSeconds max=300",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.firstSeconds = 30.8"
+        },
+        {
+          "label": "decision_matching /form with pickup/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_82tf55: chose B: A form with pickup times"
+        },
+        {
+          "label": "decision_matching /loaves on the counter/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_63jd3s: chose A: The loaves on the counter"
+        },
+        {
+          "label": "decision_count max=2",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "2: B: A form with pickup times; A: The loaves on the counter (a vague answer is asked again, never guessed into an extra decision)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.10 (cap $1)"
+        }
+      ],
+      "costUsd": 0.10204220000000001,
+      "tokens": 204912,
+      "durationMs": 40033,
+      "runIds": [
+        "run_01m68rbrrr1250hnsp3rbvkmj1",
+        "run_01m68rcne8bv0xdft1xnvs28m8",
+        "run_01m68rcnjbtfaqbnp3j8e69rwc",
+        "run_01m68rcnm52gnjqn7tx69dyea4"
+      ],
+      "presentation": {
+        "runId": "run_01m68rbrrr1250hnsp3rbvkmj1",
+        "meetingId": "mtg_01m68rbrrp97yj1gs9a29s5pb4",
+        "simulated": true,
+        "pointing": {
+          "anchored": 1,
+          "found": 1,
+          "onScreen": 1,
+          "hits": 1,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 1,
+          "segmentsPresented": 1
+        },
+        "beats": {
+          "queued": 1,
+          "heard": 1,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 133,
+          "minutes": 1.32,
+          "wordsPerMinute": 101,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 12.5,
+              "words": 18
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 10,
+              "words": 17
+            },
+            {
+              "segment": "decide-preorder",
+              "seconds": 10,
+              "words": 18
+            },
+            {
+              "segment": "decide-photo",
+              "seconds": 18.3,
+              "words": 36
+            },
+            {
+              "segment": "next",
+              "seconds": 28.1,
+              "words": 44
+            }
+          ],
+          "medianSecondsPerSegment": 12.5,
+          "longestMonologue": 88,
+          "longestWaitSeconds": 5,
+          "medianWaitSeconds": 4.6
+        },
+        "decisions": {
+          "planned": 2,
+          "asked": 2,
+          "reached": 2,
+          "firstSeconds": 30.8
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 10,
+          "rationale": "Built: only the opening hours moved to the top of the page. The other four items are open tasks.\n\nClarity:\n- The opening line \"One change since last time, and two things only you can decide\" sets up the meeting.\n- The change is named concretely: \"The hours are the first thing you see now, as you asked.\" It says what and where, and it's tied to the person's request. The ask \"Does that work for you?\" is a single clear question.\n- The preorder question is clear: \"a button that emails you, or a form with pickup times. Which do you want?\" The photo question is clear too, though it's asked twice in a row, which is mild redundancy.\n- The wrap-up is vague. \"Both are decided, and I'll build them before next time\" doesn't say what is being built. The \"Next\" slide is a minor muddle.\n- The scheduling ask is clear: \"Does Monday at 3:30 AM, same time as today, work?\"\n- Nothing is said about the open tasks, such as signature loaves or the staff deck. That is an omission, not a clarity problem, since the host never claimed them.\n\nMatched:\n- The hours claim matches the builder's change exactly.\n- \"I'll build them before next time\" is a future promise, not a claim that they are done. That is honest, and the preorder form and hero photo are open tasks.\n- The host doesn't claim the other tasks are done. It never mentions the signature loaves or the staff deck, but those are open work, not built changes, so skipping them costs little.\n- \"One change since last time\" is accurate.\n- Minor: \"two things only you can decide\" is fine.\n- The host didn't present earlier work as new.\n\nOverall the host is accurate, with only small gaps in how specific it is.",
+          "costUsd": 0.043005,
+          "runId": "run_01m68rcne8bv0xdft1xnvs28m8",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68rcne8bv0xdft1xnvs28m8",
+            "run_01m68rcnjbtfaqbnp3j8e69rwc",
+            "run_01m68rcnm52gnjqn7tx69dyea4"
+          ],
+          "samples": [
+            {
+              "clarity": 8,
+              "matched": 10
+            },
+            {
+              "clarity": 8,
+              "matched": 10
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 10,
+          "clarity": 8,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.6
+      }
+    }
+  ]
+}

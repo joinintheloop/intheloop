@@ -5,7 +5,11 @@ import { createInterface, type Interface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { stageShots } from '../core/meeting/changes.js';
 import type { Captured, Channel, UserTurn } from '../core/meeting/channels.js';
+import { explainerText } from '../core/meeting/explainer.js';
 import type { DecisionOptionT, StageItem } from '../core/meeting/stage.js';
+import { CHARTER_FIELDS, CHARTER_PARTS } from '../core/project/charter.js';
+import { roleSummary } from '../core/project/roles.js';
+import { ProjectStore } from '../core/project/store.js';
 import { color } from './render.js';
 
 /**
@@ -146,6 +150,29 @@ export class TerminalChannel implements Channel {
           `${tag} ${item.title ? color.bold(item.title) : ''}${item.body ? `\n   ${item.body}` : ''}`,
         );
         break;
+      case 'charter': {
+        // The charter as it stands, from the project (ADR-055).
+        const store = new ProjectStore(this.projectDir);
+        const c = store.charter();
+        const r = store.role();
+        console.log(`${tag} ${color.bold('Loop charter')}`);
+        console.log(`   How Claude works with you: ${roleSummary(r)}`);
+        for (const f of CHARTER_FIELDS) {
+          const mark = item.focus === f ? color.bold('›') : ' ';
+          console.log(
+            `  ${mark} ${CHARTER_PARTS[f].heading}: ${c[f] ? c[f]!.replace(/\s*\n\s*/g, ' / ') : color.dim('…')}`,
+          );
+        }
+        break;
+      }
+      case 'explainer': {
+        const [head, ...rest] = explainerText().split('\n');
+        console.log(`${tag} ${color.bold(head ?? '')}\n${rest.map((l) => `   ${l}`).join('\n')}`);
+        break;
+      }
+      case 'screen':
+        console.log(`${tag} [Your screen]`);
+        break;
     }
   }
 
@@ -173,7 +200,11 @@ export class TerminalChannel implements Channel {
     // People answer in their own words ("neither, let's wait"). Hand that back rather than
     // forcing a pick; nothing gets recorded as a decision.
     this.turn++;
-    return { ok: false, error: `no option picked; the person said instead: "${answer}"` };
+    return {
+      ok: false,
+      error: `no option picked; the person said instead: "${answer}"`,
+      said: answer,
+    };
   }
 
   async confirm(summary: string): Promise<Captured<{ confirmed: boolean }>> {

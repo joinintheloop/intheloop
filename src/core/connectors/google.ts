@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { marked } from 'marked';
-import { kindOf, splitSlides } from '../work/render.js';
+import { kindOf, portableCsv, splitSlides } from '../work/render.js';
 import type { Connectors } from './session.js';
 
 /**
@@ -79,7 +79,8 @@ export async function exportToGoogle(
     file = created(
       await c.call(GOOGLE_TOOLS.createFile, {
         title,
-        textContent: source,
+        // Formulas that read a sibling sheet are sent as their values (ADR-058).
+        textContent: portableCsv(join(projectDir, 'site', path), source),
         contentMimeType: 'text/csv',
       }),
     );

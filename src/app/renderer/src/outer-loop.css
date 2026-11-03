@@ -1,0 +1,619 @@
+/* ── The Outer Loop (ADR-069) ───────────────────────────────────────────────────────────────────
+   The loop around all your loops, in the loop flow's language (loop-flow.css): the pine field
+   with the Open O as structure, the brain dump floating on it like the new loop's box, and a
+   paper panel rising over the field with the interview, the review and what's next. Paper stays
+   paper in dark mode, as the loop sheets do. Amber stays rare: the dot of "you" and nothing else. */
+
+.outer-sheet {
+  /* The field holds the title, the lede and the brain dump; the paper panel rises after it. */
+  --lf-split: 450px;
+}
+.outer-interview-sheet {
+  --lf-split: 100%;
+}
+
+.outer-lede {
+  max-width: 62ch;
+  margin: 2px 0 18px;
+  font: var(--t-body) / 1.5 var(--ui);
+  color: var(--lf-on-field-2);
+}
+
+/* The brain dump: a paper box on the field, its hint and Sort it under it. */
+.outer-dump {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 26px;
+}
+.sheet .outer-dump-box {
+  min-height: 118px;
+  resize: vertical;
+}
+.outer-dump-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.outer-dump-hint {
+  flex: 1;
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  color: var(--lf-on-field-3);
+}
+button.outer-dump-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--lf-paper);
+  color: var(--lf-pine-deep);
+  font: 600 var(--t-body) / 1 var(--ui);
+  box-shadow: 0 10px 24px -14px rgb(5 20 16 / 0.7);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+button.outer-dump-go:hover:not(:disabled) {
+  background: #fff;
+  transform: translateY(-1px);
+}
+button.outer-dump-go:disabled {
+  background: rgb(255 253 249 / 0.32);
+  color: var(--lf-on-field-2);
+  box-shadow: none;
+}
+.outer-dump-go kbd {
+  font: 500 var(--t-meta) var(--ui);
+  opacity: 0.6;
+}
+.outer-sheet .outer-error {
+  color: #ffd9c9;
+}
+.outer-paper .outer-error {
+  color: var(--red-ink);
+}
+
+/* The paper panel that rises over the field. */
+.outer-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 160px;
+  margin: 0 -36px;
+  padding: 24px 36px 30px;
+  border-radius: 24px 24px 0 0;
+  background: var(--room);
+  box-shadow: 0 -10px 30px -20px rgb(5 20 16 / 0.5);
+  color: var(--ink);
+}
+.outer-h {
+  margin: 0;
+  font: 600 21px / 1.25 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.outer-when {
+  font: var(--t-small) var(--ui);
+  color: var(--ink-3);
+}
+.outer-more {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+/* The interview's invitation: the Open O, a promise, and one button. */
+.outer-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: radial-gradient(120% 140% at 0% 0%, var(--lf-mist), transparent 70%), var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+}
+.outer-card h3 {
+  margin: 0 0 4px;
+  font: 600 21px / 1.2 var(--display);
+}
+.outer-card p {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* One dump's review: a paper card, grouped by where things go. */
+.outer-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 16px;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+}
+.outer-review-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.outer-excerpt {
+  margin: 0;
+  font: italic var(--t-small) / 1.45 var(--speech);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.outer-sorting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--pine-wash);
+  font-size: var(--t-small);
+  color: var(--pine-ink);
+}
+.outer-failed {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--red-soft);
+  color: var(--red-ink);
+  font-size: var(--t-small);
+}
+.outer-failed p {
+  flex: 1;
+  margin: 0;
+}
+.outer-none {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.outer-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.outer-group-h {
+  margin: 4px 0 0;
+  font: 600 var(--t-meta) / 1.2 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pine-ink);
+}
+.outer-group-says {
+  margin: 0 0 2px;
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+.outer-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hair);
+}
+.outer-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 18px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--hair);
+}
+.outer-item.pin-color {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+}
+.outer-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgb(23 32 29 / 0.12);
+}
+.outer-item-body {
+  min-width: 0;
+}
+.outer-item-title {
+  margin: 0 0 2px;
+  font: 600 18px / 1.25 var(--display);
+}
+.outer-item-text {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.outer-dont {
+  font-weight: 600;
+  color: var(--warn-ink);
+}
+.outer-item-url {
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+  color: var(--pine);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.outer-item-why {
+  margin: 3px 0 0;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.outer-item-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--pine);
+}
+textarea.outer-item-edit {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--pine-soft);
+  border-radius: 10px;
+  background: #fff;
+  font: var(--t-body) / 1.45 var(--ui);
+  color: var(--ink);
+  resize: vertical;
+}
+textarea.outer-item-edit:focus {
+  outline: 2px solid var(--pine);
+  outline-offset: 1px;
+}
+.outer-item-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.outer-item-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.outer-where {
+  max-width: 230px;
+}
+/* The Move menu opens toward the middle of the sheet: its pill sits at the right edge. */
+.outer-where .mb-list {
+  left: auto;
+  right: 0;
+}
+.outer-item.is-kept .outer-item-text,
+.outer-item.is-kept .outer-item-title {
+  color: var(--ink-2);
+}
+.outer-item.is-skipped .outer-item-body {
+  opacity: 0.5;
+}
+.outer-item.is-skipped .outer-item-text {
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+.outer-skipped {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .outer-item.is-kept {
+    animation: outer-settle 420ms var(--ease) both;
+  }
+}
+@keyframes outer-settle {
+  from {
+    background: var(--pine-wash);
+  }
+}
+
+/* What's next across loops. */
+.outer-next {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.outer-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.outer-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.outer-step:hover {
+  background: var(--row-hover);
+}
+.outer-step .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--quiet-dot);
+}
+.outer-step.tone-ready .dot {
+  background: var(--amber);
+}
+.outer-step-text {
+  flex: 1;
+  min-width: 0;
+}
+.outer-step-text strong {
+  color: var(--ink);
+}
+
+/* Dumps already gone through. */
+.outer-earlier ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+button.outer-earlier-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  text-align: left;
+}
+button.outer-earlier-row:hover {
+  background: var(--row-hover);
+}
+.outer-earlier-tally {
+  color: var(--ink-3);
+}
+
+/* The interview: one question at a time on the field. */
+.outer-iv,
+.outer-iv-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 8px 0 30px;
+  color: var(--lf-on-field);
+}
+.outer-iv-dots {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.outer-iv-dots li {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.2);
+  transition: background var(--dur) var(--ease);
+}
+.outer-iv-dots li.done {
+  background: var(--lf-on-field-2);
+}
+.outer-iv-dots li.now {
+  background: var(--lf-dot);
+}
+.outer-iv-ask {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.outer-iv-claude {
+  flex: none;
+  margin-top: 4px;
+  --oo-arc: var(--lf-on-field);
+}
+.outer-iv-q {
+  margin: 0 0 6px;
+  font: 600 30px / 1.15 var(--display);
+  letter-spacing: -0.015em;
+  color: #fff;
+  text-wrap: balance;
+}
+.outer-iv-hint {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.45;
+  color: var(--lf-on-field-2);
+}
+.sheet .outer-iv-box {
+  min-height: 130px;
+}
+.outer-iv-count {
+  margin-right: auto;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.outer-iv-intro .outer-lede {
+  margin: 0;
+  font-size: var(--t-lead);
+}
+.outer-iv-gets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.outer-iv-gets li {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  font-size: var(--t-small);
+  line-height: 1.4;
+  color: var(--lf-on-field-2);
+}
+.outer-iv-gets b {
+  display: block;
+  margin-bottom: 2px;
+  font: 600 18px / 1.25 var(--display);
+  color: #fff;
+}
+.outer-iv-promise {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--lf-on-field-3);
+}
+
+/* Home's sidebar card: the Outer Loop above the loops, quieter than them. */
+.outer-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 4px 8px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  box-shadow: var(--lift-1);
+}
+button.outer-row-go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+button.outer-row-go:hover {
+  background: var(--row-hover);
+}
+.outer-row-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--pine-wash);
+  box-shadow: inset 0 0 0 1px var(--pine-soft);
+}
+.outer-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.outer-row-title {
+  font: 600 var(--t-small) / 1.3 var(--ui);
+}
+.outer-row-line {
+  font-size: var(--t-meta);
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.outer-row-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 48px;
+}
+button.outer-row-act {
+  padding: 3px 10px;
+  border: 1px solid var(--pine-soft);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--pine-ink);
+  font: 600 var(--t-meta) / 1.4 var(--ui);
+}
+button.outer-row-act:hover {
+  background: var(--panel);
+  border-color: var(--pine);
+}
+
+/* The quiet offer on an empty state: one line, the mark, a link, and × for not now. */
+.outer-offer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.outer-offer-mark {
+  flex: none;
+}
+button.outer-offer-x {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.outer-offer:hover .outer-offer-x,
+.outer-offer-x:focus-visible {
+  opacity: 1;
+}
+button.outer-offer-x:hover {
+  background: var(--row-hover);
+  color: var(--ink);
+}
+.mood-empty .outer-offer {
+  margin-top: 14px;
+}
+
+@media (max-width: 1240px) {
+  .outer-iv-gets {
+    grid-template-columns: 1fr;
+  }
+  .outer-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .outer-item.pin-color {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .outer-item-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .outer-item.pin-color .outer-item-actions {
+    grid-column: 1 / -1;
+  }
+  /* Here the pill sits at the left, so its menu opens rightward again. */
+  .outer-where .mb-list {
+    left: 0;
+    right: auto;
+  }
+}

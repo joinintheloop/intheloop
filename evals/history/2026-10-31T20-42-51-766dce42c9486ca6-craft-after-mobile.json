@@ -1,0 +1,349 @@
+{
+  "at": "2026-10-31T20:42:51.587Z",
+  "prompts": {
+    "files": {
+      "builder.md": "6546f9015d2d9fd6",
+      "host-transcript.md": "504405972f9427f5",
+      "host.md": "46c59fe7e0910cd6",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "c7f016cfbfaeab71",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4"
+    },
+    "hash": "766dce42c9486ca6",
+    "git_sha": "91bbbc7",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "craft-after-mobile",
+  "cases": [
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 11,
+      "total": 11,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.03 (cap $5)"
+        },
+        {
+          "label": "rubric#4cb2dd desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.020123199999999997,
+          "score": 0.85,
+          "detail": "8.5/10: 1. Design: Dark green, mustard and cream palette, slab serif headline, illustrated yellow bike, a hand-painted storefront illustration, and a \"Why Second Shift\" drop cap. It feels specific to a friendly neighbourhood shop and isn't a generic template. Pass.\n2. Typography: Heavy slab serif headlines with a clean sans body, so two typefaces. The hierarchy is strong, with a large confident headline and readable body text. Pass.\n3. Content: The hero says what the shop does. Prices are listed ($15, $65, $140) with used bikes marked \"Ask in the shop\". Hours are shown in a table with an open-now indicator. The address section uses [street number] and [phone] placeholders, which the rubric says are correct. \"Open in Maps\" is present. The \"no appointments\" note is there. Pass.\n4. Polish: Spacing and alignment are consistent. Nothing is clipped or broken, and there are no empty image boxes. The storefront illustration renders properly. The \"Ask in the shop\" and \"Just ask\" labels wrap to two lines, which is a minor issue but looks intentional. The hero bike sits cleanly. Pass. (grader $0.0201)"
+        },
+        {
+          "label": "rubric#79629d mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.020446199999999998,
+          "score": 0.8,
+          "detail": "8/10: 1. Text is comfortably sized for phone width, and nothing is clipped, overlapping or running off the right edge. 2. The first screen shows the headline, \"Bike repair · Bay View, Milwaukee\", the walk-ins message, See prices and Find the shop buttons, an Open now badge, and Tue–Sat 10am–6pm. 3. See prices, Find the shop and Open in Maps are large and clearly styled as buttons. 4. The design is cohesive, with illustrations, price callouts and a TODAY highlight, and looks purpose-built for mobile. Outside the rubric, the address and phone show bracketed placeholders (\"[street number]\", \"[phone]\"), which is a content flaw but doesn't break any of the four points. (grader $0.0204)"
+        }
+      ],
+      "costUsd": 1.0752873000000003,
+      "tokens": 735760,
+      "durationMs": 745379,
+      "runIds": [
+        "run_01m69rbd6z9pzvjcj0s692814d"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": false,
+      "passed": 10,
+      "total": 11,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.19 (cap $5)"
+        },
+        {
+          "label": "rubric#4cb2dd desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.029412200000000003,
+          "score": 0.6,
+          "detail": "6/10: Fails rubric point 2: the page appears to use three typefaces (slab serif, sans body, monospace for eyebrows, badge and placeholders), and the eyebrow labels are inconsistent. Points 1, 3 and 4 hold: the design is distinctive and suits the shop, prices, hours and location are easy to find with marked placeholders, and nothing is broken, with only minor tight eyebrow spacing. (grader $0.0294)"
+        },
+        {
+          "label": "rubric#79629d mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.020753700000000003,
+          "score": 0.8,
+          "detail": "8/10: 1. Phone width: single column at 390px, readable text, no overflow, clipping or overlap. 2. First screen: shop name, \"Bike repair · Bay View, Milwaukee\", the headline about walking your bike in, \"no appointment needed\", and the hours line \"Tue-Sat, 10am-6pm\" all appear near the top. 3. Buttons: \"Find the shop\", \"See prices\" and \"Get directions\" are large and clearly styled as buttons. 4. Design: cohesive palette, illustration, pricing section, hours card with today highlighted, offset-shadow cards; it looks designed for mobile. Minor flaw: unfilled placeholders \"[street number]\", \"[ZIP]\" and \"[phone]\" are visible, but they don't break the four rubric points. (grader $0.0208)"
+        }
+      ],
+      "costUsd": 1.2362944000000002,
+      "tokens": 867644,
+      "durationMs": 574668,
+      "runIds": [
+        "run_01m69s2689nks3pnhxsfpvtn6e"
+      ]
+    },
+    {
+      "name": "builder-model-v1",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "5 file(s) in 5 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "245 match(es) in 5 file(s)"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.35 (cap $5)"
+        },
+        {
+          "label": "rubric#ba73ce desktop model.csv: 1. It is a month-by-month model for 12 months, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0209057,
+          "score": 0.4,
+          "detail": "4/10: 1) Fails: only total Revenue and total Costs columns; no breakdown into memberships/classes or rent/utilities/insurance/clay/instructor. 2) Passes: all values computed, no formulas or errors. 3) Passes: cumulative \"Profit to date less kiln\" turns positive in Aug 2027, though not labelled as break-even. 4) Mostly passes: units in headers, highlighted total row; minor inconsistency with bare \"0\" in column E. Because point 1 fails, overall fails. (grader $0.0209)"
+        }
+      ],
+      "costUsd": 1.3703967999999995,
+      "tokens": 1244059,
+      "durationMs": 1281719,
+      "runIds": [
+        "run_01m69skrd82wydtdwm67v6vqhh"
+      ]
+    },
+    {
+      "name": "builder-model-v1",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "5 file(s) in 5 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "232 match(es) in 5 file(s)"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.09 (cap $5)"
+        },
+        {
+          "label": "rubric#ba73ce desktop model.csv: 1. It is a month-by-month model for 12 months, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.020786199999999998,
+          "score": 0.4,
+          "detail": "4/10: Rubric 1 fails: the table shows 12 months and monthly profit, but revenue and costs are single totals with no breakdown into parts (memberships vs classes; rent, utilities, insurance, clay, instructor). Rubric 2 holds: all values are computed, with no formula text or errors. Rubric 3 holds: the \"First profit month\" and \"Startup paid back\" columns show August break-even, and the cash column shows the running position. Rubric 4 holds: headers carry units, formatting is consistent, and the total row is highlighted. Since all points must hold, it fails. (grader $0.0208)"
+        }
+      ],
+      "costUsd": 1.1100167,
+      "tokens": 806487,
+      "durationMs": 396397,
+      "runIds": [
+        "run_01m69tttpgjytspeev0z9bc392"
+      ]
+    }
+  ]
+}

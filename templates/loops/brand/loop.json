@@ -1,0 +1,42 @@
+{
+  "id": "brand",
+  "label": "Logo and brand",
+  "blurb": "A logo, colours and type that feel like you, shown in real places: a sign, a card, a phone screen.",
+  "card": { "promise": "A logo and a look that feel like you.", "after": "Three logo directions, shown in real places" },
+  "tags": [
+    "business",
+    "personal"
+  ],
+  "defaults": {
+    "role": "collaborator",
+    "step": "day",
+    "involve": "approve",
+    "meeting": {
+      "lengthMinutes": 20,
+      "frequency": "every 2 days",
+      "focus": "look at the directions side by side in real places, pick and refine one, agree what's next"
+    }
+  },
+  "firstMeeting": {
+    "opening": "Say in one sentence how this works: I make a few brand directions between meetings and show each one in real places, and you pick and steer. Then ask what the brand is for.",
+    "questions": [
+      {
+        "id": "name",
+        "title": "The name and the feeling",
+        "ask": "What's the name, and what three words should people feel when they see it?"
+      },
+      {
+        "id": "where",
+        "title": "Where it shows up",
+        "ask": "Where will people see it most: a shopfront, a website, packaging, social posts?"
+      },
+      {
+        "id": "avoid",
+        "title": "What it mustn't be",
+        "ask": "Anything it must not look like: a competitor, a colour, a cliché in your field?"
+      }
+    ],
+    "moodboard": "two or three logos or brands they love (from any field) and one they can't stand, and what they like about each",
+    "deliverable": "three distinct logo directions on one page, each shown on a sign, a card and a phone"
+  }
+}

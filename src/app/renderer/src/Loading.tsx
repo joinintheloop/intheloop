@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { friendlyError, stripWrapper } from '../../shared/errors';
+import { OpenO } from './brand';
 
 /**
  * How the app waits, everywhere: one calm treatment instead of a different "…" line per screen.
@@ -15,12 +17,12 @@ export const SHOW_AFTER_MS = 250;
 /** How long most waits get before they turn into an error with Try again. */
 export const GIVE_UP_MS = 20_000;
 
-/** The message from a failed IPC call, without Electron's "Error invoking remote method" prefix. */
+/**
+ * The message from a failed IPC call, without Electron's "Error invoking remote method" prefix.
+ * Kept as it was said; `LoadError` turns it into a plain line (with the original under Details).
+ */
 export const cleanError = (e: unknown): string =>
-  (e instanceof Error ? e.message : String(e)).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    '',
-  );
+  stripWrapper(e instanceof Error ? e.message : String(e));
 
 /** Rejects with `message` if `p` hasn't settled within `ms`. */
 export function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
@@ -86,9 +88,12 @@ export function useLoad<T>(
   return { ...state, retry };
 }
 
-/** The small spinner, for buttons and inline waits. Decorative: pair it with words. */
+/**
+ * The small spinner, for buttons and inline waits: the Open O turning, in the text's colour (amber
+ * here would be noise). Decorative: pair it with words.
+ */
 export function Spinner() {
-  return <span className="spinner" aria-hidden="true" />;
+  return <OpenO size="0.9em" state="working" tone="mono" className="spinner" />;
 }
 
 /** A spinner with plain words, for an action under way. Invisible for the first moment. */
@@ -182,19 +187,32 @@ export function Waiting({
   );
 }
 
-/** A wait that failed or ran out of time: what happened, in plain words, and Try again. */
+/**
+ * A wait that failed or ran out of time: what happened, in plain words (`friendlyError`, with the
+ * original under Details), and Try again. `raw` shows the message as it is, for the trace viewer,
+ * which is the back of the room and keeps the technical text.
+ */
 export function LoadError({
   message,
   onRetry,
   className = '',
+  raw = false,
 }: {
   message: string;
   onRetry?: () => void;
   className?: string;
+  raw?: boolean;
 }) {
+  const f = raw ? { line: message, details: '' } : friendlyError(message);
   return (
     <div className={`load-error ${className}`} role="alert">
-      <p>{message}</p>
+      <p>{f.line}</p>
+      {f.details && (
+        <details className="error-details">
+          <summary>Details</summary>
+          <code>{f.details}</code>
+        </details>
+      )}
       {onRetry && (
         <button type="button" className="quiet" onClick={onRetry}>
           Try again

@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import {
   KokoroTTS,
   splitForSpeech,
+  stopKokoro,
   toPcm16,
+  warmKokoro,
   wavFromFloat,
   workerEngine,
 } from '../src/core/voice/kokoro.js';
@@ -148,25 +150,67 @@ describe('the voice worker', () => {
     return pathToFileURL(f);
   };
   const exited = (w: Worker) => new Promise<number>((r) => w.once('exit', r));
+  // A stand-in that exits when asked to, as `serveEngine` does (code 0; a terminated worker's
+  // is 1).
+  const onStop = "parentPort.on('message', (m) => { if (m.type === 'stop') process.exit(0); });";
 
   it('stops a worker whose model failed to load, so retries never pile up', async () => {
     let w: Worker | undefined;
     const entry = workerFile(
-      "import { parentPort } from 'node:worker_threads'; parentPort.postMessage({ type: 'failed', message: 'no network' }); setInterval(() => {}, 1000);",
+      `import { parentPort } from 'node:worker_threads'; ${onStop} parentPort.postMessage({ type: 'failed', message: 'no network' }); setInterval(() => {}, 1000);`,
     );
     const started = workerEngine(entry, { onWorker: (x) => (w = x) });
     const gone = exited(w!);
     await expect(started).rejects.toThrow('no network');
-    await gone;
+    expect(await gone).toBe(0);
     expect(w!.listenerCount('message')).toBe(0);
   });
 
   it('gives up on a worker that never gets ready, instead of waiting forever', async () => {
     let w: Worker | undefined;
-    const entry = workerFile('setInterval(() => {}, 1000);');
+    const entry = workerFile(
+      `import { parentPort } from 'node:worker_threads'; ${onStop} setInterval(() => {}, 1000);`,
+    );
     const started = workerEngine(entry, { readyTimeoutMs: 200, onWorker: (x) => (w = x) });
     const gone = exited(w!);
     await expect(started).rejects.toThrow('took too long');
-    await gone;
+    // Asked to stop, and it did: never ended from outside mid-load (that crashed the service).
+    expect(await gone).toBe(0);
+  });
+
+  it('ends a worker that never answers a stop, after the grace period', async () => {
+    let w: Worker | undefined;
+    const entry = workerFile('setInterval(() => {}, 1000);');
+    const started = workerEngine(entry, {
+      readyTimeoutMs: 100,
+      stopGraceMs: 200,
+      onWorker: (x) => (w = x),
+    });
+    const gone = exited(w!);
+    await expect(started).rejects.toThrow('took too long');
+    expect(await gone).toBe(1);
+  });
+
+  it('a quit lets the sentence in progress finish before the worker goes', async () => {
+    let w: Worker | undefined;
+    // Handles each message after the one before, as a worker busy in a run does.
+    const entry = workerFile(`import { parentPort } from 'node:worker_threads';
+      let busy = Promise.resolve();
+      parentPort.postMessage({ type: 'ready' });
+      parentPort.on('message', (m) => {
+        busy = busy.then(() => new Promise((r) => setTimeout(r, 150))).then(() => {
+          if (m.type === 'stop') process.exit(0);
+          parentPort.postMessage({ type: 'audio', id: m.id, audio: new Float32Array(3), rate: 24000 });
+        });
+      });`);
+    const tts = await workerEngine(entry, { onWorker: (x) => (w = x) });
+    const gone = exited(w!);
+    const said = tts.generate('One.', { voice: 'af_heart' });
+    await stopKokoro();
+    expect((await said).audio.length).toBe(3);
+    expect(await gone).toBe(0);
+    await expect(tts.generate('Two.', { voice: 'af_heart' })).rejects.toThrow('stopping');
+    // Speech still finishing can't start another worker for the exit to cut off mid-load.
+    await expect(warmKokoro()).rejects.toThrow('quitting');
   });
 });

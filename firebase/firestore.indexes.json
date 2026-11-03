@@ -1,0 +1,86 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "snapshots",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "history",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meetings",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "events",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "commands",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "receipts",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "keys",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "claims",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "devices",
+      "fieldPath": "sealed",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "events",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "commands",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "receipts",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meetings",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "pairings",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "claims",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
+}

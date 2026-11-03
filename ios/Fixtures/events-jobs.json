@@ -1,0 +1,80 @@
+{
+  "v": 2,
+  "id": "fx-events-jobs",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "events",
+    "seq": 9,
+    "boot": "boot-a1",
+    "events": [
+      {
+        "type": "job",
+        "job": {
+          "id": "job_k3m9xq",
+          "question": "What does one customer cost on Instagram compared with the newsletter?",
+          "state": "working",
+          "since": 1793640000000,
+          "rev": 2
+        }
+      },
+      {
+        "type": "job",
+        "job": {
+          "id": "job_k3m9xq",
+          "question": "What does one customer cost on Instagram compared with the newsletter?",
+          "state": "ready",
+          "since": 1793640000000,
+          "endedAt": 1793640041000,
+          "topic": "cost per customer by channel",
+          "rev": 3
+        }
+      },
+      {
+        "type": "job",
+        "job": {
+          "id": "job_k3m9xq",
+          "question": "What does one customer cost on Instagram compared with the newsletter?",
+          "state": "saying",
+          "since": 1793640000000,
+          "endedAt": 1793640041000,
+          "topic": "cost per customer by channel",
+          "line": "Claude's back on the cost per customer by channel question. Your numbers don't split new customers by channel, so there's no exact figure yet.",
+          "rev": 4
+        }
+      },
+      {
+        "type": "job",
+        "job": {
+          "id": "job_k3m9xq",
+          "question": "What does one customer cost on Instagram compared with the newsletter?",
+          "state": "said",
+          "since": 1793640000000,
+          "endedAt": 1793640041000,
+          "topic": "cost per customer by channel",
+          "spoken": "Your numbers don't split new customers by channel, so there's no exact figure yet.",
+          "detail": "numbers.csv has ad spend (£520) and net new customers (7) but not where each came from.",
+          "sources": [
+            {
+              "kind": "file",
+              "ref": "site/board/numbers.csv"
+            }
+          ],
+          "confidence": "sure",
+          "rev": 5
+        }
+      },
+      {
+        "type": "job",
+        "job": {
+          "id": "job_t7v8w9",
+          "question": "Is there a cheaper packaging supplier near Leeds?",
+          "state": "failed",
+          "since": 1793640100000,
+          "endedAt": 1793640280000,
+          "rev": 4
+        }
+      }
+    ]
+  }
+}

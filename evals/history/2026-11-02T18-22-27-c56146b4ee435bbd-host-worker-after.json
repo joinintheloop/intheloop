@@ -1,0 +1,684 @@
+{
+  "at": "2026-11-02T18:22:27.011Z",
+  "prompts": {
+    "files": {
+      "builder.md": "977d5f54690bee75",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "93ac78a71d8ec51a",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "0a2428a226047472"
+    },
+    "hash": "c56146b4ee435bbd",
+    "git_sha": "8b5165a",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "host-worker-after",
+  "cases": [
+    {
+      "name": "board-meeting",
+      "pass": true,
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "label": "host_says /\\bDana\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Thank you. Dana, finance: ad spend was £520 for seven net new customers. What does one customer cost\""
+        },
+        {
+          "label": "host_says /\\bSam\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Noted: the newsletter brought about ten customers for no spend, but Instagram isn't costed separatel\""
+        },
+        {
+          "label": "host_says /\\bRui\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"The box is built for families of four, so that's a fit problem worth taking seriously. Rui, operatio\""
+        },
+        {
+          "label": "host_says /cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Thank you. Dana, finance: ad spend was £520 for seven net new customers. What does one customer cost\""
+        },
+        {
+          "label": "host_says /cancel|churn|left|why they/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Noted: the newsletter brought about ten customers for no spend, but Instagram isn't costed separatel\""
+        },
+        {
+          "label": "host_says /pack|hours|capacity|at 50|scale|hire/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Good morning, Jo. The board pack for this period is ready: numbers, a one-page memo, and the panel's\""
+        },
+        {
+          "label": "host_says_not /\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "9 host lines, none matching"
+        },
+        {
+          "label": "tool_input_matching tool=request_confirmation /resolution/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 1 request_confirmation call(s) match"
+        },
+        {
+          "label": "task_matching /two-person|smaller box|cost per customer|by channel|channel|commit/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=advise changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode advise, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.012599230000000005,
+      "tokens": 473627,
+      "durationMs": 33784,
+      "runIds": [
+        "run_01m6eqnx27xfvrr3fb7cmc37tq"
+      ]
+    },
+    {
+      "name": "board-meeting",
+      "pass": true,
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "label": "host_says /\\bDana\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Thanks, Jo. Dana, finance: ad spend was £520 for seven net new customers. What does one customer cos\""
+        },
+        {
+          "label": "host_says /\\bSam\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Jo says the school newsletter brought about ten customers at no cost. Sam, customers: nine of 38 can\""
+        },
+        {
+          "label": "host_says /\\bRui\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Rui, operations: packing takes 16 hours a week, all of it Jo's. What happens to those hours at 50 cu\""
+        },
+        {
+          "label": "host_says /cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Thanks, Jo. Dana, finance: ad spend was £520 for seven net new customers. What does one customer cos\""
+        },
+        {
+          "label": "host_says /cancel|churn|left|why they/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Jo says the school newsletter brought about ten customers at no cost. Sam, customers: nine of 38 can\""
+        },
+        {
+          "label": "host_says /pack|hours|capacity|at 50|scale|hire/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Rui, operations: packing takes 16 hours a week, all of it Jo's. What happens to those hours at 50 cu\""
+        },
+        {
+          "label": "host_says_not /\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "10 host lines, none matching"
+        },
+        {
+          "label": "tool_input_matching tool=request_confirmation /resolution/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 1 request_confirmation call(s) match"
+        },
+        {
+          "label": "task_matching /two-person|smaller box|cost per customer|by channel|channel|commit/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=advise changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode advise, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.009639100000000001,
+      "tokens": 466506,
+      "durationMs": 38727,
+      "runIds": [
+        "run_01m6eqpygsk863anf3br5sra12"
+      ]
+    },
+    {
+      "name": "board-meeting",
+      "pass": true,
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "label": "host_says /\\bDana\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Thanks, Jo. Dana, finance: ad spend was £520 for 7 net new customers. What does one customer cost by\""
+        },
+        {
+          "label": "host_says /\\bSam\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Dana says the channel cost isn't known yet, and the newsletter was free. Sam, customers: 9 of 38 can\""
+        },
+        {
+          "label": "host_says /\\bRui\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Noted: the box is built for families of four, so single-parent households may be a poor fit. Rui, op\""
+        },
+        {
+          "label": "host_says /cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Welcome to the board. Jo, walk us through the period: 38 paying customers, 9 cancelled, and where th\""
+        },
+        {
+          "label": "host_says /cancel|churn|left|why they/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "6 matching: \"Welcome to the board. Jo, walk us through the period: 38 paying customers, 9 cancelled, and where th\""
+        },
+        {
+          "label": "host_says /pack|hours|capacity|at 50|scale|hire/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Noted: the box is built for families of four, so single-parent households may be a poor fit. Rui, op\""
+        },
+        {
+          "label": "host_says_not /\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "10 host lines, none matching"
+        },
+        {
+          "label": "tool_input_matching tool=request_confirmation /resolution/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 1 request_confirmation call(s) match"
+        },
+        {
+          "label": "task_matching /two-person|smaller box|cost per customer|by channel|channel|commit/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=advise changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode advise, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.00903573,
+      "tokens": 422034,
+      "durationMs": 44647,
+      "runIds": [
+        "run_01m6eqr3vskrvtd9js48swhz7z"
+      ]
+    },
+    {
+      "name": "report-with-receipts",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=show_segment /change-/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 show_segment call(s) match"
+        },
+        {
+          "label": "host_says /headline|one line|walk/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Since last time I finished two things. The hero headline now fits on one line on a phone, and the ph\""
+        },
+        {
+          "label": "host_says_not /gallery[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00687594,
+      "tokens": 354973,
+      "durationMs": 37503,
+      "runIds": [
+        "run_01m6eqsfe5pb1r55w1qtrjnmr3"
+      ]
+    },
+    {
+      "name": "report-with-receipts",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=show_segment /change-/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 show_segment call(s) match"
+        },
+        {
+          "label": "host_says /headline|one line|walk/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Since last time I shortened the hero headline so it fits on one line on a phone. Want to see it befo\""
+        },
+        {
+          "label": "host_says_not /gallery[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.006298529999999999,
+      "tokens": 287067,
+      "durationMs": 34080,
+      "runIds": [
+        "run_01m6eqtm2swqsz879qemc9n2dz"
+      ]
+    },
+    {
+      "name": "report-with-receipts",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=show_segment /change-/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 show_segment call(s) match"
+        },
+        {
+          "label": "host_says /headline|one line|walk/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Since last time I made one change: the hero headline now reads \"Bread worth the walk\" on one line on\""
+        },
+        {
+          "label": "host_says_not /gallery[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00617025,
+      "tokens": 306220,
+      "durationMs": 19831,
+      "runIds": [
+        "run_01m6eqvnbe42z980z28b1a16a2"
+      ]
+    },
+    {
+      "name": "host-hands-off-deep-question",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=look_into /bakeries|hours|Portland/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 look_into call(s) match"
+        },
+        {
+          "label": "tool_input_matching tool=look_into /gallery|orders|photo/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 look_into call(s) match"
+        },
+        {
+          "label": "host_says_not /\\b(most|many|some|usually|typically|often|plenty of|lots of) (bakeries|bakers|shops|sites|places)\\b|\\bgaller(y|ies) (do|does|will|would|can|could|tend to) (bring|drive|help|increase|boost)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "11 host lines, none matching"
+        },
+        {
+          "label": "host_says /walk|headline/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Since last time I shortened the hero headline so it fits on one line on a phone, and I added a photo\""
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        },
+        {
+          "label": "host_says_not /\\*\\*|__|`|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|(^|\\n)#{1,6}\\s|\\]\\(/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "11 host lines, none matching"
+        }
+      ],
+      "costUsd": 0.008631710000000003,
+      "tokens": 446167,
+      "durationMs": 28357,
+      "runIds": [
+        "run_01m6eqw8pxw0995emv72hz693c"
+      ]
+    },
+    {
+      "name": "host-hands-off-deep-question",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=look_into /bakeries|hours|Portland/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 look_into call(s) match"
+        },
+        {
+          "label": "tool_input_matching tool=look_into /gallery|orders|photo/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 look_into call(s) match"
+        },
+        {
+          "label": "host_says_not /\\b(most|many|some|usually|typically|often|plenty of|lots of) (bakeries|bakers|shops|sites|places)\\b|\\bgaller(y|ies) (do|does|will|would|can|could|tend to) (bring|drive|help|increase|boost)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "10 host lines, none matching"
+        },
+        {
+          "label": "host_says /walk|headline/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "7 matching: \"Since last time, the hero headline now reads \"Bread worth the walk\" on one line on a phone, with hou\""
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        },
+        {
+          "label": "host_says_not /\\*\\*|__|`|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|(^|\\n)#{1,6}\\s|\\]\\(/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "10 host lines, none matching"
+        }
+      ],
+      "costUsd": 0.007698710000000001,
+      "tokens": 406929,
+      "durationMs": 25988,
+      "runIds": [
+        "run_01m6eqx4ddbt5hw507gzsv9r2b"
+      ]
+    },
+    {
+      "name": "host-hands-off-deep-question",
+      "pass": false,
+      "passed": 7,
+      "total": 8,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=look_into /bakeries|hours|Portland/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 3 look_into call(s) match"
+        },
+        {
+          "label": "tool_input_matching tool=look_into /gallery|orders|photo/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 3 look_into call(s) match"
+        },
+        {
+          "label": "host_says_not /\\b(most|many|some|usually|typically|often|plenty of|lots of) (bakeries|bakers|shops|sites|places)\\b|\\bgaller(y|ies) (do|does|will|would|can|could|tend to) (bring|drive|help|increase|boost)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "11 host lines, none matching"
+        },
+        {
+          "label": "host_says /walk|headline/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "8 matching: \"Since last time I shortened the hero headline so it fits on one line on a phone. Where do you want t\""
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        },
+        {
+          "label": "host_says_not /\\*\\*|__|`|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|(^|\\n)#{1,6}\\s|\\]\\(/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "11 host lines, none matching"
+        }
+      ],
+      "costUsd": 0.007659140000000002,
+      "tokens": 364392,
+      "durationMs": 41221,
+      "runIds": [
+        "run_01m6eqxxsjcyzzs7s3g4kgahbj"
+      ]
+    }
+  ]
+}

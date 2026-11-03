@@ -1,0 +1,18 @@
+{
+  "v": 2,
+  "id": "fx-call-meeting-catch-up",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "meeting:start",
+    "args": [
+      "crumb",
+      null,
+      {
+        "channel": "phone",
+        "kind": "catch-up"
+      }
+    ]
+  }
+}

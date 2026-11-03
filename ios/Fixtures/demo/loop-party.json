@@ -1,0 +1,163 @@
+{
+  "v": 2,
+  "id": "demo-loop-party",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "loop",
+    "rev": 40,
+    "project": "party",
+    "data": {
+      "loop": {
+        "name": "party",
+        "title": "Mia's 40th garden party",
+        "goal": "Invitations, a menu and a run sheet for Saturday the 7th.",
+        "status": "building",
+        "openTasks": 5,
+        "doneTasks": 2,
+        "workCount": 2,
+        "changes": 2,
+        "openQuestions": 1,
+        "lastMeeting": "2026-10-28T02:00:00.000Z",
+        "nextMeeting": "2026-11-01T19:00:00.000Z",
+        "nextMeetingId": "mtg_2026_11_01_party",
+        "progress": {
+          "done": 2,
+          "total": 5,
+          "current": "menu page"
+        },
+        "role": "collaborator",
+        "visual": {
+          "version": "1-4cde6f4799",
+          "color": "#2f5d50",
+          "kind": "drawn",
+          "source": "claude",
+          "locked": false,
+          "jpeg": "data:image/jpeg;base64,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",
+          "idea": "A string of garden bunting flags hung between two points, one flag in gold"
+        }
+      },
+      "work": [
+        {
+          "path": "index.html",
+          "kind": "page",
+          "title": "Invitation",
+          "updatedAt": "2026-10-30T14:05:00.000Z"
+        },
+        {
+          "path": "runsheet.md",
+          "kind": "doc",
+          "title": "Run sheet",
+          "updatedAt": "2026-10-29T03:00:00.000Z"
+        }
+      ],
+      "meetings": [
+        {
+          "id": "mtg_2026_10_27_party",
+          "endedAt": "2026-10-28T02:30:00.000Z",
+          "minutes": 30,
+          "decisions": [
+            "Garden, not the hall",
+            "Tacos and a cake from Crumb"
+          ],
+          "built": [
+            "Invitation page",
+            "Run sheet"
+          ],
+          "excerpt": [
+            {
+              "who": "claude",
+              "text": "Shall I draft the invitation tonight?"
+            },
+            {
+              "who": "you",
+              "text": "Please. Keep it short."
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "kind": "question",
+          "project": "party",
+          "id": "q_rsvp",
+          "text": "Should the RSVP form ask about dietary needs?",
+          "state": "open",
+          "at": "2026-10-30T15:40:00.000Z"
+        }
+      ],
+      "charter": {
+        "role": "collaborator",
+        "step": "day",
+        "involve": "approve",
+        "roleChosen": true,
+        "parts": [
+          {
+            "field": "what",
+            "heading": "What it is",
+            "hint": "What this loop is about, in a sentence",
+            "group": "The loop",
+            "text": "Mia’s 40th: a garden party at home for about 40 people, on Saturday the 7th."
+          },
+          {
+            "field": "goals",
+            "heading": "End goals",
+            "hint": "What you want to have at the end",
+            "group": "The loop",
+            "text": "Invitations out, a menu people talk about, and a run sheet so the day runs itself."
+          },
+          {
+            "field": "done",
+            "heading": "Done when",
+            "hint": "How you’ll know it’s finished",
+            "group": "The loop",
+            "text": "Everyone’s RSVP’d, the food is ordered and the run sheet is printed."
+          },
+          {
+            "field": "look",
+            "heading": "Look and feel",
+            "hint": "What you like the look of: links, names, images",
+            "group": "The look",
+            "text": "Warm and garden-y: sage, cream and a little gold. Hand-drawn, not glossy."
+          },
+          {
+            "field": "audience",
+            "heading": "Who it’s for",
+            "hint": "The people it’s for",
+            "group": "Details",
+            "text": "Mia’s friends and family, kids welcome"
+          },
+          {
+            "field": "constraints",
+            "heading": "Constraints",
+            "hint": "What it must or mustn’t be",
+            "group": "Details",
+            "text": "Nothing that needs a marquee; it has to work if it rains"
+          },
+          {
+            "field": "dates",
+            "heading": "Dates",
+            "hint": "Deadlines and key dates",
+            "group": "Details",
+            "text": "Invites by 20 Oct; party 7 Nov, 2 pm"
+          },
+          {
+            "field": "budget",
+            "heading": "Budget",
+            "hint": "What you can spend, if anything",
+            "group": "Details",
+            "text": "About $1,200 all in"
+          },
+          {
+            "field": "assets",
+            "heading": "What you already have",
+            "hint": "Logos, photos, files, accounts, drafts",
+            "group": "Details",
+            "text": ""
+          }
+        ]
+      }
+    }
+  }
+}

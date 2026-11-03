@@ -1,0 +1,291 @@
+:root {
+  --cream: #f6efe3;
+  --paper: #fbf7ef;
+  --ink: #3b2a1e;
+  --ink-soft: #5e4a3a;
+  --rust: #9c4a26;
+  --rust-dark: #7d3a1d;
+  --line: #d9c7ad;
+
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+
+  --max-width: 60rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  font-weight: normal;
+}
+
+a {
+  color: var(--rust);
+}
+
+a:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--rust-dark);
+  outline-offset: 3px;
+}
+
+.wrap {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-3);
+}
+
+/* Hours and address strip: the first thing on the page */
+.visit {
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+  padding: var(--space-3) 0;
+}
+
+.visit__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.visit__label {
+  display: block;
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--line);
+}
+
+.visit__value {
+  font-size: 1.125rem;
+}
+
+.visit__closed {
+  font-style: italic;
+  color: var(--line);
+}
+
+@media (min-width: 40rem) {
+  .visit__list {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--space-5);
+  }
+}
+
+/* Illustrated header */
+.masthead {
+  text-align: center;
+  padding: var(--space-5) 0 var(--space-4);
+}
+
+.masthead__emblem {
+  display: block;
+  width: 10rem;
+  height: auto;
+  margin: 0 auto var(--space-3);
+}
+
+.masthead__name {
+  margin: 0;
+  font-size: clamp(3.5rem, 15vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+.masthead__amp {
+  font-style: italic;
+  color: var(--rust);
+}
+
+.masthead__tagline {
+  margin: var(--space-2) 0 0;
+  font-style: italic;
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+}
+
+.masthead__rule {
+  width: 8rem;
+  margin: var(--space-4) auto 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  height: 4px;
+}
+
+/* Sections */
+.section-title {
+  text-align: center;
+  font-size: 2rem;
+  margin: 0 0 var(--space-4);
+}
+
+.section-title::after {
+  content: "";
+  display: block;
+  width: 4rem;
+  height: 4px;
+  margin: var(--space-3) auto 0;
+  border-top: 1px solid var(--rust);
+  border-bottom: 1px solid var(--rust);
+}
+
+/* Old-print dotted rule between sections */
+.loaves,
+.preorder {
+  border-top: 1px dashed var(--line);
+}
+
+/* Footer */
+.site-footer {
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+  padding: var(--space-5) 0;
+}
+
+.site-footer__name {
+  margin: 0 0 var(--space-2);
+  font-size: 1.5rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer .site-footer__small {
+  margin-top: var(--space-3);
+  font-size: 0.875rem;
+  font-style: italic;
+  color: var(--line);
+}
+
+/* Signature loaves */
+.loaves {
+  padding: var(--space-5) 0;
+}
+
+.loaves__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.loaf {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  outline: 1px solid var(--line);
+  outline-offset: -6px;
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.loaf__name {
+  margin: 0 0 var(--space-2);
+  font-size: 1.5rem;
+}
+
+.loaf__desc {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.loaf__tag {
+  display: inline-block;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--rust);
+  color: var(--rust);
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 48rem) {
+  .loaves__list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Weekend preorder */
+.preorder {
+  padding: var(--space-5) 0 var(--space-6);
+  text-align: center;
+}
+
+.preorder__lede {
+  max-width: 32rem;
+  margin: 0 auto var(--space-4);
+  font-size: 1.1875rem;
+}
+
+.button {
+  display: inline-block;
+  padding: var(--space-3) var(--space-5);
+  background: var(--rust);
+  color: var(--paper);
+  border: 2px solid var(--rust-dark);
+  border-radius: 2px;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--rust-dark);
+}
+
+.button[href]:hover {
+  background: var(--rust-dark);
+}
+
+.button--pending {
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.preorder__note {
+  margin: var(--space-3) 0 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+@media (min-width: 40rem) {
+  .masthead {
+    padding-top: var(--space-6);
+  }
+
+  .masthead__emblem {
+    width: 13rem;
+  }
+
+  .masthead__name {
+    font-size: 6.5rem;
+  }
+}

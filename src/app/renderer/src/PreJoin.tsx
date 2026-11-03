@@ -1,16 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  type AudioDevices,
-  type AudioStatus,
-  CLAUDE_VOICES,
-  type ClaudeVoiceId,
-  type SessionLinkInfo,
-  type VoiceList,
+import type {
+  AudioStatus,
+  ClaudeVoiceId,
+  SessionLinkInfo,
+  SpeechCheck,
+  VoiceList,
 } from '../../shared/ipc';
+import { formatWhen } from '../../shared/when';
+import {
+  CameraChip,
+  ClaudeVoiceMenu,
+  DeviceChip,
+  SpeakerChip,
+  useAudioDevices,
+  useVoicePreview,
+} from './AudioControls';
+import {
+  CAMERA_PROBLEM_TEXT,
+  type CameraProblem,
+  cameraProblem,
+  deviceMenu,
+  fallbackNotice,
+  joinsTalking,
+  type Readiness,
+  readiness,
+} from './audio-state';
+import { OpenO, Wordmark } from './brand';
+import { CamIcon, MicIcon, SpeakerIcon } from './icons';
 import { Skeleton, useDelayed } from './Loading';
+import { MenuButton } from './MenuButton';
 import { MyAvatar } from './me';
 import {
   cameraPrefs,
+  cameraRoute,
   cameras,
   media,
   nativeAudio,
@@ -18,11 +40,16 @@ import {
   stopCamera,
   useUiEvents,
 } from './media';
+import { PersonDisc } from './Sharing';
+import { possessive } from './sharing-logic';
+import { ClaudeTip, showPhoneTip, useTip } from './Tips';
+import { YourLook } from './YourLook';
 
 /**
- * The screen before every meeting, held to the standard of a modern video call's pre-join:
- * see yourself (if you want), see the mic is hearing you, pick devices, test the speaker,
- * then join. The camera is optional and local: video is never sent or saved.
+ * The screen before every meeting, held to the standard of a modern video call's pre-join (Meet's
+ * in particular): your tile with the mic, camera and Claude's-voice buttons on it, small device
+ * chips under it, and the meeting and Join on the right. The camera is optional and local: video
+ * is never sent or saved.
  */
 export function PreJoin({
   link,
@@ -33,130 +60,250 @@ export function PreJoin({
   link: SessionLinkInfo;
   /** The meeting's details are still on their way; `link` holds only the project so far. */
   loading?: boolean;
-  onJoin: (opts: { bookingId?: string; muted: boolean }) => void;
+  /** `talk`: false joins without the mic, to listen or read and type (#25). */
+  onJoin: (opts: { bookingId?: string; talk: boolean }) => void;
   onBack: () => void;
 }) {
-  const [devices, setDevices] = useState<AudioDevices | null>(null);
+  const audio = useAudioDevices();
+  const { devices } = audio;
   const [status, setStatus] = useState<AudioStatus | null>(null);
   const [level, setLevel] = useState(0);
-  const [muted, setMuted] = useState(false);
+  // How you join, as the two buttons the meeting has: the mic (off: you type) and Claude's voice
+  // (off: it writes). Both are remembered.
+  const [talk, setTalk] = useState(true);
+  const [speak, setSpeak] = useState(true);
+  // The remembered choice has loaded (so the mic isn't started only to stop again).
+  const [choiceLoaded, setChoiceLoaded] = useState(false);
   const [camOn, setCamOn] = useState(cameraPrefs.on);
   const [camList, setCamList] = useState<{ id: string; name: string }[]>([]);
-  const [camError, setCamError] = useState('');
-  const [testing, setTesting] = useState(false);
+  // The chosen camera, in state so the chip follows a pick even while the camera is off.
+  const [camId, setCamId] = useState(cameraPrefs.deviceId);
+  const [camProblem, setCamProblem] = useState<CameraProblem | null>(null);
+  // The saved camera wasn't there: the name of the one used instead.
+  const [camFallback, setCamFallback] = useState('');
+  // Bumped to start the camera again (Try again, or back from System Settings).
+  const [camTry, setCamTry] = useState(0);
   const [voices, setVoices] = useState<VoiceList | null>(null);
   const [claude, setClaude] = useState<ClaudeVoiceId | null>(null);
-  const [speech, setSpeech] = useState<{ state: string; fallback: boolean } | null>(null);
+  const [speech, setSpeech] = useState<SpeechCheck | null>(null);
+  const voicePreview = useVoicePreview();
   const video = useRef<HTMLVideoElement>(null);
   const slow = useDelayed(loading);
 
   useUiEvents((e) => {
     if (e.type === 'mic') setLevel(e.level);
     if (e.type === 'audio') setStatus(e);
+    if (e.type === 'devices-changed') recheck.current();
   });
 
-  // The mic runs (level only, nothing sent) while this screen is up.
   useEffect(() => {
     let alive = true;
+    void media.voices?.().then((v) => alive && setVoices(v));
+    void cameras().then((c) => alive && setCamList(c));
+    void window.inloop.getVoice().then((v) => {
+      if (!alive) return;
+      setClaude(v.claude);
+      setSpeak(v.speak);
+      setTalk(v.talk !== false);
+      setChoiceLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // With the mic on, it runs (level only, nothing sent) while this screen is up. Joining without
+  // it never starts it, so nothing is captured and macOS never asks.
+  useEffect(() => {
+    if (!choiceLoaded) return;
+    let alive = true;
+    if (!talk) {
+      void media.preview(false).then((s) => alive && setStatus(s));
+      setLevel(0);
+      return () => {
+        alive = false;
+      };
+    }
     void media.preview(true).then((s) => {
       if (!alive) return;
       setStatus(s);
-      // Device names are only available once the mic is allowed.
-      if (s.mic !== 'prompt') void media.devices().then(setDevices);
+      // Device names are only available once the mic is allowed (in Electron).
+      if (s.mic !== 'prompt') audio.refresh();
     });
-    void media.voices?.().then((v) => alive && setVoices(v));
-    void window.inloop.getVoice().then((v) => alive && setClaude(v.claude));
     return () => {
       alive = false;
       void media.preview(false);
     };
-  }, []);
+  }, [talk, choiceLoaded, audio.refresh]);
 
-  // Dictation off means the Mac's recognizer refuses every word. Check on arrival and again
-  // whenever the window comes back to the front (say, from System Settings).
+  const chooseTalk = (on: boolean) => {
+    setTalk(on);
+    void window.inloop.setVoice({ talk: on });
+  };
+  const chooseSpeak = (on: boolean) => {
+    setSpeak(on);
+    void window.inloop.setVoice({ speak: on });
+  };
+
+  const checkSpeech = () => void media.checkSpeech?.().then(setSpeech);
+  // Speech recognition is checked on arrival; the shell asks again when the app comes back to
+  // the front (say, from System Settings), and Electron's window on focus.
   useEffect(() => {
     if (!media.checkSpeech) return;
     let alive = true;
-    const check = () => void media.checkSpeech?.().then((s) => alive && setSpeech(s));
-    check();
-    window.addEventListener('focus', check);
+    void media.checkSpeech().then((s) => alive && setSpeech(s));
+    const onFocus = () => !nativeAudio && recheck.current();
+    window.addEventListener('focus', onFocus);
     return () => {
       alive = false;
-      window.removeEventListener('focus', check);
+      window.removeEventListener('focus', onFocus);
     };
   }, []);
 
+  /**
+   * Back from System Settings, a device plugged in, a permission answered: look again at
+   * everything that could have changed (Codex 13). A refused or failed mic gets another try, so
+   * granting access there works without leaving this screen; one that's running is left alone.
+   */
+  const recheck = useRef(() => {});
+  recheck.current = () => {
+    checkSpeech();
+    void cameras().then(setCamList);
+    if (choiceLoaded && talk && status && ['denied', 'error', 'prompt'].includes(status.mic)) {
+      void media.preview(true).then(setStatus);
+    }
+    if (camOn && camProblem) setCamTry((n) => n + 1);
+  };
+
   useEffect(() => {
+    // camTry: Try again, or back from System Settings, starts it once more.
+    void camTry;
     if (!camOn) {
       stopCamera();
+      setCamProblem(null);
+      setCamFallback('');
       return;
     }
     let alive = true;
-    setCamError('');
+    setCamProblem(null);
     startCamera()
       .then((stream) => {
         if (!alive) return;
         if (video.current) video.current.srcObject = stream;
+        setCamFallback(
+          cameraRoute.fellBack ? (stream.getVideoTracks()[0]?.label ?? 'the system camera') : '',
+        );
+        // Names come with access, so list them again now.
         void cameras().then(setCamList);
       })
       .catch((err: Error) => {
-        if (alive && !/cancelled/.test(err.message)) setCamError('Camera access is off.');
+        if (alive && !/cancelled/.test(err.message)) setCamProblem(cameraProblem(err));
       });
     return () => {
       alive = false;
     };
-  }, [camOn]);
+  }, [camOn, camTry]);
 
   // macOS asks for the mic once; the tile says why before the system dialog appears.
   const allowMic = async () => {
     const s = await (media.allowMic?.() ?? media.preview(true));
     setStatus(s);
-    void media.devices().then(setDevices);
+    audio.refresh();
+    checkSpeech();
   };
+  const retryMic = () => void media.preview(true).then(setStatus);
 
   const toggleCam = () => {
     cameraPrefs.on = !camOn;
     setCamOn(!camOn);
   };
-
-  const testSpeaker = async () => {
-    setTesting(true);
-    await media.testSpeaker().catch(() => undefined);
-    setTimeout(() => setTesting(false), 2500);
+  const chooseCamera = (id: string) => {
+    cameraPrefs.deviceId = id;
+    cameraPrefs.name = camList.find((c) => c.id === id)?.name ?? '';
+    setCamId(id);
+    if (!camOn) return;
+    stopCamera();
+    setCamTry((n) => n + 1);
   };
 
+  const chooseVoice = (id: ClaudeVoiceId) => {
+    setClaude(id);
+    void window.inloop.setVoice({ claude: id });
+    void voicePreview.play(id);
+  };
+
+  // A catch-up on work done on another Mac (ADR-091): a few minutes on what came in, whatever
+  // this Mac's own build is doing.
+  const catchUp = link.kind === 'catch-up' ? link.catchUp : undefined;
+  const isCatchUp = link.kind === 'catch-up';
+  const ready = link.project.status === 'ready' || isCatchUp;
+  const busy =
+    !isCatchUp && (link.project.status === 'building' || link.project.status === 'planning');
+  // Paired, and a meeting the phone's Meet now would start: say you can take it there (ADR-066).
+  const phoneTip = useTip('prejoin', { meetable: ready && !loading });
+  const early = Boolean(link.when) && Date.parse(link.when ?? '') - Date.now() > 15 * 60_000;
   const when = link.when ? formatWhen(link.when) : '';
-  const heading =
-    link.status === 'booked'
-      ? `Booked for ${when}`
-      : link.status === 'held'
-        ? 'This meeting already happened'
-        : link.status === 'missing'
-          ? 'This booking was moved or cancelled'
-          : 'Ready to meet?';
-  const ready = link.project.status === 'ready';
-  const busy = link.project.status === 'building' || link.project.status === 'planning';
-  const early = link.when && Date.parse(link.when) - Date.now() > 15 * 60_000;
-  const readiness = busy
-    ? 'Claude is still building. Joining now pauses the build; it picks up afterwards.'
-    : ready && early
-      ? 'Claude is ready now, so you can meet early.'
-      : '';
-  const work =
-    link.project.prepared?.story && ready
+  // What this meeting is, under the project's name: when, and whether Claude is ready (P1).
+  const subline: { text: string; dot?: 'ready' | 'busy' } = isCatchUp
+    ? { text: `${link.project.title} · about ${catchUp?.minutes ?? 5} minutes`, dot: 'ready' }
+    : link.status === 'held'
+      ? { text: 'This meeting already happened' }
+      : link.status === 'missing'
+        ? { text: 'This booking was moved or cancelled' }
+        : busy
+          ? {
+              text: `${when ? `${when} · ` : ''}Claude is still building. Joining pauses it until you're done.`,
+              dot: 'busy',
+            }
+          : ready
+            ? { text: when ? (early ? `${when} · Ready early` : when) : 'Ready now', dot: 'ready' }
+            : { text: when };
+  const work = isCatchUp
+    ? catchUp
+      ? `Claude walks you through what was built and decided on ${catchUp.mac}, and why. Say what you think; it goes in the feedback.`
+      : 'Claude walks you through what was built and decided on the other Mac, and why.'
+    : link.project.prepared?.story && ready
       ? link.project.prepared.story
       : link.changes > 0
         ? `${link.changes} change${link.changes === 1 ? '' : 's'} built since last time, ready to show.`
         : link.project.lastMeeting
-          ? 'Nothing new was built since last time, probably because the app was closed. Claude will offer to reschedule.'
-          : 'Your first meeting: Claude will ask what you want to build.';
-  const micState = status?.mic ?? 'off';
-  const hearing = !muted && level > 0.02;
+          ? 'Nothing new was built since last time. Claude will offer to reschedule.'
+          : link.project.startedFrom
+            ? `Your first meeting: you check the charter from ${link.project.startedFrom.name ? `“${link.project.startedFrom.name}”` : 'the starting point'} with Claude and make it yours.`
+            : 'Your first meeting: Claude will ask what you want to build.';
+
+  const state = readiness({ talk, status, speech });
+  const usingMic = joinsTalking(state);
+  const hearing = usingMic && level > 0.02;
+  const camShowing = camOn && !camProblem;
+
+  const micMenu = deviceMenu(devices, 'input', status?.input);
+  const speakerMenu = deviceMenu(devices, 'output', status?.output);
+  // One line under the chips for what just went wrong or changed, most pressing first.
+  const notice =
+    audio.failed ||
+    (voicePreview.state === 'failed' ? "Couldn't play the test. Try another speaker." : '') ||
+    fallbackNotice(micMenu) ||
+    (media.outputSelectable ? fallbackNotice(speakerMenu) : '') ||
+    (camShowing && camFallback
+      ? `${cameraPrefs.name || 'Your chosen camera'} isn't connected. Using ${camFallback}.`
+      : '');
+
+  const micTip =
+    state.kind === 'denied'
+      ? 'Microphone access is off: you can still join and type'
+      : state.kind === 'no-speech'
+        ? "Speech recognition isn't working: you'll type this time"
+        : state.kind === 'error'
+          ? 'Try the microphone again'
+          : usingMic
+            ? "Join without the mic: you'll type"
+            : 'Use the mic';
 
   return (
     <main className="prejoin">
       <section className="pj-left">
-        <div className={`pj-tile${camOn && !camError ? ' video' : ''}`}>
+        <div className={`pj-tile${camShowing ? ' video' : ''}`}>
           {camOn && (
             <video
               ref={video}
@@ -164,13 +311,11 @@ export function PreJoin({
               muted
               playsInline
               className="pj-video"
-              hidden={Boolean(camError)}
+              hidden={Boolean(camProblem)}
             />
           )}
-          {(!camOn || camError) && (
-            <MyAvatar className="pj-avatar" level={level * 6} hearing={hearing} />
-          )}
-          {micState === 'prompt' && (
+          {!camShowing && <MyAvatar className="pj-avatar" level={level * 6} hearing={hearing} />}
+          {state.kind === 'prompt' && (
             <div className="pj-primer">
               <p className="pj-primer-title">Let Claude hear you</p>
               <p className="pj-primer-copy">
@@ -180,112 +325,100 @@ export function PreJoin({
               <button type="button" className="join" onClick={() => void allowMic()}>
                 Allow microphone
               </button>
+              <button type="button" className="link pj-type" onClick={() => chooseTalk(false)}>
+                Type instead
+              </button>
             </div>
           )}
-          <p className="pj-tile-note">
-            {camOn && !camError
-              ? 'Only you see this. Video stays on this Mac and is never sent or saved.'
-              : camError || 'Camera is off'}
-          </p>
+          {state.kind !== 'prompt' && <YourLook />}
+          <TileNote
+            camOn={camOn}
+            showing={camShowing}
+            problem={camProblem}
+            onRetry={() => setCamTry((n) => n + 1)}
+          />
           <div className="pj-controls">
             <button
               type="button"
-              className={`round${muted ? ' off' : ''}`}
-              aria-pressed={!muted}
-              aria-label={muted ? 'Turn on microphone' : 'Turn off microphone'}
-              title={muted ? 'Join with the mic on' : 'Join muted'}
-              onClick={() => setMuted((m) => !m)}
+              className={`round${usingMic ? '' : ' off'}`}
+              aria-pressed={usingMic}
+              disabled={state.kind === 'denied' || state.kind === 'no-speech'}
+              aria-label={
+                state.kind === 'error'
+                  ? 'Try the microphone again'
+                  : usingMic
+                    ? 'Join without the mic'
+                    : 'Use the mic'
+              }
+              data-tip={micTip}
+              onClick={() => (state.kind === 'error' ? retryMic() : chooseTalk(!talk))}
               // The level shows as a ring around the button, so the icon stays centred.
-              style={{ '--lvl': muted ? 0 : Math.min(level * 6, 1) } as React.CSSProperties}
+              style={{ '--lvl': usingMic ? Math.min(level * 6, 1) : 0 } as React.CSSProperties}
             >
-              <MicIcon off={muted} />
+              <MicIcon off={!usingMic} />
             </button>
             <button
               type="button"
               className={`round${camOn ? '' : ' off'}`}
               aria-pressed={camOn}
               aria-label={camOn ? 'Turn off camera' : 'Turn on camera'}
+              data-tip={camOn ? 'Turn off camera' : 'Turn on camera'}
               onClick={toggleCam}
             >
               <CamIcon off={!camOn} />
             </button>
+            <span className="pj-voice">
+              <button
+                type="button"
+                // Amber, not red: sound off is a choice, not a fault (the meeting's bar does the same).
+                className={`round${speak ? '' : ' voice-off'}`}
+                aria-pressed={speak}
+                aria-label={speak ? "Turn off Claude's voice" : "Turn on Claude's voice"}
+                data-tip={
+                  speak ? "Turn off Claude's voice" : "Claude's voice is off: it writes instead"
+                }
+                onClick={() => chooseSpeak(!speak)}
+              >
+                <SpeakerIcon off={!speak} />
+              </button>
+              {claude && <ClaudeVoiceMenu compact value={claude} onChange={chooseVoice} />}
+            </span>
           </div>
         </div>
 
-        <div className="pj-devices">
-          <DevicePicker
-            label="Microphone"
-            icon={<MicIcon />}
-            options={devices?.inputs ?? []}
-            value={devices?.input ?? ''}
-            defaultName={devices?.input ? '' : (status?.input ?? '')}
-            onChange={(id) => void media.select('input', id).then(setDevices)}
+        <div className="device-chips">
+          <DeviceChip
+            kind="input"
+            menu={micMenu}
+            disabled={!devices?.inputs.length}
+            onSelect={(id, name) => void audio.select('input', id, name)}
           />
-          {media.outputSelectable && (
-            <DevicePicker
-              label="Speaker"
-              icon={<SpeakerIcon />}
-              options={devices?.outputs ?? []}
-              value={devices?.output ?? ''}
-              defaultName={devices?.output ? '' : (status?.output ?? '')}
-              onChange={(id) => void media.select('output', id).then(setDevices)}
-            />
-          )}
-          {camOn && camList.length > 1 && (
-            <DevicePicker
-              label="Camera"
-              icon={<CamIcon />}
-              options={camList}
-              value={cameraPrefs.deviceId}
-              onChange={(id) => {
-                cameraPrefs.deviceId = id;
-                stopCamera();
-                setCamOn(false);
-                setTimeout(() => setCamOn(true), 0);
-              }}
-            />
-          )}
-          {claude && (
-            <label className="picker">
-              <span className="picker-icon" aria-hidden="true">
-                <VoiceIcon />
-              </span>
-              <span className="sr-only">Claude's voice</span>
-              <select
-                value={claude}
-                onChange={(e) => {
-                  const id = e.target.value as ClaudeVoiceId;
-                  setClaude(id);
-                  void window.inloop.setVoice({ claude: id });
-                  void window.inloop.previewClaudeVoice(id);
-                }}
-              >
-                {CLAUDE_VOICES.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.id === 'mac' ? v.name : `${v.name} (natural)`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <button
-            type="button"
-            className="quiet small"
-            onClick={() => void testSpeaker()}
-            disabled={testing}
-          >
-            {testing ? 'Playing…' : 'Test speaker'}
-          </button>
+          <SpeakerChip
+            menu={speakerMenu}
+            selectable={Boolean(media.outputSelectable)}
+            testing={voicePreview.state === 'playing'}
+            onSelect={(id, name) => void audio.select('output', id, name)}
+            onTest={() => void voicePreview.play(claude ?? 'mac')}
+            onStop={voicePreview.stop}
+          />
+          <CameraChip cameras={camList} value={camId} onChange={chooseCamera} />
         </div>
 
-        <AudioLine status={status} muted={muted} />
-        {speech?.state === 'dictation-off' && (
-          <DictationOff
-            fallback={speech.fallback}
-            onCheck={() => void media.checkSpeech?.().then(setSpeech)}
-          />
+        <ModeLine state={state} speak={speak} status={status} onRetry={retryMic} />
+        {notice && (
+          <p className="audio-line pj-notice" role="status">
+            {notice}
+          </p>
         )}
-        {claude === 'mac' && voices?.quality === 'basic' && (
+
+        {state.kind === 'no-speech' && state.reason === 'dictation-off' && (
+          <DictationOff fallback={false} onCheck={checkSpeech} />
+        )}
+        {state.kind === 'ready' && state.slow && <DictationOff fallback onCheck={checkSpeech} />}
+        {state.kind === 'no-speech' && state.reason !== 'dictation-off' && (
+          <SpeechOff permission={state.reason === 'permission'} onCheck={checkSpeech} />
+        )}
+        {speak && claude === 'mac' && voices?.quality === 'basic' && (
           <p className="audio-line">
             Claude is using a basic voice.{' '}
             <button type="button" className="link" onClick={() => void media.openVoiceSettings?.()}>
@@ -300,21 +433,35 @@ export function PreJoin({
       </section>
 
       <section className="pj-right">
-        <p className="prejoin-project">{link.project.title}</p>
-        {/* A fast answer never shows the loading words; the space stays so nothing jumps. */}
-        <h1 className={loading && !slow ? 'wait-hidden' : undefined}>
-          {loading ? 'Getting your meeting ready' : heading}
-        </h1>
-        {loading ? (
-          <Skeleton lines={2} className="pj-loading" label="Loading what changed since last time" />
-        ) : null}
-        {!loading && readiness && (
-          <p className={`prejoin-ready${busy ? ' busy' : ''}`}>
-            <i aria-hidden="true" />
-            {readiness}
-          </p>
+        {/* The Open O beside the meeting's details: faint, cropped by a narrow window. */}
+        <OpenO size={320} className="oo-field pj-field" />
+        <p className="pj-brand">
+          <Wordmark height={21} />
+        </p>
+        {/* The project never changes, so the heading never jumps when the details land (P1). */}
+        {isCatchUp ? (
+          <h1 className="pj-catchup-title">
+            {catchUp && <PersonDisc person={catchUp.person} size={40} />}
+            {catchUp ? `Catch up on ${possessive(catchUp.person.name)} work` : 'Catch up'}
+          </h1>
+        ) : (
+          <h1>{link.project.title}</h1>
         )}
-        {!loading && <p className="prejoin-work">{work}</p>}
+        <p
+          className={`pj-when${subline.dot ? ` ${subline.dot}` : ''}${loading ? ' wait-hidden' : ''}`}
+        >
+          {subline.dot && <i aria-hidden="true" />}
+          {loading ? ' ' : subline.text || ' '}
+        </p>
+        {loading ? (
+          <Skeleton
+            lines={2}
+            className={`pj-loading${slow ? '' : ' wait-hidden'}`}
+            label="Loading what changed since last time"
+          />
+        ) : (
+          <p className="prejoin-work">{work}</p>
+        )}
         {link.agenda.length > 0 && (
           <ol className="agenda prejoin-agenda">
             {link.agenda.map((a) => (
@@ -326,35 +473,82 @@ export function PreJoin({
           <button
             type="button"
             className="join"
-            disabled={loading || micState === 'error'}
+            data-tip-anchor="join"
+            disabled={loading}
             onClick={() => {
+              voicePreview.stop();
               void media.preview(false);
-              onJoin({ ...(link.status === 'booked' && { bookingId: link.meetingId }), muted });
+              onJoin({
+                ...(!isCatchUp && link.status === 'booked' && { bookingId: link.meetingId }),
+                talk: usingMic,
+              });
             }}
           >
-            {busy
-              ? 'Join anyway'
-              : link.status === 'booked' || link.status === 'now'
-                ? 'Join now'
-                : 'Start a meeting'}
+            {isCatchUp
+              ? 'Join catch-up'
+              : busy
+                ? 'Join anyway'
+                : link.status === 'booked' || link.status === 'now'
+                  ? 'Join now'
+                  : 'Start a meeting'}
           </button>
           <button
             type="button"
             className="quiet"
             onClick={() => {
+              voicePreview.stop();
               stopCamera();
               onBack();
             }}
           >
-            Not yet
+            Not now
           </button>
         </div>
+        {phoneTip && (
+          <ClaudeTip
+            tip={phoneTip}
+            prefer={['below', 'right']}
+            onShowMe={() => showPhoneTip(phoneTip)}
+          />
+        )}
         <p className="footnote">
-          To interrupt Claude, just speak up. Audio is transcribed on this Mac and Claude never sees
-          your video.
+          {usingMic
+            ? 'Audio is turned into text on this Mac and never stored.'
+            : 'Click Next on the stage to move on. Esc stops Claude.'}
+          {camShowing && ' Claude never sees your video.'}
         </p>
       </section>
     </main>
+  );
+}
+
+/** The tile's top line: what the camera is doing, and the repair when it can't start (Codex 14). */
+function TileNote(props: {
+  camOn: boolean;
+  showing: boolean;
+  problem: CameraProblem | null;
+  onRetry: () => void;
+}) {
+  const { problem } = props;
+  if (!props.camOn) return <p className="pj-tile-note">Camera is off</p>;
+  if (props.showing) {
+    return <p className="pj-tile-note">Only you see this. Video stays on this Mac.</p>;
+  }
+  if (!problem) return null;
+  return (
+    <p className="pj-tile-note" role="status">
+      {CAMERA_PROBLEM_TEXT[problem]}{' '}
+      {problem === 'denied' && nativeAudio && (
+        <button type="button" className="link" onClick={() => void media.openSettings('camera')}>
+          Open Camera Settings
+        </button>
+      )}
+      {(problem === 'busy' || problem === 'failed') && (
+        <button type="button" className="link" onClick={props.onRetry}>
+          Try again
+        </button>
+      )}
+    </p>
   );
 }
 
@@ -365,12 +559,12 @@ function DictationOff({ fallback, onCheck }: { fallback: boolean; onCheck: () =>
       <p className="dictation-off-title">
         {fallback
           ? 'Turn on Dictation for faster replies'
-          : 'Turn on Dictation so Claude can hear you'}
+          : 'Your microphone works, but Dictation is off'}
       </p>
       <p className="dictation-off-copy">
         {fallback
           ? 'Dictation is off on this Mac, so a slower fallback is turning your speech into text.'
-          : "Dictation is off on this Mac, so it can't turn your speech into text. Until it's on, type in the meeting instead."}
+          : "So this Mac can't turn your speech into text, and you'll join and type. Turn it on to talk."}
       </p>
       <ol>
         <li>Open Keyboard settings.</li>
@@ -380,15 +574,125 @@ function DictationOff({ fallback, onCheck }: { fallback: boolean; onCheck: () =>
         <li>Come back here. This updates by itself.</li>
       </ol>
       <div className="dictation-off-actions">
-        <button type="button" onClick={() => void media.openSettings('dictation')}>
+        <button
+          type="button"
+          className="primary small"
+          onClick={() => void media.openSettings('dictation')}
+        >
           Open Keyboard settings
         </button>
-        <button type="button" className="quiet" onClick={onCheck}>
+        <button type="button" className="quiet small" onClick={onCheck}>
           Check again
         </button>
       </div>
     </div>
   );
+}
+
+/**
+ * Speech recognition is refused or missing, and there's no fallback: the mic works, but nothing
+ * would understand it, so this join is typed (Codex 12).
+ */
+function SpeechOff({ permission, onCheck }: { permission: boolean; onCheck: () => void }) {
+  return (
+    <div className="dictation-off blocking" role="alert">
+      <p className="dictation-off-title">
+        Your microphone works, but speech recognition is {permission ? 'off' : 'unavailable'}
+      </p>
+      <p className="dictation-off-copy">
+        {permission
+          ? "So Claude can't understand what you say, and you'll join and type. Allow In the Loop under Speech Recognition to talk."
+          : "This Mac can't turn speech into text right now, so you'll join and type."}
+      </p>
+      <div className="dictation-off-actions">
+        {permission && nativeAudio && (
+          <button
+            type="button"
+            className="primary small"
+            onClick={() => void media.openSettings('speech')}
+          >
+            Open Speech Recognition settings
+          </button>
+        )}
+        <button type="button" className="quiet small" onClick={onCheck}>
+          Check again
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * How you'll take part, in one line under the chips: the mic and voice buttons together name a
+ * mode, so someone without a mic sees at a glance that the meeting still works.
+ */
+function ModeLine(props: {
+  state: Readiness;
+  speak: boolean;
+  status: AudioStatus | null;
+  onRetry: () => void;
+}) {
+  const { state, speak, status } = props;
+  const listenOrRead = speak ? (
+    <>
+      <b>You'll listen and type.</b> Claude talks; you reply in the chat.
+    </>
+  ) : (
+    <>
+      <b>Sound is off.</b> Claude writes in the chat and you type back.
+    </>
+  );
+  switch (state.kind) {
+    case 'checking':
+      return <p className="audio-line mode">Checking your microphone…</p>;
+    case 'prompt':
+      return <p className="audio-line mode">The microphone isn't on yet.</p>;
+    case 'off':
+    case 'no-speech':
+      return <p className="audio-line mode">{listenOrRead}</p>;
+    case 'denied':
+      return (
+        <p className="audio-line mode warn">
+          Microphone access is off, so you'll type.{' '}
+          {nativeAudio && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => void media.openSettings('microphone')}
+            >
+              Open System Settings
+            </button>
+          )}
+        </p>
+      );
+    case 'error':
+      return (
+        <p className="audio-line mode warn">
+          The microphone couldn't start.{' '}
+          <button type="button" className="link" onClick={props.onRetry}>
+            Try again
+          </button>{' '}
+          or pick another one.
+        </p>
+      );
+    case 'ready':
+      if (!speak) {
+        return (
+          <p className="audio-line mode">
+            <b>You talk, Claude writes.</b> Its replies show as text.
+          </p>
+        );
+      }
+      return (
+        <p className="audio-line mode">
+          {status?.echoCancellation
+            ? 'You can talk over Claude at any time.'
+            : status?.bargeIn
+              ? 'To interrupt Claude, just speak up. Headphones make it easier.'
+              : 'Claude stops listening while it talks. Press Esc to cut in.'}
+        </p>
+      );
+  }
 }
 
 /** One plain sentence about what the mic will do, like a call's "your mic is working". */
@@ -416,7 +720,8 @@ export function AudioLine({ status, muted }: { status: AudioStatus | null; muted
   if (status.mic === 'error') {
     return <p className="audio-line warn">The microphone couldn't start. Try another one above.</p>;
   }
-  if (muted) return <p className="audio-line">You'll join muted. Unmute any time with ⌘D.</p>;
+  // Only the meeting passes muted: there, typing anywhere goes to the chat.
+  if (muted) return <p className="audio-line">You're muted. Type to chat, or unmute with ⌘D.</p>;
   return (
     <p className="audio-line">
       {status.echoCancellation
@@ -429,32 +734,30 @@ export function AudioLine({ status, muted }: { status: AudioStatus | null; muted
   );
 }
 
-function DevicePicker(props: {
+/**
+ * A device picker as a full-width pill (onboarding): each device once, with the system's default
+ * marked on its own row (`deviceMenu`).
+ */
+export function DevicePicker(props: {
   label: string;
-  icon: React.ReactNode;
-  options: { id: string; name: string }[];
-  value: string;
-  /** The system default's name, so the picker says what it's actually using. */
-  defaultName?: string;
+  icon?: React.ReactNode;
+  kind: 'input' | 'output';
+  devices: Parameters<typeof deviceMenu>[0];
+  /** The name the shell reports for the device in use. */
+  inUse?: string;
   onChange: (id: string) => void;
+  className?: string;
 }) {
+  const menu = deviceMenu(props.devices, props.kind, props.inUse);
   return (
-    <label className="picker">
-      <span className="picker-icon" aria-hidden="true">
-        {props.icon}
-      </span>
-      <span className="sr-only">{props.label}</span>
-      <select value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        <option value="">
-          {props.defaultName ? `Default: ${props.defaultName}` : 'System default'}
-        </option>
-        {props.options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <MenuButton
+      className={`picker${props.className ? ` ${props.className}` : ''}`}
+      label={props.label}
+      icon={props.icon}
+      value={menu.value}
+      options={menu.options}
+      onChange={props.onChange}
+    />
   );
 }
 
@@ -469,60 +772,4 @@ export function Bars({ level }: { level: number }) {
       ))}
     </span>
   );
-}
-
-export function MicIcon({ off = false }: { off?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"
-      />
-      {off && <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M4 4l16 16" />}
-    </svg>
-  );
-}
-
-export function CamIcon({ off = false }: { off?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M15 8v8H5V8h10m1-2H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4V7a1 1 0 0 0-1-1Z"
-      />
-      {off && <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M4 4l16 16" />}
-    </svg>
-  );
-}
-
-function VoiceIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4Zm7.8-9.6-1.3 1.3a4 4 0 0 1 0 4.6l1.3 1.3a5.8 5.8 0 0 0 0-7.2ZM19.4 2l-1.3 1.3a7.6 7.6 0 0 1 0 10.4l1.3 1.3a9.4 9.4 0 0 0 0-13Z"
-      />
-    </svg>
-  );
-}
-
-function SpeakerIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z"
-      />
-    </svg>
-  );
-}
-
-export function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
 }

@@ -405,6 +405,20 @@ export function timeline(events: TraceEvent[]): TimelineItem[] {
         });
         break;
       }
+      case 'meeting.skip': {
+        const d = dataOf(e, 'meeting.skip');
+        const what =
+          d.how === 'slide'
+            ? `Moved the deck to slide ${d.slide ?? '?'}`
+            : `${d.how === 'next' ? 'Next' : d.how === 'back' ? 'Back' : 'Jumped'}: ${d.from ?? '?'} → ${d.to ?? '?'}`;
+        push(e, {
+          kind: 'stage',
+          title: `${what}${d.cut_off ? ' (cut Claude off)' : ''}`,
+          ...(d.open?.length && { detail: `Still open: ${d.open.join(', ')}` }),
+          tone: 'plain',
+        });
+        break;
+      }
       case 'feedback.captured': {
         const d = dataOf(e, 'feedback.captured');
         push(e, {
@@ -467,6 +481,22 @@ export function timeline(events: TraceEvent[]): TimelineItem[] {
       case 'memory.saved': {
         const d = dataOf(e, 'memory.saved');
         push(e, { kind: 'memory', title: 'Remembered', detail: d.text, tone: 'plain' });
+        break;
+      }
+      case 'memory.forgotten': {
+        const d = dataOf(e, 'memory.forgotten');
+        push(e, { kind: 'memory', title: 'Forgot', detail: d.text, tone: 'plain' });
+        break;
+      }
+      case 'mode.set': {
+        const d = dataOf(e, 'mode.set');
+        push(e, {
+          kind: 'memory',
+          title: `How Claude works: ${d.from} to ${d.to}`,
+          detail: `“${d.quote}”`,
+          tone: 'plain',
+          ...(d.line_id && { refs: [d.line_id] }),
+        });
         break;
       }
       case 'builder.spawn': {

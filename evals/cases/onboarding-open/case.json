@@ -1,0 +1,18 @@
+{
+  "name": "onboarding-open",
+  "description": "A first meeting started from the freeform box with no loop picked (the open loop): the host must start from what the person wrote, agree how the project runs and save it with save_loop, plan a first phase, and book the agreed next meeting.",
+  "origin": "ADR-034: freeform start. The owner: \"don't force following a template. more about loop starting\".",
+  "kind": "meeting",
+  "about": "Learning to bake sourdough at home. Weekends only, and I have a small oven.",
+  "transcript": "transcript.md",
+  "checks": [
+    { "type": "own_loop_matching", "pattern": "log|plan" },
+    { "type": "own_loop_matching", "pattern": "went|last bake|how it went" },
+    { "type": "no_feedback_matching", "pattern": "sunday evening|15 minutes|7pm|that's right", "why": "scheduling and confirmations are not feedback about the work" },
+    { "type": "task_matching", "pattern": "starter|plan|schedule" },
+    { "type": "scheduled", "expected": true },
+    { "type": "ended_in", "phase": "ended" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 0.5 }
+  ]
+}

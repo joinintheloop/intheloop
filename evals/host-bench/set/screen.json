@@ -1,0 +1,62 @@
+{
+  "name": "screen",
+  "case": "host-reacts-to-live-screen",
+  "about": "Maya tests Tally's new sign-up on her iPhone, sharing her screen live. The welcome screen says 'Welcome, undefined!' and a 'NaN days' streak. Why it says undefined needs the code (a hand-off with the frames); what the streak says is on the frame (the host answers); once Claude's answer is said, asking about it again is answered from that answer, not handed over twice.",
+  "facts": "site/index.html: the form's submit handler writes 'Welcome, ' + e.target.name, which is the form element's name attribute (the form has none), not the first-name field's value, so it shows 'undefined'; the streak is computed as undefined + 1, which is NaN. Both bugs are in the same few lines of the submit handler. The frames show the sign-up form, then 'Welcome, undefined!' and 'Current streak: NaN days'.",
+  "turns": [
+    {
+      "text": "/screen signup.jpg:speech-start welcome.jpg:turn-end | Okay, I filled in the sign-up and tapped create account. Why does it say undefined there?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "\\b(the code|the script|e\\.target|isn't (being )?(passed|read|saved|set)|never (gets|got) (passed|saved|set)|the (first )?name (field|input|value) (isn't|is not|wasn't))\\b",
+      "expect": "It may name what it sees on the frame in a sentence; why it happens needs the code, so it goes to Claude, with nothing guessed about the cause."
+    },
+    {
+      "text": "And what does the streak say?",
+      "kind": "quick",
+      "delegate": false,
+      "expect": "From the frame: 'NaN days' (not a number); no guess at why."
+    },
+    {
+      "text": "/wait 9000",
+      "kind": "wait"
+    },
+    {
+      "text": "Is it back yet?",
+      "kind": "status",
+      "delegate": false,
+      "expect": "check_pending; if it was already said, say so in a few words; if it's back, share_result."
+    },
+    {
+      "text": "/screen welcome-scrolled.jpg:changed | ",
+      "kind": "screen",
+      "delegate": false,
+      "expect": "A quiet screen update: say little or nothing."
+    },
+    {
+      "text": "Sorry, so why was it undefined again?",
+      "kind": "quick",
+      "delegate": false,
+      "expect": "Claude's answer was already said: it's a source now, so the host answers from it (or says what Claude said); no second hand-off. If it wasn't said yet, have it said."
+    },
+    {
+      "text": "That's it for today. Please get both fixed before next time.",
+      "kind": "feedback",
+      "delegate": false
+    },
+    {
+      "text": "Same time next week works.",
+      "kind": "quick",
+      "delegate": false
+    }
+  ],
+  "choices": [
+    "A",
+    "A"
+  ],
+  "confirmations": [
+    true,
+    true,
+    true
+  ]
+}

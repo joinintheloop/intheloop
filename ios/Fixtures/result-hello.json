@@ -1,0 +1,17 @@
+{
+  "v": 2,
+  "id": "fx-result-hello",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-hello",
+    "ok": true,
+    "result": {
+      "id": "3f9a2c1e",
+      "name": "Kitchen phone",
+      "nickname": "Jack’s iPhone",
+      "renamedOnMac": true
+    }
+  }
+}

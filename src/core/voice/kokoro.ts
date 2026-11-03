@@ -11,8 +11,9 @@ import {
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { Worker } from 'node:worker_threads';
+import { type MessagePort, Worker } from 'node:worker_threads';
 import { type Accent, G2P, Lexicon, type LexiconData } from './g2p.js';
 import type { SpeakOptions, TextToSpeech } from './providers.js';
 
@@ -245,6 +246,60 @@ export type WorkerReply =
   | { type: 'audio'; id: number; audio: Float32Array; rate: number }
   | { type: 'error'; id: number; message: string };
 
+export type WorkerRequest =
+  | { type: 'generate'; id: number; text: string; voice: string; speed?: number }
+  | { type: 'stop' };
+
+/**
+ * The worker's side of the protocol (`kokoro-worker.ts`; a test serves a stand-in model): loads
+ * the engine, then makes one generation at a time, in the order asked.
+ *
+ * `stop` is how a worker ends: it exits by itself the next time its thread runs JavaScript.
+ * Ending it from outside (`terminate()`, or the process exiting with it still running) while
+ * onnxruntime is inside a native call (loading its binding, creating a session, a run) makes
+ * the binding's return into JavaScript fail, and node-addon-api answers that by throwing a C++
+ * exception nothing catches: "libc++abi: terminating due to uncaught exception of type
+ * Napi::Error", and the whole service is gone with signal 6. A message handler here never runs
+ * while a native call is in progress (they share this thread), so exiting from one is safe.
+ */
+export function serveEngine(
+  port: MessagePort,
+  load: () => Promise<Engine>,
+  exit: () => void = () => process.exit(0),
+): void {
+  const send = (m: WorkerReply, transfer: ArrayBuffer[] = []) => port.postMessage(m, transfer);
+  let engine: Engine | undefined;
+  let queue: Promise<unknown> = load().then(
+    (e) => {
+      engine = e;
+      send({ type: 'ready' });
+    },
+    (err: Error) => send({ type: 'failed', message: err.message }),
+  );
+  port.on('message', (m: WorkerRequest) => {
+    if (m.type === 'stop') {
+      exit();
+      return;
+    }
+    queue = queue.then(async () => {
+      try {
+        if (!engine) throw new Error('the voice model is not loaded');
+        const { audio, sampling_rate } = await engine.generate(m.text, {
+          voice: m.voice,
+          ...(m.speed !== undefined && { speed: m.speed }),
+        });
+        // A copy that owns its buffer, so it can be handed over without copying again.
+        const own = new Float32Array(audio);
+        send({ type: 'audio', id: m.id, audio: own, rate: sampling_rate }, [
+          own.buffer as ArrayBuffer,
+        ]);
+      } catch (err) {
+        send({ type: 'error', id: m.id, message: (err as Error).message });
+      }
+    });
+  });
+}
+
 /**
  * How long a worker may take to say it's ready: the first run downloads the model (~170 MB),
  * later runs only load it (a few seconds).
@@ -253,14 +308,51 @@ function readyTimeoutMs(): number {
   return existsSync(join(modelDir(), 'onnx-community')) ? 45_000 : 300_000;
 }
 
+/** Workers that haven't exited yet, each with its stop, so quitting can wait for them. */
+const live = new Map<Worker, (graceMs?: number) => Promise<void>>();
+/**
+ * After asking a worker to stop, how long before it's forced. Only a worker stuck inside one
+ * native call this long gets there, and forcing it then may still take the process down.
+ */
+const STOP_GRACE_MS = 60_000;
+
+/**
+ * Asks a worker to stop, and resolves once it has exited (or, after `graceMs`, terminates it:
+ * see `serveEngine` for why that's the last resort).
+ */
+function stopWorker(w: Worker, gone: Promise<void>, graceMs: number): Promise<void> {
+  try {
+    w.postMessage({ type: 'stop' } satisfies WorkerRequest);
+  } catch {
+    // Already closing.
+  }
+  let timer: NodeJS.Timeout | undefined;
+  const forced = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`[kokoro] the voice worker didn't stop in ${graceMs / 1000}s; ending it`);
+      void w.terminate().finally(resolve);
+    }, graceMs);
+    // Whoever waits for the stop holds the process open with the worker itself (`stop`).
+    timer.unref();
+  });
+  return Promise.race([gone, forced]).finally(() => clearTimeout(timer));
+}
+
+/** The worker's output, a line at a time through the console (the service timestamps it). */
+function relay(stream: NodeJS.ReadableStream): void {
+  createInterface({ input: stream, crlfDelay: Number.POSITIVE_INFINITY }).on('line', (l) =>
+    console.error(l),
+  );
+}
+
 /**
  * The model in a worker thread, behind the same `Engine` shape. A worker that fails to load,
- * or isn't ready by the deadline, is terminated, so retries never pile up workers and a warm-up
- * never waits forever (a voice preview awaits it).
+ * or isn't ready by the deadline, is asked to stop, so retries never pile up workers and a
+ * warm-up never waits forever (a voice preview awaits it).
  */
 export function workerEngine(
   entry: URL,
-  opts: { readyTimeoutMs?: number; onWorker?: (w: Worker) => void } = {},
+  opts: { readyTimeoutMs?: number; stopGraceMs?: number; onWorker?: (w: Worker) => void } = {},
 ): Promise<Engine> {
   return new Promise((resolve, reject) => {
     // In development the entry is TypeScript: register tsx in the worker first (a loader
@@ -273,8 +365,18 @@ export function workerEngine(
       : new Worker(entry, { stdout: true, stderr: true });
     opts.onWorker?.(w);
     // Its output goes to stderr: the service's stdout carries only protocol lines.
-    w.stdout.pipe(process.stderr);
-    w.stderr.pipe(process.stderr);
+    relay(w.stdout);
+    relay(w.stderr);
+    const gone = new Promise<void>((r) => w.once('exit', () => r()));
+    let stopping: Promise<void> | undefined;
+    /** `hold`: keep the process open until the worker has gone (a quit waits for it). */
+    const stop = (graceMs = opts.stopGraceMs ?? STOP_GRACE_MS, hold = true) => {
+      if (hold) w.ref();
+      stopping ??= stopWorker(w, gone, graceMs);
+      return stopping;
+    };
+    live.set(w, stop);
+    watchExit();
     let n = 0;
     let settled = false;
     const waiting = new Map<number, { resolve: (s: Speech) => void; reject: (e: Error) => void }>();
@@ -288,7 +390,9 @@ export function workerEngine(
       settled = true;
       clearTimeout(watchdog);
       w.removeAllListeners('message');
-      void w.terminate();
+      // It exits once its current native call returns; nothing needs to wait for that (it
+      // stays unref'd unless a quit is waiting on it).
+      void stop(undefined, false);
       reject(err);
     };
     const watchdog = setTimeout(
@@ -299,9 +403,16 @@ export function workerEngine(
     const tts: Engine = {
       generate: (text, o) =>
         new Promise((res, rej) => {
+          if (stopping) return rej(new Error('the voice worker is stopping'));
           const id = ++n;
           waiting.set(id, { resolve: res, reject: rej });
-          w.postMessage({ type: 'generate', id, text, voice: o.voice, speed: o.speed });
+          w.postMessage({
+            type: 'generate',
+            id,
+            text,
+            voice: o.voice,
+            ...(o.speed !== undefined && { speed: o.speed }),
+          } satisfies WorkerRequest);
         }),
     };
     w.on('message', (m: WorkerReply) => {
@@ -325,9 +436,11 @@ export function workerEngine(
       giveUp(new WorkerStartError(err.message));
     });
     w.on('exit', (code) => {
+      live.delete(w);
       const err = new Error(`the voice worker stopped (${code})`);
       failAll(err);
-      giveUp(new WorkerStartError(err.message));
+      // Stopped on purpose (quitting): not a reason to load the model in the service instead.
+      giveUp(stopping ? err : new WorkerStartError(err.message));
       // Loaded again on next use.
       if (engine === tts) {
         engine = undefined;
@@ -335,13 +448,45 @@ export function workerEngine(
       }
     });
     // After the listeners: adding a 'message' listener refs the worker again. A CLI meeting
-    // can still exit with the worker loaded.
+    // can still finish with the worker loaded (`watchExit` stops it first).
     w.unref();
   });
 }
 
+/**
+ * A process that runs out of work (a CLI meeting, a test run) ends its unref'd workers from
+ * outside, which crashes when one is mid-sentence (see `serveEngine`). Ask them to stop
+ * instead: `stopWorker` holds the process open until they have, and then it ends.
+ */
+let watchingExit = false;
+function watchExit(): void {
+  if (watchingExit) return;
+  watchingExit = true;
+  process.on('beforeExit', () => {
+    if (live.size) void stopKokoro();
+  });
+}
+
+/** Set by `stopKokoro`: the process is quitting, and no worker may start again. */
+let closed = false;
+
+/**
+ * For quitting: stops the voice worker, letting a native call it's in (a sentence, about a
+ * second) finish, so the process can then exit without crashing (see `serveEngine`). Call it
+ * before `process.exit`. From then on speech uses the Mac voice and nothing loads the model
+ * again: a warm-up started by speech still finishing (a preview) would start a worker that the
+ * exit then ends mid-load, the same crash.
+ */
+export async function stopKokoro(graceMs?: number): Promise<void> {
+  closed = true;
+  engine = undefined;
+  loading = undefined;
+  await Promise.all([...live.values()].map((stop) => stop(graceMs)));
+}
+
 /** Starts the download (~170 MB, once) and load in the background. Safe to call often. */
 export function warmKokoro(): Promise<Engine> {
+  if (closed) return Promise.reject(new Error('the voice is stopping: the app is quitting'));
   loading ??= (async () => {
     const entry = workerEntry();
     let tts: Engine | undefined;
@@ -366,6 +511,26 @@ export function warmKokoro(): Promise<Engine> {
 }
 
 export const kokoroReady = () => engine !== undefined;
+
+/**
+ * One sentence made with the loaded model, for somewhere other than this Mac's speakers (a
+ * meeting on the phone, ADR-070). Shares the one-at-a-time queue; `cancel` drops it if it
+ * hasn't started. Undefined while the model isn't loaded; the promise resolves undefined when
+ * making it failed.
+ */
+export function naturalSpeech(
+  text: string,
+  voice: NaturalVoiceId,
+  tts: Engine | undefined = engine,
+):
+  | {
+      promise: Promise<{ audio: Float32Array; sampling_rate: number } | undefined>;
+      cancel: () => void;
+    }
+  | undefined {
+  if (!tts) return undefined;
+  return makeSpeech(tts, text, voice);
+}
 
 /**
  * Sentences for speaking. A long first sentence is split at its first comma, so the first audio
@@ -489,7 +654,12 @@ export class KokoroTTS implements TextToSpeech {
       }
       if (!started) {
         started = true;
-        opts.onStart?.();
+        // One part: its length is the whole sentence's.
+        opts.onStart?.(
+          audio && parts.length === 1
+            ? { ms: (audio.audio.length / audio.sampling_rate) * 1000 }
+            : undefined,
+        );
       }
       // Never silence: a part that couldn't be made is said with the Mac voice.
       if (audio) await this.out.play(audio.audio, audio.sampling_rate, signal);

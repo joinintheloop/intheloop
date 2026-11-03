@@ -1,0 +1,124 @@
+{
+  "at": "2026-11-02T04:36:53.343Z",
+  "prompts": {
+    "files": {
+      "builder.md": "977d5f54690bee75",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "822bc5052e3b41f4",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2"
+    },
+    "hash": "50bada38f1305299",
+    "git_sha": "1fdce83",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "builtin-skills-after-check",
+  "cases": [
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.92 (cap $5)"
+        },
+        {
+          "label": "rubric#4cb2dd desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0256227,
+          "score": 0.85,
+          "detail": "8.5/10: 1. The design is specific to the shop: green and mustard palette, an arched sign-style badge logo with a bike illustration, and slab serif headings. It is not a generic template. 2. The hierarchy is strong. There is a large confident headline, readable sans-serif body text, and two typefaces (slab serif and sans). 3. Services, prices ($15, $65, $140), hours (Tuesday to Saturday, 10am to 6pm) and location are all clearly shown. The [street number], [ZIP] and [phone number] placeholders are clearly marked, which is correct. 4. Spacing and alignment are consistent. Nothing is clipped, overlapping or broken, and there are no empty image boxes. The offset-shadow card looks intentional. (grader $0.0256)"
+        },
+        {
+          "label": "rubric#79629d mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.015051700000000001,
+          "score": 0.8,
+          "detail": "8/10: 1. Phone width: The layout is a single column and the text looks comfortably sized. Nothing runs off the right edge and nothing appears clipped or overlapping. The price rows with dotted leaders fit. Holds.\n2. First screen: The hero shows the shop name, \"Bike repair in Bay View\", and the headline \"The shop you can walk your bike to.\" It also says to bring a bike to Rosa and walk in with no booking, and it shows \"Closed now. Back Tuesday at 10am.\" Holds.\n3. Buttons: \"See prices\" and \"Hours & address\" are large, clearly bordered or filled buttons that look tappable. The header \"Hours & address\" link is smaller but still readable. Holds.\n4. Design: The page uses a considered palette of green and gold, a slab serif for headings, an arched logo illustration, a price list with dotted leaders, a highlighted Sunday row and a card with offset shadow. It doesn't look squashed. One flaw is the visible placeholders [street number], [ZIP] and [phone number], which look unfinished. They don't break the design, and they aren't covered by the rubric points. (grader $0.0151)"
+        }
+      ],
+      "costUsd": 0.9624669,
+      "tokens": 522961,
+      "durationMs": 313429,
+      "runIds": [
+        "run_01m6d8dzhfjaxwhgrwar9ht9nq"
+      ]
+    }
+  ]
+}

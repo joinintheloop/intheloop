@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path';
 import { inloopHome } from '../config.js';
 import type { EventData } from '../trace/events.js';
 import { eventsOf, readTrace } from '../trace/reader.js';
+import type { Scorecard } from './presentation.js';
+import { loadScorecard } from './scorecard.js';
 import { CASES_DIR } from './suite.js';
 
 /**
@@ -19,6 +21,13 @@ export interface Candidate {
   score: number;
   note: string;
   at: string;
+  /**
+   * Why it's a candidate: a bad rating, or the presentation judge and the person disagreeing
+   * (ADR-043). Absent on older candidates: a bad rating.
+   */
+  reason?: 'rating' | 'judge-disagrees';
+  /** The judge's score on the same 0–10 scale as the rating × 2, when it disagreed. */
+  judge?: number;
 }
 
 const dir = () => join(inloopHome(), '.inloop', 'eval-candidates');
@@ -53,6 +62,10 @@ export function rateRun(
     at: new Date().toISOString(),
   };
   writeFileSync(ratings, `${JSON.stringify(entry)}\n`, { flag: 'a' });
+  // A judged scorecard saved earlier: the person's rating is held up against it.
+  const card = loadScorecard(tracePath);
+  const flagged = card && flagDisagreement(tracePath, { ...card, rating: { score, note } });
+  if (flagged) return flagged;
   if (score > 2) return { path: ratings };
   // Bad ratings become candidate eval cases.
   mkdirSync(dir(), { recursive: true });
@@ -64,8 +77,45 @@ export function rateRun(
     score,
     note,
     at: entry.at,
+    reason: 'rating',
   };
   const path = join(dir(), `${start.run_id}.json`);
+  writeFileSync(path, `${JSON.stringify(candidate, null, 2)}\n`);
+  return { candidate, path };
+}
+
+/**
+ * The judge and the person disagree about a meeting: the judge's clarity and match, averaged,
+ * against the rating doubled (both 0–10), five or more apart. Neither is assumed right; the run
+ * becomes a candidate so a person looks (ADR-043).
+ */
+export function judgeDisagrees(card: Scorecard): { judge: number; person: number } | undefined {
+  if (!card.rating || !card.judge || card.judge.error) return undefined;
+  const judge = (card.judge.clarity + card.judge.matched) / 2;
+  const person = card.rating.score * 2;
+  return Math.abs(judge - person) >= 5 ? { judge, person } : undefined;
+}
+
+/** Saves a disagreement as a candidate eval case. */
+export function flagDisagreement(
+  tracePath: string,
+  card: Scorecard,
+): { candidate: Candidate; path: string } | undefined {
+  const d = judgeDisagrees(card);
+  if (!d || !card.rating) return undefined;
+  mkdirSync(dir(), { recursive: true });
+  const candidate: Candidate = {
+    id: card.runId,
+    runId: card.runId,
+    tracePath,
+    role: 'host',
+    score: card.rating.score,
+    note: `the judge gave ${d.judge.toFixed(1)}/10, the person ${card.rating.score}/5${card.rating.note ? ` ("${card.rating.note}")` : ''}`,
+    at: new Date().toISOString(),
+    reason: 'judge-disagrees',
+    judge: d.judge,
+  };
+  const path = join(dir(), `${card.runId}.json`);
   writeFileSync(path, `${JSON.stringify(candidate, null, 2)}\n`);
   return { candidate, path };
 }

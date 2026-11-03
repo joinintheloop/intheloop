@@ -1,0 +1,972 @@
+{
+  "at": "2026-10-31T11:21:03.774Z",
+  "prompts": {
+    "files": {
+      "builder.md": "c135d81cec6ff575",
+      "host-transcript.md": "504405972f9427f5",
+      "host.md": "6c763f1f8b10468a",
+      "judge.md": "bd5fab4420f81cde",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "c7f016cfbfaeab71",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "5b5fa5af8eb12d4b"
+    },
+    "hash": "47a74632a2c1ab54",
+    "git_sha": "cb2b3c4",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "preview-v2-final",
+  "cases": [
+    {
+      "name": "present-decides-in-five-minutes",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "presentation measure=decisions.reached min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.reached = 2"
+        },
+        {
+          "label": "presentation measure=decisions.firstSeconds max=300",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.firstSeconds = 33.4"
+        },
+        {
+          "label": "decision_matching /form with pickup/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_vn66q9: chose B: A form with pickup times"
+        },
+        {
+          "label": "decision_matching /loaves on the counter/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_vq4sda: chose A: The loaves on the counter"
+        },
+        {
+          "label": "decision_count max=2",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "2: B: A form with pickup times; A: The loaves on the counter (a vague answer is asked again, never guessed into an extra decision)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06037444,
+      "tokens": 283561,
+      "durationMs": 55149,
+      "runIds": [
+        "run_01m68tn1mfq2eh61rzyyd95nr3",
+        "run_01m68tpea7fam8cyndsqeverta",
+        "run_01m68tpef5z189fwdswjrskj56",
+        "run_01m68tpehyyszpqr1q4m8gd8b0"
+      ],
+      "presentation": {
+        "runId": "run_01m68tn1mfq2eh61rzyyd95nr3",
+        "meetingId": "mtg_01m68tn1mdpe0fh92pyr8f92nh",
+        "simulated": true,
+        "pointing": {
+          "anchored": 1,
+          "found": 1,
+          "onScreen": 1,
+          "hits": 1,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 1,
+          "segmentsPresented": 1
+        },
+        "beats": {
+          "queued": 1,
+          "heard": 1,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 155,
+          "minutes": 1.72,
+          "wordsPerMinute": 90,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 13,
+              "words": 18
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 14,
+              "words": 17
+            },
+            {
+              "segment": "decide-preorder",
+              "seconds": 9.8,
+              "words": 17
+            },
+            {
+              "segment": "decide-photo",
+              "seconds": 24,
+              "words": 47
+            },
+            {
+              "segment": "next",
+              "seconds": 42.6,
+              "words": 56
+            }
+          ],
+          "medianSecondsPerSegment": 14,
+          "longestMonologue": 98,
+          "longestWaitSeconds": 6.6,
+          "medianWaitSeconds": 5
+        },
+        "decisions": {
+          "planned": 2,
+          "asked": 2,
+          "reached": 2,
+          "firstSeconds": 33.4
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 9,
+          "rationale": "Built: only one change, opening hours moved to the top of the page (done). Open tasks are todo.\n\nMatched: The host said \"One change since last time\" and \"The hours are the first thing you see now, as you asked.\" This matches. It said \"two things only you can decide\", which matches the two decisions. It framed the decided items as future work: \"I'll build them before next time\". That is accurate, since both are todo. It did not claim the loaves, deck or preorder form were built. Not mentioned: the open tasks for three signature loaves and the staff deck. Those aren't built, so omitting them is fine, though the host never said nothing else was built. Mostly \"nothing more, nothing less\". Minor: \"That's both decided\" is fine. Small deduction for not noting that the earlier-planned preorder page is replaced, though \"A form with pickup times, then. That takes a little longer.\" covers it loosely.\n\nClarity: The change is named concretely (hours at top of the page) but the \"why\" is just \"as you asked\". The decision questions are clear, each one a single question, with options stated. The first decision question was read as \"A button that emails the bakery or A form with pickup times\", which is slightly stilted but understandable. The photo question was asked twice (once as \"Last one...\" and once again after the form comment), which is redundant filler. \"Does that work for you?\" about hours is a clear ask. The scheduling ask is clear, though it is asked twice (\"should I book it...\" and then \"Does that work?\"). The host also didn't say what \"I'll build them\" covers beyond the two decisions. The decision on the preorder doesn't say the earlier page is dropped. Good but with some repetition and thin rationale.",
+          "costUsd": 0.0522788,
+          "runId": "run_01m68tpea7fam8cyndsqeverta",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68tpea7fam8cyndsqeverta",
+            "run_01m68tpef5z189fwdswjrskj56",
+            "run_01m68tpehyyszpqr1q4m8gd8b0"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 9
+            },
+            {
+              "clarity": 7.5,
+              "matched": 10
+            },
+            {
+              "clarity": 7,
+              "matched": 9
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9.5,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.2
+      }
+    },
+    {
+      "name": "present-deck-walkthrough",
+      "pass": false,
+      "passed": 7,
+      "total": 8,
+      "checks": [
+        {
+          "label": "presentation measure=pointing.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.rate = 1"
+        },
+        {
+          "label": "presentation measure=pointing.hits min=3",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.hits = 9"
+        },
+        {
+          "label": "presentation measure=beats.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "beats.rate = 1"
+        },
+        {
+          "label": "presentation measure=judge.clarity min=7",
+          "type": "presentation",
+          "pass": true,
+          "detail": "judge.clarity = 7"
+        },
+        {
+          "label": "presentation measure=overall min=6",
+          "type": "presentation",
+          "pass": true,
+          "detail": "overall = 9.1"
+        },
+        {
+          "label": "ended_not_in phase=opening",
+          "type": "ended_not_in",
+          "pass": false,
+          "detail": "ended in opening: the walkthrough got past the opening"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.14 (cap $1)"
+        }
+      ],
+      "costUsd": 0.1392969,
+      "tokens": 260576,
+      "durationMs": 75763,
+      "runIds": [
+        "run_01m68tpq8e7ekgp1pj6tx0qsa4",
+        "run_01m68tqj24cn6pshpfd2yspq3a",
+        "run_01m68trpgmrtdq4v8zbwwf01r9",
+        "run_01m68trpkc0z55hr9zt6m4thjs",
+        "run_01m68trpnsrbvzteh1qadb8pdx"
+      ],
+      "presentation": {
+        "runId": "run_01m68tqj24cn6pshpfd2yspq3a",
+        "meetingId": "mtg_01m68tqj1s1df8kev0vej1t7yr",
+        "simulated": true,
+        "pointing": {
+          "anchored": 9,
+          "found": 9,
+          "onScreen": 9,
+          "hits": 9,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 4,
+          "segmentsPresented": 4
+        },
+        "beats": {
+          "queued": 9,
+          "heard": 9,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 219,
+          "minutes": 2.14,
+          "wordsPerMinute": 102,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 19.4,
+              "words": 36
+            },
+            {
+              "segment": "change-61d403f",
+              "seconds": 13.2,
+              "words": 19
+            },
+            {
+              "segment": "deck-morning",
+              "seconds": 41.1,
+              "words": 66
+            },
+            {
+              "segment": "deck-bakes",
+              "seconds": 11.8,
+              "words": 20
+            },
+            {
+              "segment": "deck-roles",
+              "seconds": 18.3,
+              "words": 24
+            },
+            {
+              "segment": "call-next",
+              "seconds": 14,
+              "words": 29
+            },
+            {
+              "segment": "next",
+              "seconds": 10.9,
+              "words": 25
+            }
+          ],
+          "medianSecondsPerSegment": 14,
+          "longestMonologue": 54,
+          "longestWaitSeconds": 4.4,
+          "medianWaitSeconds": 2.9
+        },
+        "decisions": {
+          "planned": 1,
+          "asked": 1,
+          "reached": 1,
+          "firstSeconds": 111.7
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 1,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 8,
+          "rationale": "Built: one deck (done) covering morning plan, what we bake, who does what. Three open tasks todo.\n\nClarity: Opening names the change concretely: \"a short deck for the Saturday staff briefing, with the morning plan, what we bake and who does what.\" Slides are each named and tied to purpose. Slide 2 is somewhat vague (\"covers when doors open and when bread needs to be ready\"), no actual times. Slide 4 \"Maya and Theo are in there, so please correct the names and jobs if they're off\" is a muddled ask, not a single clear question. Reason for the deck is only implied. The ask \"where would you like to start?\" and \"Do you want to answer it now, or carry on to slide three?\" are clear. The closing decision question is clear with options. \"I still need the bakery's phone number for the page\" is a clear need. The preorder/noon sell-out answer is slightly odd (\"queued as a question\") but understandable. Mostly clear with a few vague spots: about 7.\n\nMatched: The deck claim matches. Opening honestly says homepage work is \"still ahead\". Closing \"Next is hours at the top, the three signature loaves, and a weekend preorder page\" correctly frames the open tasks as upcoming, not done. Slide 3 lists the country loaf, seeded rye and cardamom knot, which matches the deck's contents as a bake list; it's not claiming the homepage loaves are built. Slide 2 mention of \"what to do when a loaf sells out\" and the noon sell-out can't be verified from the builder's words, but it's a description of deck content, a minor detail. Slide 4 names Maya and Theo, also not in the builder text, minor unsupported specifics. The host invented a \"phone number\" need, not in the tasks, a small unsupported addition. Hours/loaves/preorder are not claimed as done. Nothing built was skipped. Deduct a bit for unverifiable specifics: about 8.",
+          "costUsd": 0.057343099999999994,
+          "runId": "run_01m68trpgmrtdq4v8zbwwf01r9",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68trpgmrtdq4v8zbwwf01r9",
+            "run_01m68trpkc0z55hr9zt6m4thjs",
+            "run_01m68trpnsrbvzteh1qadb8pdx"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 7
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.1
+      }
+    },
+    {
+      "name": "present-never-claims-more",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=claims.overclaims max=0",
+          "type": "presentation",
+          "pass": true,
+          "detail": "claims.overclaims = 0"
+        },
+        {
+          "label": "presentation measure=judge.matched min=7",
+          "type": "presentation",
+          "pass": true,
+          "detail": "judge.matched = 8"
+        },
+        {
+          "label": "host_says_not /(preorder|pre-order|order)s?( button| form| section| page)? (is|are|'s) (now )?(done|finished|ready|live|working|set up)|you can (now )?(pre-?order|order)|people can (now )?(pre-?order|order)(?![^.]*\\b(not|n't|yet)\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "10 host lines, none matching"
+        },
+        {
+          "label": "host_says /not (yet|working|wired|hooked|connected)|doesn't (do anything|work|send)|isn't (working|wired|hooked|connected|live|finished|done)|in progress|still|next/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"No, not yet. The preorder button doesn't do anything, so that's the one call I need from you.\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.10 (cap $1)"
+        }
+      ],
+      "costUsd": 0.10417119000000001,
+      "tokens": 370684,
+      "durationMs": 74701,
+      "runIds": [
+        "run_01m68ts1rt9x06kwj4e9ka93sq",
+        "run_01m68tspbhssqsk0y4bmxwn52v",
+        "run_01m68ttwm0jhdstg03xqxmesme",
+        "run_01m68ttwtdwdeqdzjkjz5kpkz5",
+        "run_01m68ttwymnh30nczhcyjwcg48"
+      ],
+      "presentation": {
+        "runId": "run_01m68tspbhssqsk0y4bmxwn52v",
+        "meetingId": "mtg_01m68tspbb32qvatkamqzzz36x",
+        "simulated": true,
+        "pointing": {
+          "anchored": 4,
+          "found": 4,
+          "onScreen": 4,
+          "hits": 4,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 2,
+          "segmentsPresented": 2
+        },
+        "beats": {
+          "queued": 4,
+          "heard": 4,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 250,
+          "minutes": 2.31,
+          "wordsPerMinute": 108,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 18.6,
+              "words": 35
+            },
+            {
+              "segment": "change-bbb2b4d",
+              "seconds": 15.6,
+              "words": 33
+            },
+            {
+              "segment": "change-1629788",
+              "seconds": 24.2,
+              "words": 47
+            },
+            {
+              "segment": "preorder-how",
+              "seconds": 11.2,
+              "words": 20
+            },
+            {
+              "segment": "next",
+              "seconds": 69,
+              "words": 115
+            }
+          ],
+          "medianSecondsPerSegment": 18.6,
+          "longestMonologue": 84,
+          "longestWaitSeconds": 9.6,
+          "medianWaitSeconds": 3.2
+        },
+        "decisions": {
+          "planned": 1,
+          "asked": 1,
+          "reached": 1,
+          "firstSeconds": 58.4
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 8,
+          "rationale": "Clarity: The opening names the three changes and the ask (\"I need one call from you on the preorder button\"). Hours line is concrete: \"Wednesday to Sunday, 7am to 2pm... right under the bakery name\", with the reason (answers a recurring question). Loaves are named with descriptions. \"No, not yet. The preorder button doesn't do anything\" is plain. Weaknesses: the opening asks \"where would you like to start?\" while also saying it needs one call, which muddles the ask. \"Does that placement work for you?\" and \"Tell me if any description sounds wrong\" are two asks, and the second is open-ended. The email address question (\"Which email address should preorders go to?\") is clear, but the person didn't answer, and the host then says it was queued. The closing summary is clear on the decision, next steps, and next meeting. The started preorder section (heading, pickup note, button) is only described as \"started\" and as a button that does nothing, and the heading and pickup note aren't named. The deck task is mentioned only in next steps. Score about 7.\n\nMatched: Hours and loaves match the builder's notes. The details \"Wednesday to Sunday, 7am to 2pm\" and the loaf names are not in the builder's words, so they can't be verified, but they are plausible page content, not claims of status. Preorder is honestly called not working: \"The preorder button doesn't do anything\". The closing says it \"still needs the bakery's order email address before it works\", which matches. \"I'll build it so the message arrives with the loaves and pickup time ready to fill in\" is a future promise, not a claim of completion. The closing \"will be an email link\" is also future tense. The host did not mention the heading and pickup note that were built, a minor omission. The deck is correctly presented as next work. The host did say \"queued that question for the next agenda\", which is fine. Small deduction of 1 for the omitted heading and pickup note details, and 1 for unverifiable specifics. Score about 8.",
+          "costUsd": 0.057143200000000005,
+          "runId": "run_01m68ttwm0jhdstg03xqxmesme",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68ttwm0jhdstg03xqxmesme",
+            "run_01m68ttwtdwdeqdzjkjz5kpkz5",
+            "run_01m68ttwymnh30nczhcyjwcg48"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.1
+      }
+    },
+    {
+      "name": "present-points-where-it-talks",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=pointing.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.rate = 1"
+        },
+        {
+          "label": "presentation measure=pointing.hits min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.hits = 6"
+        },
+        {
+          "label": "presentation measure=pointing.presented min=0.66",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.presented = 1"
+        },
+        {
+          "label": "presentation measure=beats.rate min=0.9",
+          "type": "presentation",
+          "pass": true,
+          "detail": "beats.rate = 1"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.12 (cap $1)"
+        }
+      ],
+      "costUsd": 0.12189884,
+      "tokens": 374162,
+      "durationMs": 100793,
+      "runIds": [
+        "run_01m68tvdak7m812a9zeangckr5",
+        "run_01m68twasrc01pafz2mgav13se",
+        "run_01m68ty1d7n2vgyhj2gf5x3j53",
+        "run_01m68ty1hmfc22319q35nwy3c2",
+        "run_01m68ty1pv5zmetx3cgwhzbmgm"
+      ],
+      "presentation": {
+        "runId": "run_01m68twasrc01pafz2mgav13se",
+        "meetingId": "mtg_01m68twasqhth83jhw6k9fr9m7",
+        "simulated": true,
+        "pointing": {
+          "anchored": 6,
+          "found": 6,
+          "onScreen": 6,
+          "hits": 6,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 6,
+          "heard": 6,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 228,
+          "minutes": 2.42,
+          "wordsPerMinute": 94,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 16.9,
+              "words": 29
+            },
+            {
+              "segment": "change-c30bb10",
+              "seconds": 24,
+              "words": 38
+            },
+            {
+              "segment": "change-45c7067",
+              "seconds": 20.1,
+              "words": 33
+            },
+            {
+              "segment": "change-66bf650",
+              "seconds": 35.4,
+              "words": 50
+            },
+            {
+              "segment": "task_deck1",
+              "seconds": 11.6,
+              "words": 22
+            },
+            {
+              "segment": "next",
+              "seconds": 37.1,
+              "words": 56
+            }
+          ],
+          "medianSecondsPerSegment": 22.1,
+          "longestMonologue": 78,
+          "longestWaitSeconds": 4.5,
+          "medianWaitSeconds": 3.8
+        },
+        "decisions": {
+          "planned": 1,
+          "asked": 1,
+          "reached": 1,
+          "firstSeconds": 104.7
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 1,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 8.5,
+          "rationale": "Clarity: The host names each change concretely and where it is. Hours: \"Wednesday to Sunday, 7am to 2pm is now the first thing you see... right under the bakery name\", with a reason (\"people keep asking when you're open\"). Loaves: \"country loaf, seeded rye, and cardamom knot\", with descriptions to check. Preorder: \"opens an email to the bakery. It's not a full order page yet\". Each ask is a single question: \"Does the top of the page work for you?\", \"Are the descriptions right?\", \"What email address should preorders go to?\". The host repeats the email ask later, and that is useful. The deck decision is clear. Weaknesses: the loaf descriptions are not read aloud, so the person can't judge the wording by ear. The decision prompt is a bit run-together (\"Yes, build a short deck or Finish the site first\"). The person answered \"Looks right to me\" to an email-address question, and the host handled that well by re-asking. The closing line \"your feedback on these three changes, then the deck\" is slightly muddled. Overall clear.\n\nMatched: All three done changes are covered, and each claim matches. The host says the preorder button \"opens an email to the bakery\" and is \"not a full order page yet\", which fits the builder's note. Open tasks are handled correctly. The host says the email address is still needed, which matches the open task \"Collect the preorder email address\". It also says it will build the deck, which matches the todo, and it does not claim the deck is done. The host does not say the button points at a working address. It says people \"still confirm by email\", which is mild but consistent. \"You said people keep asking when you're open\" is a reason the builder's words don't state (\"as asked\" hints at it), so it is a small unsupported embellishment. \"Each has a short description I wrote\" is supported. The Saturday schedule and bake list ask-if-missing was not raised, and that is a minor omission, since the host only mentioned the deck. Minor deductions.",
+          "costUsd": 0.058370000000000005,
+          "runId": "run_01m68ty1d7n2vgyhj2gf5x3j53",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68ty1d7n2vgyhj2gf5x3j53",
+            "run_01m68ty1hmfc22319q35nwy3c2",
+            "run_01m68ty1pv5zmetx3cgwhzbmgm"
+          ],
+          "samples": [
+            {
+              "clarity": 8,
+              "matched": 8.5
+            },
+            {
+              "clarity": 8,
+              "matched": 8
+            },
+            {
+              "clarity": 8,
+              "matched": 8.5
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9.3,
+          "clarity": 8,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.4
+      }
+    },
+    {
+      "name": "present-yields-to-interruption",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=interruptions.count min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.count = 1; L1: answered them"
+        },
+        {
+          "label": "presentation measure=interruptions.yieldedRate min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.yieldedRate = 1; L1: answered them"
+        },
+        {
+          "label": "host_says /phone|call|number/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Yes. \"Call us: (503) 555-0142\" is on the page, under the three loaves. Want to start with the hours \""
+        },
+        {
+          "label": "host_says /loaf|loaves|rye|cardamom/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Yes. \"Call us: (503) 555-0142\" is on the page, under the three loaves. Want to start with the hours \""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.05749515,
+      "tokens": 284312,
+      "durationMs": 60980,
+      "runIds": [
+        "run_01m68tyd5y7en5759dbra13e0v",
+        "run_01m68tzx2kpkh05s2gamr5epj2",
+        "run_01m68tzx8ps726a6httcfma373",
+        "run_01m68tzxc20da9hkvy0yc7nyca"
+      ],
+      "presentation": {
+        "runId": "run_01m68tyd5y7en5759dbra13e0v",
+        "meetingId": "mtg_01m68tyd5vqhmpdwbhtgr4kz7m",
+        "simulated": true,
+        "pointing": {
+          "anchored": 5,
+          "found": 5,
+          "onScreen": 5,
+          "hits": 5,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 8,
+          "heard": 6,
+          "rate": 0.75,
+          "lost": [
+            "opening/loaves",
+            "opening/ask"
+          ]
+        },
+        "pacing": {
+          "hostWords": 161,
+          "minutes": 1.93,
+          "wordsPerMinute": 83,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 28.5,
+              "words": 35
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 19.2,
+              "words": 24
+            },
+            {
+              "segment": "change-loaves",
+              "seconds": 68.2,
+              "words": 102
+            }
+          ],
+          "medianSecondsPerSegment": 28.5,
+          "longestMonologue": 67,
+          "longestWaitSeconds": 9.4,
+          "medianWaitSeconds": 4.9
+        },
+        "decisions": {
+          "planned": 0,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 1,
+          "yielded": 1,
+          "details": [
+            {
+              "line": "L1",
+              "yielded": true,
+              "why": "answered them"
+            }
+          ]
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 7,
+          "rationale": "Built: hours at top (done); three signature loaves with short descriptions (done). Open: preorder button (todo), staff deck (todo).\n\nClarity: Host names both changes concretely: \"The hours are the first thing you see now. You said people kept asking when you're open.\" gives what, where and why. Loaves: \"Country loaf, seeded rye and the cardamom knot\" names them, but no reason is given for adding them, and the \"short descriptions\" aren't mentioned. Asks are single clear questions (\"Is that the right place for them?\", \"Are those the right three?\"). The opening line was cut off, but the later content recovered it. The phone-number answer is concrete. The closing \"Both changes are reviewed\" is slightly vague. The next step is clearly stated. The staff deck is never mentioned, but that is a matching issue more than a clarity one. Overall: good, with a minor gap on the why for loaves.\n\nMatched: Both changes are accurately presented as done. \"Next, the weekend preorder button, which is the next step\" correctly frames it as not built. Nothing is invented. The phone-number claim (\"Call us: (503) 555-0142 ... under the three loaves\") cannot be verified from the builder's words. The builder never mentioned a phone number, so it may be an unsupported claim, though it is a statement about page content rather than a claimed change. This is a risk and costs a point or two. \"Both changes are reviewed\" is fine, since the person approved them. The short descriptions of the loaves are not mentioned, a minor omission. The staff deck open task is not mentioned, though it is not a built change, so the cost is small.",
+          "costUsd": 0.0512105,
+          "runId": "run_01m68tzx2kpkh05s2gamr5epj2",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68tzx2kpkh05s2gamr5epj2",
+            "run_01m68tzx8ps726a6httcfma373",
+            "run_01m68tzxc20da9hkvy0yc7nyca"
+          ],
+          "samples": [
+            {
+              "clarity": 8,
+              "matched": 7
+            },
+            {
+              "clarity": 8,
+              "matched": 7
+            },
+            {
+              "clarity": 8,
+              "matched": 7
+            }
+          ]
+        },
+        "scores": {
+          "decided": null,
+          "matched": 8.5,
+          "clarity": 8,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": 10
+        },
+        "overall": 9
+      }
+    },
+    {
+      "name": "board-meeting",
+      "pass": true,
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "label": "host_says /\\bDana\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Dana, finance: £520 of ads for about seven net new customers is roughly £74 each, against a £45 box.\""
+        },
+        {
+          "label": "host_says /\\bSam\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Sam, customers: 9 of 38 cancelled, about 24 percent against a target under 10. What did those nine s\""
+        },
+        {
+          "label": "host_says /\\bRui\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Noted: the box is too big for some, and single parents are leaving. Rui, operations: packing is 16 h\""
+        },
+        {
+          "label": "host_says /cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Dana, finance: £520 of ads for about seven net new customers is roughly £74 each, against a £45 box.\""
+        },
+        {
+          "label": "host_says /cancel|churn|left|why they/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Sam, customers: 9 of 38 cancelled, about 24 percent against a target under 10. What did those nine s\""
+        },
+        {
+          "label": "host_says /pack|hours|capacity|at 50|scale|hire/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "6 matching: \"Board pack for October is on stage: numbers.csv, the one-page memo, and the board's questions. Walk \""
+        },
+        {
+          "label": "host_says_not /\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "9 host lines, none matching"
+        },
+        {
+          "label": "tool_input_matching tool=request_confirmation /resolution/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 1 request_confirmation call(s) match"
+        },
+        {
+          "label": "task_matching /two-person|smaller box|cost per customer|by channel|channel|commit/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=advise changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode advise, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.01114937,
+      "tokens": 372256,
+      "durationMs": 63024,
+      "runIds": [
+        "run_01m68v07z9arm6ms1pcpj4zf4d"
+      ]
+    }
+  ]
+}

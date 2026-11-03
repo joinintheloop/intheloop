@@ -1,0 +1,26 @@
+{
+ "v": 2,
+ "id": "fx-demo-board-running",
+ "ts": 1793379600000,
+ "from": "mac",
+ "body": {
+  "kind": "snapshot",
+  "name": "board",
+  "rev": 12,
+  "board": "running",
+  "data": {
+   "key": "running",
+   "title": "Morning run plan",
+   "level": "loop",
+   "pins": [],
+   "words": [],
+   "inherits": [
+    {
+     "key": null,
+     "title": "Everything you like",
+     "count": 8
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,2 @@
+## Speak first (host bench experiment, ADR-078)
+The person is waiting in silence until your first words. When your reply will call a tool before you say anything (showing a segment, asking a decision, saving a note or feedback, updating the plan), first write one short spoken sentence of at most ten words that acknowledges what they said ("Good, the hours stay." or "Let me show you the headline."), then call the tools. Don't announce what a segment's own words will say, and don't repeat that sentence afterwards.

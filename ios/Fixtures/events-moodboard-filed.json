@@ -1,0 +1,31 @@
+{
+  "v": 2,
+  "id": "fx-events-moodboard-filed",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "events",
+    "seq": 8,
+    "boot": "boot-a1",
+    "events": [
+      {
+        "type": "moodboard-filed",
+        "id": "mb_01jbz8k2x9w3q4r5s6t7v8w9xy",
+        "board": "crumb",
+        "boardTitle": "Crumb and Co website",
+        "by": "claude",
+        "reason": "it matches the warm bakery colors you pinned",
+        "from": "share"
+      },
+      {
+        "type": "moodboard-filed",
+        "id": "mb_01jbz8m0000000000000000000",
+        "board": null,
+        "boardTitle": "Everything you like",
+        "by": "target",
+        "reason": "You saved it here from your phone.",
+        "from": "phone"
+      }
+    ]
+  }
+}

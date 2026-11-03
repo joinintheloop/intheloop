@@ -1,0 +1,1049 @@
+/* ── Your past work (ADR-064) ──────────────────────────────────────────────────────────────────
+   The first run's last real step, and Settings › Past work. Drawn as the loop flow is
+   (loop-flow.css): the brand's pine field with the Open O big and faint as structure, the
+   question in Fraunces on it, and a paper panel rising over it with the choices. Cards are paper
+   on the panel's room colour, like the new-loop gallery. Adding a loop closes the loop on its
+   card. Like the loop sheets, the panel stays paper when the Mac is dark (styles.css). */
+
+.pw {
+  position: relative;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--lf-field);
+  background-attachment: local;
+  color: var(--lf-on-field);
+  isolation: isolate;
+}
+.pw::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: -180px;
+  right: -160px;
+  width: 640px;
+  height: 640px;
+  background: var(--lf-ring) center / contain no-repeat;
+  pointer-events: none;
+}
+/* The ask screen draws its own Open O round the folders, so the field's stays out of its way. */
+.pw-at-ask::before {
+  display: none;
+}
+/* The room under the panel; a spacer rather than padding, which would lift the sticky foot. */
+.pw::after {
+  content: "";
+  flex: none;
+  height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw::before {
+    animation: lf-ring-in 900ms var(--ease) both;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .pw {
+    background: linear-gradient(rgb(5 14 12 / 0.28), rgb(5 14 12 / 0.28)), var(--lf-field);
+  }
+}
+
+/* The step dots, on the field. */
+.pw .ob-steps {
+  margin: 0 0 30px;
+}
+.pw .ob-step {
+  background: rgb(255 255 255 / 0.18);
+}
+.pw .ob-step.done {
+  background: var(--lf-on-field-3);
+}
+.pw .ob-step.now {
+  background: var(--lf-dot);
+}
+
+/* ── The head: the question on the field ── */
+.pw-head {
+  width: min(960px, calc(100% - 72px));
+  margin: auto auto 0;
+  padding: 52px 0 30px;
+}
+.pw-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+}
+.pw-head-text {
+  min-width: 0;
+}
+.pw-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font: 600 12px / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--lf-on-field-3);
+}
+.pw-eyebrow .oo {
+  --oo-arc: var(--lf-on-field-3);
+  --oo-dot: var(--lf-dot);
+}
+.pw-title {
+  max-width: 19ch;
+  margin: 0 0 14px;
+  font: 600 44px / 1.06 var(--display);
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-wrap: balance;
+  outline: none;
+}
+.pw-sub {
+  max-width: 56ch;
+  margin: 0;
+  font: var(--t-lead) / 1.5 var(--ui);
+  color: var(--lf-on-field-2);
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-head-text > * {
+    animation: lf-rise 520ms var(--ease) both;
+  }
+  .pw-title {
+    animation-delay: 40ms;
+  }
+  .pw-sub {
+    animation-delay: 90ms;
+  }
+}
+
+/* The ask screen's picture: three paper folders inside the Open O. */
+.pw-art {
+  position: relative;
+  flex: none;
+  width: 232px;
+  height: 232px;
+  margin-right: 12px;
+}
+.pw-art-o {
+  position: absolute;
+  inset: 0;
+  --oo-arc: rgb(255 255 255 / 0.16);
+  --oo-dot: var(--lf-dot);
+}
+.pw-art-folders {
+  position: absolute;
+  left: 40px;
+  top: 48px;
+  width: 150px;
+  height: auto;
+  overflow: visible;
+}
+.pw-art-folder {
+  fill: var(--lf-paper);
+  filter: drop-shadow(0 10px 14px rgb(5 20 16 / 0.35));
+}
+.pw-art-folder.back {
+  fill: var(--lf-kraft);
+}
+.pw-art-folder.mid {
+  fill: var(--lf-mist);
+}
+.pw-art-line {
+  fill: none;
+  stroke: #cfdcd6;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-art-folders > * {
+    transform-box: view-box;
+    animation: pw-fan 700ms var(--lf-spring) both;
+  }
+  .pw-art-folders > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .pw-art-folders > :nth-child(n + 3) {
+    animation-delay: 160ms;
+  }
+}
+@keyframes pw-fan {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotate(-4deg);
+  }
+}
+
+/* ── The paper panel ── */
+.pw-paper {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, calc(100% - 72px));
+  margin: 0 auto auto;
+  border-radius: 24px;
+  background: var(--room);
+  color: var(--ink);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 30px 70px -30px rgb(5 20 16 / 0.7);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-paper {
+    animation: lf-rise 560ms var(--ease) 80ms both;
+  }
+}
+.pw-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 32px 30px;
+}
+.pw-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 20px 14px 32px;
+  border-top: 1px solid var(--hair);
+  border-radius: 0 0 24px 24px;
+  background: color-mix(in srgb, var(--room) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+.pw-foot-note {
+  min-width: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.pw-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.pw-skip {
+  margin-right: 8px;
+  color: var(--ink-2);
+}
+.pw-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+.pw-label {
+  margin: 0 0 10px;
+  padding: 0;
+  font: 600 12px / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ── Ask: three promises, plainly ── */
+.pw-promises {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pw-promises li {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 20px;
+  border-radius: 18px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+  font: var(--t-body) / 1.5 var(--ui);
+  color: var(--ink-2);
+}
+.pw-promises strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.pw-promise-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--lf-mist);
+  color: var(--pine-ink);
+}
+.pw-promise-icon.dot {
+  background: var(--lf-amber);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-promises li {
+    animation: lf-rise 480ms var(--ease) both;
+  }
+  .pw-promises li:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .pw-promises li:nth-child(3) {
+    animation-delay: 120ms;
+  }
+}
+
+/* ── Folders: the list to tick ── */
+.pw-list-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.pw-list-tools {
+  display: flex;
+  gap: 16px;
+}
+.pw-folders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pw-check-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.pw-folder,
+.pw-source {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+  cursor: default;
+  transition:
+    box-shadow var(--dur) var(--ease),
+    transform 260ms var(--lf-spring);
+}
+.pw-folder:hover,
+.pw-source:hover {
+  box-shadow: var(--lf-card-lift);
+}
+.pw-folder.on,
+.pw-source.on {
+  box-shadow:
+    0 0 0 2px var(--pine),
+    var(--lf-card-shadow);
+}
+.pw-folder:has(:focus-visible),
+.pw-source:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-folders li {
+    animation: lf-rise 420ms var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 22ms);
+  }
+}
+.pw-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  background: #fff;
+  color: #fff;
+  transition: background var(--dur-fast) var(--ease);
+}
+.on > .pw-check {
+  background: var(--pine);
+  box-shadow: none;
+}
+.pw-folder-tile {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--lf-mist);
+  color: var(--pine-ink);
+}
+.pw-folder-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pw-folder-name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pw-folder-path {
+  overflow: hidden;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pw-folder-meta {
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.pw-chip {
+  align-self: start;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: var(--r-pill);
+  background: var(--lf-amber);
+  color: var(--amber-ink);
+  font-weight: 600;
+}
+
+/* ── Working: the mark turning on the field ── */
+.pw-working {
+  align-items: stretch;
+}
+.pw-working .pw-head {
+  padding-bottom: 0;
+}
+.pw-working-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 24px 32px 80px;
+  text-align: center;
+}
+.pw-working-body > .oo {
+  margin-bottom: 26px;
+  --oo-arc: var(--lf-on-field);
+  --oo-dot: var(--lf-dot);
+}
+.pw-working-body .pw-title {
+  max-width: none;
+}
+.pw-working-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 640px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pw-working-names li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.1);
+  color: var(--lf-on-field);
+  font-size: var(--t-small);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-working-names li {
+    animation: pw-breathe 2.4s var(--ease) infinite;
+    animation-delay: calc(var(--i, 0) * 300ms);
+  }
+}
+@keyframes pw-breathe {
+  0%,
+  100% {
+    background: rgb(255 255 255 / 0.08);
+  }
+  40% {
+    background: rgb(255 255 255 / 0.2);
+  }
+}
+
+/* ── Found and ideas: the suggestion cards ── */
+.pw-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.pw-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  border-radius: 20px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+  transition: box-shadow var(--dur) var(--ease);
+}
+.pw-card:hover {
+  box-shadow: var(--lf-card-lift);
+}
+.pw-card.added {
+  box-shadow:
+    0 0 0 2px var(--pine),
+    var(--lf-card-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-card {
+    animation: lf-rise 480ms var(--ease) both;
+    animation-delay: calc(80ms + var(--i, 0) * 50ms);
+  }
+}
+.pw-card-head {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.pw-card-head .start-tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.pw-card-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pw-card-title {
+  margin: 0;
+  font: 600 21px / 1.15 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.pw-card-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pw-card-from .glyph {
+  flex: none;
+}
+.pw-card-check {
+  --oo-arc: var(--pine);
+  --oo-dot: var(--lf-dot);
+}
+.pw-card-what {
+  margin: 0;
+  font: var(--t-body) / 1.5 var(--ui);
+  color: var(--ink);
+}
+.pw-card-last {
+  margin: -4px 0 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.pw-next {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px 11px 14px;
+  border-radius: 12px;
+  background: var(--lf-amber);
+  border-left: 3px solid var(--lf-dot);
+}
+.pw-next-label {
+  font: 600 11px / 1.2 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber-ink);
+}
+.pw-next-text {
+  font: 500 var(--t-body) / 1.4 var(--ui);
+  color: #3d2a05;
+}
+.pw-card-how {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.pw-card-how .glyph {
+  flex: none;
+}
+.pw-charter,
+.pw-log {
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.pw-charter summary,
+.pw-log summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pine-ink);
+  font-weight: 600;
+  list-style: none;
+  cursor: default;
+}
+.pw-charter summary::-webkit-details-marker,
+.pw-log summary::-webkit-details-marker {
+  display: none;
+}
+.pw-charter summary .glyph,
+.pw-log summary .glyph {
+  transition: transform var(--dur) var(--ease);
+}
+.pw-charter[open] summary .glyph,
+.pw-log[open] summary .glyph {
+  transform: rotate(90deg);
+}
+.pw-charter dl {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--room);
+}
+.pw-charter dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+.pw-charter dd {
+  margin: 0;
+}
+.pw-charter-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.pw-card-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+.pw-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.pw-card-actions button.small {
+  min-height: 34px;
+  padding: 0 16px;
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+.pw-card-actions button.primary.small {
+  min-width: 76px;
+}
+.pw-pin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.pw-pin input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--pine);
+}
+.pw-added {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--pine-ink);
+}
+.pw-card.later {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  padding: 12px 20px;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--line);
+  animation: none;
+}
+.pw-later-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pw-later-note {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.pw-aside {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.pw-aside:empty {
+  display: none;
+}
+.pw-log {
+  padding-top: 4px;
+}
+.pw-log-list {
+  display: grid;
+  gap: 2px;
+  max-height: 260px;
+  margin: 10px 0 0;
+  padding: 8px 0;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+}
+.pw-log-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 14px;
+  font-size: var(--t-small);
+}
+.pw-log-path {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.pw-log-what {
+  color: var(--ink);
+}
+
+/* ── Ideas: what Claude may read ── */
+.pw-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pw-sources legend {
+  grid-column: 1 / -1;
+}
+.pw-source {
+  grid-template-columns: 22px minmax(0, 1fr);
+}
+.pw-claudeai {
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px 22px;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+  color: var(--ink-2);
+}
+.pw-claudeai-intro {
+  display: grid;
+  gap: 4px;
+}
+.pw-claudeai-intro h3 {
+  margin: 0;
+  font: 600 var(--t-lead) / 1.3 var(--ui);
+  color: var(--ink);
+}
+.pw-claudeai-intro p {
+  margin: 0;
+  max-width: 62ch;
+}
+.pw-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.pw-steps > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 0;
+}
+/* The rail that joins the numbers. */
+.pw-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 42px;
+  bottom: -6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.pw-step-n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--pine);
+  color: var(--pine);
+  font: 600 13px / 1 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.pw-steps > li.done .pw-step-n {
+  background: var(--pine);
+  color: #fff;
+}
+.pw-step-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.pw-step-body > strong {
+  color: var(--ink);
+  line-height: 28px;
+}
+.pw-step-hint {
+  font-size: var(--t-small, 13px);
+  color: var(--ink-3, var(--ink-2));
+}
+.pw-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 4px;
+}
+/* A link that looks like the primary button: it opens claude.ai in the browser. */
+a.pw-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--btn-bg);
+  border-radius: var(--r-pill);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-weight: 600;
+  font-size: var(--t-small);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+a.pw-open:hover {
+  background: var(--btn-hover);
+  border-color: var(--btn-hover);
+}
+.pw-question {
+  width: 100%;
+}
+.pw-question > summary {
+  cursor: pointer;
+  color: var(--pine);
+  font-size: var(--t-small, 13px);
+  width: max-content;
+}
+.pw-question[open] {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.pw-question-text {
+  margin: 4px 0 0;
+  width: 100%;
+  max-height: 180px;
+  overflow: auto;
+  padding: 10px 14px;
+  border-left: 3px solid var(--pine);
+  border-radius: 0 10px 10px 0;
+  background: var(--pine-wash);
+  color: var(--ink);
+  font: var(--t-small, 13px) / 1.5 var(--ui);
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.pw-got {
+  color: var(--pine);
+  font-weight: 600;
+  font-size: var(--t-small, 13px);
+}
+.pw-keep {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 4px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pw-keep input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: var(--pine);
+}
+.pw-keep > span {
+  flex: 1;
+}
+.pw-paste {
+  width: 100%;
+  min-height: 64px;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: var(--t-body) / 1.5 var(--ui);
+  resize: vertical;
+}
+
+/* ── The settings pane ── */
+.pw-pane-find {
+  display: flex;
+  justify-content: flex-start;
+  align-self: stretch;
+  margin: 4px 0 22px;
+}
+.pw-pane .pw-log-list {
+  align-self: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 340px;
+}
+
+/* ── The first run's last step, when loops were added: the loop closes on the field ── */
+.pw-done-body {
+  gap: 6px;
+}
+.pw-done-mark {
+  margin-bottom: 30px;
+  --oo-arc: var(--lf-on-field);
+  --oo-dot: var(--lf-dot);
+}
+.pw-done-loops {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 720px;
+  margin: 30px 0 34px;
+  padding: 0;
+  list-style: none;
+}
+.pw-done-loops li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 12px;
+  border-radius: var(--r-pill);
+  background: var(--lf-paper);
+  color: #17201d;
+  box-shadow: var(--lf-card-shadow);
+  font-weight: 600;
+  --oo-arc: #2f6f62;
+  --oo-dot: var(--lf-dot);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pw-done-loops li {
+    animation: lf-rise 460ms var(--lf-spring) both;
+    animation-delay: calc(150ms + var(--i, 0) * 60ms);
+  }
+}
+button.pw-done-go {
+  min-height: 48px;
+  padding: 0 28px;
+  border: 0;
+  background: var(--lf-on-field);
+  color: #17332d;
+  font-weight: 600;
+}
+button.pw-done-go:hover {
+  background: #fff;
+}
+
+/* ── Narrower windows ── */
+@media (max-width: 1240px) {
+  .pw-title {
+    font-size: 38px;
+  }
+  .pw-art {
+    width: 180px;
+    height: 164px;
+  }
+}
+@media (max-width: 1100px) {
+  .pw-folders {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pw-promises {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pw-promises li {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .pw-promise-icon {
+    flex: none;
+  }
+}
+@media (max-width: 900px) {
+  .pw-cards,
+  .pw-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pw-art {
+    display: none;
+  }
+}
+
+/* ── The charter's "drafted from …" mark for past work and ideas (Charter.tsx, loop-flow.css) ── */
+.charter-from-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--amber-ink);
+}
+.charter-from-path {
+  font-family: var(--mono);
+  font-size: 12px;
+}

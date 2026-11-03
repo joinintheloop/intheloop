@@ -1,0 +1,841 @@
+/* Tips, as Claude telling you (ADR-092), and the iPhone guide (ADR-066). A tip is Claude's mark,
+   the Open O with its amber dot, perched on a speech bubble beside the thing it's about, the
+   bubble's tail pointing at it. The mark arrives on the orb's spring, the dot sparks once, and it
+   breathes while it waits; reduced motion keeps a fade. The guide is a sheet with a drawn phone
+   on the pine field. */
+
+/* ── Claude, telling you ───────────────────────────────────────────────────────────────────── */
+.claude-tip {
+  position: fixed;
+  z-index: 950;
+  /* Only the bubble and the mark take clicks: the space around them is the screen's. */
+  pointer-events: none;
+}
+.claude-tip.measuring {
+  visibility: hidden;
+}
+.claude-tip.measuring * {
+  animation: none !important;
+}
+.ct-bubble {
+  position: relative;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 32px));
+  padding: 11px 14px 8px 16px;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 2px 4px rgb(var(--shade) / 0.06),
+    0 18px 36px -18px rgb(var(--shade) / 0.5);
+  pointer-events: auto;
+  animation: ct-bubble-in 300ms var(--ease) 140ms both;
+}
+/* The tail: a turned square in the bubble's colour, on the edge facing the anchor. */
+.ct-bubble::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.ct-below .ct-bubble::before {
+  top: -6px;
+  left: calc(var(--ct-tail) - 6px);
+  box-shadow: -1px -1px 0 0 var(--edge);
+}
+.ct-above .ct-bubble::before {
+  bottom: -6px;
+  left: calc(var(--ct-tail) - 6px);
+  box-shadow: 1px 1px 0 0 var(--edge);
+}
+.ct-right .ct-bubble::before {
+  left: -6px;
+  top: calc(var(--ct-tail) - 6px);
+  box-shadow: -1px 1px 0 0 var(--edge);
+}
+.ct-left .ct-bubble::before {
+  right: -6px;
+  top: calc(var(--ct-tail) - 6px);
+  box-shadow: 1px -1px 0 0 var(--edge);
+}
+.ct-corner .ct-bubble::before {
+  display: none;
+}
+.ct-below .ct-bubble {
+  transform-origin: var(--ct-tail) 0;
+}
+.ct-above .ct-bubble {
+  transform-origin: var(--ct-tail) 100%;
+}
+.ct-right .ct-bubble {
+  transform-origin: 0 var(--ct-tail);
+}
+.ct-left .ct-bubble {
+  transform-origin: 100% var(--ct-tail);
+}
+.ct-line {
+  position: relative;
+  margin: 0;
+  font: 500 var(--t-body) / 1.4 var(--ui);
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+.ct-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin-top: 6px;
+}
+.ct-actions button {
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  font: 600 var(--t-small) / 1.3 var(--ui);
+  cursor: pointer;
+}
+.ct-actions button.ct-show {
+  color: var(--link);
+}
+.ct-actions button.ct-got {
+  color: var(--ink);
+}
+.ct-actions button.ct-quiet {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.ct-actions button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Claude's mark, on the bubble's corner away from the tail. */
+.ct-mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 6px 14px -6px rgb(var(--shade) / 0.55);
+  pointer-events: auto;
+  animation:
+    ct-mark-in var(--dur-spring) var(--spring) both,
+    ct-breathe 3.6s ease-in-out 900ms infinite;
+}
+button.ct-mark {
+  cursor: pointer;
+}
+.ct-below .ct-mark {
+  left: -15px;
+  bottom: -15px;
+}
+.ct-above .ct-mark,
+.ct-left .ct-mark,
+.ct-corner .ct-mark {
+  left: -15px;
+  top: -15px;
+}
+.ct-right .ct-mark {
+  right: -15px;
+  top: -15px;
+}
+/* The dot is the spark: it flares once as Claude arrives. */
+.ct-mark .oo-dot {
+  animation: ct-spark 900ms var(--ease) 380ms both;
+}
+@keyframes ct-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes ct-breathe {
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes ct-spark {
+  35% {
+    transform: scale(1.8);
+    filter: drop-shadow(0 0 3px var(--oo-dot));
+  }
+}
+@keyframes ct-bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.claude-tip.leaving .ct-bubble {
+  animation: ct-bubble-out 160ms var(--ease) both;
+}
+.claude-tip.leaving .ct-mark {
+  animation: ct-mark-out 220ms var(--ease) both;
+}
+@keyframes ct-bubble-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes ct-mark-out {
+  to {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* Dark: a clearer edge, so Claude stands off the dark field cards it often sits over. */
+@media (prefers-color-scheme: dark) {
+  .ct-paper .ct-bubble,
+  .ct-paper .ct-mark {
+    box-shadow:
+      0 0 0 1px rgb(236 241 237 / 0.16),
+      0 18px 36px -16px rgb(0 0 0 / 0.7);
+  }
+  .ct-paper .ct-bubble::before {
+    --edge: rgb(236 241 237 / 0.16);
+  }
+}
+
+/* In the meeting's dark room (the mic). */
+.ct-call .ct-bubble,
+.ct-call .ct-mark {
+  background: var(--call-raised);
+  color: var(--call-ink);
+  box-shadow:
+    0 0 0 1px var(--call-line),
+    0 18px 36px -16px rgb(0 0 0 / 0.7);
+}
+.ct-call .ct-bubble::before {
+  --edge: var(--call-line);
+}
+.ct-call .oo {
+  --oo-arc: var(--call-pine);
+  --oo-dot: #e8b03a;
+}
+.ct-call .ct-actions button.ct-show {
+  color: var(--call-pine);
+}
+.ct-call .ct-actions button.ct-got {
+  color: var(--call-ink);
+}
+.ct-call .ct-actions button.ct-quiet {
+  color: color-mix(in srgb, var(--call-ink) 62%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-bubble,
+  .ct-mark {
+    animation: ct-fade 120ms linear both;
+  }
+  .ct-mark .oo-dot {
+    animation: none;
+  }
+  .claude-tip.leaving .ct-bubble,
+  .claude-tip.leaving .ct-mark {
+    animation: none;
+    opacity: 0;
+  }
+}
+@keyframes ct-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── Home's standing row: Claude, on your iPhone too ──────────────────────────────────────── */
+.iphone-row {
+  position: relative;
+  margin-bottom: 4px;
+}
+button.iphone-row-go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 30px 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+button.iphone-row-go:hover {
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+button.iphone-row-go:active {
+  background: var(--row-press);
+}
+.iphone-row-icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.iphone-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.iphone-row-title {
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.iphone-row-line {
+  font-size: var(--t-meta);
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+button.iphone-row-hide {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.iphone-row:hover .iphone-row-hide,
+.iphone-row-hide:focus-visible {
+  opacity: 1;
+}
+button.iphone-row-hide:hover {
+  background: var(--row-hover);
+  color: var(--ink);
+}
+
+/* ── The moodboards' empty states: how saving from the phone works ─────────────────────────── */
+.save-from-phone {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.save-from-phone-chip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -2px;
+  border-radius: 8px;
+  background: var(--pine-soft);
+  color: var(--pine-ink);
+}
+
+/* ── Settings › Your phone: the guide as a checklist ──────────────────────────────────────── */
+.guide-list {
+  align-items: stretch;
+}
+.guide-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.guide-list-head h3 {
+  margin: 0;
+}
+.guide-list-count {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.guide-list ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--room);
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.guide-list li + li {
+  border-top: 1px solid var(--hair);
+}
+button.guide-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--t-small);
+  text-align: left;
+}
+.guide-list li:first-child button.guide-row {
+  border-radius: 12px 12px 0 0;
+}
+.guide-list li:last-child button.guide-row {
+  border-radius: 0 0 12px 12px;
+}
+button.guide-row:hover {
+  background: var(--row-hover);
+}
+.guide-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--line) inset;
+  font: 600 11px / 1 var(--ui);
+  color: var(--ink-3);
+}
+.guide-list li.done .guide-tick {
+  background: var(--pine);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+.guide-list li.done .guide-name {
+  color: var(--ink-2);
+}
+.guide-name {
+  flex: 1;
+}
+.guide-how {
+  color: var(--link);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.guide-list li.next .guide-how,
+button.guide-row:hover .guide-how,
+button.guide-row:focus-visible .guide-how {
+  opacity: 1;
+}
+.guide-list li.done .guide-how {
+  color: var(--ink-3);
+}
+.guide-all .set-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.guide-all svg {
+  color: var(--pine);
+}
+
+/* ── The iPhone guide ─────────────────────────────────────────────────────────────────────── */
+.sheet.phone-guide {
+  width: min(880px, 100%);
+}
+.phone-guide .sheet-titles {
+  min-width: 0;
+}
+.phone-guide .sheet-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.phone-guide .sheet-head h2 {
+  font: 600 var(--t-title) / 1.2 var(--display);
+}
+.pg {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 28px;
+  /* As tall as the longest step (the share sheet's), so the sheet doesn't jump between steps. */
+  min-height: 484px;
+  padding: 8px 0 6px;
+}
+.pg-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 440px;
+  padding: 28px 20px 18px;
+  overflow: hidden;
+  border-radius: 20px;
+  background:
+    var(--lf-ring) right -120px top -110px / 360px no-repeat,
+    var(--lf-field);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset;
+}
+.pg-art {
+  width: 200px;
+  filter: drop-shadow(0 24px 30px rgb(5 20 16 / 0.45));
+  animation: pg-art-in 0.4s var(--lf-spring, var(--ease)) both;
+}
+@keyframes pg-art-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-art,
+  .tip-card {
+    animation: none;
+  }
+}
+.pg-count {
+  margin: 0;
+  font: 600 var(--t-small) / 1 var(--ui);
+  letter-spacing: 0.01em;
+  color: var(--lf-on-field);
+}
+.pg-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pg-step {
+  border-radius: 14px;
+  transition: background var(--dur-fast) var(--ease);
+}
+.pg-step.open {
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 10px 28px -20px rgb(var(--shade) / 0.5);
+}
+button.pg-step-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  text-align: left;
+}
+.pg-step:not(.open) button.pg-step-head:hover {
+  background: var(--row-hover);
+  color: var(--ink);
+}
+.pg-step.open button.pg-step-head {
+  padding-top: 16px;
+  color: var(--ink);
+}
+.pg-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--line) inset;
+  font: 650 12px / 1 var(--ui);
+  color: var(--ink-3);
+}
+.pg-step.open .pg-num {
+  background: var(--pine);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+.pg-step.done .pg-num {
+  background: var(--pine-soft);
+  box-shadow: none;
+  color: var(--pine-ink);
+}
+.pg-step.open.done .pg-num {
+  background: var(--pine);
+  color: var(--on-accent);
+}
+.pg-step-title {
+  font-weight: 550;
+}
+.pg-step.open .pg-step-title {
+  font: 600 20px / 1.2 var(--display);
+}
+.pg-step-body {
+  padding: 2px 18px 18px 52px;
+}
+.pg-line {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.pg-substeps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sub;
+}
+.pg-substeps li {
+  position: relative;
+  padding-left: 30px;
+  font-size: var(--t-body);
+  line-height: 1.45;
+  color: var(--ink);
+  counter-increment: sub;
+}
+.pg-substeps li::before {
+  content: counter(sub, lower-alpha);
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font: 700 11px / 1 var(--ui);
+}
+.pg-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+a.pg-get {
+  text-decoration: none;
+}
+@media (max-width: 1000px) {
+  .pg {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .pg-stage {
+    min-height: 380px;
+  }
+  .pg-art {
+    width: 170px;
+  }
+}
+
+/* The drawings. They sit on the pine field in light and dark alike, so their colours are fixed. */
+.pa {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pa text {
+  font-family: var(--ui);
+}
+.pa-body {
+  fill: #0e1412;
+  stroke: rgb(255 255 255 / 0.14);
+  stroke-width: 1;
+}
+.pa-screen {
+  fill: #fcfdfb;
+}
+.pa-screen-dark {
+  fill: #111816;
+}
+.pa-island {
+  fill: #000;
+}
+.pa-wall {
+  fill: #e6efeb;
+}
+.pa-clock {
+  font-size: 22px;
+  font-weight: 600;
+  fill: #1f4f45;
+}
+.pa-t1 {
+  fill: #cfe0da;
+}
+.pa-t2 {
+  fill: #efe7d8;
+}
+.pa-t3 {
+  fill: #dbe4ee;
+}
+.pa-t4 {
+  fill: #f4dfcb;
+}
+.pa-icon {
+  fill: #2f6f62;
+}
+.pa-o-arc {
+  stroke: #e3f0eb;
+}
+.pa-o-dot {
+  fill: #e8b03a;
+}
+.pa-ring {
+  fill: none;
+  stroke: #e8b03a;
+  stroke-width: 2.5;
+}
+.pa-label {
+  font-size: 8px;
+  font-weight: 650;
+  fill: #17201d;
+}
+.pa-dock {
+  fill: rgb(255 255 255 / 0.55);
+}
+.pa-camera {
+  fill: #29332f;
+}
+.pa-cam-title {
+  font-size: 11px;
+  font-weight: 650;
+  fill: #fff;
+}
+.pa-qr {
+  fill: #17201d;
+}
+.pa-qr-bg {
+  fill: #fff;
+}
+.pa-bracket {
+  fill: none;
+  stroke: #e8b03a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.pa-pill {
+  fill: rgb(255 255 255 / 0.16);
+}
+.pa-pill-text {
+  font-size: 9px;
+  font-weight: 600;
+  fill: #fff;
+}
+.pa-photo-a {
+  fill: #f2dcc0;
+}
+.pa-photo-sun {
+  fill: #f6c768;
+}
+.pa-photo-hill {
+  fill: #7fae9c;
+}
+.pa-sheet {
+  fill: #f3f5f2;
+}
+.pa-soft {
+  fill: #d5dbd4;
+}
+.pa-h {
+  font-size: 8px;
+  font-weight: 650;
+  fill: #5a6661;
+}
+.pa-row-hi {
+  fill: #fff;
+  stroke: #2f6f62;
+  stroke-width: 1.5;
+}
+.pa-green {
+  fill: #34c759;
+}
+.pa-red {
+  fill: #ff3b30;
+}
+.pa-plus {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.pa-plus-fill {
+  fill: #fff;
+}
+.pa-handle {
+  stroke: #98a39d;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.pa-row-text {
+  font-size: 9px;
+  font-weight: 650;
+  fill: #17201d;
+}
+.pa-edit-done {
+  font-size: 9px;
+  font-weight: 650;
+  fill: #2f6f62;
+}
+.pa-arrow {
+  fill: none;
+  stroke: #e8b03a;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pa-toast {
+  fill: rgb(23 32 29 / 0.9);
+}
+.pa-toast-text {
+  font-size: 8.5px;
+  font-weight: 600;
+  fill: #fff;
+}
+.pa-list {
+  fill: #fff;
+}
+.pa-lock {
+  fill: #1d4a41;
+}
+.pa-island-wide {
+  fill: #000;
+}
+.pa-wave {
+  fill: #67b8a4;
+}
+.pa-lock-date {
+  font-size: 9px;
+  font-weight: 600;
+  fill: rgb(255 255 255 / 0.82);
+}
+.pa-lock-time {
+  font-size: 46px;
+  font-weight: 600;
+  fill: #fff;
+}
+.pa-activity {
+  fill: rgb(10 16 14 / 0.62);
+}
+.pa-act-title {
+  font-size: 9.5px;
+  font-weight: 650;
+  fill: #fff;
+}
+.pa-act-line {
+  font-size: 8px;
+  fill: #c4dcd4;
+}

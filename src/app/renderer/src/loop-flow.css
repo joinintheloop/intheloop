@@ -1,0 +1,1933 @@
+/* ── Starting a loop (ADR-055, Oct 31 addendum) ─────────────────────────────────────────────────
+   The new-loop sheet, the kickoff's role and step cards, and the loop charter, designed as one
+   moment: like hiring someone for a project. Three ideas carry it:
+   - a colour field: the sheets and the cards open on the brand's pine, with the Open O drawn big
+     and faint as structure, and paper panels laid over it (Airbnb's host setup, iOS setup);
+   - pictures for choices: every template and role is a small scene drawn with the Open O's pen
+     (glyphs.tsx), sage for Claude and the amber dot for you (Duolingo's warmth, Things' calm);
+   - one gesture: picking closes the loop (brand.tsx's `close`), and the step size is the dot
+     travelling round it. Motion is only ever "this changed", and reduced motion keeps none of it. */
+
+:root {
+  --lf-pine: #2a6559;
+  --lf-pine-deep: #1d4a40;
+  --lf-field: radial-gradient(
+    120% 140% at 0% 0%,
+    #3a7c6d 0%,
+    var(--lf-pine) 42%,
+    var(--lf-pine-deep) 100%
+  );
+  --lf-on-field: #f4f8f6;
+  --lf-on-field-2: #c4dcd4;
+  --lf-on-field-3: #9cc9bb;
+  --lf-paper: #fffdf9;
+  --lf-mist: #e3eee9;
+  --lf-kraft: #efe7d8;
+  --lf-amber: #fbefd2;
+  --lf-dot: #e8b03a;
+  --lf-tape: rgb(255 253 249 / 0.62);
+  --lf-card-shadow: 0 1px 2px rgb(23 32 29 / 0.06), 0 10px 24px -16px rgb(23 32 29 / 0.38);
+  --lf-card-lift: 0 2px 4px rgb(23 32 29 / 0.08), 0 22px 40px -18px rgb(23 32 29 / 0.45);
+  --lf-spring: cubic-bezier(0.3, 1.35, 0.45, 1);
+  /* The Open O, big and faint: the colour field's one piece of structure. */
+  --lf-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cpath d='M362.0 201.5A162.0 162.0 0 1 1 198.5 38.0' fill='none' stroke='rgba(255,255,255,0.06)' stroke-width='76.0' stroke-linecap='round'/%3E%3Ccircle cx='314.6' cy='85.4' r='49.4' fill='rgba(232,176,58,0.22)'/%3E%3C/svg%3E");
+}
+
+/* ── The glyphs (glyphs.tsx) ─────────────────────────────────────────────────────────────────── */
+.glyph {
+  --g-claude: var(--pine);
+  --g-you: var(--amber);
+  --g-soft: #9fc5b8;
+  flex: none;
+  overflow: visible;
+}
+.glyph .g-claude,
+.glyph .g-soft {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.glyph .g-claude {
+  stroke: var(--g-claude);
+}
+.glyph .g-soft {
+  stroke: var(--g-soft);
+}
+.glyph .g-you-fill {
+  fill: var(--g-you);
+}
+.rhythm {
+  display: inline-block;
+  width: 56px;
+  height: 8px;
+  margin-left: 6px;
+  vertical-align: 0;
+  overflow: visible;
+}
+.rhythm-line {
+  stroke: var(--pine-soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.rhythm-dot {
+  fill: var(--pine);
+}
+.say-dots {
+  flex: none;
+  width: 40px;
+  height: 12px;
+  overflow: visible;
+}
+.say-dots .on {
+  fill: var(--amber);
+}
+.say-dots .off {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.6;
+}
+.step-loop {
+  display: block;
+  overflow: visible;
+  --s-road: #dfe9e4;
+  --s-done: var(--pine);
+  --s-stop: #fff;
+  --s-stop-passed: #cfe8df;
+  --s-you: var(--amber);
+}
+.step-road,
+.step-done {
+  fill: none;
+  stroke-linecap: round;
+}
+.step-road {
+  stroke: var(--s-road);
+}
+.step-done {
+  stroke: var(--s-done);
+}
+.step-stop {
+  fill: var(--s-stop);
+}
+.step-stop.passed {
+  fill: var(--s-stop-passed);
+}
+.step-you {
+  fill: var(--s-you);
+}
+.step-you-turn {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The dot travels round the loop to the stop, on a little spring; the lap fills behind it. */
+  .step-you-turn {
+    transition: transform 720ms var(--lf-spring);
+  }
+  .step-done {
+    transition: stroke-dasharray 720ms var(--lf-spring);
+  }
+  .step-loop.closing .step-you {
+    animation: lf-settle 520ms 520ms var(--lf-spring) both;
+  }
+}
+@keyframes lf-settle {
+  40% {
+    transform: scale(1.35);
+  }
+}
+.step-you {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* A small amber tag: what this kind of loop suggests. */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--lf-dot);
+  color: #2a1d02;
+  font: 700 11px / 1.2 var(--ui);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.role-badge.inline {
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+
+/* ── The colour-field sheets: the new loop and the charter ──────────────────────────────────── */
+.sheet.loop-sheet {
+  position: relative;
+  width: min(940px, 100%);
+  /* clip, not hidden: the ring hangs past the corner, and a hidden box can still be scrolled
+     sideways by focus or scrollIntoView, which slid the whole sheet under its own edge. */
+  overflow: clip;
+  /* The field behind the top, the room behind the paper panel: where a scrollbar's gutter or
+     the body's soft scroll edge shows the sheet, it shows paper, not pine. */
+  background:
+    linear-gradient(to bottom, transparent var(--lf-split, 55%), var(--room) var(--lf-split, 55%)),
+    var(--lf-field);
+  isolation: isolate;
+}
+.sheet.loop-sheet::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -120px;
+  right: -110px;
+  width: 400px;
+  height: 400px;
+  background: var(--lf-ring) center / contain no-repeat;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet.loop-sheet::before {
+    animation: lf-ring-in 900ms var(--ease) both;
+  }
+}
+@keyframes lf-ring-in {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(0.94);
+  }
+}
+.start-sheet {
+  --lf-split: 300px;
+}
+.charter-sheet {
+  --lf-split: 160px;
+}
+.loop-sheet .sheet-head {
+  align-items: flex-start;
+  padding: 26px 16px 10px 36px;
+  color: var(--lf-on-field);
+}
+.loop-sheet .sheet-titles {
+  min-width: 0;
+}
+.loop-sheet .sheet-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font: 600 12px / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--lf-on-field-3);
+}
+.loop-sheet .sheet-eyebrow .oo {
+  --oo-arc: var(--lf-on-field-3);
+  --oo-dot: var(--lf-dot);
+}
+.loop-sheet .sheet-head h2 {
+  margin: 0;
+  font: 600 36px / 1.08 var(--display);
+  letter-spacing: -0.018em;
+  color: #fff;
+  text-wrap: balance;
+}
+.loop-sheet .sheet-close.icon-only {
+  color: var(--lf-on-field-2);
+}
+.loop-sheet .sheet-close.icon-only:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.loop-sheet .sheet-body {
+  padding: 0 36px;
+}
+.loop-sheet .sheet-foot {
+  padding: 14px 36px 20px;
+  background: var(--room);
+  border-top-color: var(--hair);
+}
+
+/* The new-loop sheet: the question on the field, the box floating on it, and the gallery on a
+   paper panel that rises over the field. */
+.sheet .start {
+  gap: 0;
+}
+.sheet .start-hero {
+  padding: 16px 0 26px;
+}
+.start-box {
+  font: var(--t-lead) / 1.5 var(--ui);
+}
+.sheet .start-box {
+  min-height: 92px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 18px 40px -18px rgb(5 20 16 / 0.6);
+  font-size: 18px;
+}
+.sheet .start-box:focus {
+  box-shadow:
+    0 0 0 3px rgb(207 232 223 / 0.55),
+    0 18px 40px -18px rgb(5 20 16 / 0.6);
+}
+.start-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sheet .start-paper {
+  margin: 0 -36px;
+  padding: 24px 36px 26px;
+  border-radius: 24px 24px 0 0;
+  background: var(--room);
+  box-shadow: 0 -10px 30px -20px rgb(5 20 16 / 0.5);
+}
+.start-gallery {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.start-gallery-label {
+  padding: 0;
+  margin-bottom: 12px;
+  font: 600 12px / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.start-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+button.start-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-height: 0;
+  height: auto;
+  padding: 12px 14px 12px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--lf-paper);
+  color: var(--ink);
+  text-align: left;
+  font: var(--t-small) / 1.35 var(--ui);
+  white-space: normal;
+  box-shadow: var(--lf-card-shadow);
+}
+button.start-card:hover:not(:disabled) {
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-lift);
+}
+button.start-card.on,
+button.start-card.on:hover:not(:disabled) {
+  background: var(--lf-paper);
+  box-shadow:
+    0 0 0 2px var(--pine),
+    var(--lf-card-lift);
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.start-card {
+    transition:
+      transform 260ms var(--lf-spring),
+      box-shadow 200ms var(--ease);
+    animation: lf-rise 480ms var(--ease) both;
+    animation-delay: calc(60ms + var(--i, 0) * 30ms);
+  }
+  button.start-card:hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
+  button.start-card:hover:not(:disabled) .glyph {
+    transform: scale(1.06) rotate(-3deg);
+  }
+  .start-card .glyph {
+    transition: transform 320ms var(--lf-spring);
+  }
+}
+@keyframes lf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.start-tile {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 5px;
+  border-radius: 15px;
+  background: var(--lf-mist);
+}
+.start-tile.tone-kraft {
+  background: var(--lf-kraft);
+}
+.start-tile.tone-amber {
+  background: var(--lf-amber);
+}
+.start-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.start-card-title {
+  font: 600 var(--t-body) / 1.25 var(--ui);
+  padding-right: 18px;
+}
+/* A promise is never cut off: the copy is kept short enough to fit whole (a test holds it). */
+.start-card-promise {
+  color: var(--ink-2);
+}
+.start-card-after {
+  position: relative;
+  margin-top: 3px;
+  padding-left: 13px;
+  font-size: 12px;
+  color: var(--pine-ink);
+}
+.start-card-after::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 0.45em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(47 111 98 / 0.5);
+}
+.start-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+/* From scratch: first, and the one that's different: the field's own colour and the big mark. */
+button.start-card.scratch {
+  grid-row: span 2;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 14px;
+  padding: 16px 16px 18px;
+  background: var(--lf-field);
+  color: var(--lf-on-field);
+  overflow: hidden;
+}
+button.start-card.scratch:hover:not(:disabled),
+button.start-card.scratch.on,
+button.start-card.scratch.on:hover:not(:disabled) {
+  background: var(--lf-field);
+}
+button.start-card.scratch.on {
+  box-shadow:
+    0 0 0 2px var(--pine),
+    0 0 0 4px var(--pine-soft),
+    var(--lf-card-lift);
+}
+.start-card.scratch .start-tile {
+  width: 84px;
+  height: 84px;
+  padding: 6px;
+  background: transparent;
+}
+.start-card.scratch .glyph {
+  --g-claude: #e6f2ed;
+}
+.start-card.scratch .start-card-title {
+  font: 600 24px / 1.1 var(--display);
+  letter-spacing: -0.01em;
+}
+.start-card.scratch .start-card-promise {
+  color: var(--lf-on-field-2);
+  font-size: var(--t-small);
+}
+.start-card.scratch .start-card-after {
+  color: var(--lf-on-field-3);
+}
+.start-card.scratch .start-check .oo {
+  --oo-arc: #e6f2ed;
+}
+.start-card.scratch .start-check {
+  --oo-arc: #e6f2ed;
+}
+.start-card.scratch .oo {
+  --oo-arc: #e6f2ed;
+  --oo-dot: var(--lf-dot);
+}
+/* What the pick means, said once under the gallery. */
+.start-picked {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--lf-mist);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+.start-picked p {
+  margin: 0;
+}
+.start-picked strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.start-picked-art {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.start-picked:not(.scratch) .start-picked-art {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--lf-paper);
+}
+.start-picked.scratch .start-picked-art {
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--lf-paper);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .start-picked {
+    animation: lf-fade 320ms var(--ease);
+  }
+}
+@keyframes lf-fade {
+  from {
+    opacity: 0.4;
+  }
+}
+.sheet .start-setup {
+  padding-top: 4px;
+  border-top: 0;
+}
+@media (max-width: 1000px) {
+  .start-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── The kickoff's role and step cards, over the stage ──────────────────────────────────────── */
+.ask.picking {
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  max-height: calc(100% - 36px);
+  padding: 0;
+  border-radius: 24px;
+  background: var(--lf-field);
+  color: var(--lf-on-field);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06) inset,
+    0 30px 70px -24px rgb(0 0 0 / 0.6);
+  isolation: isolate;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask.picking {
+    animation: lf-sheet-up 460ms var(--ease) both;
+  }
+}
+@keyframes lf-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.pick {
+  padding: 24px 26px 18px;
+}
+.pick-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: 600 12px / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--lf-on-field-3);
+}
+.pick-eyebrow .oo {
+  --oo-arc: var(--lf-on-field-3);
+  --oo-dot: var(--lf-dot);
+}
+.pick-q {
+  margin: 0;
+  font: 600 34px / 1.08 var(--display);
+  letter-spacing: -0.018em;
+  color: #fff;
+}
+.pick-sub {
+  margin: 6px 0 18px;
+  font: var(--t-body) / 1.45 var(--ui);
+  color: var(--lf-on-field-2);
+}
+.pick .ask-foot {
+  margin-top: 14px;
+}
+.pick .ask-hint {
+  color: var(--lf-on-field-2);
+}
+.pick .ask-later {
+  color: var(--lf-on-field);
+}
+.role-cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.role-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 0 14px;
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--lf-paper);
+  color: var(--ink);
+  text-align: left;
+  font: var(--t-small) / 1.4 var(--ui);
+  box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.6);
+}
+.role-card:disabled {
+  opacity: 1;
+}
+.role-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 88px;
+  background: var(--lf-mist);
+  --role-glyph: 66px;
+}
+.role-key {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  background: rgb(255 255 255 / 0.75);
+  box-shadow:
+    inset 0 0 0 1px rgb(23 32 29 / 0.12),
+    inset 0 -2px 0 rgb(23 32 29 / 0.12);
+  font: 600 12px / 1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.role-art .role-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.role-done {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+.role-name {
+  padding: 2px 16px 0;
+  font: 600 21px / 1.1 var(--display);
+  letter-spacing: -0.012em;
+}
+.role-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 16px;
+  color: var(--ink-2);
+}
+.role-fact {
+  display: block;
+}
+.role-dt {
+  display: block;
+  margin-bottom: 1px;
+  font: 700 10.5px / 1.3 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pine);
+}
+.role-good {
+  margin: auto 16px 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-3);
+}
+.role-good em {
+  font: italic 400 14px / 1.35 var(--speech);
+  color: var(--ink);
+}
+.role-card.recommended {
+  box-shadow:
+    0 0 0 2px #cfe8df,
+    0 14px 30px -16px rgb(0 0 0 / 0.6);
+}
+.role-card.picked {
+  box-shadow:
+    0 0 0 3px var(--lf-dot),
+    0 22px 40px -16px rgb(0 0 0 / 0.7);
+}
+.role-card.other {
+  opacity: 0.42;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .role-card {
+    transition:
+      transform 300ms var(--lf-spring),
+      box-shadow 220ms var(--ease),
+      opacity 260ms var(--ease);
+    animation: lf-rise 520ms var(--ease) both;
+    animation-delay: calc(120ms + var(--i, 0) * 55ms);
+  }
+  .role-card:hover:not(:disabled) {
+    transform: translateY(-5px);
+  }
+  .role-card .glyph {
+    transition: transform 360ms var(--lf-spring);
+  }
+  .role-card:hover:not(:disabled) .glyph {
+    transform: scale(1.08);
+  }
+  .role-card.picked {
+    transform: translateY(-8px);
+  }
+  .role-card.other {
+    transform: scale(0.97);
+  }
+}
+/* A short stage (the 1180 window): the same five cards, tighter. */
+@container (max-width: 1080px) {
+  .role-art {
+    height: 84px;
+  }
+  .role-art {
+    height: 76px;
+    --role-glyph: 56px;
+  }
+  .role-name {
+    font-size: 21px;
+  }
+  .role-facts {
+    gap: 6px;
+    font-size: 12.5px;
+  }
+  .role-card {
+    gap: 8px;
+  }
+  .pick-q {
+    font-size: 30px;
+  }
+  .pick-sub {
+    margin-bottom: 14px;
+  }
+  .role-good em {
+    font-size: 13px;
+  }
+}
+@media (max-height: 820px) {
+  .stage.asking .ask.picking {
+    padding: 0;
+  }
+  .pick {
+    padding: 18px 20px 14px;
+  }
+  .pick-sub {
+    display: none;
+  }
+  .pick-q {
+    margin-bottom: 14px;
+  }
+}
+/* Narrow: the cards go two by two, then one by one, and the card scrolls. */
+@container (max-width: 760px) {
+  .role-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 460px) {
+  .role-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pick-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-art {
+    width: 160px;
+  }
+}
+
+/* The step size: the loop on the left, the three stops on the right. */
+.pick-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+}
+.step-art {
+  position: relative;
+  width: clamp(170px, 22cqw, 250px);
+  aspect-ratio: 1;
+  margin: 4px 0 4px 6px;
+}
+.pick-step .step-loop {
+  width: 100%;
+  height: 100%;
+  --s-road: rgb(255 255 255 / 0.13);
+  --s-done: #8fd6c3;
+  --s-stop: rgb(255 255 255 / 0.4);
+  --s-stop-passed: var(--lf-pine-deep);
+  --s-you: var(--lf-dot);
+}
+.step-centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 22%;
+  text-align: center;
+  font: 600 22px / 1.1 var(--display);
+  color: #fff;
+}
+.step-centre-kicker {
+  font: 700 10.5px / 1.2 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lf-on-field-3);
+}
+.step-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.step-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+  height: auto;
+  padding: 14px 18px 14px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 12px 26px -16px rgb(0 0 0 / 0.6);
+}
+.step-row:hover:not(:disabled) {
+  background: var(--lf-paper);
+}
+.step-row:disabled {
+  opacity: 1;
+}
+.step-key {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-xs);
+  background: var(--lf-mist);
+  box-shadow:
+    inset 0 0 0 1px rgb(23 32 29 / 0.1),
+    inset 0 -2px 0 rgb(23 32 29 / 0.1);
+  font: 600 12px / 1 var(--ui);
+  color: var(--ink-2);
+}
+.step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.step-label {
+  font: 600 21px / 1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+.step-line {
+  font: var(--t-small) / 1.4 var(--ui);
+  color: var(--ink-2);
+}
+.step-row.recommended {
+  box-shadow:
+    0 0 0 2px #cfe8df,
+    0 12px 26px -16px rgb(0 0 0 / 0.6);
+}
+.step-row.picked {
+  box-shadow:
+    0 0 0 3px var(--lf-dot),
+    0 18px 30px -16px rgb(0 0 0 / 0.7);
+}
+.step-row.other {
+  opacity: 0.42;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .step-row {
+    transition:
+      transform 280ms var(--lf-spring),
+      opacity 240ms var(--ease);
+    animation: lf-rise 480ms var(--ease) both;
+  }
+  .step-row:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .step-row:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .step-row:hover:not(:disabled) {
+    transform: translateX(4px);
+  }
+}
+
+/* ── The loop charter on stage (Charter.tsx) ────────────────────────────────────────────────── */
+.board.charter {
+  padding: 36px 48px 44px;
+  background: var(--room);
+}
+.charter .charter-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: 600 12px / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pine-ink);
+}
+.board.charter h2 {
+  max-width: none;
+  margin: 0 0 20px;
+  font: 600 40px / 1.05 var(--display);
+  letter-spacing: -0.02em;
+}
+.charter h3 {
+  margin: 0 0 5px;
+  font: 700 10.5px / 1.3 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pine);
+}
+/* How Claude works with you: a band of the field's colour, the three facts side by side. */
+.charter-role {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: 22px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--lf-field);
+  color: var(--lf-on-field);
+  isolation: isolate;
+  transition: box-shadow var(--dur) var(--ease);
+}
+.charter-role.focus {
+  box-shadow: 0 0 0 3px var(--pine-soft);
+}
+.charter-role > * {
+  padding: 16px 20px;
+}
+.charter-role > * + * {
+  border-left: 1px solid rgb(255 255 255 / 0.12);
+}
+.charter-role-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.charter-role-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--lf-paper);
+}
+.charter-role-fact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.charter-role-fact .step-loop {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  --s-road: rgb(255 255 255 / 0.16);
+  --s-done: #8fd6c3;
+  --s-stop: rgb(255 255 255 / 0.5);
+  --s-stop-passed: var(--lf-pine-deep);
+  --s-you: var(--lf-dot);
+}
+.charter-role-fact .say-dots .on {
+  fill: var(--lf-dot);
+}
+.charter-role-fact .say-dots .off {
+  stroke: rgb(255 255 255 / 0.4);
+}
+.charter .charter-role-kicker {
+  display: flex;
+  align-items: center;
+  margin: 0 0 3px;
+  max-width: none;
+  font: 700 10.5px / 1.3 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lf-on-field-3);
+}
+.charter .charter-role-name {
+  margin: 0;
+  font: 600 24px / 1.15 var(--display);
+  color: #fff;
+}
+.charter .charter-role-line {
+  margin: 2px 0 0;
+  max-width: 44ch;
+  font: var(--t-small) / 1.4 var(--ui);
+  color: var(--lf-on-field-2);
+}
+.charter .charter-role-value {
+  margin: 0;
+  max-width: none;
+  font: 600 18px / 1.2 var(--display);
+  color: #fff;
+}
+.charter-role:not(.chosen) .charter-role-name {
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .charter-role.chosen .charter-role-art {
+    animation: lf-pop 600ms var(--lf-spring);
+  }
+}
+@keyframes lf-pop {
+  0% {
+    transform: scale(0.85);
+  }
+}
+
+.charter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 14px 22px;
+}
+.charter-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* Each part is a card on the paper; an empty one is a dashed place for it. */
+.charter-part {
+  position: relative;
+  padding: 13px 18px 15px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.charter-part.empty {
+  border: 1.5px dashed var(--line);
+  background: transparent;
+  box-shadow: none;
+}
+.charter-part.compact {
+  padding: 10px 14px 12px;
+}
+.charter-part.focus {
+  border-color: var(--pine);
+}
+.board .charter-part p {
+  margin: 0;
+  font: var(--t-lead) / 1.45 var(--speech);
+  max-width: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.board .charter-part.compact p {
+  font: var(--t-body) / 1.4 var(--ui);
+}
+.board .charter-part p.charter-hint,
+.charter-hint {
+  color: var(--ink-3);
+  font: var(--t-body) / 1.4 var(--ui);
+}
+/* A part that just filled in settles into place, and its amber dot pops once. */
+.charter-part::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  opacity: 0;
+}
+.charter-part.fresh::after {
+  opacity: 1;
+  transition: opacity 1.2s var(--ease) 0.6s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .charter-part.fresh {
+    animation: lf-part-settle 640ms var(--lf-spring);
+  }
+  .charter-part.fresh::after {
+    animation: lf-dot-pop 640ms var(--lf-spring);
+  }
+}
+@keyframes lf-part-settle {
+  0% {
+    transform: translateY(8px) scale(0.985);
+    box-shadow: var(--lf-card-lift);
+  }
+}
+@keyframes lf-dot-pop {
+  0% {
+    transform: scale(0);
+  }
+  50% {
+    transform: scale(1.6);
+  }
+}
+.charter-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+@media (max-width: 1280px) {
+  .charter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .charter-role {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .charter-role-who {
+    grid-column: 1 / -1;
+  }
+  .charter-role > .charter-role-fact {
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+  .charter-role > .charter-role-fact:nth-child(2) {
+    border-left: 0;
+  }
+}
+
+/* The moodboard zone: kraft paper taped to the charter, and what you pin sits on it crooked. */
+.charter-drop {
+  position: relative;
+  padding: 18px 20px 18px;
+  border-radius: 6px;
+  background:
+    radial-gradient(rgb(120 92 52 / 0.06) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    var(--lf-kraft);
+  box-shadow:
+    0 1px 2px rgb(56 40 18 / 0.12),
+    0 12px 24px -16px rgb(56 40 18 / 0.45);
+  transform: rotate(-0.5deg);
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.charter-tape {
+  position: absolute;
+  top: -9px;
+  left: 18px;
+  width: 64px;
+  height: 20px;
+  background: var(--lf-tape);
+  box-shadow: 0 1px 2px rgb(56 40 18 / 0.12);
+  transform: rotate(-5deg);
+}
+.charter-tape.right {
+  left: auto;
+  right: 22px;
+  transform: rotate(4deg);
+}
+.charter-drop.active {
+  box-shadow:
+    0 0 0 2px var(--pine),
+    0 12px 24px -16px rgb(56 40 18 / 0.45);
+}
+.charter-drop.over,
+.charter-drop:focus-visible {
+  outline: none;
+  transform: rotate(0deg) scale(1.01);
+  box-shadow:
+    0 0 0 3px var(--amber),
+    0 18px 30px -16px rgb(56 40 18 / 0.5);
+}
+.board .charter-drop-title {
+  margin: 0;
+  max-width: none;
+  font: 600 19px / 1.25 var(--display);
+  color: var(--ink);
+}
+.board .charter-drop-hint {
+  margin: 3px 0 0;
+  max-width: none;
+  font: var(--t-small) / 1.4 var(--ui);
+  color: #6d604c;
+}
+.charter-drop-added {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.board .charter-drop-added li {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 72px;
+  padding: 5px 5px 13px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--lf-paper);
+  box-shadow:
+    0 1px 2px rgb(56 40 18 / 0.18),
+    0 8px 14px -10px rgb(56 40 18 / 0.5);
+  transform: rotate(var(--tilt, 0deg));
+  font: 11px / 1.2 var(--ui);
+  color: var(--ink-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board .charter-drop-added li {
+    animation: lf-pin 420ms var(--lf-spring);
+  }
+}
+@keyframes lf-pin {
+  from {
+    transform: translateY(-14px) rotate(0deg) scale(1.08);
+    opacity: 0;
+  }
+}
+.charter-drop-added img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── The charter as a sheet, to change by hand ──────────────────────────────────────────────── */
+.charter-sheet .sheet-body {
+  margin-top: 14px;
+  padding: 24px 36px 24px;
+  border-radius: 24px 24px 0 0;
+  background: var(--room);
+}
+.charter-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.charter-edit fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.charter-edit legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font: 600 21px / 1.2 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.edit-roles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+button.edit-role {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  min-height: 0;
+  padding: 12px 6px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  color: var(--ink);
+  font: 600 17px / 1.2 var(--display);
+  box-shadow: var(--lf-card-shadow);
+}
+button.edit-role:hover:not(:disabled) {
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-lift);
+}
+button.edit-role.on,
+button.edit-role.on:hover:not(:disabled) {
+  background: var(--lf-mist);
+  box-shadow:
+    0 0 0 2px var(--pine),
+    var(--lf-card-shadow);
+}
+.charter-edit-role .charter-line {
+  margin: 12px 0 0;
+  font: italic 400 16px / 1.4 var(--speech);
+  color: var(--ink-2);
+}
+.edit-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.edit-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+}
+.edit-label {
+  margin: 0 0 4px 4px;
+  font: 600 var(--t-small) / 1.3 var(--ui);
+  color: var(--ink-2);
+}
+button.edit-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: var(--t-body) / 1.3 var(--ui);
+  text-align: left;
+}
+button.edit-step:hover:not(:disabled) {
+  background: var(--row-hover);
+}
+button.edit-step.on,
+button.edit-step.on:hover:not(:disabled) {
+  background: var(--lf-mist);
+  font-weight: 600;
+}
+button.edit-step .step-loop {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.charter-edit-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.charter-edit-group legend {
+  grid-column: 1 / -1;
+}
+.charter-edit-part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 700 10.5px / 1.3 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pine);
+}
+.charter-edit-part.wide {
+  grid-column: 1 / -1;
+}
+.charter-edit-part textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--lf-paper);
+  color: var(--ink);
+  font: var(--t-body) / 1.5 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+  resize: vertical;
+  box-shadow: var(--lf-card-shadow);
+}
+.charter-edit-part textarea:placeholder-shown {
+  border-style: dashed;
+  border-color: var(--line);
+  background: transparent;
+  box-shadow: none;
+  font: var(--t-body) / 1.45 var(--ui);
+}
+.charter-edit-part textarea:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--focus);
+  background: var(--lf-paper);
+  box-shadow: 0 0 0 3px var(--pine-soft);
+}
+
+/* ── Starting points (ADR-065) ─────────────────────────────────────────────────────────────────
+   Someone else's loop, copied as yours: the same pine field and paper panel as the new-loop sheet.
+   The gallery's cards carry a cover picture like a blog post's (Notion's template gallery, Arc's
+   boosts); the review card reads like a receipt (Stripe's checkout, Apple's privacy labels): what
+   you get on the left, what was checked and taken out on the right, nothing hidden behind a
+   click. Amber is the one warning colour; red only when it can't be used. */
+.sp-sheet {
+  --lf-split: 230px;
+  /* One height for every moment, so the sheet doesn't jump between them. */
+  min-height: min(700px, calc(100vh - 48px));
+}
+.sp-sheet .sheet-body {
+  display: flex;
+  flex-direction: column;
+}
+.sp-sheet .sp,
+.sp-sheet .sp-paper {
+  flex: 1;
+}
+/* The review's header is taller (a name, a promise, where it's from): the field goes further. */
+.sp-sheet:has(.sp-review) {
+  --lf-split: 70%;
+}
+.sp {
+  display: flex;
+  flex-direction: column;
+}
+.sp-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 26px;
+  color: var(--lf-on-field-2);
+}
+.sp-lede {
+  max-width: 62ch;
+  margin: 0;
+  font: var(--t-body) / 1.55 var(--ui);
+  color: var(--lf-on-field-2);
+}
+.sp-lede strong {
+  color: #fff;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sp-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 18px 40px -18px rgb(5 20 16 / 0.6);
+}
+.sp-link:focus-within {
+  box-shadow:
+    0 0 0 3px rgb(207 232 223 / 0.55),
+    0 18px 40px -18px rgb(5 20 16 / 0.6);
+}
+.sp-link input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #17201d;
+  font: 16px / 1 var(--ui);
+  box-shadow: none;
+}
+.sp-link input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.sp-link input::placeholder {
+  color: #6b7772;
+}
+.sp-link .join {
+  flex: none;
+}
+.sheet .sp-paper {
+  min-height: 260px;
+}
+.sp-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+button.sp-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--lf-paper);
+  color: #17201d;
+  text-align: left;
+  white-space: normal;
+  font: var(--t-small) / 1.4 var(--ui);
+  box-shadow: var(--lf-card-shadow);
+}
+button.sp-card:hover:not(:disabled) {
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-lift);
+}
+.sp-card.skeleton {
+  height: 300px;
+  border-radius: 20px;
+  background: rgb(23 32 29 / 0.06);
+}
+.sp-cover {
+  display: grid;
+  place-items: center;
+  height: 168px;
+  overflow: hidden;
+  background: var(--lf-kraft);
+}
+.sp-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sp-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px 18px;
+}
+.sp-card-name {
+  font: 600 23px / 1.15 var(--display);
+  letter-spacing: -0.01em;
+  color: #17201d;
+}
+.sp-card .start-card-promise {
+  color: #4a5752;
+}
+.sp-card .start-card-after {
+  color: #1f4f45;
+}
+.sp-card-from {
+  margin-top: 6px;
+  font: 12px / 1.2 var(--mono);
+  color: #6b7772;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.sp-card {
+    transition:
+      transform 260ms var(--lf-spring),
+      box-shadow 200ms var(--ease);
+    animation: lf-rise 480ms var(--ease) both;
+    animation-delay: calc(60ms + var(--i, 0) * 50ms);
+  }
+  button.sp-card:hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
+  .sp-cover img {
+    transition: transform 600ms var(--ease);
+  }
+  button.sp-card:hover:not(:disabled) .sp-cover img {
+    transform: scale(1.03);
+  }
+}
+.sp-quiet {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+/* Checking: four steps, the one under way turning. */
+.sp-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--t-body) / 1.3 var(--ui);
+  color: var(--ink-3);
+}
+.sp-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-steps li.now {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sp-steps li.done {
+  color: var(--ink-2);
+}
+.sp-step-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--lf-mist);
+}
+.sp-steps li:not(.done):not(.now) {
+  opacity: 0.5;
+}
+.sp-steps li.done .sp-step-mark {
+  background: var(--pine);
+  color: #fff;
+}
+
+/* The review: the starting point named on the field, like a post's title. */
+.sp-review .sp-head {
+  gap: 8px;
+  padding-top: 0;
+}
+.sp-tier {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  font: 600 12px / 1 var(--ui);
+  letter-spacing: 0.02em;
+}
+.sp-tier.featured {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+}
+.sp-tier.featured .oo {
+  --oo-arc: #fff;
+  --oo-dot: var(--lf-dot);
+}
+.sp-tier.link {
+  background: var(--lf-amber);
+  color: #5c3b05;
+}
+.sp-name {
+  margin: 4px 0 0;
+  font: 600 40px / 1.05 var(--display);
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-wrap: balance;
+}
+.sp-promise {
+  margin: 0;
+  max-width: 60ch;
+  font: var(--t-lead) / 1.45 var(--ui);
+  color: var(--lf-on-field-2);
+}
+.sp-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 6px 0 0;
+  font: var(--t-small) / 1.3 var(--ui);
+  color: var(--lf-on-field-3);
+}
+.sp-source > span:first-child {
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.sp-license {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.sp-license.none,
+.sp-license.unknown,
+.sp-license.restricted,
+.sp-license.share-alike {
+  background: var(--lf-amber);
+  color: #5c3b05;
+}
+.sheet .sp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 18px 32px;
+  align-items: start;
+}
+.sp-columns > .error-note,
+.sp-columns > .start-actions {
+  grid-column: 1 / -1;
+}
+.sp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.sp-col .start-gallery-label {
+  margin: 0;
+}
+.sp-have {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--t-body) / 1.45 var(--ui);
+  color: var(--ink-2);
+}
+.sp-have li {
+  position: relative;
+  padding-left: 18px;
+}
+.sp-have li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pine);
+}
+.sp-have strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sp-have li.sp-have-after {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--lf-mist);
+  color: #1f4f45;
+}
+.sp-have li.sp-have-after strong {
+  color: #1f4f45;
+}
+.sp-have li.sp-have-after::before,
+.sp-have li.sp-have-role::before {
+  display: none;
+}
+.sp-have li.sp-have-role {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 0;
+}
+.sp-have-role .glyph {
+  flex: none;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--lf-mist);
+}
+.sp-called {
+  flex: none;
+  margin-top: 6px;
+}
+.sp-checked {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.sp-warn {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font: var(--t-small) / 1.5 var(--ui);
+}
+.sp-warn p {
+  margin: 0;
+}
+.sp-warn ul {
+  margin: 8px 0 0;
+  padding-left: 16px;
+  font: 12px / 1.45 var(--mono);
+  overflow-wrap: anywhere;
+}
+.sp-warn.warn {
+  background: var(--amber-wash);
+  box-shadow: inset 3px 0 0 var(--amber);
+  color: var(--ink-2);
+}
+.sp-warn.warn strong {
+  color: var(--amber-ink);
+}
+.sp-warn.stop {
+  background: var(--red-soft);
+  box-shadow: inset 3px 0 0 var(--red);
+  color: var(--red-ink);
+}
+.sp-warn.note {
+  padding: 0 0 0 14px;
+  color: var(--ink-3);
+  box-shadow: inset 2px 0 0 var(--hair);
+  border-radius: 0;
+}
+.sp-warn.note strong {
+  color: var(--ink-2);
+}
+.sp-removed {
+  font: var(--t-small) / 1.45 var(--ui);
+  color: var(--ink-2);
+}
+.sp-removed-head {
+  margin: 0 0 8px;
+}
+.sp-removed ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-removed li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 8px;
+}
+.sp-removed li::before {
+  content: "";
+  grid-row: span 2;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--pine-soft);
+}
+.sp-removed code {
+  font: 12px / 1.4 var(--mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+/* A quiet "removed" tag, not red: red belongs to a refusal alone. */
+.sp-removed code::after {
+  content: "removed";
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--lf-mist);
+  color: #1f4f45;
+  font: 600 10.5px / 1.4 var(--ui);
+  letter-spacing: 0.02em;
+}
+.sp-removed span {
+  color: var(--ink-3);
+}
+.sp-clean {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--t-small) / 1.45 var(--ui);
+}
+
+/* In the new-loop sheet: the one way in (a card at the end of the gallery), and a pasted link. */
+.start-card.sp-entry .glyph {
+  --g-paper: var(--lf-kraft);
+}
+.sp-pasted {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  font: var(--t-small) / 1.3 var(--ui);
+}
+.sp-pasted .glyph {
+  --g-claude: #e6f2ed;
+  --g-paper: transparent;
+}
+.sp-pasted span {
+  flex: 1;
+}
+button.sp-pasted-go {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--lf-paper);
+  color: #1f4f45;
+  font-weight: 600;
+}
+button.sp-pasted-go:hover:not(:disabled) {
+  background: #fff;
+}
+
+/* On the charter: where the loop came from, and "check it" while it's still the draft. */
+.charter-from {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--lf-mist);
+  color: #1f4f45;
+  font: var(--t-small) / 1.45 var(--ui);
+}
+.charter-from.draft {
+  background: var(--amber-wash);
+  box-shadow: inset 3px 0 0 var(--amber);
+  color: var(--ink-2);
+}
+.charter-from.draft strong {
+  color: var(--amber-ink);
+}
+.charter-from .glyph {
+  flex: none;
+}
+
+/* The digest: what there is to weigh, said under the promise before any scrolling. */
+.sp-digest {
+  margin: 2px 0 0;
+  font: 600 var(--t-small) / 1.3 var(--ui);
+  color: #fff;
+}
+/* With warnings, the go button steps back from the brand's solid pine. */
+button.join.caution {
+  background: transparent;
+  color: var(--pine-ink);
+  box-shadow: inset 0 0 0 1.5px var(--pine);
+}
+button.join.caution:hover:not(:disabled) {
+  background: var(--pine-wash);
+}
+/* A refusal: one column, the reason full width. */
+.sheet .sp-columns.refused {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sp-columns.refused .sp-checked {
+  order: -1;
+}
+@media (max-width: 1000px) {
+  .sheet .sp-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

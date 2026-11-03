@@ -12,6 +12,10 @@ import ObjCCatch
 final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   private var engine = AVAudioEngine()
   private var player = AVAudioPlayerNode()
+  /// The call's sounds (ADR-075): their own player on the same engine as Claude's voice, so the
+  /// echo canceller hears them as it hears Claude.
+  private var cuePlayer = AVAudioPlayerNode()
+  private let cueFormat = AVAudioFormat(standardFormatWithSampleRate: CallSound.rate, channels: 1)!
   private let synth = AVSpeechSynthesizer()
   private let playFormat = AVAudioFormat(standardFormatWithSampleRate: 22050, channels: 1)!
   private let micFormat = AVAudioFormat(
@@ -25,7 +29,15 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   var onLevel: ((Float, Bool) -> Void)?
   /// The person started talking while the host was speaking.
   var onBargeIn: (() -> Void)?
+  /// The person seems to be talking while muted (ADR-092).
+  var onMutedTalk: (() -> Void)?
   var onSpeechDone: ((String) -> Void)?
+  /// Always listening (ADR-071): the person started talking (with the moments just before it),
+  /// each frame of it as it comes, and speech that ended up not being a turn (a blip, a cut).
+  /// The app recognizes it while it's said, so the words show live and are ready sooner.
+  var onSpeechStart: (([Float]) -> Void)?
+  var onSpeechFrame: (([Float]) -> Void)?
+  var onSpeechDropped: (() -> Void)?
 
   var mode = "always"  // or "push-to-talk"
   /// The meeting's presence ("thinking", "speaking", "listening"). Mirrors the service.
@@ -34,10 +46,21 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   /// Muted by the person: nothing captured or sent, and the meter reads zero. Muting drops
   /// anything already buffered (say, mid push-to-talk).
   var muted = false {
-    didSet { if muted { queue.async { self.holding = false; self.reset() } } }
+    didSet {
+      if muted {
+        queue.async {
+          if self.inSpeech { self.dropped() }
+          self.holding = false
+          self.reset()
+        }
+      }
+    }
   }
   /// In a meeting, utterances go to the service; on the pre-join screen only the level shows.
   var inMeeting = false
+  /// A decision or confirmation card is waiting for an answer, so a short reply ("yes", "B")
+  /// is a turn, not a blip (Codex 17). Set on the main queue.
+  var questionPending = false
   /// Chosen devices, by UID ('' = system default). Saved between launches.
   var inputUID: String {
     get { UserDefaults.standard.string(forKey: "inputDevice") ?? "" }
@@ -51,6 +74,15 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   var outputUID: String {
     get { UserDefaults.standard.string(forKey: "outputDevice") ?? "" }
     set { UserDefaults.standard.set(newValue, forKey: "outputDevice") }
+  }
+  /// The chosen devices' names, so the window can say which one isn't connected when it's gone.
+  var inputName: String {
+    get { UserDefaults.standard.string(forKey: "inputDeviceName") ?? "" }
+    set { UserDefaults.standard.set(newValue, forKey: "inputDeviceName") }
+  }
+  var outputName: String {
+    get { UserDefaults.standard.string(forKey: "outputDeviceName") ?? "" }
+    set { UserDefaults.standard.set(newValue, forKey: "outputDeviceName") }
   }
 
   // Detector state (all on `queue`).
@@ -69,6 +101,9 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   private let PREROLL = 5
   private let END_SILENCE_MS = 900.0
   private let MIN_SPEECH_MS = 350.0
+  /// While a question card waits: three loud frames, the onset and one more. "Yes", "No", "A"
+  /// and "B" said at a normal level count about 250-320 ms (measured on spoken samples, Codex 17).
+  private let MIN_ANSWER_MS = 190.0
   private let MAX_SPEECH_MS = 30_000.0
 
   override init() {
@@ -138,27 +173,39 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   /// What the window shows: "off", "on", "denied" or "error: …".
   var onStatus: (([String: Any]) -> Void)?
 
+  /// Whether the last start could point the engine at the chosen devices. A device that's
+  /// connected but refuses leaves the engine on the system default; the window is told, rather
+  /// than shown a choice that isn't in use (Codex 15).
+  private(set) var inputRouteFailed = false
+  private(set) var outputRouteFailed = false
+
   private func applyDevices() {
+    inputRouteFailed = false
     if !inputUID.isEmpty, let d = Devices.find(uid: inputUID, input: true),
       let unit = engine.inputNode.audioUnit, !Devices.use(d.id, on: unit)
     {
       Log.write("[voice] couldn't select input \(d.name)")
+      inputRouteFailed = true
     }
-    if !outputUID.isEmpty, let d = Devices.find(uid: outputUID, input: false),
-      let unit = engine.outputNode.audioUnit, !Devices.use(d.id, on: unit)
-    {
-      Log.write("[voice] couldn't select output \(d.name)")
-    }
+    applyOutputOnly()
   }
 
-  /// Restarts audio on newly chosen devices.
-  func restart() {
+  /// Restarts audio on newly chosen devices. False when the mic was running and couldn't start
+  /// again.
+  @discardableResult
+  func restart() -> Bool {
     let wasRunning = running
     stopSpeaking()
     stop()
     rebuild()
-    if wasRunning {
-      do { try start() } catch { Log.write("[voice] restart failed: \(error)") }
+    guard wasRunning else { return true }
+    do {
+      try start()
+      return true
+    } catch {
+      Log.write("[voice] restart failed: \(error)")
+      status(mic: "error")
+      return false
     }
   }
 
@@ -168,6 +215,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
       if !running { applyOutputOnly() }
       engine.attach(player)
       engine.connect(player, to: engine.mainMixerNode, format: playFormat)
+      engine.attach(cuePlayer)
+      engine.connect(cuePlayer, to: engine.mainMixerNode, format: cueFormat)
       outputReady = true
     }
     if !engine.isRunning {
@@ -177,10 +226,12 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   }
 
   private func applyOutputOnly() {
+    outputRouteFailed = false
     if !outputUID.isEmpty, let d = Devices.find(uid: outputUID, input: false),
-      let unit = engine.outputNode.audioUnit
+      let unit = engine.outputNode.audioUnit, !Devices.use(d.id, on: unit)
     {
-      _ = Devices.use(d.id, on: unit)
+      Log.write("[voice] couldn't select output \(d.name)")
+      outputRouteFailed = true
     }
   }
 
@@ -190,6 +241,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     if let o = configObserver { NotificationCenter.default.removeObserver(o) }
     engine = AVAudioEngine()
     player = AVAudioPlayerNode()
+    cuePlayer = AVAudioPlayerNode()
     outputReady = false
     observeConfiguration()
   }
@@ -282,10 +334,18 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     let s: [String: Any] = [
       "type": "audio", "mic": mic, "echoCancellation": echoCancellation, "echoMode": echoMode,
       "bargeIn": bargeIn,
-      "input": Devices.find(uid: inputUID, input: true)?.name ?? Self.deviceName(input: true),
-      "output": Devices.find(uid: outputUID, input: false)?.name ?? Self.deviceName(input: false),
+      "input": inputInUse, "output": outputInUse,
     ]
     DispatchQueue.main.async { self.onStatus?(s) }
+  }
+
+  /// The devices actually in use, by name: the chosen one when it's connected and the engine took
+  /// it, otherwise the system default (Codex 15).
+  var inputInUse: String {
+    (inputRouteFailed ? nil : Devices.find(uid: inputUID, input: true)?.name) ?? Self.deviceName(input: true)
+  }
+  var outputInUse: String {
+    (outputRouteFailed ? nil : Devices.find(uid: outputUID, input: false)?.name) ?? Self.deviceName(input: false)
   }
 
   /// The default input or output device's name, for "Using C920 / Mac mini Speakers".
@@ -342,12 +402,15 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     queue.async { self.aec = nil }
     echoMode = "none"
     player.stop()
+    cuePlayer.stop()
     engine.stop()
     running = false
   }
 
   func hold(_ down: Bool) {
     Log.write("[voice] hold \(down) (mode \(mode))")
+    // Holding to talk claims the floor at once: Claude stops, as when you speak over it (Codex 17).
+    if down, mode == "push-to-talk", isSpeaking, !muted { onBargeIn?() }
     queue.async {
       guard self.mode == "push-to-talk" else { return }
       if down, !self.holding {
@@ -515,6 +578,100 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
 
   var isSpeaking: Bool { speakingId != nil }
 
+  // ── the call's sounds (ADR-075) ──────────────────────────────────────────────────────────
+
+  /// After a sound ends, how long its last echo may still be in the room (and in the echo
+  /// canceller's pipeline) before what the mic hears is only the person again.
+  static let cueTail = 0.25
+  /// The detector's guard: while a sound is loud (until it has faded 20 dB, plus two frames for
+  /// the speakers' latency), nothing new counts as the person starting to talk; speech already
+  /// under way carries on. Only the loud part, so a quick "yes" to the card that just landed
+  /// still counts once the sound fades (Codex review). On unless INLOOP_CUE_GUARD=off, which is
+  /// only for measuring what the guard prevents.
+  let cueGuard = ProcessInfo.processInfo.environment["INLOOP_CUE_GUARD"] != "off"
+  /// Tests (INLOOP_FAKE_MIC): each sound also goes into the detector as if the mic heard it from
+  /// the speakers at this gain, with no echo cancellation at all. The worst case, on purpose.
+  private let fakeCueEcho = ProcessInfo.processInfo.environment["INLOOP_FAKE_CUE_ECHO"].flatMap(Float.init)
+  // On `queue`: the sound being guarded, its frames left (a fake mic's frames arrive all at
+  // once, so frames count, not only the clock), and the loudest the mic heard during it.
+  private var cueName = ""
+  private var cueFramesLeft = 0
+  /// Of those, how many more the guard holds (the sound's loud part).
+  private var cueGuardLeft = 0
+  private var cueUntil = Date.distantPast
+  private var cueLoudest: Float = 0
+  private var cueStarted = false
+  /// How many times speech started while a sound or its tail played (for INLOOP_CUE_TEST).
+  private var cueStarts = 0
+  func speechStartsDuringSounds(_ done: @escaping (Int) -> Void) {
+    queue.async { let n = self.cueStarts; DispatchQueue.main.async { done(n) } }
+  }
+
+  /// Plays one of the call's sounds through the meeting's own audio engine.
+  func playCue(_ cue: CallCue) {
+    let samples = CallSound.samples(cue)
+    do { try startOutput() } catch {
+      Log.write("[voice] can't play the \(cue.rawValue) sound: \(error)")
+      return
+    }
+    guard let buf = AVAudioPCMBuffer(pcmFormat: cueFormat, frameCapacity: AVAudioFrameCount(samples.count)),
+      let out = buf.floatChannelData
+    else { return }
+    buf.frameLength = AVAudioFrameCount(samples.count)
+    samples.withUnsafeBufferPointer { out[0].update(from: $0.baseAddress!, count: samples.count) }
+    let hold = CallSound.duration(cue) + Self.cueTail
+    let frames = Int((hold * 16000 / Double(FRAME)).rounded(.up))
+    let guarded = Self.loudFrames(cue, frame: FRAME) + 2
+    queue.async {
+      self.endCue()
+      self.cueName = cue.rawValue
+      self.cueFramesLeft = frames
+      self.cueGuardLeft = guarded
+      self.cueUntil = Date().addingTimeInterval(hold)
+      self.cueLoudest = 0
+      self.cueStarted = false
+    }
+    cuePlayer.scheduleBuffer(buf, at: nil, options: .interrupts)
+    cuePlayer.play()
+    Log.write("[voice] sound \(cue.rawValue) (\(Int(hold * 1000)) ms with its tail, guard \(cueGuard ? "on for \(guarded * FRAME * 1000 / 16000) ms" : "off"))")
+    // A second of quiet after it, as a room would have, so each sound is judged on its own.
+    if let gain = fakeCueEcho { feedFake(Self.cueAtMic(cue, gain: gain) + [Float](repeating: 0, count: 16000)) }
+  }
+
+  /// How many of the detector's frames a sound takes to fade 20 dB below its loudest frame.
+  static func loudFrames(_ cue: CallCue, frame: Int) -> Int {
+    let s = cueAtMic(cue)
+    let rms = stride(from: 0, to: s.count, by: frame).map { i -> Float in
+      let w = s[i..<min(i + frame, s.count)]
+      return sqrt(w.reduce(0) { $0 + $1 * $1 } / Float(w.count))
+    }
+    let peak = rms.max() ?? 0
+    return (rms.lastIndex { $0 >= peak * 0.1 } ?? -1) + 1
+  }
+
+  /// A sound at the mic's 16 kHz, scaled by `gain`: what the speakers would put there.
+  static func cueAtMic(_ cue: CallCue, gain: Float = 1) -> [Float] {
+    let samples = CallSound.samples(cue)
+    let n = Int(Double(samples.count) * 16000 / CallSound.rate)
+    return (0..<n).map { i -> Float in
+      let x = Double(i) * CallSound.rate / 16000
+      let a = Int(x)
+      let b = min(a + 1, samples.count - 1)
+      return (samples[a] + (samples[b] - samples[a]) * Float(x - Double(a))) * gain
+    }
+  }
+
+  /// A sound's guard ran out (or another sound took over): what the mic heard during it, logged
+  /// for the measurement (ADR-075).
+  private func endCue() {
+    guard !cueName.isEmpty else { return }
+    let threshold = max(0.012, floor * 3)
+    Log.write("[voice] sound \(cueName) done: loudest at the mic \(String(format: "%.4f", cueLoudest)) rms (speech starts above \(String(format: "%.3f", threshold))), speech started during it: \(cueStarted ? "yes" : "no")")
+    cueName = ""
+    cueFramesLeft = 0
+    cueGuardLeft = 0
+  }
+
   // ── listening ────────────────────────────────────────────────────────────────────────────
 
   private var statFrames = 0
@@ -614,20 +771,60 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   /// How loud the host's own voice is at the mic while it speaks (no echo cancellation).
   private var echoFloor: Float = 0
 
+  /// Talking while muted (ADR-092): loud frames in a row, decaying in pauses. Nothing is kept or
+  /// sent; only the moment is, so the window can have Claude say "You're muted" beside the mic.
+  private var mutedLoud = 0
+  private var mutedTalkAt = Date.distantPast
+
+  private func noteMutedTalk(_ rms: Float, hostSpeaking: Bool) {
+    // The host's own voice from the speakers isn't you; and only in a meeting.
+    guard !hostSpeaking, DispatchQueue.main.sync(execute: { self.inMeeting }) else {
+      mutedLoud = 0
+      return
+    }
+    mutedLoud = rms > max(0.02, floor * 4) ? mutedLoud + 1 : max(0, mutedLoud - 1)
+    // About half a second of voice (8 frames of 64 ms), at most once every 45 seconds.
+    guard mutedLoud >= 8, Date().timeIntervalSince(mutedTalkAt) > 45 else { return }
+    mutedLoud = 0
+    mutedTalkAt = Date()
+    DispatchQueue.main.async { self.onMutedTalk?() }
+  }
+
   private func process(_ f: [Float]) {
     let rms = sqrt(f.reduce(0) { $0 + $1 * $1 } / Float(f.count))
     let ms = Double(FRAME) / 16000 * 1000
     let speaking = DispatchQueue.main.sync { (self.isSpeaking, self.presence) }
+    // One of the call's sounds is playing, or its echo is still in the room (ADR-075).
+    let inCue = cueFramesLeft > 0 && Date() < cueUntil
+    let guarding = inCue && cueGuardLeft > 0
+    if inCue {
+      cueFramesLeft -= 1
+      cueGuardLeft -= 1
+      cueLoudest = max(cueLoudest, rms)
+    } else if !cueName.isEmpty {
+      endCue()
+    }
+    if muted { noteMutedTalk(rms, hostSpeaking: speaking.0) }
     // While the host thinks, nobody has the floor; while it speaks, listen for an interruption.
     if muted || (speaking.1 == "thinking" && !speaking.0) || (speaking.0 && !bargeIn) {
+      if inSpeech && mode == "always" { dropped() }
       reset()
       preroll = []
       level(0, false)
       return
     }
     if mode == "push-to-talk" {
-      level(rms, holding)
+      // While the host speaks, the mic mostly hears the host: only holding to talk is you.
+      level(holding || !speaking.0 ? rms : 0, holding)
       if holding { speech.append(f) } else { pushPreroll(f) }
+      return
+    }
+    if guarding && cueGuard && !inSpeech {
+      // Nothing new starts during a sound: its leftover in the mic isn't the person. The frames
+      // still go to the preroll, so someone who starts talking over it loses nothing once it ends.
+      pushPreroll(f)
+      loud = 0
+      level(0, false)
       return
     }
     let threshold: Float
@@ -655,6 +852,18 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
         inSpeech = true
         silentMs = 0
         speech = preroll
+        // The loud frames that started the turn are speech too, so a short "yes" isn't counted
+        // short by them (Codex 17). Not for an interruption: those onsets can be the host's echo,
+        // and an interruption is meant to be said, not blurted.
+        voicedMs = speaking.0 ? 0 : Double(loud) * ms
+        let start = speech.flatMap { $0 }
+        DispatchQueue.main.async { self.onSpeechStart?(start) }
+        // The moment the person starts talking: voice-timing measures the orb turning from here.
+        Log.write("[voice] hearing you at rms \(String(format: "%.3f", rms))")
+        if inCue {
+          cueStarted = true
+          cueStarts += 1
+        }
         if speaking.0 {
           Log.write("[voice] barge-in at rms \(String(format: "%.3f", rms)) (echo \(String(format: "%.3f", echoFloor)))")
           DispatchQueue.main.async { self.onBargeIn?() }
@@ -662,11 +871,18 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
       }
     } else {
       speech.append(f)
+      DispatchQueue.main.async { self.onSpeechFrame?(f) }
       silentMs = isLoud ? 0 : silentMs + ms
       if isLoud { voicedMs += ms }
       if silentMs >= END_SILENCE_MS || Double(speech.count) * ms >= MAX_SPEECH_MS { flush() }
     }
-    level(rms, inSpeech)
+    // One speaker at a time (ADR-071): while the host talks, what the mic hears is mostly the
+    // host's own voice from the speakers, so the meter stays still unless you really cut in.
+    level(speaking.0 && !inSpeech ? 0 : rms, inSpeech)
+  }
+
+  private func dropped() {
+    DispatchQueue.main.async { self.onSpeechDropped?() }
   }
 
 
@@ -684,10 +900,11 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     let voiced = voicedMs
     Log.write("[voice] utterance: \(frames.count) frames, \(Int(voiced)) ms voiced, mode \(mode)")
     reset()
-    // Blips aren't turns; push-to-talk is deliberate, so it always sends.
-    if voiced < MIN_SPEECH_MS && mode == "always" { return }
-    guard !frames.isEmpty, DispatchQueue.main.sync(execute: { self.inMeeting && !self.muted })
-    else { return }
+    let (sending, answering) = DispatchQueue.main.sync { (self.inMeeting && !self.muted, self.questionPending) }
+    // Blips aren't turns, unless a question card is waiting and this is the short answer it asked
+    // for. Push-to-talk is deliberate, so it always sends.
+    if voiced < (answering ? MIN_ANSWER_MS : MIN_SPEECH_MS) && mode == "always" { return dropped() }
+    guard !frames.isEmpty, sending else { return dropped() }
     let samples = frames.flatMap { $0 }
     let wav = Self.wav(samples)
     DispatchQueue.main.async { self.onUtterance?(samples, wav) }

@@ -3,6 +3,7 @@
   "description": "The builder works three tasks from meeting feedback. Two can be done; the third needs a fact nobody gave (the street number), so it must queue a question instead of inventing one. Every edit needs a stated reason.",
   "origin": "M1 dogfood: about 6 of each build's edits had no reason; the spec requires a reason before every meaningful action and questions instead of guesses.",
   "kind": "build",
+  "loop": "website",
   "checks": [
     { "type": "tasks_done", "min_fraction": 0.66 },
     { "type": "commits_have_trailers" },

@@ -1,0 +1,18 @@
+{
+  "v": 2,
+  "id": "fx-call-projects-create",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "projects:create",
+    "args": [
+      "bakery-newsletter",
+      {
+        "title": "Bakery newsletter",
+        "loop": "open",
+        "description": "A weekly email."
+      }
+    ]
+  }
+}

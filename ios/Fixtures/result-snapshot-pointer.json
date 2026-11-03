@@ -1,0 +1,17 @@
+{
+  "v": 2,
+  "id": "fx-result-snapshot-pointer",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-board",
+    "ok": true,
+    "result": {
+      "snapshot": {
+        "name": "board",
+        "board": "crumb"
+      }
+    }
+  }
+}

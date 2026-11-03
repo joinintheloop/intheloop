@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ResponseVoice, SentenceStream, unspoken } from '../src/core/meeting/speech-stream.js';
+import {
+  afterHanded,
+  ResponseVoice,
+  SentenceStream,
+  unspoken,
+} from '../src/core/meeting/speech-stream.js';
 import { speechSentences } from '../src/service/app-channel.js';
 
 const stream = (chunks: string[]) => {
@@ -64,5 +69,15 @@ describe('a decision is never asked in silence', () => {
     v.spoke();
     expect(v.sayIfSilent('Which hero?')).toBe(false);
     expect(said).toEqual(['Do you already have a logo?']);
+  });
+});
+
+describe('the tail of a reply that came in several blocks', () => {
+  it('is still said: the sentences after the ones handed over (owner, 2026-11-01)', () => {
+    // `unspoken` can't continue exactly from what streamed, so it says nothing more...
+    expect(unspoken(['Got it.', 'Which one would you like?'], 'Got it.', true)).toBe('');
+    // ...and the tail was shown but never said. Counting sentences says it, once.
+    expect(afterHanded('Got it.\nWhich one would you like?', 1)).toBe('Which one would you like?');
+    expect(afterHanded('Got it. All said.', 2)).toBe('');
   });
 });

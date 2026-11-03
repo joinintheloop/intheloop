@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { readsAsAgreement } from './agreement.js';
 import type { Anchor } from './anchor.js';
-import type { DecisionOptionT, StageItem } from './stage.js';
+import type { BeatsHeard } from './beats-heard.js';
+import type { MeetingPosition } from './position.js';
+import type { PutBackChange, PutBackResult } from './put-back.js';
+import type { ScreenWhy } from './screens.js';
+import type { Beat, DecisionOptionT, StageItem } from './stage.js';
 
 export { readsAsAgreement };
 
@@ -21,6 +25,65 @@ export interface UserTurn {
   target?: string;
   /** The pin, or what the person was looking at, when they said it. */
   anchor?: Anchor;
+  /** The person moved the meeting by click or key: next, back, a jump, or a slide (#36). */
+  go?: TurnGo;
+  /** The person stopped the host mid-reply (Stop, Esc, talking over it); the rest wasn't said. */
+  cutOff?: {
+    /** The last sentence that started to sound: where it was cut. */
+    heard?: string;
+    /** Prepared words the orb was presenting that the person didn't hear (#38). */
+    unheard?: string;
+    /** The rest of the host's own reply, which the person didn't hear. */
+    rest?: string;
+  };
+  /** Claude's voice went off (true) or back on (false) since the host was last told. */
+  reading?: boolean;
+  /**
+   * A screenshot the person sent from their phone with this turn (ADR-081): the JPEG at `path`
+   * (the project's ignored `.inloop/screens/`), now on stage as "Your screen".
+   */
+  screen?: { id: string; path: string; width?: number; height?: number };
+  /**
+   * Frames from a live share of their phone's screen that go with this turn, oldest first: each
+   * a JPEG at `path`, and why the phone picked it. The latest is on stage as "Your screen".
+   */
+  screens?: LiveFrame[];
+  /** They started (true) or stopped (false) sharing their phone's screen live since the host was last told. */
+  sharing?: boolean;
+  /** The person clicked "Put it back" (or "Bring it back"), and the app did it (#29). */
+  putBack?: { label: string; sha: string; bringBack?: boolean; note?: string };
+  /** The person left the phone app mid-meeting and came back, this long away (ADR-083). */
+  away?: { seconds: number };
+}
+
+/** A frame from a live share of the person's phone screen. */
+export interface LiveFrame {
+  id: string;
+  path: string;
+  width?: number;
+  height?: number;
+  why?: ScreenWhy;
+}
+
+/** What `lookAtScreen` got: the phone's latest frame, or why there's none. */
+export type ScreenLook =
+  | { ok: true; screen: LiveFrame }
+  | { ok: false; why: 'not-sharing' | 'timeout' };
+
+export interface TurnGo {
+  how: 'next' | 'back' | 'jump' | 'slide';
+  from?: { id: string; title: string };
+  to?: { id: string; title: string; kind: string };
+  slide?: { n: number; total: number };
+  /** Decisions moved past without an answer, still the person's to make. */
+  open?: { id: string; title: string }[];
+  /** The decision card that was open when they moved on. */
+  skippedAsk?: string;
+  /** The host was speaking or writing when they moved, and what it last said. */
+  cutOff: boolean;
+  heard?: string;
+  /** The orb presenter said the section's prepared words as it went up (#38). */
+  said?: string;
 }
 
 /**
@@ -30,7 +93,8 @@ export interface UserTurn {
  */
 export type Captured<T> =
   | ({ ok: true; via: 'terminal' | 'click' | 'voice' | 'transcript'; quote?: string } & T)
-  | { ok: false; error: string };
+  /** `said`: what the person answered instead, when they spoke rather than picked. */
+  | { ok: false; error: string; said?: string };
 
 export interface Evidence {
   /** Transcript mode: the line where the person made the choice or gave the OK. */
@@ -42,6 +106,11 @@ export interface Evidence {
 export interface Channel {
   readonly kind: 'transcript' | 'terminal' | 'voice' | 'email';
   readonly mode: 'live' | 'async';
+  /**
+   * A scripted person in an eval: no time passes while words are said or heard, so the
+   * presentation scorecard adds speaking time at a fixed rate to the meeting's clock (ADR-043).
+   */
+  readonly simulated?: boolean;
   /** The person's next turn, or null when they've left (or the transcript is used up). */
   nextTurn(): Promise<UserTurn | null>;
   /**
@@ -56,17 +125,77 @@ export interface Channel {
   sayAhead?(sentence: string): void;
   /** The host began a new response (to a new message), which may span several tool calls. */
   hostResponse?(): void;
-  /** `segment`: the meeting-plan segment this is, when the host showed one. */
-  show(item: StageItem, segment?: string): Promise<void>;
+  /**
+   * The orb presenter is on (#38): a prepared segment's beats are said by the app, word for word,
+   * each sentence tagged with its beat so the orb moves with it. Absent or false: the host says
+   * the words.
+   */
+  readonly presentsBeats?: boolean;
+  /**
+   * Says a segment's beats (see `presentsBeats`). Resolves, once nothing more of them will be
+   * said, with what the person actually heard (a stop or a move can cut them anywhere).
+   */
+  sayBeats?(segment: string, beats: Beat[]): Promise<BeatsHeard>;
+  /**
+   * Called with how every run of beats went, whoever started it (the opening, the host showing a
+   * segment, the person's Next or Back): the transcript records what was heard from this.
+   */
+  onBeatsHeard?(listener: (o: BeatsHeard) => void): void;
+  /**
+   * Presents what's on stage. `segment`: the meeting-plan segment this is, when the host showed
+   * one. `gen`: the meeting position's generation for this move (position.ts); a channel that
+   * presents asynchronously shows nothing once a newer move has happened.
+   */
+  show(item: StageItem, segment?: string, gen?: number): Promise<void>;
+  /**
+   * Live channels: follow the meeting's one position (position.ts) instead of keeping their own,
+   * and hold host moves while the person has the floor.
+   */
+  follow?(position: MeetingPosition): void;
   choose(
     question: string,
     options: DecisionOptionT[],
     evidence?: Evidence,
   ): Promise<Captured<{ optionId: string }>>;
   confirm(summary: string, evidence?: Evidence): Promise<Captured<{ confirmed: boolean }>>;
-  rate(): Promise<{ score: number; note: string } | null>;
+  /**
+   * Asks how the meeting was. `onChange`: live channels let the person change their rating after
+   * giving it (the After card stays up); each later score for the same ask goes there.
+   */
+  rate(
+    onChange?: (rating: { score: number; note: string }) => void,
+  ): Promise<{ score: number; note: string } | null>;
   /** App notices for the person: builder finished, the cost meter, etc. */
   note(text: string): void;
+  /**
+   * Channels whose person can share their phone's screen live: asks the phone for its latest
+   * frame and waits a few seconds for it (`look_at_screen`).
+   */
+  lookAtScreen?(): Promise<ScreenLook>;
+  /**
+   * Put it back (#29): what on stage, or just made, the person can undo now (a before/after, a
+   * live edit), or null. Live channels that offer the chip keep it; others leave it out.
+   */
+  readonly putBackOffer?: PutBackChange | null;
+  /** A live edit just landed: offer to put it back. */
+  offerPutBack?(change: PutBackChange): void;
+  /**
+   * The meeting hands the channel how a change is put back (the git work and the trace), so a
+   * click in the window and the host's `put_back` go through one path.
+   */
+  onPutBack?(
+    handler: (change: PutBackChange, via: 'click' | 'host') => Promise<PutBackResult>,
+  ): void;
+  /**
+   * A change was put back (or brought back): the window shows `page`, the work as it is now.
+   * `gen`: the position's generation for that move (the meeting has already made it).
+   */
+  putBackDone?(
+    change: PutBackChange,
+    result: Extract<PutBackResult, { ok: true }>,
+    page: string,
+    gen?: number,
+  ): void;
 }
 
 // ── Recorded transcripts ─────────────────────────────────────────────────────────────────

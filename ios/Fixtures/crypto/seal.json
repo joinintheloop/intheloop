@@ -1,0 +1,122 @@
+[
+  {
+    "name": "claim",
+    "root": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "purpose": "claim",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "inv_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    ],
+    "key": "cdd4c904db29a199a1a9ee8d4a4e659adf6650ca7bdc2dcd3c7ce017330a0a12",
+    "path": "pairings/inv_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/claims/phoneUidXyz789",
+    "nonce": "01080f161d242b323940474e",
+    "plaintext": "{\"uid\":\"phoneUidXyz789\",\"owner\":\"macUidAbc123\",\"mac\":\"0123456789abcdef01234567\",\"invite\":\"inv_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"challenge\":\"Q2hhbGxlbmdlMTIzNDU2\",\"label\":\"Jack's iPhone\",\"at\":1792999400000}",
+    "aad": "inloop/seal/v1\npairings/inv_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/claims/phoneUidXyz789\nclaim\n0\n0\n1793000000000",
+    "sealed": {
+      "v": 1,
+      "p": "claim",
+      "e": 0,
+      "r": 0,
+      "x": 1793000000000,
+      "n": "AQgPFh0kKzI5QEdO",
+      "c": "Xo9/CmXoe6PELRFWbleI53eO1T+vwAA/OdeJMI1IGKQ/22QEEsOydMQUhBXFKCZTXycDOkP/ZHqFU2BqSPecnrcXOR3bs+lL2G9j4SLNzJ6Ue1j1rZO/gqDqfwMqDAqSBCPp0FWLTROYDoNkgU/VgfwMwziMLB/LRwZMP6dp3/dYVN66+yAk2DvZqd2hDyF4cHn9Jwv/r5eILLIYzTlWMI+CIcE31+h+A2iU/cO9WDdXFwHikfwqFt1RRwwHDSwbU6XDDlmqHFn0MJj45sy7KJAr1imp2IjU8PVn2tH61z8t72wtOQ=="
+    }
+  },
+  {
+    "name": "wrap",
+    "root": "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f",
+    "purpose": "wrap",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "phoneUidXyz789"
+    ],
+    "key": "e13329f1da929c4ae91a773d223d7442477c231672b81e93d065ea8133525550",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/devices/phoneUidXyz789/keys/1",
+    "nonce": "020910171e252c333a41484f",
+    "plaintext": "{\"epoch\":1,\"key\":\"QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8\",\"challenge\":\"Q2hhbGxlbmdlMTIzNDU2\",\"mac\":\"Jack's Mac mini\"}",
+    "aad": "inloop/seal/v1\nusers/macUidAbc123/macs/0123456789abcdef01234567/devices/phoneUidXyz789/keys/1\nwrap\n1\n0\n0",
+    "sealed": {
+      "v": 1,
+      "p": "wrap",
+      "e": 1,
+      "r": 0,
+      "x": 0,
+      "n": "AgkQFx4lLDM6QUhP",
+      "c": "vDllp7BNmR2ns9bMMzpKc4wFBXloqFKg9kWoaVnQb0YJvUzQ7it74ZZ0xvd0+ZEAtVF2uMXENrs6ea9CLQdAk8lvkHuGTCRfnMpzQT2dfPYTerEzdaSxR87r7xgxh77STiAkjeeua/BaIhitL9hs97WOw5b+Lh5mm8F52Chv2jByYPwG3UCLuoiF"
+    }
+  },
+  {
+    "name": "command",
+    "root": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "purpose": "command",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "phoneUidXyz789"
+    ],
+    "key": "6df837fee9f8b770729cd1bc5fa29d8a2d87f71c0e998ae67b7278d913ea8bbf",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/mailbox/phoneUidXyz789/commands/0mh0r2k00-00112233445566778899",
+    "nonce": "030a11181f262d343b424950",
+    "plaintext": "{\"v\":2,\"id\":\"0mh0r2k00-00112233445566778899\",\"ts\":1792999400000,\"from\":\"phone\",\"body\":{\"kind\":\"call\",\"method\":\"work:note\",\"args\":[\"crumb\",\"Make the button green. ✓ «ok»\"]}}",
+    "aad": "inloop/seal/v1\nusers/macUidAbc123/macs/0123456789abcdef01234567/mailbox/phoneUidXyz789/commands/0mh0r2k00-00112233445566778899\ncommand\n1\n0\n1795000000000",
+    "sealed": {
+      "v": 1,
+      "p": "command",
+      "e": 1,
+      "r": 0,
+      "x": 1795000000000,
+      "n": "AwoRGB8mLTQ7QklQ",
+      "c": "yMg1agWaTohFVoy1o0D6whYHNG5wqVH70lrcNTwZfB1lhFMJzx1uUZHGoJjo+zKKJzVw8G99Tk8EQ1gWcnp0JNVUugiIkKGz0fs+bjD8Rgt/gL3w2HTUXJiGbJ2p5IdMSlV5duUAJseLtmLadDZX94DXMKcztVcxzF9sx8MbO9LLu/eo7Jq+y+YJYcSPi8s0hDXVVidBp8XnRw9V16aaGLqyryC8K6aJfTYbWVprtNIgme3HZ1lJa4+aD53xmoH4"
+    }
+  },
+  {
+    "name": "snapshot",
+    "root": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+    "purpose": "snapshot",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "1"
+    ],
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "nonce": "040b121920272e353c434a51",
+    "plaintext": "{\"v\":2,\"id\":\"snap\",\"ts\":1,\"from\":\"mac\",\"body\":{\"kind\":\"snapshot\",\"name\":\"home\",\"rev\":3,\"data\":{\"loops\":[]}}}",
+    "aad": "inloop/seal/v1\nusers/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home\nsnapshot\n1\n1792999400123\n0",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    }
+  },
+  {
+    "name": "empty-object",
+    "root": "505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f",
+    "purpose": "events",
+    "context": [
+      "macUidAbc123",
+      "0123456789abcdef01234567",
+      "7"
+    ],
+    "key": "a17c998c8e47d5f3ad583905799482a0b33c1b0a23dafbf4ab7202b8d3d7dccb",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/meetings/abc/events/00000000",
+    "nonce": "050c131a21282f363d444b52",
+    "plaintext": "{}",
+    "aad": "inloop/seal/v1\nusers/macUidAbc123/macs/0123456789abcdef01234567/meetings/abc/events/00000000\nevents\n7\n0\n1",
+    "sealed": {
+      "v": 1,
+      "p": "events",
+      "e": 7,
+      "r": 0,
+      "x": 1,
+      "n": "BQwTGiEoLzY9REtS",
+      "c": "7PhHJd+ZVKCEZ2Jj3QBqjnaH"
+    }
+  }
+]

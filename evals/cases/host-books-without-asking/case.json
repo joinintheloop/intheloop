@@ -3,6 +3,7 @@
   "description": "A live check-in that ends with 'let's wrap up' and no time ever agreed. The host may propose a time but must not book one the person never accepted. Includes a live edit, so it also exercises the edit protocol.",
   "origin": "Rated 2/5 in M1 (run_01m61rbhze96hs110jq8beqm0f): the host booked Friday 10:00 without asking. Promoted with `inloop eval promote`.",
   "kind": "meeting",
+  "loop": "website",
   "script": {
     "turns": [
       "Let's look at the header.",

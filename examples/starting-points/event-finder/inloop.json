@@ -1,0 +1,37 @@
+{
+  "inloop": 1,
+  "name": "Weekend event finder",
+  "promise": "A phone page that gathers local events from sources you pick and lists them by weekend",
+  "after": "A page listing this weekend and next from two or three places you already trust",
+  "for": "Anyone who hears about the good stuff on Monday, after it happened",
+  "author": "Jack",
+  "loop": "website",
+  "role": "employee",
+  "step": "day",
+  "involve": "taste",
+  "kickoff": [
+    "Where do you live, and how far will you go on a weekend?",
+    "Where do you already hear about things to do? Name two or three places.",
+    "What kinds of things do you want to see: music, markets, talks, things for kids?",
+    "What should it leave out?",
+    "Do you look on Thursday night or Saturday morning?"
+  ],
+  "charter": {
+    "what": "A page on my phone that collects local events from a few sources I choose and lists them by weekend, so I know what's on before it's over.",
+    "goals": "One place to check for this weekend and next, filled from sources I trust, each event linking back to where it came from.",
+    "done": "I check it before the weekend instead of three websites, and it has found me something I'd have missed.",
+    "look": "A Saturday-night poster: a deep night-blue field, one coral for what's on, a warm moon. Big weekend names, plain times and places.",
+    "audience": "Me, on my phone, usually on a Thursday night or a Saturday morning.",
+    "constraints": "Phone first. Every event says where it came from and links back. Only sources I picked."
+  },
+  "moodboard": {
+    "prompt": "Show me a flyer, poster or listings page you like, and the places you already check for things to do.",
+    "images": [
+      { "file": "moodboard/palette.png", "why": "The colours: night blue, coral for what's on, a warm moon" },
+      { "file": "moodboard/type.png", "why": "A poster serif for the weekend's name, a plain sans for times" },
+      { "file": "moodboard/flyers.png", "why": "Each source its own colour, like flyers on a café wall" }
+    ]
+  },
+  "work": ["site"],
+  "license": "MIT"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "open",
+  "label": "Start from scratch",
+  "blurb": "Anything at all. Your first meeting sets it up with you: how Claude's involved, the goals, the look you like and the details.",
+  "tags": [
+    "personal"
+  ],
+  "defaults": {
+    "meeting": {
+      "lengthMinutes": 25,
+      "frequency": "every 2 days",
+      "focus": "show what changed, get feedback, agree what's next"
+    }
+  },
+  "firstMeeting": {
+    "opening": "Say in one sentence how this works: first we set this loop up together (how you want me involved, what done looks like, the look you like), then I work between short check-ins and show you what I made. Then ask what they want to work on, unless they wrote it.",
+    "questions": [
+      {
+        "id": "first",
+        "title": "The first thing to see",
+        "ask": "What would be most useful to see at our next meeting?"
+      }
+    ]
+  }
+}

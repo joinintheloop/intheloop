@@ -1,0 +1,219 @@
+{
+  "at": "2026-11-01T22:04:51.447Z",
+  "prompts": {
+    "files": {
+      "builder.md": "0218be1a6da4e1f6",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "7f08315c8d72e390",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "b9cd60fec88cf249"
+    },
+    "hash": "123edb036b7e651d",
+    "git_sha": "0cc8b7b",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5"
+  },
+  "billing": "subscription",
+  "label": "youre-the-board",
+  "cases": [
+    {
+      "name": "onboarding-youre-the-board",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|you.re the board|advisory panel|your manager|an intern/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"How do you want me involved? You’re the board, An advisory panel, Your manager, A coworker, An emplo\""
+        },
+        {
+          "label": "role_is role=ceo step=v1 changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role ceo, step v1, changed in this run"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "standard_matching /minute|phone|book/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6cj200pe1jv6tsxjee49j9j. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like A "
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01366824,
+      "tokens": 676592,
+      "durationMs": 98972,
+      "runIds": [
+        "run_01m6cj201t9m4daqevzsn7jy7v"
+      ]
+    },
+    {
+      "name": "onboarding-youre-the-board",
+      "pass": false,
+      "passed": 6,
+      "total": 8,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|you.re the board|advisory panel|your manager|an intern/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"How do you want me involved? You’re the board, An advisory panel, Your manager, A coworker, An emplo\""
+        },
+        {
+          "label": "role_is role=ceo step=v1 changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role ceo, step v1, changed in this run"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "standard_matching /minute|phone|book/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6cj50kreyt6pj4z1zat4sy4. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like A "
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in schedule"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01258687,
+      "tokens": 595432,
+      "durationMs": 85150,
+      "runIds": [
+        "run_01m6cj50ks6q8knf0qkphc076k"
+      ]
+    },
+    {
+      "name": "onboarding-youre-the-board",
+      "pass": false,
+      "passed": 6,
+      "total": 8,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|you.re the board|advisory panel|your manager|an intern/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Welcome. We'll set this loop up together first: how you want me involved, what done looks like, and \""
+        },
+        {
+          "label": "role_is role=ceo step=v1 changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role ceo, step v1, changed in this run"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "standard_matching /minute|phone|book/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6cj7js3c7xmq0wnqn9trvs0. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like So"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in close"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.011847330000000001,
+      "tokens": 540491,
+      "durationMs": 69399,
+      "runIds": [
+        "run_01m6cj7js4cjvtavcqke5dwjf1"
+      ]
+    }
+  ]
+}

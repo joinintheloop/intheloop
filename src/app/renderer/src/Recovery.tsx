@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { InLoopApi, ServiceState } from '../../shared/ipc';
 import { recoveryNotice, restoreDrafts, snapshotDrafts } from './drafts';
+import { CloseIcon } from './icons';
+import { Spinner } from './Loading';
 import './recovery.css';
 
 /**
@@ -130,15 +132,23 @@ export function Recovery() {
           </p>
           <button
             type="button"
+            className="primary"
             // biome-ignore lint/a11y/noAutofocus: the only action on a state that replaces the window
             autoFocus
             disabled={restarting}
+            aria-busy={restarting || undefined}
             onClick={() => {
               setRestarting(true);
               void app.restartService?.().catch(() => setRestarting(false));
             }}
           >
-            {restarting ? 'Restarting…' : 'Restart'}
+            {restarting ? (
+              <>
+                <Spinner /> Restarting
+              </>
+            ) : (
+              'Restart'
+            )}
           </button>
           <details className="rec-details">
             <summary>Details</summary>
@@ -156,8 +166,8 @@ export function Recovery() {
     <>
       {state === 'reconnecting' && (
         <div className="rec-pill" role="status">
-          <span className="rec-spin" aria-hidden="true" />
-          Reconnecting…
+          <Spinner />
+          Reconnecting
         </div>
       )}
       {state === 'running' && notice && (
@@ -165,11 +175,12 @@ export function Recovery() {
           <span>{notice}</span>
           <button
             type="button"
-            className="rec-close"
+            className="rec-close icon-only"
             aria-label="Dismiss"
+            data-tip="Dismiss"
             onClick={() => setNotice(null)}
           >
-            ×
+            <CloseIcon size={14} />
           </button>
         </div>
       )}

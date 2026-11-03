@@ -1,0 +1,18 @@
+{
+  "v": 2,
+  "id": "fx-call-work-view",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "work:view",
+    "args": [
+      "crumb",
+      "decks/pitch.slides.md",
+      {
+        "page": 2,
+        "part": 1
+      }
+    ]
+  }
+}

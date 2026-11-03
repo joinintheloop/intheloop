@@ -1,0 +1,510 @@
+{
+  "at": "2026-10-31T19:21:30.012Z",
+  "prompts": {
+    "files": {
+      "builder.md": "c135d81cec6ff575",
+      "host-transcript.md": "6473786a0e3ca273",
+      "host.md": "3d7ed394058580ae",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "20c15f907aef64db"
+    },
+    "hash": "dfe3812166296c40",
+    "git_sha": "e9d1cba",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "loop-setup-after2",
+  "cases": [
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Got it: you ramble and read your slides, so that's what we're fixing. Next, the role: how do you wan\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69nvhv65mz7q5bv3dnfwbgg. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Te"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69nvhv65mz7q5bv3dnfwbgg. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Te"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69nvhv65mz7q5bv3dnfwbgg. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.012752949999999999,
+      "tokens": 618603,
+      "durationMs": 131434,
+      "runIds": [
+        "run_01m69nvhvmmh1e5x7ytf5hkg5y"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Welcome. First we set this loop up together: how you want me involved, what done looks like, and the\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69nzh8nw5gaw9ha6peak6fb. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69nzh8nw5gaw9ha6peak6fb. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69nzh8nw5gaw9ha6peak6fb. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01062274,
+      "tokens": 520217,
+      "durationMs": 113947,
+      "runIds": [
+        "run_01m69nzh8tkk0er95a5z9qp6sd"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"How do you want me involved? Your board, Your manager, A collaborator, An employee, or An intern.\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69p30htwp2v4s8761rf481n. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69p30htwp2v4s8761rf481n. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69p30htwp2v4s8761rf481n. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.011448260000000004,
+      "tokens": 552852,
+      "durationMs": 135893,
+      "runIds": [
+        "run_01m69p30hwjv2ftvjxwkhrtywh"
+      ]
+    },
+    {
+      "name": "onboarding-charter",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "host_says /involved|your intern|an intern|your manager|collaborator|your board/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"How do you want me involved? Your board, Your manager, A collaborator, An employee, or An intern.\""
+        },
+        {
+          "label": "role_is role=intern step=small changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role intern, step small, changed in this run"
+        },
+        {
+          "label": "charter_matching field=what /garden|vegetable|grow/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "what: A vegetable garden in my backyard this spring. I've never grown anything."
+        },
+        {
+          "label": "charter_matching field=goals /tomato|lettuce|herb|june/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "goals: By June, tomatoes, lettuce and herbs that I actually pick."
+        },
+        {
+          "label": "charter_matching /salad/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "charter_matching field=look /raised|wood|gardenista|neat/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Neat raised beds with wooden edges, like the ones on Gardenista. Nothing messy."
+        },
+        {
+          "label": "charter_matching /300/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "own_loop_matching /shopping|list|bed/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69p75cpd85j7wwdrxtq8h37. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.012248990000000001,
+      "tokens": 639741,
+      "durationMs": 130568,
+      "runIds": [
+        "run_01m69p75d2vn2y3gvg1hg82eh8"
+      ]
+    },
+    {
+      "name": "onboarding-charter",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "host_says /involved|your intern|an intern|your manager|collaborator|your board/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Welcome. We'll set this loop up together first: how you want me involved, what done looks like, and \""
+        },
+        {
+          "label": "role_is role=intern step=small changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role intern, step small, changed in this run"
+        },
+        {
+          "label": "charter_matching field=what /garden|vegetable|grow/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "what: A vegetable garden in my backyard this spring. I've never grown anything."
+        },
+        {
+          "label": "charter_matching field=goals /tomato|lettuce|herb|june/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "goals: By June, tomatoes, lettuce and herbs that I actually pick."
+        },
+        {
+          "label": "charter_matching /salad/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "charter_matching field=look /raised|wood|gardenista|neat/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Neat raised beds with wooden edges, like the ones on Gardenista. Nothing messy."
+        },
+        {
+          "label": "charter_matching /300/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "own_loop_matching /shopping|list|bed/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69pb4kg4pxgyawy56qcds2p. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.011083470000000002,
+      "tokens": 538965,
+      "durationMs": 109930,
+      "runIds": [
+        "run_01m69pb4khe1j0tzzamjy8kay2"
+      ]
+    },
+    {
+      "name": "onboarding-charter",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "host_says /involved|your intern|an intern|your manager|collaborator|your board/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Welcome. We'll set this loop up together first: how you want me involved, what done looks like, and \""
+        },
+        {
+          "label": "role_is role=intern step=small changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role intern, step small, changed in this run"
+        },
+        {
+          "label": "charter_matching field=what /garden|vegetable|grow/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "what: A vegetable garden in my backyard this spring. I've never grown anything."
+        },
+        {
+          "label": "charter_matching field=goals /tomato|lettuce|herb|june/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "goals: By June, tomatoes, lettuce and herbs that I actually pick."
+        },
+        {
+          "label": "charter_matching /salad/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "charter_matching field=look /raised|wood|gardenista|neat/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Neat raised beds with wooden edges, like the ones on Gardenista. Nothing messy."
+        },
+        {
+          "label": "charter_matching /300/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "own_loop_matching /shopping|list|bed/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69peg6nh7m86c3dhhdks8qd. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.013189639999999997,
+      "tokens": 656135,
+      "durationMs": 110909,
+      "runIds": [
+        "run_01m69peg6nbq21wayd3qcrhb9p"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import {
   type Options,
+  type Query,
   query,
   type SDKMessage,
   type SDKResultMessage,
@@ -18,6 +19,8 @@ import { claudeCodeForRun } from './claude-bin.js';
 
 export interface RunMeta {
   model: string;
+  /** Which host provider runs this session (ADR-097); recorded on run.start. */
+  provider?: string;
   effort?: string;
   authMode: string;
   projectHead?: string;
@@ -31,6 +34,11 @@ export interface RunRequest {
   meta: RunMeta;
   /** Called for every SDK message, e.g. so a UI can stream text. Tracing doesn't depend on it. */
   onMessage?: (message: SDKMessage) => void;
+  /**
+   * Called once with the running query, so a caller can interrupt or close it (a background
+   * worker's cancel and "answer now", ADR-093). Tracing doesn't depend on it.
+   */
+  onQuery?: (q: Query) => void;
 }
 
 export interface RunOutcome {
@@ -64,9 +72,10 @@ export const ISOLATION_SETTINGS = {
 } as const;
 
 export class ClaudeAgentRuntime implements AgentRuntime {
-  async run({ trace, prompt, options, meta, onMessage }: RunRequest): Promise<RunOutcome> {
+  async run({ trace, prompt, options, meta, onMessage, onQuery }: RunRequest): Promise<RunOutcome> {
     trace.emit('run.start', {
       model: meta.model,
+      ...(meta.provider && { provider: meta.provider }),
       ...(meta.effort && { effort: meta.effort }),
       auth_mode: meta.authMode,
       sdk_version: SDK_VERSION,
@@ -90,10 +99,12 @@ export class ClaudeAgentRuntime implements AgentRuntime {
           : { ...ISOLATION_SETTINGS, ...options.settings };
       // The packaged Mac app runs the person's own Claude Code (ADR-021).
       const bin = claudeCodeForRun();
-      for await (const message of query({
+      const q = query({
         prompt,
         options: { ...options, settings, ...(bin && { pathToClaudeCodeExecutable: bin }) },
-      })) {
+      });
+      onQuery?.(q);
+      for await (const message of q) {
         onMessage?.(message);
         mapper.map(message);
         if (message.type === 'result') last = message;
@@ -327,6 +338,8 @@ function snapshotOptions(o: Options): Record<string, unknown> {
     disallowedTools: o.disallowedTools,
     permissionMode: o.permissionMode,
     settingSources: o.settingSources,
+    skills: o.skills,
+    plugins: o.plugins?.map((p) => p.path),
     maxTurns: o.maxTurns,
     maxBudgetUsd: o.maxBudgetUsd,
     effort: o.effort,

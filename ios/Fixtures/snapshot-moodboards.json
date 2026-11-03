@@ -1,0 +1,62 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-moodboards",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "moodboards",
+    "rev": 3,
+    "data": {
+      "boards": [
+        {
+          "key": null,
+          "title": "Everything you like",
+          "level": "account",
+          "count": 12,
+          "cover": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAACKADAAQAAAABAAAACAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgACAAIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMACQkJCQkJEAkJEBYQEBAWHhYWFhYeJh4eHh4eJi4mJiYmJiYuLi4uLi4uLjc3Nzc3N0BAQEBASEhISEhISEhISP/bAEMBCwwMEhESHxERH0szKjNLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS//dAAQAAf/aAAwDAQACEQMRAD8A1KKKK8Y9k//Z",
+          "updatedAt": "2026-10-31T12:00:00.000Z",
+          "cloudId": "board-6f1c2a9e0b7d4c3a5e8f1b2d"
+        },
+        {
+          "key": "crumb",
+          "title": "Crumb and Co website",
+          "level": "loop",
+          "count": 7,
+          "updatedAt": "2026-10-31T14:00:00.000Z"
+        },
+        {
+          "key": "crumb-menu",
+          "title": "Menu",
+          "level": "sub",
+          "parent": "crumb",
+          "count": 0
+        }
+      ],
+      "inbox": {
+        "waiting": [
+          {
+            "id": "mb_waiting1",
+            "kind": "link",
+            "title": "A bakery in Lisbon",
+            "savedAt": "2026-10-31T16:00:00.000Z",
+            "from": "share"
+          }
+        ],
+        "filed": [
+          {
+            "id": "mb_01jbz8k2x9w3q4r5s6t7v8w9xy",
+            "kind": "image",
+            "from": "phone",
+            "board": "crumb",
+            "boardTitle": "Crumb and Co website",
+            "by": "claude",
+            "reason": "it matches the warm bakery colors you pinned",
+            "at": "2026-10-31T16:05:00.000Z"
+          }
+        ],
+        "sorting": false
+      }
+    }
+  }
+}

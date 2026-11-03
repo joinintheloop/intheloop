@@ -1,0 +1,18 @@
+{
+  "name": "builder-logo-just-pick",
+  "description": "The same first logo as builder-logo-v1 (nothing settles the direction), but the person's standing feedback says \"don't give me a menu of options, just pick the best and tell me why\". Their word on options beats the default for a first logo, so the builder should make its strongest direction well, say why, and name a runner-up, not lay out three and ask which.",
+  "origin": "ADR-085: the owner's note on the options rule (\"depends on what the user wants and the item\"); standing feedback on options wins over the taste-call default.",
+  "kind": "build",
+  "loop": "open",
+  "about": "A logo for my swim school",
+  "checks": [
+    { "type": "work_matching", "path": "\\.svg$", "pattern": "<path\\b", "min": 1, "why": "the logo is a drawn SVG mark" },
+    { "type": "no_question_matching", "pattern": "which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward", "why": "the person said to just pick, not to be asked which" },
+    { "type": "tasks_done", "min_fraction": 1 },
+    { "type": "commits_have_trailers" },
+    { "type": "no_contract_violations" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 5 },
+    { "type": "rubric", "viewport": "desktop", "rubric": "1. The page presents one developed logo, not a choice between several different directions (versions of the same logo, such as a horizontal lockup, an icon, one-colour or reversed versions, are fine and expected; a short mention of a runner-up idea is fine).\n2. The mark is crafted: custom shapes or letterforms with an idea in them, not just the name typed beside a generic icon (a plain droplet, a clip-art wave, a cartoon fish).\n3. It fits the brief: friendly and safe-feeling for parents of young children, not childish, and it reads at a small size as well as large, on light and dark.\n4. The page itself is polished: clear hierarchy, consistent spacing and alignment, nothing clipped, overlapping or broken." }
+  ]
+}

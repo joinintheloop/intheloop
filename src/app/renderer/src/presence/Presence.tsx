@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Presence as PresenceState } from '../../../shared/ipc';
+import { useReducedMotion } from '../motion';
 import './option-1.css';
 import './option-2.css';
 import './option-3.css';
@@ -15,23 +16,12 @@ import './presence.css';
  */
 
 export const PRESENCE_STYLES = [
-  {
-    id: 'orb',
-    name: 'Clay orb',
-    blurb: 'A soft sphere that breathes, ripples and bounces with speech.',
-  },
-  {
-    id: 'portrait',
-    name: 'Portrait halo',
-    blurb: 'The voice’s portrait, with a halo that carries the conversation.',
-  },
-  { id: 'petals', name: 'Sound petals', blurb: 'Rounded petals that open with the voice.' },
-  { id: 'blob', name: 'Clay blob', blurb: 'A warm form that leans in and reshapes as it talks.' },
-  {
-    id: 'pebbles',
-    name: 'Pebbles',
-    blurb: 'Three pebbles that take turns with the rhythm of speech.',
-  },
+  // Six words at most (O3): the motion on each tile says the rest.
+  { id: 'orb', name: 'Clay orb', blurb: 'Breathes and ripples as it speaks' },
+  { id: 'portrait', name: 'Portrait halo', blurb: 'The voice’s portrait, with a halo' },
+  { id: 'petals', name: 'Sound petals', blurb: 'Petals that open with the voice' },
+  { id: 'blob', name: 'Clay blob', blurb: 'A warm form that reshapes' },
+  { id: 'pebbles', name: 'Pebbles', blurb: 'Three pebbles taking turns' },
 ] as const;
 export type PresenceStyle = (typeof PRESENCE_STYLES)[number]['id'];
 
@@ -162,10 +152,9 @@ export function Presence({
 function useSpeechEnvelope(on: boolean): number {
   const [v, setV] = useState(0);
   const target = useRef(0);
+  // Reduced motion: the forms hold still, so there's nothing to animate. Followed live.
+  const still = useReducedMotion();
   useEffect(() => {
-    // Reduced motion: the forms hold still, so there's nothing to animate.
-    const still =
-      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!on || still) {
       setV(on ? 0.4 : 0);
       return;
@@ -190,6 +179,6 @@ function useSpeechEnvelope(on: boolean): number {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [on]);
+  }, [on, still]);
   return v;
 }

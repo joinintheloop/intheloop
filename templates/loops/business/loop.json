@@ -1,12 +1,16 @@
 {
   "id": "business",
-  "label": "Start a business",
-  "blurb": "From idea to first customers: the one-pager, who it's for, pricing and first steps.",
+  "label": "Business plan",
+  "blurb": "From idea to first customers: the one-pager, who it’s for, pricing, and the first steps.",
+  "card": { "promise": "From an idea to your first customers.", "after": "A one-page plan: customer, offer, price" },
   "tags": [
     "planning",
     "business"
   ],
   "defaults": {
+    "mode": "report",
+    "role": "employee",
+    "step": "day",
     "meeting": {
       "lengthMinutes": 30,
       "frequency": "weekly",
@@ -31,6 +35,8 @@
         "title": "First milestone",
         "ask": "What would count as a real first win: a first sale, ten sign-ups, a pilot?"
       }
-    ]
+    ],
+    "moodboard": "a business or two they admire, and what they admire about each",
+    "deliverable": "a one-page plan: customer, problem, offer, price and the first milestone"
   }
 }

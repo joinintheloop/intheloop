@@ -1,0 +1,27 @@
+// Signing and versions for every target in the iOS project (ADR-052). project.yml sets this as
+// the project's base configuration, so the app and any extension inherit the same team, version
+// and build number (App Store Connect rejects an extension whose versions differ from its app).
+// Settings written into project.yml would override these, so they live only here.
+
+// The version people see. Bump it by hand for a release that's new to testers or the store.
+MARKETING_VERSION = 0.2.0
+
+// The build number. Builds from Xcode and the screenshot scripts say 1; scripts/ios-archive.sh
+// passes a UTC timestamp, YYYYMMDD.HHMM, which only ever goes up, whatever the branch.
+CURRENT_PROJECT_VERSION = 1
+// The commit an archive was made from (Info.plist InLoopGitCommit); the archive script sets it.
+INLOOP_GIT_COMMIT = dev
+
+// Signing: automatic, with the team from Local.xcconfig (gitignored; copy
+// Local.xcconfig.example). Simulator builds stay unsigned, as before, so the screenshot and
+// Connect scripts need no team. A device build or archive without a team fails at signing.
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+CODE_SIGNING_ALLOWED[sdk=iphonesimulator*] = NO
+
+// The App Group the app and its share extension share (ADR-057): the extension drops saves
+// there for the app to deliver. Both entitlements files and Info.plist read it from here.
+// Register it once on developer.apple.com (docs/phone/RELEASE.md, "App Group").
+INLOOP_APP_GROUP = group.com.intheloop.ios
+
+#include? "Local.xcconfig"

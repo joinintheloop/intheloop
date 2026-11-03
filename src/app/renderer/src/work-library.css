@@ -1,0 +1,482 @@
+/* ── Getting back to the work (ADR-084) ───────────────────────────────────────────────────────
+   The Work view's empty state on the brand's field, its search and New marks, the library sheet
+   across loops, and presenting a piece on the whole screen. */
+
+/* Nothing made yet: the loop on the field, like Home's hero, with what will appear and when. */
+.work-main.is-empty {
+  background: var(--field-deep);
+}
+.work-empty {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 48px 40px;
+  color: var(--on-field);
+  background:
+    radial-gradient(
+      70% 90% at 0% 0%,
+      color-mix(in srgb, var(--field-lit) 85%, transparent),
+      transparent 65%
+    ),
+    radial-gradient(60% 80% at 100% 100%, rgb(0 0 0 / 0.26), transparent 70%),
+    linear-gradient(150deg, var(--field), var(--field-deep));
+  --btn-bg: var(--on-field);
+  --btn-hover: #ffffff;
+  --btn-press: #dfe9e4;
+  --btn-ink: var(--field-deep);
+  --quiet-ink: var(--on-field);
+  --quiet-line: var(--field-line);
+  --quiet-hover: rgb(255 255 255 / 0.1);
+  --quiet-press: rgb(255 255 255 / 0.16);
+  --focus: var(--amber);
+}
+.oo.we-field {
+  top: -180px;
+  right: -200px;
+  --oo-arc: rgb(255 255 255 / 0.06);
+  --oo-dot: rgb(232 176 58 / 0.4);
+}
+.we-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(560px, 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .we-body {
+    animation: we-in var(--dur-spring) var(--spring) both;
+  }
+}
+@keyframes we-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.we-pic {
+  margin-bottom: 8px;
+  box-shadow:
+    0 0 0 4px rgb(255 255 255 / 0.1),
+    0 18px 40px -16px rgb(0 0 0 / 0.55);
+}
+.we-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 var(--t-meta) / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--on-field-2);
+}
+.we-eyebrow > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.we-eyebrow .oo {
+  --oo-arc: var(--on-field-2);
+  --oo-dot: var(--amber);
+}
+.work-empty h2 {
+  margin: 0;
+  font: 600 var(--t-display) / 1.1 var(--display);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.we-goal {
+  margin: 0;
+  font-size: var(--t-lead);
+  line-height: 1.5;
+  color: var(--on-field-2);
+  text-wrap: pretty;
+}
+.we-line {
+  margin: 4px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  color: var(--on-field);
+}
+.we-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.we-kinds li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.06);
+  font-size: var(--t-small);
+  color: var(--on-field-2);
+}
+.we-kinds .shelf-kind {
+  width: 26px;
+  height: 20px;
+  border-radius: 5px;
+  box-shadow: none;
+}
+.we-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+.we-when {
+  font-size: var(--t-small);
+  color: var(--on-field-2);
+}
+
+/* The sidebar's empty shelf, in the same voice. */
+.shelf-empty-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 4px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  box-shadow: var(--lift-1);
+}
+.shelf-empty-card p {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.shelf-empty-card .sec-title,
+.lib-empty .sec-title {
+  margin-top: 4px;
+  font: 600 var(--t-body) / 1.3 var(--display);
+  color: var(--ink);
+}
+
+/* Search: a quiet field, raised on the sidebar. */
+.work-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 6px 0 11px;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+  color: var(--ink-3);
+}
+.work-search:focus-within {
+  box-shadow:
+    0 0 0 2px var(--focus),
+    var(--lift-1);
+}
+.work-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: var(--t-small) / 1.3 var(--ui);
+  color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.work-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.work-search .ws-clear {
+  min-width: 24px;
+  min-height: 24px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-3);
+}
+.work-search .ws-clear:hover {
+  background: var(--row-hover);
+}
+.work-new {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 0 8px;
+  font: 600 var(--t-meta) / 1.2 var(--ui);
+  color: var(--pine);
+}
+.work-new::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+/* A row of work: New, where it is (across loops), and the words a search found. */
+.work-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.work-row > .shelf-item {
+  flex: 1;
+  min-width: 0;
+}
+.new-pill {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font: 700 var(--t-meta) / 1.1 var(--ui);
+  vertical-align: 1px;
+}
+.wr-loop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wr-loop .loop-tile {
+  flex: none;
+}
+.wr-snippet {
+  grid-column: 2;
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--t-small) / 1.4 var(--speech);
+  color: var(--ink-2);
+}
+.wr-present {
+  flex: none;
+}
+
+/* Present, in the work's bar: the one strong button there. */
+.work-bar button.wb-present {
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-weight: 600;
+}
+.work-bar button.wb-present:hover:not(:disabled) {
+  background: var(--btn-hover);
+}
+
+/* The library across loops: the title on the field, the search and the list on paper. */
+.library-sheet {
+  --lf-split: 150px;
+}
+.library-sheet .sheet-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lib-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -36px;
+  padding: 22px 36px 12px;
+  border-radius: 24px 24px 0 0;
+  background: var(--room);
+  box-shadow: 0 -10px 30px -20px rgb(5 20 16 / 0.5);
+}
+.lib-tools .work-search {
+  flex: 1 1 320px;
+  min-height: 40px;
+}
+.lib-tools .work-search input {
+  font-size: var(--t-body);
+}
+.lib-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lib-kinds button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 var(--t-small) / 1 var(--ui);
+}
+.lib-kinds button:hover {
+  background: var(--row-hover);
+}
+.lib-kinds button[aria-pressed="true"] {
+  background: var(--pine);
+  color: var(--on-accent);
+}
+.lib-results {
+  margin: 0 -36px;
+  padding: 4px 28px 24px;
+  min-height: 280px;
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+  background: var(--room);
+}
+.lib-h {
+  margin: 14px 0 4px 10px;
+  font: 600 var(--t-meta) / 1 var(--ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.lib-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lib-list .shelf-item:hover {
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+}
+.lib-none {
+  margin: 28px 10px;
+  font-size: var(--t-body);
+  color: var(--ink-3);
+}
+.lib-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  margin: 40px auto;
+  text-align: center;
+}
+.lib-empty p {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+/* Presenting: the piece on the whole screen, a dark ground, one floating bar that fades. */
+.presenting {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: #0b100e;
+  outline: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .presenting {
+    animation: present-in var(--dur) var(--ease) both;
+  }
+}
+@keyframes present-in {
+  from {
+    opacity: 0;
+  }
+}
+.presenting > iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.present-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 48px);
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--r-pill);
+  background: var(--call-glass);
+  color: var(--call-ink);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 18px 40px -12px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(16px);
+  transform: translateX(-50%);
+  transition: opacity 300ms var(--ease);
+  color-scheme: dark;
+}
+.presenting.still .present-bar:not(:hover, :focus-within) {
+  opacity: 0;
+}
+.pb-title {
+  overflow: hidden;
+  max-width: 320px;
+  font: 600 var(--t-small) / 1.2 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-slides {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.08);
+}
+.pb-slides span {
+  min-width: 56px;
+  text-align: center;
+  font: var(--t-small) / 1 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.pb-slides button {
+  min-width: 34px;
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: inherit;
+}
+.pb-slides button:hover,
+.present-bar .pb-done:hover {
+  background: var(--call-hover);
+}
+.present-bar .pb-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--call-raised);
+  color: var(--call-ink);
+  font: 600 var(--t-small) / 1 var(--ui);
+}
+.present-bar kbd {
+  font: var(--t-meta) / 1 var(--ui);
+  color: var(--call-ink-2);
+}

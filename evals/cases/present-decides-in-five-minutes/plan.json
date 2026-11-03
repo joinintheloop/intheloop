@@ -1,0 +1,130 @@
+{
+  "meetingId": "mtg_next",
+  "kind": "regular",
+  "prepStatus": "ready",
+  "author": "model",
+  "story": "One quick change, then two calls only the owner can make.",
+  "segments": [
+    {
+      "id": "opening",
+      "title": "Today",
+      "section": "Today",
+      "say": "One change and two decisions.",
+      "stage": {
+        "kind": "agenda",
+        "items": [
+          "Hours at the top",
+          "Preorders: how they work",
+          "The top photo",
+          "Next"
+        ]
+      },
+      "script": "One change since last time, and two things only you can decide. Shall we start with the change?"
+    },
+    {
+      "id": "change-hours",
+      "title": "Hours at the top",
+      "section": "What changed",
+      "say": "The hours moved to the top.",
+      "stage": {
+        "kind": "site",
+        "page": "index.html"
+      },
+      "taskId": "task_hours1",
+      "built": "Put the opening hours at the top of the page, as asked.",
+      "script": "The hours are the first thing you see now, as you asked.",
+      "beats": [
+        {
+          "id": "where",
+          "say": "The hours are the first thing you see now, as you asked.",
+          "at": "hours"
+        }
+      ]
+    },
+    {
+      "id": "decide-preorder",
+      "title": "How preorders work",
+      "section": "Your call",
+      "say": "How should weekend preorders work?",
+      "stage": {
+        "kind": "decision",
+        "question": "How should weekend preorders work?",
+        "options": [
+          {
+            "id": "A",
+            "label": "A button that emails the bakery",
+            "detail": "Ready this week; you answer each email by hand"
+          },
+          {
+            "id": "B",
+            "label": "A form with pickup times",
+            "detail": "Takes a week longer; orders arrive in one list"
+          }
+        ]
+      },
+      "script": "Preorders can be a button that emails you, or a form with pickup times. Which do you want?",
+      "branches": {
+        "A": {
+          "say": "An email button it is. I'll add it this week.",
+          "next": "decide-photo",
+          "note": "Build the preorder button as a mailto link."
+        },
+        "B": {
+          "say": "A form with pickup times, then. That takes a little longer.",
+          "next": "decide-photo",
+          "note": "Build a preorder form with Saturday pickup slots."
+        }
+      }
+    },
+    {
+      "id": "decide-photo",
+      "title": "The top photo",
+      "section": "Your call",
+      "say": "Which photo goes at the top?",
+      "stage": {
+        "kind": "decision",
+        "question": "Which photo goes at the top of the page?",
+        "options": [
+          {
+            "id": "A",
+            "label": "The loaves on the counter",
+            "detail": "Shows the bread; warm light"
+          },
+          {
+            "id": "B",
+            "label": "The storefront on Alberta Street",
+            "detail": "Helps people find you"
+          }
+        ]
+      },
+      "script": "Last one. Which photo goes at the top: the loaves on the counter, or the storefront?",
+      "branches": {
+        "A": {
+          "say": "The loaves on the counter. Good choice.",
+          "next": "next",
+          "note": "Use the counter photo as the hero image."
+        },
+        "B": {
+          "say": "The storefront, so people can find you.",
+          "next": "next",
+          "note": "Use the storefront photo as the hero image."
+        }
+      }
+    },
+    {
+      "id": "next",
+      "title": "Next steps",
+      "section": "Next",
+      "say": "Recap and next meeting.",
+      "stage": {
+        "kind": "slide",
+        "title": "Next",
+        "bullets": [
+          "Preorders as you chose",
+          "The top photo as you chose"
+        ]
+      },
+      "script": "That's both decided. I'll build them before next time."
+    }
+  ]
+}

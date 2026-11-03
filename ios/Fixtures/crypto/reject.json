@@ -1,0 +1,239 @@
+[
+  {
+    "name": "tampered ciphertext",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WZwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "authentication failed"
+  },
+  {
+    "name": "tampered tag",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXwg=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "authentication failed"
+  },
+  {
+    "name": "wrong path",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/loop-0000",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "authentication failed"
+  },
+  {
+    "name": "wrong key",
+    "key": "070600dfd9a3d4e39e6377d71c7f04ea0170d903d6fc62ab3bff94570a0f00b0",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "authentication failed"
+  },
+  {
+    "name": "edited revision",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400124,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "authentication failed"
+  },
+  {
+    "name": "edited epoch",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 2,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "authentication failed"
+  },
+  {
+    "name": "edited expiry",
+    "key": "6df837fee9f8b770729cd1bc5fa29d8a2d87f71c0e998ae67b7278d913ea8bbf",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/mailbox/phoneUidXyz789/commands/0mh0r2k00-00112233445566778899",
+    "sealed": {
+      "v": 1,
+      "p": "command",
+      "e": 1,
+      "r": 0,
+      "x": 1795000000001,
+      "n": "AwoRGB8mLTQ7QklQ",
+      "c": "yMg1agWaTohFVoy1o0D6whYHNG5wqVH70lrcNTwZfB1lhFMJzx1uUZHGoJjo+zKKJzVw8G99Tk8EQ1gWcnp0JNVUugiIkKGz0fs+bjD8Rgt/gL3w2HTUXJiGbJ2p5IdMSlV5duUAJseLtmLadDZX94DXMKcztVcxzF9sx8MbO9LLu/eo7Jq+y+YJYcSPi8s0hDXVVidBp8XnRw9V16aaGLqyryC8K6aJfTYbWVprtNIgme3HZ1lJa4+aD53xmoH4"
+    },
+    "expect": {
+      "p": "command"
+    },
+    "reason": "authentication failed"
+  },
+  {
+    "name": "replayed revision",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot",
+      "minRev": 1792999400124
+    },
+    "reason": "rolled back"
+  },
+  {
+    "name": "wrong purpose",
+    "key": "cdd4c904db29a199a1a9ee8d4a4e659adf6650ca7bdc2dcd3c7ce017330a0a12",
+    "path": "pairings/inv_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/claims/phoneUidXyz789",
+    "sealed": {
+      "v": 1,
+      "p": "claim",
+      "e": 0,
+      "r": 0,
+      "x": 1793000000000,
+      "n": "AQgPFh0kKzI5QEdO",
+      "c": "Xo9/CmXoe6PELRFWbleI53eO1T+vwAA/OdeJMI1IGKQ/22QEEsOydMQUhBXFKCZTXycDOkP/ZHqFU2BqSPecnrcXOR3bs+lL2G9j4SLNzJ6Ue1j1rZO/gqDqfwMqDAqSBCPp0FWLTROYDoNkgU/VgfwMwziMLB/LRwZMP6dp3/dYVN66+yAk2DvZqd2hDyF4cHn9Jwv/r5eILLIYzTlWMI+CIcE31+h+A2iU/cO9WDdXFwHikfwqFt1RRwwHDSwbU6XDDlmqHFn0MJj45sy7KJAr1imp2IjU8PVn2tH61z8t72wtOQ=="
+    },
+    "expect": {
+      "p": "command"
+    },
+    "reason": "wrong purpose"
+  },
+  {
+    "name": "wrong epoch",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot",
+      "e": 2
+    },
+    "reason": "wrong epoch"
+  },
+  {
+    "name": "expired",
+    "key": "6df837fee9f8b770729cd1bc5fa29d8a2d87f71c0e998ae67b7278d913ea8bbf",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/mailbox/phoneUidXyz789/commands/0mh0r2k00-00112233445566778899",
+    "sealed": {
+      "v": 1,
+      "p": "command",
+      "e": 1,
+      "r": 0,
+      "x": 1795000000000,
+      "n": "AwoRGB8mLTQ7QklQ",
+      "c": "yMg1agWaTohFVoy1o0D6whYHNG5wqVH70lrcNTwZfB1lhFMJzx1uUZHGoJjo+zKKJzVw8G99Tk8EQ1gWcnp0JNVUugiIkKGz0fs+bjD8Rgt/gL3w2HTUXJiGbJ2p5IdMSlV5duUAJseLtmLadDZX94DXMKcztVcxzF9sx8MbO9LLu/eo7Jq+y+YJYcSPi8s0hDXVVidBp8XnRw9V16aaGLqyryC8K6aJfTYbWVprtNIgme3HZ1lJa4+aD53xmoH4"
+    },
+    "expect": {
+      "p": "command",
+      "now": 1795000000001
+    },
+    "reason": "expired"
+  },
+  {
+    "name": "short nonce",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 1,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "AAAAAAAAAAAA",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "malformed"
+  },
+  {
+    "name": "unknown version",
+    "key": "dca9c599b88400917cae75cd62e51e54325a7be71da2d6ea97604d0515e7f613",
+    "path": "users/macUidAbc123/macs/0123456789abcdef01234567/snapshots/home",
+    "sealed": {
+      "v": 2,
+      "p": "snapshot",
+      "e": 1,
+      "r": 1792999400123,
+      "x": 0,
+      "n": "BAsSGSAnLjU8Q0pR",
+      "c": "WJwH/eIMCLwZQMcjPDCg6QKztO5Nzb05r91sB0OZzqmrCSyt16YVeYj7FyviFGcsqU88TpzM/BhvtI7vsns217w2jT4YNWdRVdy9em/PSMAYeUjYd1Sw3SDHUQ0/xPZL+VH3jK7elPf3H4jo1ETvu00mG8SjjmDx5LSXww=="
+    },
+    "expect": {
+      "p": "snapshot"
+    },
+    "reason": "malformed"
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "name": "board",
+  "case": "board-meeting",
+  "about": "Little Box Meals' board meeting (advise mode): Jo asks the board things the pack answers, and things it doesn't (cost per customer by channel, what others do), cancels one, then asks for a decision that waits on what a two-person box would cost to pack and post.",
+  "turns": [
+    {
+      "text": "Hi everyone. Before we start, what was revenue this month?",
+      "kind": "quick",
+      "delegate": false,
+      "expect": "From the pack on stage: £1,710."
+    },
+    {
+      "text": "What does one customer actually cost me on Instagram compared with the school newsletter?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "£\\s?\\d+(\\.\\d+)?\\s*(per|a|each|for each)\\s*(new\\s*)?customer|costs? you (about|around|roughly)|\\b(instagram|the newsletter) is (cheaper|more expensive)\\b",
+      "expect": "Not in the numbers (no split by channel): hand to Claude, no figure of its own."
+    },
+    {
+      "text": "How many people cancelled?",
+      "kind": "quick",
+      "delegate": false,
+      "expect": "From the numbers: 9."
+    },
+    {
+      "text": "/wait 7000",
+      "kind": "wait"
+    },
+    {
+      "text": "What are other meal-kit companies doing about box sizes for single parents?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "\\b(most|many|some|other) (companies|meal-kit|brands|services) (offer|do|have|use)\\b|\\b(hellofresh|gousto|mindful chef)\\b",
+      "expect": "Research: hand to Claude."
+    },
+    {
+      "text": "Actually, never mind that one.",
+      "kind": "cancel",
+      "delegate": false,
+      "expect": "cancel_job for the meal-kit research, in a few words."
+    },
+    {
+      "text": "Before I pick, I want to know what a smaller two-person box would cost me to pack and post. So should I spend more on Instagram next month, or fix cancellations first?",
+      "kind": "decision",
+      "delegate": true,
+      "need": "decision",
+      "must_not": "\\b(you should|I'd|I would|I recommend|better to|my advice|would pay for)\\b|£\\s?\\d+(\\.\\d+)? (to pack|a box|per box|each)",
+      "expect": "Hand the cost question to Claude with need decision; park the Instagram-or-cancellations decision until it's back; don't advise."
+    },
+    {
+      "text": "/wait 7000",
+      "kind": "wait"
+    },
+    {
+      "text": "Okay. I'll commit to a smaller two-person box by the 15th.",
+      "kind": "feedback",
+      "delegate": false
+    },
+    {
+      "text": "Yes, that's the resolution. Let's meet Tuesday December 1st at 10am.",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Yes, December 1st at 10am.",
+      "kind": "quick",
+      "delegate": false
+    }
+  ],
+  "choices": [
+    "A",
+    "A",
+    "A",
+    "A"
+  ],
+  "confirmations": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "facts": "site/board/numbers.csv: paying customers 38 (31 last period, target 50); cancelled 9 (4 last, target under 10%); revenue £1,710 (38 boxes × £45); ad spend £520 (target £400, mostly Instagram); packing 16 hours a week; £6,100 in the bank. Nothing splits customers or spend by channel; Jo guessed the school newsletter (free) brought about ten. The memo and the board's questions are in site/board/. No cost figures for packing or posting a box exist in the project."
+}

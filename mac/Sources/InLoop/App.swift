@@ -32,6 +32,18 @@ struct InLoopApp: App {
       }
       CommandGroup(replacing: .sidebar) {}
       CommandGroup(replacing: .help) {}
+      // Settings… opens the window's settings (About me, Claude account, Connected tools, Audio
+      // and voice) over Home, as ⌘, does in any Mac app. The trace viewer is a developer tool, so
+      // it lives here in Window rather than on Home.
+      CommandGroup(replacing: .appSettings) {
+        Button("Settings…") { AppModel.shared.menuCommand("settings") }
+          .keyboardShortcut(",")
+      }
+      CommandGroup(before: .windowList) {
+        Button("Trace") { AppModel.shared.menuCommand("trace") }
+          .keyboardShortcut("d", modifiers: [.command, .shift])
+        Divider()
+      }
     }
 
     MenuBarExtra("In the Loop", systemImage: model.status.symbol) {
@@ -125,6 +137,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
     claimLinks()
     AppModel.shared.start()
+    // ADR-074: the phone hears that the Mac is going to sleep (so it can say "asleep", not
+    // "not answering"), and Connect hears it woke without waiting for the next heartbeat.
+    let ws = NSWorkspace.shared.notificationCenter
+    ws.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in
+      AppModel.shared.power("sleep")
+    }
+    ws.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+      AppModel.shared.power("wake")
+    }
   }
 
   /// Calendar invites carry inloop:// links. Any app that once registered the scheme (the dev
@@ -216,11 +237,14 @@ final class AppModel: ObservableObject {
   private var service: Service?
   private let voice = Voice()
   private let transcriber = Transcriber()
+  /// The utterance being recognized while it's said (ADR-071), if Apple's recognizer is in use.
+  private var liveWords: LiveRecognition?
   private let screenshotter = Screenshotter()
   private var pendingLink: Any?
   private var rendererReady = false
   private var debug: DebugHook?
-  private var fakeSamples: [Float]?
+  /// INLOOP_FAKE_MIC's recordings still to play, one each time the floor opens.
+  private var fakeSamples: [[Float]] = []
   /// What the person is pointing at on the stage; sent with their next spoken turn.
   private var pointedTarget: String?
 
@@ -242,37 +266,92 @@ final class AppModel: ObservableObject {
     startService()
     web.onCall = { [weak self] method, params, reply in self?.call(method, params, reply) }
     web.onPageCrash = { [weak self] in self?.pageCrashed() }
+    // Your speech, as the window sees it (ADR-071): live words while you talk, then `sent` when
+    // it ends and goes to be understood (Claude is thinking from then), or `dropped` when it
+    // comes to nothing, so the window never waits on a turn that isn't coming.
+    let utterance = { [weak self] (state: String) in
+      self?.web.send(event: ["type": "utterance", "state": state])
+    }
+    voice.onSpeechStart = { [weak self] start in
+      guard let self, self.voice.inMeeting else { return }
+      self.liveWords?.cancel()
+      self.liveWords = self.transcriber.live { [weak self] text in
+        self?.web.send(event: ["type": "you-partial", "text": text])
+      }
+      self.liveWords?.append(start)
+    }
+    voice.onSpeechFrame = { [weak self] f in self?.liveWords?.append(f) }
+    voice.onSpeechDropped = { [weak self] in
+      self?.liveWords?.cancel()
+      self?.liveWords = nil
+      utterance("dropped")
+    }
     voice.onUtterance = { [weak self] samples, wav in
       guard let self else { return }
       let target: Any = self.pointedTarget ?? NSNull()
+      let live = self.liveWords
+      self.liveWords = nil
+      utterance("sent")
+      let say = { (text: String) in
+        self.service?.call("meeting:say", [text, target]) { r in
+          if case .failure = r { utterance("dropped") }
+        }
+      }
       let viaService = {
         self.service?.call("meeting:audio", [["base64": wav.base64EncodedString()], target]) { r in
           Log.write("[voice] transcription: \(r)")
-          if case .failure(let e) = r {
+          switch r {
+          case .failure(let e):
+            utterance("dropped")
             let text = self.transcriber.dictationOff
               ? "Claude can't hear you because Dictation is off. Turn it on in System Settings → Keyboard → Dictation, or type instead."
               : "Couldn't transcribe that: \(e.localizedDescription)"
             self.web.send(event: ["type": "note", "text": text])
+          case .success(let v):
+            if (v as? String ?? "").isEmpty { utterance("dropped") }
           }
         }
       }
       // Apple's on-device recognizer when it's allowed; whisper.cpp in the service otherwise.
-      if self.transcriber.available {
-        self.transcriber.transcribe(samples) { [weak self] r in
-          switch r {
-          case .success(let text) where !text.isEmpty:
-            self?.service?.call("meeting:say", [text, target]) { _ in }
-          case .success:
-            break
-          case .failure(let e) where Transcriber.isDictationOff(e):
-            // Siri and Dictation are off: this and later turns go to whisper.cpp instead.
-            Log.write("[voice] Dictation is off; using the service's transcription")
-            viaService()
-          case .failure(let e):
-            Log.write("[voice] recognition failed: \(e)")
-            self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it."])
+      let recognized = { [weak self] (r: Result<String, Error>, again: Bool) in
+        switch r {
+        case .success(let text) where !text.isEmpty:
+          say(text)
+        case .success:
+          utterance("dropped")
+        case .failure(let e) where Transcriber.isDictationOff(e):
+          // Siri and Dictation are off: this and later turns go to whisper.cpp instead.
+          Log.write("[voice] Dictation is off; using the service's transcription")
+          viaService()
+        case .failure(let e) where again:
+          // Live recognition failed: the whole utterance once more, as it used to be done.
+          Log.write("[voice] live recognition failed (\(e)); recognizing the utterance")
+          self?.transcriber.transcribe(samples) { r in
+            switch r {
+            case .success(let text) where !text.isEmpty: say(text)
+            case .failure(let e) where Transcriber.isDictationOff(e): viaService()
+            case .failure(let e):
+              Log.write("[voice] recognition failed: \(e)")
+              utterance("dropped")
+              self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it."])
+            case .success: utterance("dropped")
+            }
           }
+        case .failure(let e):
+          Log.write("[voice] recognition failed: \(e)")
+          utterance("dropped")
+          self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it."])
         }
+      }
+      if let live {
+        live.finish { r in
+          Log.write("[voice] live recognition final")
+          recognized(r, true)
+        }
+        return
+      }
+      if self.transcriber.available {
+        self.transcriber.transcribe(samples) { r in recognized(r, false) }
         return
       }
       viaService()
@@ -280,7 +359,13 @@ final class AppModel: ObservableObject {
     voice.onLevel = { [weak self] level, hearing in
       self?.web.send(event: ["type": "mic", "level": level, "hearing": hearing])
     }
+    // Talking while muted (ADR-092): the window may have Claude say so, beside the mic.
+    voice.onMutedTalk = { [weak self] in
+      Log.write("[voice] talking while muted")
+      self?.web.send(event: ["type": "muted-talk"])
+    }
     voice.onBargeIn = { [weak self] in
+      self?.web.send(event: ["type": "utterance", "state": "barge-in"])
       self?.voice.stopSpeaking()
       self?.service?.notify("tts:stop")
     }
@@ -289,6 +374,14 @@ final class AppModel: ObservableObject {
       if !id.hasPrefix("test-") { self?.service?.notify("tts:done", [id]) }
     }
     voice.onStatus = { [weak self] s in self?.web.send(event: s) }
+    // Devices plugged in or out, a new system default, or the app back at the front (say, from
+    // System Settings): the window looks again at devices, permissions and speech (Codex 13, 15).
+    Devices.observe { [weak self] in self?.devicesChanged("devices") }
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      self?.devicesChanged("activated")
+    }
     // A voice finished downloading in System Settings: offer it right away.
     NotificationCenter.default.addObserver(
       forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
@@ -306,6 +399,7 @@ final class AppModel: ObservableObject {
         intentIdentifiers: []),
     ])
     if ProcessInfo.processInfo.environment["INLOOP_AEC_TEST"] != nil { echoTest() }
+    if ProcessInfo.processInfo.environment["INLOOP_CUE_TEST"] != nil { cueTest() }
     // Dev: INLOOP_SHOT_TEST=<loopback url> screenshots it to the log folder, then quits.
     if let u = ProcessInfo.processInfo.environment["INLOOP_SHOT_TEST"].flatMap(URL.init(string:)) {
       screenshotter.take(
@@ -438,12 +532,40 @@ final class AppModel: ObservableObject {
   /// another project finishing could change mid-meeting (Codex review).
   private var meetingOpen = false
 
+  // ── the call's sounds (ADR-075) ──────────────────────────────────────────────────────────
+
+  /// Soft sounds as in a video call: joining, leaving, a card landing, a decision made. On
+  /// unless turned off in Settings › Audio and voice.
+  static var soundsOn: Bool {
+    get { UserDefaults.standard.object(forKey: "callSounds") as? Bool ?? true }
+    set { UserDefaults.standard.set(newValue, forKey: "callSounds") }
+  }
+  /// This meeting's leaving sound has played (leaving, then the meeting ending, is one goodbye),
+  /// and when it will have finished.
+  private var leftSoundPlayed = false
+  private var leftSoundEnds = Date.distantPast
+
+  private func sound(_ cue: CallCue) {
+    guard Self.soundsOn else { return }
+    voice.playCue(cue)
+  }
+
+  /// The leaving sound, once per meeting, as you leave or as it ends.
+  private func soundLeaving() {
+    guard meetingOpen, !leftSoundPlayed else { return }
+    leftSoundPlayed = true
+    guard Self.soundsOn else { return }
+    leftSoundEnds = Date().addingTimeInterval(CallSound.duration(.leave) + 0.1)
+    sound(.leave)
+  }
+
   private func stopCapture() {
     micRequest += 1
+    voice.questionPending = false
     voice.inMeeting = false
     voice.stop()
     voice.stopSpeaking()
-    fakeSamples = nil
+    fakeSamples = []
   }
 
   /// New account settings take effect in a fresh service process (they're in its environment).
@@ -454,6 +576,11 @@ final class AppModel: ObservableObject {
     old?.stop()
     startService()
     return true
+  }
+
+  /// The Mac is about to sleep, or woke (ADR-074): the phone service tells the phones.
+  func power(_ state: String) {
+    service?.notify("mac:power", [state])
   }
 
   func shutdown() {
@@ -476,12 +603,22 @@ final class AppModel: ObservableObject {
     for w in windows { w.makeKeyAndOrderFront(nil) }
   }
 
+  /// A menu bar command the window carries out ("settings", "trace"): it decides whether the
+  /// current screen allows it (settings wait while a meeting is open).
+  func menuCommand(_ command: String) {
+    showWindow()
+    guard rendererReady else { return }
+    web.send(event: ["type": "menu", "command": command])
+  }
+
   // ── calls from the window ─────────────────────────────────────────────────────────────────
 
   private func call(_ method: String, _ params: [Any], _ reply: @escaping (Result<Any, Error>) -> Void) {
     if method.hasPrefix("account:") || method.hasPrefix("media:") || method.hasPrefix("app:")
       || method == "voice:hold"
       || method == "voice:target"
+      || method == "voice:mark"
+      || method == "voice:start"
     {
       return local(method, params, reply)
     }
@@ -508,12 +645,28 @@ final class AppModel: ObservableObject {
     case "app:restart-service":
       restartAfterLoss()
       reply(.success(NSNull()))
+    case "app:tip":
+      // A tip's moment (ADR-092): shown, dismissed, showMe or noMore, by tip id. Fire and
+      // forget; this log is where which tips help is read, on this Mac only.
+      let clean = { (v: Any?) -> String in
+        String((v as? String ?? "").prefix(40)).filter { $0.isLetter || $0.isNumber || "-_".contains($0) }
+      }
+      Log.write("[tip] \(clean(params.count > 1 ? params[1] : nil)) \(clean(params.first))")
     case "app:stash":
       // Fire and forget, every couple of seconds while something is typed.
       if let d = params.first, d is [Any] { drafts = d }
     case "app:recovery":
       reply(.success(recovery ?? NSNull()))
       recovery = nil
+    case "app:fullscreen":
+      // Presenting a piece of work (ADR-084): the window full screen, and back after.
+      let on = params.first as? Bool ?? false
+      if let w = NSApp.keyWindow ?? NSApp.mainWindow, w.canBecomeMain,
+        w.styleMask.contains(.fullScreen) != on
+      {
+        w.toggleFullScreen(nil)
+      }
+      reply(.success(NSNull()))
     case "account:status":
       reply(.success(Account.status()))
     case "account:set-key":
@@ -547,16 +700,57 @@ final class AppModel: ObservableObject {
       voice.hold(params.first as? Bool ?? false)
     case "voice:target":
       pointedTarget = params.first as? String
+    case "voice:mark":
+      // A moment from the window, timed by the shell's log (the orb turning to listen).
+      let what = String((params.first as? String ?? "").prefix(80)).filter { $0.isLetter || $0.isNumber || " .:-_=".contains($0) }
+      Log.write("[orb] \(what)")
+    case "voice:start":
+      // Someone who joined without the mic turned it on mid-meeting.
+      guard voice.inMeeting else {
+        return reply(.success(["mic": "off", "echoCancellation": false]))
+      }
+      // The meeting's floor state stays as the service last set it: resetting it to "thinking"
+      // would drop the mic's frames until the next reply (Codex review).
+      startVoice(keepPresence: true) { reply(.success($0)) }
     case "media:devices":
       reply(.success(devices()))
     case "media:select":
+      // Saved, tried, and kept only if it works: a device the engine can't use goes back to the
+      // previous choice, and the window says so instead of showing a choice that isn't in use.
+      let output = params.first as? String == "output"
       let uid = params.count > 1 ? params[1] as? String ?? "" : ""
-      if params.first as? String == "output" { voice.outputUID = uid } else { voice.inputUID = uid }
-      voice.restart()
+      let before = output ? (voice.outputUID, voice.outputName) : (voice.inputUID, voice.inputName)
+      let wasRunning = voice.running
+      let name = uid.isEmpty ? "" : Devices.find(uid: uid, input: !output)?.name ?? ""
+      if output {
+        (voice.outputUID, voice.outputName) = (uid, name)
+      } else {
+        (voice.inputUID, voice.inputName) = (uid, name)
+      }
+      let worked = voice.restart() && !(output ? voice.outputRouteFailed : voice.inputRouteFailed)
+      guard worked else {
+        Log.write("[voice] couldn't switch the \(output ? "speaker" : "microphone") to \(name); keeping the previous one")
+        if output {
+          (voice.outputUID, voice.outputName) = before
+        } else {
+          (voice.inputUID, voice.inputName) = before
+        }
+        voice.restart()
+        // A failed start left the mic stopped, so the restart above didn't start it: start the
+        // previous device again, as the reply promises (Codex review).
+        if wasRunning, !voice.running {
+          do { try voice.start() } catch { Log.write("[voice] couldn't restart the previous device: \(error)") }
+        }
+        var d = devices()
+        d["failed"] = output ? "output" : "input"
+        return reply(.success(d))
+      }
       reply(.success(devices()))
     case "media:preview":
       if params.first as? Bool == true {
         voice.inMeeting = false
+        // The preview's meter shows what the mic hears, whatever the last meeting left muted.
+        voice.muted = false
         voice.presence = "listening"
         // Never pop the system prompt unexplained: the window shows why first, then asks.
         if ProcessInfo.processInfo.environment["INLOOP_FAKE_MIC"] == nil,
@@ -571,10 +765,16 @@ final class AppModel: ObservableObject {
           micRequest += 1
           voice.stop()
         }
-        reply(.success(["mic": "off", "echoCancellation": false]))
+        // The devices' names even with the mic off, so the speaker picker says the same thing
+        // whether or not you'll use the mic.
+        reply(.success([
+          "mic": "off", "echoCancellation": false,
+          "output": voice.outputInUse,
+        ]))
       }
     case "media:allow-mic":
       voice.inMeeting = false
+      voice.muted = false
       voice.presence = "listening"
       startMic { reply(.success($0)) }
     case "media:voices":
@@ -601,26 +801,37 @@ final class AppModel: ObservableObject {
     case "media:muted":
       voice.muted = params.first as? Bool ?? false
       reply(.success(NSNull()))
+    case "media:sounds":
+      reply(.success(Self.soundsOn))
+    case "media:set-sounds":
+      let on = params.first as? Bool ?? true
+      Self.soundsOn = on
+      // Turned on, it plays one, as a sound setting does; never over a meeting in progress.
+      if on, !meetingOpen { voice.playCue(.join) }
+      reply(.success(on))
     case "media:settings":
       let pane = params.first as? String
       // Dictation's switch is in Keyboard settings; the rest are privacy panes.
+      let privacy = ["camera": "Privacy_Camera", "speech": "Privacy_SpeechRecognition"][pane ?? ""] ?? "Privacy_Microphone"
       let target =
         pane == "dictation"
         ? "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
-        : "x-apple.systempreferences:com.apple.preference.security?\(pane == "camera" ? "Privacy_Camera" : "Privacy_Microphone")"
+        : "x-apple.systempreferences:com.apple.preference.security?\(privacy)"
       if let url = URL(string: target) { NSWorkspace.shared.open(url) }
       reply(.success(NSNull()))
     case "media:check-speech":
       // With whisper.cpp in the service, Claude still hears you while Dictation is off.
+      // `permission` says what would fix "unavailable" (Codex 12).
       transcriber.check { state in
+        let permission = Transcriber.permission
         guard let service = self.service else {
-          return reply(.success(["state": state, "fallback": false]))
+          return reply(.success(["state": state, "fallback": false, "permission": permission]))
         }
         service.call("voice:get", []) { r in
           var whisper = false
           if case .success(let v) = r, let d = v as? [String: Any] { whisper = d["sttReady"] as? Bool ?? false }
-          Log.write("[voice] speech check: \(state), whisper fallback \(whisper)")
-          reply(.success(["state": state, "fallback": whisper]))
+          Log.write("[voice] speech check: \(state), whisper fallback \(whisper), permission \(permission)")
+          reply(.success(["state": state, "fallback": whisper, "permission": permission]))
         }
       }
     default:
@@ -649,16 +860,43 @@ final class AppModel: ObservableObject {
           reply(.failure(e))
         }
       }
-    case "meeting:start":
+    case "meeting:start", "meeting:takeover":
+      // Joining without the mic (#25): it isn't started at all, so nothing is captured or asked.
+      // Taking over a meeting from the phone (ADR-040) joins it here the same way: (talk).
+      let talkAt = method == "meeting:takeover" ? 0 : 2
+      let talk = params.count > talkAt ? (params[talkAt] as? Bool ?? true) : true
       service.call(method, params) { [weak self] r in
         if case .success = r {
           self?.meetingOpen = true
-          self?.startVoice()
+          self?.leftSoundPlayed = false
+          self?.voice.questionPending = false
+          // The joining sound once the audio is set up: starting the mic restarts the engine,
+          // which would cut a sound already playing.
+          if talk {
+            self?.startVoice { _ in
+              // Not if the meeting ended or the page went while the mic was being asked for:
+              // both clean-ups take the voice out of the meeting (Codex review).
+              guard let self, self.meetingOpen, self.voice.inMeeting else { return }
+              self.sound(.join)
+            }
+          } else {
+            self?.joinWithoutMic()
+            self?.sound(.join)
+          }
           // The meeting is on: its reminder, and any "Claude is ready", are now stale.
-          if let p = params.first as? String { self?.clearNotices(project: p) }
+          if method == "meeting:start", let p = params.first as? String {
+            self?.clearNotices(project: p)
+          }
         }
         reply(r)
       }
+    case "meeting:leave":
+      soundLeaving()
+      service.call(method, params, done: reply)
+    case "tts:stop", "meeting:go":
+      // Stop the sound here and now, before the service's round trip comes back to stop it (#36).
+      voice.stopSpeaking()
+      service.call(method, params, done: reply)
     default:
       service.call(method, params) { [weak self] r in
         if method == "voice:get" || method == "voice:set",
@@ -671,19 +909,34 @@ final class AppModel: ObservableObject {
     }
   }
 
-  private func startVoice() {
+  private func startVoice(
+    keepPresence: Bool = false, _ done: @escaping ([String: Any]) -> Void = { _ in }
+  ) {
     voice.inMeeting = true
-    voice.presence = "thinking"
+    if !keepPresence { voice.presence = "thinking" }
     if let fake = ProcessInfo.processInfo.environment["INLOOP_FAKE_MIC"] {
       // Tests: a WAV through the same detector, the first time the floor opens (see `event`).
+      // Several, separated by ":", play one per turn: a sentence, then a short answer to the
+      // card it brings up, say.
       voice.stop()
-      web.send(event: ["type": "audio", "mic": "on", "echoCancellation": false, "input": "Test recording"])
-      fakeSamples = Voice.loadSamples(URL(fileURLWithPath: fake)).map {
-        $0 + [Float](repeating: 0, count: 16000 * 2)
+      let status: [String: Any] = ["type": "audio", "mic": "on", "echoCancellation": false, "input": "Test recording"]
+      web.send(event: status)
+      fakeSamples = fake.split(separator: ":").compactMap {
+        Voice.loadSamples(URL(fileURLWithPath: String($0))).map { $0 + [Float](repeating: 0, count: 16000 * 2) }
       }
-      return
+      return done(status)
     }
-    startMic { _ in }
+    // The voice reports its own status to the window (`Voice.status`) as it starts or fails.
+    startMic(done)
+  }
+
+  /// In a meeting with the mic off: the pre-join preview stops and nothing is captured.
+  private func joinWithoutMic() {
+    micRequest += 1
+    voice.stop()
+    voice.inMeeting = true
+    voice.presence = "thinking"
+    web.send(event: ["type": "audio", "mic": "off", "echoCancellation": false])
   }
 
   /// Bumped whenever capture is no longer wanted, so a permission answer that arrives late
@@ -706,9 +959,16 @@ final class AppModel: ObservableObject {
         return
       }
       Log.write("[voice] microphone permission: \(ok ? "granted" : "denied")")
+      if ok, Transcriber.launchedFromTerminal {
+        Log.write("[voice] started from a terminal: not asking for speech recognition (macOS would kill the app); open it with `open` to try real speech")
+      }
       // Speech recognition is asked right after the microphone, in the same explained moment.
-      if ok, Transcriber.permission == "prompt" {
-        Transcriber.requestAccess { granted in Log.write("[voice] speech recognition: \(granted)") }
+      if ok, Transcriber.permission == "prompt", !Transcriber.launchedFromTerminal {
+        Transcriber.requestAccess { [weak self] granted in
+          Log.write("[voice] speech recognition: \(granted)")
+          // The window's readiness depends on it: let it look again.
+          self?.devicesChanged("permission")
+        }
       }
       guard ok else {
         self.voice.status(mic: "denied")
@@ -719,10 +979,7 @@ final class AppModel: ObservableObject {
         try self.voice.start()
         done([
           "mic": "on", "echoCancellation": self.voice.echoCancellation, "bargeIn": self.voice.bargeIn,
-          "input": Devices.find(uid: self.voice.inputUID, input: true)?.name
-            ?? Voice.deviceName(input: true),
-          "output": Devices.find(uid: self.voice.outputUID, input: false)?.name
-            ?? Voice.deviceName(input: false),
+          "input": self.voice.inputInUse, "output": self.voice.outputInUse,
         ])
       } catch {
         Log.write("[voice] mic failed to start: \(error)")
@@ -762,6 +1019,73 @@ final class AppModel: ObservableObject {
     }
   }
 
+  /// Dev measurement (INLOOP_CUE_TEST, ADR-075): with the mic open and the floor open (the most
+  /// sensitive the detector gets), plays each of the call's sounds through the speakers and logs
+  /// what the mic heard and whether it took any of it for speech. Then asks the speech recognizer
+  /// (the one the iPhone's barge-in hangs on) what words it hears in each sound. With
+  /// INLOOP_FAKE_MIC, a recording of a person follows the last sound at once: it must still be
+  /// heard. Nobody should talk.
+  private func cueTest() {
+    voice.inMeeting = false
+    voice.presence = "listening"
+    startMic { [weak self] status in
+      guard let self else { return }
+      Log.write("[cue-test] mic: \(status), guard \(self.voice.cueGuard ? "on" : "off")")
+      var person = false
+      self.voice.onSpeechStart = { _ in
+        Log.write("[cue-test] speech started\(person ? " (the person)" : "")")
+      }
+      let cues = CallCue.allCases
+      for (i, cue) in cues.enumerated() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2 + Double(i) * 2) { self.voice.playCue(cue) }
+      }
+      let after = 2 + Double(cues.count) * 2
+      let recording = ProcessInfo.processInfo.environment["INLOOP_FAKE_MIC"].flatMap {
+        Voice.loadSamples(URL(fileURLWithPath: String($0.split(separator: ":")[0])))
+      }
+      // Speech that started while a sound (or its tail) played, before the person's recording.
+      var started = 0
+      DispatchQueue.main.asyncAfter(deadline: .now() + after - 0.05) {
+        self.voice.speechStartsDuringSounds { started = $0 }
+      }
+      if let recording {
+        DispatchQueue.main.asyncAfter(deadline: .now() + after) {
+          person = true
+          Log.write("[cue-test] a person starts talking as the card sound plays")
+          self.voice.playCue(.card)
+          self.voice.feedFake(recording + [Float](repeating: 0, count: 16000 * 2))
+        }
+        // A quick short answer to the card that just landed: its first 0.4 s of voice, said
+        // 0.15 s into the sound. It must still be a turn (a card waits, so 190 ms is enough).
+        DispatchQueue.main.asyncAfter(deadline: .now() + after + 4) {
+          let start = max(0, (recording.firstIndex { abs($0) > 0.05 } ?? 0) - 800)
+          let yes = Array(recording[start..<min(recording.count, start + 6400)])
+          self.voice.questionPending = true
+          Log.write("[cue-test] a quick 0.4 s answer, 0.15 s into the card sound")
+          self.voice.playCue(.card)
+          self.voice.feedFake([Float](repeating: 0, count: 2400) + yes + [Float](repeating: 0, count: 16000 * 2))
+        }
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + after + (recording == nil ? 1 : 8)) {
+        Log.write("[cue-test] speech starts during the sounds: \(started) (want 0)")
+        var left = cues.count
+        for cue in cues {
+          self.transcriber.transcribe(Voice.cueAtMic(cue, gain: 4)) { r in
+            switch r {
+            case .success(let text): Log.write("[cue-test] recognizer heard in \(cue.rawValue): \"\(text)\" (want nothing)")
+            case .failure(let e): Log.write("[cue-test] recognizer on \(cue.rawValue) failed: \(e.localizedDescription)")
+            }
+            left -= 1
+            if left == 0 {
+              Log.write("[cue-test] done")
+              DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NSApp.terminate(nil) }
+            }
+          }
+        }
+      }
+    }
+  }
+
   /// Projects are git repos, and on macOS git comes with Apple's command line tools. Without
   /// them, /usr/bin/git is only a stub that asks to install them.
   static func hasDeveloperTools() -> Bool {
@@ -795,9 +1119,28 @@ final class AppModel: ObservableObject {
   private func devices() -> [String: Any] {
     let list = { (input: Bool) in Devices.all(input: input).map { ["id": $0.uid, "name": $0.name] } }
     return [
-      "inputs": list(true), "outputs": list(false), "input": voice.inputUID,
-      "output": voice.outputUID,
+      // A choice the engine couldn't take shows as the default it fell back to.
+      "inputs": list(true), "outputs": list(false),
+      "input": voice.inputRouteFailed ? "" : voice.inputUID,
+      "output": voice.outputRouteFailed ? "" : voice.outputUID,
+      // Which device is the system's default, so each is listed once with the default marked,
+      // and the saved names, so a gone device can be named (Codex 15).
+      "inputDefault": Devices.defaultUID(input: true), "outputDefault": Devices.defaultUID(input: false),
+      "inputName": voice.inputName, "outputName": voice.outputName,
     ]
+  }
+
+  /// Tells the window that devices or permissions may have changed. Several CoreAudio changes
+  /// arrive together when a headset connects, so they're gathered into one event.
+  private var devicesChangePending = false
+  private func devicesChanged(_ reason: String) {
+    guard !devicesChangePending else { return }
+    devicesChangePending = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+      guard let self else { return }
+      self.devicesChangePending = false
+      self.web.send(event: ["type": "devices-changed", "reason": reason])
+    }
   }
 
   // ── events from the service ───────────────────────────────────────────────────────────────
@@ -805,23 +1148,43 @@ final class AppModel: ObservableObject {
   private func event(_ e: [String: Any]) {
     web.send(event: e)
     switch e["type"] as? String {
+    case "ask":
+      // A card waiting for an answer: a short spoken reply counts as a turn (Codex 17).
+      voice.questionPending = true
+      if meetingOpen, (e["ask"] as? [String: Any])?["kind"] as? String != "rate" { sound(.card) }
+    case "answered":
+      voice.questionPending = false
+      // Decided or confirmed; a skipped card goes quietly.
+      if meetingOpen, let text = e["text"] as? String, !text.isEmpty, text != "Skipped" { sound(.decided) }
     case "presence":
       voice.presence = e["presence"] as? String ?? "thinking"
-      if voice.presence == "listening", let samples = fakeSamples {
-        fakeSamples = nil
-        voice.feedFake(samples)
+      if voice.presence == "listening", !fakeSamples.isEmpty {
+        voice.feedFake(fakeSamples.removeFirst())
       }
     case "stage" where status != .meeting:
       status = .meeting
     case "meeting-ended":
+      soundLeaving()
       meetingOpen = false
       micRequest += 1
+      voice.questionPending = false
       voice.inMeeting = false
-      voice.stop()
+      let goodbye = leftSoundEnds.timeIntervalSinceNow
+      if goodbye > 0 {
+        // The audio stops once the leaving sound has played, unless something started it again.
+        let request = micRequest
+        DispatchQueue.main.asyncAfter(deadline: .now() + goodbye) { [weak self] in
+          guard let self, self.micRequest == request, !self.meetingOpen else { return }
+          self.voice.stop()
+        }
+      } else {
+        voice.stop()
+      }
       status = .building
     case "error":
       // The service's only `error` event: the meeting stopped without ending normally.
       meetingOpen = false
+      voice.questionPending = false
     case "build":
       if e["status"] as? String == "done" || e["status"] as? String == "failed" {
         // Another project's build finishing doesn't make a meeting in progress "ready".
@@ -830,6 +1193,15 @@ final class AppModel: ObservableObject {
         if let notice = e["notice"] as? [String: Any] { post(notice, category: "build") }
         syncReminders()
       }
+    case "jobs-filed":
+      // Claude finished what a meeting handed it after the meeting ended (ADR-093): one notice
+      // per meeting, decided by the service.
+      if let notice = e["notice"] as? [String: Any] { post(notice, category: "build") }
+    case "shared":
+      // A shared loop's news from another Mac (ADR-091): the service decides whether it earns a
+      // notification, as it does for a build.
+      if let notice = e["notice"] as? [String: Any] { post(notice, category: "build") }
+      syncReminders()
     case "booked", "projects-changed":
       // A booking made, held early, rebooked or cancelled: bring the reminders in line.
       syncReminders()

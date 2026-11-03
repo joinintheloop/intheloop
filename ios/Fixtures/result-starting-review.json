@@ -1,0 +1,64 @@
+{
+  "v": 2,
+  "id": "fx-result-starting-review",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-starting-review",
+    "ok": true,
+    "result": {
+      "id": "rv_7k2m",
+      "tier": "link",
+      "source": {
+        "owner": "bakers",
+        "repo": "site-kit",
+        "url": "https://github.com/bakers/site-kit",
+        "stars": 42
+      },
+      "name": "Bakery site",
+      "promise": "Menu, hours and preorders.",
+      "license": {
+        "name": "MIT",
+        "kind": "permissive"
+      },
+      "role": {
+        "id": "employee",
+        "label": "Employee",
+        "step": "A day’s work"
+      },
+      "kept": {
+        "files": 14,
+        "work": [
+          "index.html",
+          "menu.html"
+        ],
+        "pictures": 3
+      },
+      "removed": [
+        {
+          "why": "Programs that could run on your Mac",
+          "paths": [
+            "scripts/deploy.sh",
+            "package.json scripts"
+          ],
+          "count": 2,
+          "more": 0
+        }
+      ],
+      "warnings": [
+        {
+          "level": "note",
+          "title": "Uses a web font",
+          "detail": "From Google Fonts."
+        }
+      ],
+      "charter": {
+        "what": "A site for a bakery."
+      },
+      "kickoff": [
+        "What should the menu say?"
+      ]
+    }
+  }
+}

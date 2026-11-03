@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { screenshotSite } from '../builder/screenshot.js';
 import { changedFiles, commitsSince, exportPath, resolveRev, trailersOf } from '../project/git.js';
 import type { Meeting } from '../project/store.js';
+import { themeKey } from '../work/theme.js';
 import type { StageItem } from './stage.js';
 
 /**
@@ -29,8 +30,13 @@ const SHOTS_DIR = '.inloop/shots';
  * Builder commits after the last meeting ended. The meeting's own commit, and the live edits
  * made during it (which the person already saw), are not "what changed".
  */
-export async function changesSince(dir: string, last: Meeting): Promise<Change[]> {
-  const lines = (await commitsSince(dir, last.base_commit)).reverse();
+export async function changesSince(
+  dir: string,
+  last: Meeting,
+  /** The commit to stop at (default HEAD): a later meeting's start, to see what it presented. */
+  until?: string,
+): Promise<Change[]> {
+  const lines = (await commitsSince(dir, last.base_commit, until)).reverse();
   const changes: Change[] = [];
   for (const line of lines) {
     const [sha, ...rest] = line.split(' ') as [string, ...string[]];
@@ -72,7 +78,8 @@ export async function shotAt(dir: string, rev: string, page: string): Promise<st
   const sha = await resolveRev(dir, rev);
   if (!sha) return undefined;
   // Hashed, so pages like a/b.html and a_b.html can't share a file.
-  const key = `${sha}-${createHash('sha256').update(page).digest('hex').slice(0, 12)}`;
+  // The loop's look is part of the picture too (ADR-063): a new moodboard means new shots.
+  const key = `${sha}-${createHash('sha256').update(page).digest('hex').slice(0, 12)}-${themeKey(dir)}`;
   const path = join(dir, SHOTS_DIR, `${key}.png`);
   if (existsSync(path)) return path;
   // The warm-up and the stage can ask for the same shot at once: render it once.
@@ -103,6 +110,8 @@ async function render(
       viewports: ['desktop'],
       outDir: join(tmp, 'shots'),
       label: 'shot',
+      // The exported copy isn't the loop: the work keeps the loop's look (ADR-063).
+      themeFrom: dir,
     });
     // Written elsewhere and moved into place, so a file in the cache is always complete.
     mkdirSync(dirname(path), { recursive: true });

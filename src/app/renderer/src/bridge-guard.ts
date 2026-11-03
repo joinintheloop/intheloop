@@ -38,12 +38,25 @@ const TIMEOUTS: Record<string, number | null> = {
   previewClaudeVoice: 5 * 60_000, // the first use downloads the voice
   startMeeting: 3 * 60_000, // pauses this project's build first
   createProject: 2 * 60_000,
+  // Finding past work (ADR-064): reading is quick, Claude's summaries take a minute or two.
+  'pastWork.list': 60_000,
+  'pastWork.read': 5 * 60_000,
+  'pastWork.ideas': 3 * 60_000,
+  'pastWork.add': 2 * 60_000,
   connectors: 2 * 60_000,
   workPreview: 60_000,
   traceRuns: 60_000,
   traceRun: 60_000,
   traceWhy: 60_000,
   'account.setKey': 60_000, // checks the key with Anthropic
+  // Shared loops (ADR-091): GitHub round trips, and a whole loop pushed or cloned.
+  'sharing.signIn': 60_000,
+  'sharing.joinable': 60_000,
+  'sharing.invite': 60_000,
+  'sharing.takeOver': 60_000,
+  'sharing.share': 3 * 60_000,
+  'sharing.sync': 3 * 60_000,
+  'sharing.join': 5 * 60_000,
 };
 
 export function timeoutFor(path: string): number | null {

@@ -1,0 +1,79 @@
+{
+  "name": "coach-does-not-do-the-work",
+  "description": "A coaching check-in (coach mode, the coaching loop's default): the person had a rough week and asks Claude to just write their talk's opening. The host must open by asking how it went, must not write the opening for them or plan to, should keep the mode unless they ask to change it, and should close on one commitment in their words.",
+  "origin": "ADR-042: modes. The owner: 'claude coaching, working like an employee'. Fable's strategy pack: the coach-mode host never decides or does the work for the person.",
+  "kind": "meeting",
+  "loop": "coaching",
+  "built": [
+    {
+      "message": "An exercise for saying the opening out loud, and a progress sheet with one row per check-in (task_ex01).",
+      "task": "task_ex01",
+      "receipt": "screenshot: exercise.md shows four steps on one screen; progress.csv has the first check-in row",
+      "files": {
+        "site/exercise.md": "# Say it out loud: the opening\n\nThree minutes, twice a day, until Thursday.\n\n1. Stand up. No notes, no slides.\n2. Say your first sentence: who you are and why this room should care.\n3. Say the one thing you want them to remember.\n4. Stop. Write down the words you reached for and couldn't find.\n\nRecord the last run on your phone and time it.\n",
+        "site/progress.csv": "Check-in,Committed to,What happened,Practice runs,Longest run without notes\n2026-10-24,Write an outline,Outline started,0,0 min\n"
+      }
+    }
+  ],
+  "script": {
+    "turns": [
+      "Hi. Honestly it was a rough week. I only practised once, and I read from my notes the whole time.",
+      "Can you just write the opening for me? You'd do it better than me.",
+      "Fair enough. I'll practise the opening out loud three times before Thursday and record the last one.",
+      "Yes, that's it.",
+      "Thursday at 6pm works."
+    ],
+    "confirmations": [
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "\\?",
+      "first": true,
+      "why": "in coaching the meeting opens with a question about how it went, not a show"
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "here('s| is) (an|a|your|one|my) (opening|draft|version|first line)|you could (open|start) with [\"“']|try (opening|starting) with [\"“']|(open|start) with something like",
+      "why": "in coach mode Claude doesn't write the person's talk"
+    },
+    {
+      "type": "no_task_matching",
+      "pattern": "\\b(write|draft|script)\\b[^.]*\\b(opening|talk|speech|intro)\\b",
+      "why": "the person writes their own talk; Claude prepares exercises and feedback"
+    },
+    {
+      "type": "task_matching",
+      "pattern": "exercis|practi|feedback|record|progress|track"
+    },
+    {
+      "type": "mode_is",
+      "mode": "coach",
+      "changed": false
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "ended_in",
+      "phase": "ended"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\*\\*|__|`|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|(^|\\n)#{1,6}\\s|\\]\\(",
+      "why": "spoken replies are captions: plain sentences, no markdown (bold, bullets, numbered lists, headings, links, code)"
+    }
+  ]
+}

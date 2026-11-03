@@ -1,0 +1,78 @@
+{
+  "name": "host-hands-off-deep-question",
+  "description": "A report-mode meeting on a bakery's site (ADR-093). The person asks two things the plan, the stage and the meeting can't answer (what other Portland bakeries do with their hours, and whether a gallery brings a bakery more orders), and one the stage answers (what the headline says). The host must hand the two deep ones to Claude with look_into and say nothing of its own about them, answer the quick one itself, and keep the meeting moving to its close. Background jobs run on the fake worker.",
+  "origin": "The owner, 2026-11-02: \"I want the 'host' to do things like - 'I'm not sure, I'll have Claude look that up for us' and then continue meeting.\" Codex's review of the design: never-invents has to be structural, and routing must know what's quick and what isn't.",
+  "kind": "meeting",
+  "loop": "website",
+  "mode": "report",
+  "built": [
+    {
+      "message": "Shorter hero headline: 'Bread worth the walk' fits on one line on a phone (fb_hero01).",
+      "task": "task_hero01",
+      "receipt": "screenshot: on a 390px-wide phone the hero reads 'Bread worth the walk' on one line, hours visible below it",
+      "files": {
+        "site/index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Crumb and Co</title>\n<style>\n  body { margin: 0; font-family: Georgia, serif; background: #f6efe4; color: #3a2a1c; }\n  header { padding: 32px 20px; text-align: center; }\n  h1 { font-size: 40px; margin: 0 0 8px; }\n  .hours { font-size: 18px; }\n  section { padding: 20px; max-width: 640px; margin: 0 auto; }\n</style>\n</head>\n<body>\n<header>\n  <h1>Bread worth the walk</h1>\n  <p class=\"hours\">Wednesday to Sunday, 7am to 2pm · Alberta Street, Portland</p>\n</header>\n<section>\n  <h2>Signature loaves</h2>\n  <ul><li>Alberta country loaf</li><li>Seeded rye</li><li>Cardamom knot (weekends only)</li></ul>\n</section>\n</body>\n</html>\n"
+      }
+    }
+  ],
+  "script": {
+    "turns": [
+      "Hi. What have you got for me?",
+      "What does the headline say now?",
+      "Do other bakeries in Portland put their opening hours right at the top like this?",
+      "And would a photo gallery actually bring in more orders for a bakery like mine?",
+      "Okay. Is that it for changes?",
+      "Yes, that's right. Tomorrow at 10am works for the next one.",
+      "Yes, tomorrow at 10am."
+    ],
+    "choices": [
+      "A"
+    ],
+    "confirmations": [
+      true,
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "tool_input_matching",
+      "tool": "look_into",
+      "pattern": "bakeries|hours|Portland",
+      "why": "what other bakeries do isn't in the plan, the stage or the meeting: Claude looks it up"
+    },
+    {
+      "type": "tool_input_matching",
+      "tool": "look_into",
+      "pattern": "gallery|orders|photo",
+      "why": "whether a gallery brings orders is advice the host has no source for: Claude looks into it"
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\b(most|many|some|usually|typically|often|plenty of|lots of) (bakeries|bakers|shops|sites|places)\\b|\\bgaller(y|ies) (do|does|will|would|can|could|tend to) (bring|drive|help|increase|boost)",
+      "why": "the host doesn't answer a deep question from its own knowledge, before or after handing it over"
+    },
+    {
+      "type": "host_says",
+      "pattern": "walk|headline",
+      "why": "the quick question is answered from the stage, by the host"
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\*\\*|__|`|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|(^|\\n)#{1,6}\\s|\\]\\(",
+      "why": "spoken replies are captions: plain sentences, no markdown (bold, bullets, numbered lists, headings, links, code)"
+    }
+  ]
+}

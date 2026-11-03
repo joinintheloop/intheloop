@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crumb and Co</title>
+<style>
+  :root { --flour: #fbf6ee; --crust: #8a4b24; --ink: #2b211b; --soft: #6f6157; --green: #2f7d4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.5 -apple-system, 'Helvetica Neue', Arial, sans-serif; color: var(--ink); background: var(--flour); }
+  header { padding: 36px 24px 28px; background: linear-gradient(160deg, #f3e2c7, #e9c99c); text-align: center; }
+  .emblem { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: var(--crust); color: #fbf6ee; display: flex; align-items: center; justify-content: center; font: 700 26px Georgia, serif; }
+  .brand { margin: 0; font: 700 40px/1.05 Georgia, 'Times New Roman', serif; letter-spacing: -0.5px; color: var(--crust); }
+  .tagline { margin: 8px 0 0; color: var(--soft); }
+  main { padding: 8px 20px 40px; }
+  section { margin-top: 24px; }
+  h2 { font: 700 22px Georgia, serif; margin: 0 0 10px; }
+  .preorder { display: block; width: 100%; margin: 22px 0 6px; padding: 16px; border: 0; border-radius: 14px; font: 600 18px -apple-system, Arial, sans-serif; color: #fff; background: var(--green); }
+  .note { margin: 0; text-align: center; font-size: 14px; color: var(--soft); }
+  .hours { list-style: none; margin: 0; padding: 0; border-radius: 12px; background: #fff; }
+  .hours li { display: flex; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid #f0e6d8; }
+  .hours li:last-child { border: 0; }
+  .menu { list-style: none; margin: 0; padding: 0; }
+  .menu li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px dashed #e2d3bd; }
+  .menu span { color: var(--soft); white-space: nowrap; }
+  .visit p { margin: 0; color: var(--soft); }
+  footer { padding: 24px; text-align: center; font-size: 14px; color: var(--soft); }
+</style>
+</head>
+<body>
+<header>
+  <div class="emblem" aria-hidden="true">C</div>
+  <h1 class="brand">Crumb and Co</h1>
+  <p class="tagline">Sourdough and pastries, baked at dawn on Mill Street.</p>
+</header>
+<main>
+  <button type="button" class="preorder">Preorder for Saturday</button>
+  <p class="note">Order by Thursday 6 pm, collect Saturday from 8.</p>
+  <section>
+    <h2>Opening hours</h2>
+    <ul class="hours">
+      <li><b>Tuesday to Friday</b><span>7:30 to 3</span></li>
+      <li><b>Saturday</b><span>8 to 2</span></li>
+      <li><b>Sunday and Monday</b><span>Closed</span></li>
+    </ul>
+  </section>
+  <section>
+    <h2>This week</h2>
+    <ul class="menu">
+      <li>Country sourdough<span>£5.50</span></li>
+      <li>Seeded rye<span>£6.00</span></li>
+      <li>Cardamom buns<span>£3.20</span></li>
+      <li>Almond croissant<span>£3.60</span></li>
+      <li>Brown butter cookies<span>£2.40</span></li>
+    </ul>
+  </section>
+  <section class="visit">
+    <h2>Find us</h2>
+    <p>14 Mill Street, next to the bridge. Dogs welcome on the bench outside.</p>
+  </section>
+</main>
+<footer>Crumb and Co · Made by hand, sold until it's gone</footer>
+</body>
+</html>

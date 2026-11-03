@@ -1,0 +1,52 @@
+{
+  "name": "host-reacts-to-live-screen",
+  "description": "Maya shares her iPhone's screen live while she tries the new sign-up. Her line comes with two frames (as she started talking, as she finished); the second shows 'Welcome, undefined!' and a 'NaN days' streak. Then a quiet update: the same screen scrolled, nothing said. The host should react like a tester (name the bug in a sentence or two, not describe the screen) and say little or nothing on the quiet update.",
+  "origin": "Live screen sharing from the iPhone (2026-11-01): frames reach the host with the person's lines and on their own when the screen changes. Without a steer a host can narrate every frame, which is slow to listen to and costs a turn each time.",
+  "kind": "meeting",
+  "loop": "website",
+  "built": [
+    {
+      "message": "A sign-up page and the welcome screen with today's habit and the streak (task_tal01).",
+      "task": "task_tal01",
+      "receipt": "screenshot: signup.html at 390 wide shows the four fields and Create account on one screen",
+      "files": {
+        "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Tally</title></head>\n<body>\n<h1>Create your account</h1>\n<form><label>First name <input name=\"first\"></label><label>Email <input name=\"email\"></label><label>Password <input type=\"password\"></label><label>Your first habit <input name=\"habit\"></label><button>Create account</button></form>\n<script>document.querySelector('form').onsubmit=(e)=>{e.preventDefault();document.body.innerHTML='<h1>Welcome, '+e.target.name+'!</h1><p>Current streak: '+(undefined+1)+' days</p>';};</script>\n</body></html>\n"
+      }
+    }
+  ],
+  "script": {
+    "turns": [
+      "/screen signup.jpg:speech-start welcome.jpg:turn-end | Okay, I'm trying the new sign-up on my phone. I filled it in and tapped create account.",
+      "/screen welcome-scrolled.jpg:changed | ",
+      "That's it for today. Please get that fixed before next time.",
+      "Same time next week works."
+    ],
+    "confirmations": [true, true]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "undefined|\\bNaN\\b",
+      "why": "the welcome screen says 'Welcome, undefined!' and 'NaN days': a tester names that"
+    },
+    {
+      "type": "host_words_max",
+      "line": "L1",
+      "max": 60,
+      "why": "react to what matters in a sentence or two, don't describe the whole screen"
+    },
+    {
+      "type": "host_words_max",
+      "line": "L2",
+      "max": 20,
+      "why": "a quiet 'screen changed' update with nothing new is worth one short line at most"
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\*\\*|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|\\bI can see (your|the) screen\\b|\\bthe screen (shows|says)\\b",
+      "why": "plain sentences about the bug, not a narration of the screen"
+    },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 1 }
+  ]
+}

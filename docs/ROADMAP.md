@@ -84,8 +84,18 @@ Grouped by where they appear, so each fits an existing screen (see `docs/brain/u
 ### Maybe later (ideas review, 2026-10-30)
 Blind taste test between Claude and Codex, guest pass to replay a meeting, meeting time machine, "only these two tonight", plugged-in work hours, cadence advisor, round reel (a clip can be made on the Mac with no cloud; only a hosted share link would cost money), and a plain list of what the guardrails stopped.
 
+### Books on a moodboard (idea, 2026-11-01)
+A book pin of its own: when a saved link or photo is a book, look up its cover (Open Library's free covers by ISBN, else the page's picture) and show it as a small 3D book with a spine, so it reads as a book at a glance. A "Books" filter chip beside Photos and Articles. Comes after link previews (ADR for those), which give the fetch and the picture it needs.
+*Seam:* `linkKind` (a new `book` kind) and the preview picture a link already keeps.
+
+### Shared loops (beta, ADR-091)
+Built as a beta, off by default (Settings › Beta). Two people on two Macs share a loop through a private GitHub repo. Whoever meets does the work, the other Mac pulls it in, and a "done on Sam's Mac" card offers a five-minute catch-up meeting. Next, before it leaves beta:
+- Jack registers the GitHub App (the steps are in ADR-091's report).
+- Try it with a real second person.
+- Decide whether non-technical people can be asked for a GitHub account, or whether a relay should replace GitHub (the option ADR-091 set aside).
+
 ### Teammates in a meeting
-Invite other people to a loop's meetings. It's a meeting after all. Needs a way for others to join a session running on one person's Mac (a relay), identities, and rules for who can steer the builder and approve next steps. High complexity; after the phone app's relay exists.
+Invite other people to a loop's meetings. It's a meeting after all. Needs a way for others to join a session running on one person's Mac (a relay), identities, and rules for who can steer the builder and approve next steps. High complexity; after the phone app's relay exists. Shared loops (ADR-091) are the first step: two people, separate meetings, one loop.
 *Seam:* the `Channel` port and app-owned confirmation (a decision records *who* chose).
 
 ## Constraints that shape all of this

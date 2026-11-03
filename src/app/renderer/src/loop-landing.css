@@ -1,0 +1,571 @@
+/* ── A loop's page (ADR-087) ─────────────────────────────────────────────────────────────────────
+   Home's main pane with one loop picked in the sidebar: the field card on top (the same hero Home
+   leads with, its goal under the name), then the loop as paper cards on the room, two columns
+   like Linear's project page: the work and the meetings on the left, where there's room for
+   tiles and minutes; the plan, the charter and the moodboard on the right. Claude's words (what
+   it's on, its reading of the moodboard) are in Fraunces; everything else is Figtree. */
+
+.landing {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.landing > .nextup,
+.landing-grid {
+  animation: rise-in var(--dur-spring) var(--spring) backwards;
+}
+.landing-grid {
+  animation-delay: 60ms;
+}
+/* The bar over the page: back to Home, and where you are. It moves the window (ADR-035). */
+.landing-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: -14px 0 -4px;
+}
+button.quiet.small.landing-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 12px 0 8px;
+  border-color: transparent;
+  color: var(--pine);
+  font-weight: 600;
+}
+button.quiet.small.landing-back:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+}
+.landing-crumb {
+  overflow: hidden;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.landing-crumb::before {
+  content: "/";
+  margin-right: 10px;
+  color: var(--quiet-dot);
+}
+
+/* The hero on a loop's page: a little shorter, the goal under the name. */
+.nextup.is-landing {
+  padding: 28px 34px 28px;
+}
+.nextup.is-landing h1 {
+  font-size: 42px;
+}
+.nextup-goal {
+  max-width: 62ch;
+  margin: -2px 0 0;
+  font-size: var(--t-body);
+  color: var(--on-field-2);
+}
+/* On Home's overview, the hero's name opens the loop's page. */
+button.nextup-open {
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-decoration: underline transparent 2px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color var(--dur-fast) var(--ease);
+}
+button.nextup-open:hover {
+  text-decoration-color: rgb(243 247 244 / 0.4);
+}
+button.nextup-open:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 4px;
+}
+
+.landing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.landing-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .landing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.landing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px 22px;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: var(--lift-2);
+}
+.landing-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+.landing-card h2 {
+  margin: 0;
+  font: 600 19px / 1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+.landing-card h3 {
+  margin: 4px 0 -4px;
+  font-size: var(--t-meta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.landing-card-head button.quiet.small {
+  border-color: transparent;
+  color: var(--pine);
+  font-weight: 600;
+}
+.landing-card-head button.quiet.small:hover:not(:disabled) {
+  background: var(--pine-wash);
+}
+.landing-note {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.landing-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--pine-wash);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.landing-empty .oo {
+  flex: none;
+  color: var(--pine);
+}
+.landing-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.landing-loading i {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--room-2);
+  animation: skel-pulse 1.4s var(--ease) infinite alternate;
+}
+.landing-loading i:last-child {
+  width: 60%;
+}
+@keyframes skel-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* The work: tiles, each a little picture of what it is on a sage well. */
+.landing-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+button.landing-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 0 0 10px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.landing-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 8px;
+  border-radius: var(--r-md);
+  background:
+    radial-gradient(
+      80% 90% at 20% 0%,
+      color-mix(in srgb, var(--pine-soft) 80%, transparent),
+      transparent
+    ),
+    var(--room-2);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  transition:
+    box-shadow var(--dur-fast) var(--ease),
+    translate var(--dur-fast) var(--ease);
+}
+.landing-thumb .shelf-kind {
+  scale: 2;
+}
+button.landing-tile:hover:not(:disabled) .landing-thumb {
+  translate: 0 -2px;
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 10px 22px -12px rgb(var(--shade) / 0.35);
+}
+button.landing-tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.landing-tile-title {
+  overflow: hidden;
+  padding: 0 2px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.landing-tile-meta {
+  padding: 0 2px;
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+
+/* Meetings: the booked ones as calendar dates, then the minutes. */
+.landing-soon {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.landing-soon li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.landing-date {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 50px;
+  padding-top: 2px;
+  border-radius: var(--r-sm);
+  background: var(--pine-wash);
+  box-shadow: inset 0 0 0 1px var(--pine-soft);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--pine-ink);
+}
+.landing-date b {
+  font: 600 20px / 1 var(--display);
+  letter-spacing: -0.02em;
+}
+.landing-soon li:first-child .landing-date {
+  background: var(--pine);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+.landing-soon-when {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+}
+.landing-soon-when small {
+  font-size: var(--t-small);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.landing-minutes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+.landing-soon + .landing-minutes,
+.landing-note + .landing-minutes {
+  margin-top: 4px;
+}
+.landing-soon:first-child + .landing-minutes {
+  margin-top: 2px;
+}
+.landing-card > .landing-minutes:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.landing-minute {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--room);
+}
+.landing-minute-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.landing-minute-head span {
+  color: var(--ink-3);
+}
+.landing-decided {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+.landing-decided li {
+  position: relative;
+  padding-left: 18px;
+}
+/* A decision is yours: the amber dot. */
+.landing-decided li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.landing-built {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+/* The plan. */
+.landing-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.landing-progress .progress {
+  height: 8px;
+  background: var(--pine-wash);
+  box-shadow: inset 0 0 0 1px var(--pine-soft);
+}
+.landing-progress .progress b {
+  background: linear-gradient(90deg, var(--pine), color-mix(in srgb, var(--pine) 60%, #a6e0cf));
+}
+.landing-doing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--pine-wash);
+  font: var(--t-body) / 1.45 var(--speech);
+  color: var(--pine-ink);
+}
+.landing-doing .oo {
+  flex: none;
+  margin-top: 3px;
+  color: var(--pine);
+}
+.landing-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+.landing-tasks li {
+  position: relative;
+  padding-left: 22px;
+}
+.landing-tasks li i {
+  position: absolute;
+  top: 0.3em;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--quiet-dot);
+  border-radius: 50%;
+}
+.landing-tasks li.t-doing i {
+  border-color: var(--pine);
+  background: conic-gradient(var(--pine) 0 50%, transparent 0);
+}
+.landing-tasks li.t-blocked i {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.landing-tasks li small {
+  color: var(--amber-ink);
+}
+.landing-tasks.done li {
+  color: var(--ink-3);
+}
+.landing-tasks li.t-done i {
+  border-color: var(--pine);
+  background: var(--pine);
+}
+.landing-tasks li.t-done i::after {
+  content: "";
+  position: absolute;
+  top: 1.5px;
+  left: 3.2px;
+  width: 3px;
+  height: 5px;
+  border: solid var(--panel);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+
+/* The charter. */
+.landing-role {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--pine-wash);
+  --g-claude: var(--pine);
+  --g-you: var(--amber);
+  --g-soft: var(--pine-soft);
+}
+.landing-role span {
+  display: flex;
+  flex-direction: column;
+}
+.landing-role b {
+  font-size: var(--t-small);
+}
+.landing-role small {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.landing-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+.landing-parts dt {
+  font-size: var(--t-meta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.landing-parts dd {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* The moodboard: a few pins as a strip of little cards, Claude's line on it under them. */
+button.landing-pins {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+}
+button.landing-pins:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.mini-pin {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.mini-pin.mini-words {
+  display: -webkit-box;
+  padding: 8px;
+  background: var(--amber-wash);
+  font: 12px / 1.35 var(--speech);
+  text-align: left;
+  color: var(--ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  word-break: break-word;
+}
+.mini-pin.mini-words.k-link {
+  background: var(--room-2);
+  font-family: var(--ui);
+}
+.landing-mood-empty {
+  display: grid;
+  gap: 10px;
+}
+.landing-mood-ideas {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 4px;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.landing-mood-ideas li::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 9px 1px 0;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.landing-mood-line {
+  margin: 0;
+  font: var(--t-body) / 1.45 var(--speech);
+  color: var(--ink-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-loading i {
+    animation: none;
+  }
+}

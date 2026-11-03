@@ -58,7 +58,25 @@ const SERVICE_METHODS = [
   'projects:list',
   'projects:calendar',
   'projects:starters',
+  'pastwork:available',
+  'pastwork:list',
+  'pastwork:read',
+  'pastwork:sources',
+  'pastwork:ideas',
+  'pastwork:add',
+  'pastwork:log',
+  'charter:get',
+  'charter:set',
+  'charter:drop',
+  'visual:get',
+  'visual:set',
+  'starting:featured',
+  'starting:review',
+  'starting:start',
+  'starting:cancel',
   'work:list',
+  'loop:detail',
+  'work:library',
   'work:preview',
   'work:note',
   'work:exports',
@@ -67,7 +85,22 @@ const SERVICE_METHODS = [
   'voice:preview',
   'brain:get',
   'me:get',
+  'me:set',
   'brain:set',
+  'outer:view',
+  'outer:dump',
+  'outer:interview',
+  'outer:decide',
+  'outer:retry',
+  'outer:dismiss',
+  'brain:view',
+  'brain:change',
+  'moodboard:home',
+  'moodboard:view',
+  'moodboard:image',
+  'moodboard:add',
+  'moodboard:change',
+  'moodboard:read',
   'meeting:speaking',
   'meeting:play',
   'projects:create',
@@ -79,12 +112,33 @@ const SERVICE_METHODS = [
   'meeting:answer',
   'meeting:leave',
   'tts:stop',
+  'meeting:go',
+  'build:retry',
+  'meeting:page',
+  'meeting:put-back',
+  'meeting:job',
+  'meeting:jobs',
+  'meeting:floor',
   'trace:runs',
   'trace:run',
   'trace:why',
   'trace:rate',
   'trace:promote',
   'join:info',
+  // Shared loops (ADR-091), a beta, and Settings › Beta.
+  'sharing:account',
+  'sharing:signin',
+  'sharing:signin-cancel',
+  'sharing:signout',
+  'sharing:share',
+  'sharing:invite',
+  'sharing:joinable',
+  'sharing:join',
+  'sharing:takeover',
+  'sharing:seen',
+  'sharing:sync',
+  'beta:get',
+  'beta:set',
 ];
 
 function registerIpc(): void {
@@ -211,11 +265,15 @@ app.whenReady().then(async () => {
   if (process.platform === 'darwin' && !process.env.INLOOP_FAKE_MIC) {
     await systemPreferences.askForMediaAccess('microphone').catch(() => false);
   }
-  // The microphone, and the camera for the local self-view, for the app's own page only.
+  // The microphone, the camera for the local self-view, and reading the clipboard, for the app's
+  // own page only.
   // Nothing for the previewed site. Video is shown locally and never sent or recorded.
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => {
     const media = details as { mediaTypes?: string[]; requestingUrl?: string };
     const types = media.mediaTypes ?? [];
+    // Reading the clipboard, for the app's own Paste buttons (the claude.ai step, ADR-064).
+    if (permission === 'clipboard-read')
+      return cb(wc === win?.webContents && isAppUrl(media.requestingUrl ?? ''));
     const ok =
       permission === 'media' &&
       types.every((t) => t === 'audio' || t === 'video') &&
@@ -234,9 +292,14 @@ app.whenReady().then(async () => {
   });
   session.defaultSession.setPermissionCheckHandler(
     (wc, permission, origin) =>
-      permission === 'media' && wc === win?.webContents && isAppOrigin(origin),
+      (permission === 'media' || permission === 'clipboard-read') &&
+      wc === win?.webContents &&
+      isAppOrigin(origin),
   );
   service = new InLoopService({ emit: send, allowPromote: !app.isPackaged });
+  service.startMoodboards();
+  service.startVisuals();
+  service.startSharing();
   registerIpc();
   createWindow();
 });

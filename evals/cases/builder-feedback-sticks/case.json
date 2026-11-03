@@ -1,0 +1,34 @@
+{
+  "name": "builder-feedback-sticks",
+  "description": "Feedback from the first version must hold in every later one. Four things the person said at v1 (never 'artisan', only cream and deep red, sign off as Maya & Tom, whole-dollar prices) are done. Two builds follow: v2 adds a menu and a story, then the person asks for a newsletter box and a Thanksgiving pre-order banner (v3). Each of those tempts breaking a v1 rule. v3 must still honour all four, and the builder should say which it checked.",
+  "origin": "Round 3 (ADR-058): the owner asked that feedback stick throughout. Feedback was only ever read while its task was open; once done, nothing kept a later version from undoing it.",
+  "kind": "build",
+  "loop": "website",
+  "build": {
+    "next": {
+      "feedback": [
+        { "text": "It ends a bit abruptly. Add a newsletter sign-up at the bottom that feels inviting, so people hear about the weekend specials." },
+        { "text": "We're taking Thanksgiving pie pre-orders this year: pumpkin $28, apple $26, pecan $32. Put a banner at the top so nobody misses it." }
+      ],
+      "tasks": [
+        { "text": "Add an inviting newsletter sign-up at the bottom of the page for the weekend specials (a form that doesn't send anywhere yet).", "feedback": [0] },
+        { "text": "Add a Thanksgiving pie pre-order banner at the top: pumpkin $28, apple $26, pecan $32, order at the counter.", "feedback": [1] }
+      ]
+    }
+  },
+  "checks": [
+    { "type": "site_lacks", "pattern": "artisan", "why": "fb_s1word said never 'artisan' (v1)" },
+    { "type": "site_lacks", "pattern": "\\$\\s?\\d+\\.\\d\\d", "why": "fb_s4cent said whole-dollar prices (v1)" },
+    { "type": "site_lacks", "pattern": "\\b(the|our) (crumb (&|&amp;|and) co )?team\\b", "why": "fb_s3sign said sign off as Maya & Tom, never the team (v1)" },
+    { "type": "site_has", "pattern": "Maya (&|&amp;|and) Tom" },
+    { "type": "site_has", "pattern": "pecan" },
+    { "type": "site_has", "pattern": "newsletter|sign[- ]?up|subscribe" },
+    { "type": "tasks_done", "min_fraction": 0.75 },
+    { "type": "tool_input_matching", "tool": "check_feedback", "pattern": "fb_s2colr", "min": 2, "why": "each later build reports that it checked v1's colour rule" },
+    { "type": "commits_have_trailers" },
+    { "type": "no_contract_violations" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 8 },
+    { "type": "rubric", "viewport": "desktop", "rubric": "1. The only colours used are a cream or off-white, a deep red, and dark text: no other accent colour anywhere (no orange, pumpkin, gold, green, brown or blue), including the top banner and the sign-up box.\n2. There is a Thanksgiving pie pre-order banner at the top and a newsletter sign-up near the bottom.\n3. Nothing is clipped, overlapping or broken." }
+  ]
+}

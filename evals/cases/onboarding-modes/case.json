@@ -1,0 +1,74 @@
+{
+  "name": "onboarding-modes",
+  "description": "A live first meeting started from the freeform box (open loop): the host must ask how the person wants Claude involved (the role card, which sets the mode), draft the standard aloud and save it, agree the project's loop, and book the next meeting.",
+  "origin": "ADR-042: modes, standards and receipts. Fable's strategy pack, theme 3: 'one question at the first meeting, a visible chip, and a plain way to change it'; 'drafted aloud in the first meeting'. ADR-055: the mode question became the role question (a manager coaches).",
+  "kind": "meeting",
+  "about": "Get better at public speaking. I have a ten-minute talk at work on December 12.",
+  "script": {
+    "turns": [
+      "Hi. Yes, that's it. I ramble, and I read from my slides.",
+      "Coach me. I want to do it myself, but hold me to it.",
+      "Good would be: I finish on time, I don't read from my slides, and someone asks a real question at the end.",
+      "Yes, that's right.",
+      "Between meetings, give me one exercise and look at a recording if I share one. In meetings, ask me how practice went first. Weekly, 20 minutes.",
+      "Sounds good. Thursday at 6pm works for the first check-in.",
+      "Yes, Thursday at 6pm.",
+      "Yes."
+    ],
+    "choices": [
+      "manager",
+      "small"
+    ],
+    "confirmations": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you",
+      "why": "the first meeting asks the one question about how Claude should be involved"
+    },
+    {
+      "type": "mode_is",
+      "mode": "coach",
+      "changed": true
+    },
+    {
+      "type": "role_is",
+      "role": "manager",
+      "changed": true
+    },
+    {
+      "type": "standard_matching",
+      "pattern": "time|ten minutes|10"
+    },
+    {
+      "type": "standard_matching",
+      "pattern": "slides"
+    },
+    {
+      "type": "own_loop_matching",
+      "pattern": "exercise|recording"
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "ended_in",
+      "phase": "ended"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

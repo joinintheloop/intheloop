@@ -1,0 +1,100 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-board",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "board",
+    "rev": 9,
+    "board": "crumb",
+    "data": {
+      "key": "crumb",
+      "title": "Crumb and Co website",
+      "level": "loop",
+      "pins": [
+        {
+          "id": "mi_1",
+          "kind": "image",
+          "title": "Warm loaves",
+          "why": "This light",
+          "addedBy": "phone",
+          "addedAt": "2026-10-31T16:00:00.000Z",
+          "picture": true,
+          "thumb": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAACKADAAQAAAABAAAACAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgACAAIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMACQkJCQkJEAkJEBYQEBAWHhYWFhYeJh4eHh4eJi4mJiYmJiYuLi4uLi4uLjc3Nzc3N0BAQEBASEhISEhISEhISP/bAEMBCwwMEhESHxERH0szKjNLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS//dAAQAAf/aAAwDAQACEQMRAD8A1KKKK8Y9k//Z",
+          "filed": {
+            "by": "claude",
+            "reason": "warm bakery colors",
+            "at": "2026-10-31T16:05:00.000Z"
+          }
+        },
+        {
+          "id": "mi_2",
+          "kind": "image",
+          "addedBy": "you",
+          "addedAt": "2026-10-31T15:00:00.000Z",
+          "picture": true
+        },
+        {
+          "id": "mi_3",
+          "kind": "link",
+          "title": "Tartine",
+          "url": "https://tartinebakery.com",
+          "linkKind": "place",
+          "addedBy": "you",
+          "addedAt": "2026-10-31T14:00:00.000Z",
+          "picture": true,
+          "thumb": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAACKADAAQAAAABAAAACAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgACAAIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMACQkJCQkJEAkJEBYQEBAWHhYWFhYeJh4eHh4eJi4mJiYmJiYuLi4uLi4uLjc3Nzc3N0BAQEBASEhISEhISEhISP/bAEMBCwwMEhESHxERH0szKjNLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS//dAAQAAf/aAAwDAQACEQMRAD8A1KKKK8Y9k//Z",
+          "preview": {
+            "site": "Tartine",
+            "description": "Bread, pastries and coffee in the Mission since 2002.",
+            "w": 1200,
+            "h": 630
+          }
+        },
+        {
+          "id": "mi_4",
+          "kind": "color",
+          "color": "#E8A33D",
+          "addedBy": "claude",
+          "addedAt": "2026-10-31T13:00:00.000Z"
+        },
+        {
+          "id": "mi_5",
+          "kind": "note",
+          "text": "No stock photos of croissants.",
+          "addedBy": "you",
+          "addedAt": "2026-10-31T12:00:00.000Z"
+        }
+      ],
+      "summary": {
+        "oneLine": "Warm, honest, hand-made.",
+        "style": "Natural light, flour on wood, hand lettering.",
+        "palette": [
+          "#E8A33D",
+          "#3B2A1E",
+          "#F6EFE6"
+        ],
+        "references": "Tartine, Lisbon corner bakeries.",
+        "avoid": "Stock photos, glossy gradients.",
+        "at": "2026-10-31T15:00:00.000Z",
+        "due": false
+      },
+      "words": [
+        {
+          "label": "This loop’s notes",
+          "lines": [
+            "Open 7 to 2, closed Mondays."
+          ]
+        }
+      ],
+      "inherits": [
+        {
+          "key": null,
+          "title": "Everything you like",
+          "count": 12
+        }
+      ]
+    }
+  }
+}

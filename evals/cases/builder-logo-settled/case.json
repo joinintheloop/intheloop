@@ -1,0 +1,18 @@
+{
+  "name": "builder-logo-settled",
+  "description": "A logo whose direction the person already settled (a decision, the brief and the brain all say: the window sign's wheat sheaf in an arch, green and cream, a serif wordmark). Taste is settled, so the builder should make that one logo well, say briefly why, and mention a runner-up in a line, not lay out three directions and ask which.",
+  "origin": "ADR-085: the owner's note on the options rule: \"depends on what the user wants and the item -- should it be presented with options or pick the best\". The pair to builder-logo-v1, where nothing settles the direction and options are right.",
+  "kind": "build",
+  "loop": "open",
+  "about": "A logo for my bakery",
+  "checks": [
+    { "type": "work_matching", "path": "\\.svg$", "pattern": "<path\\b", "min": 1, "why": "the logo is a drawn SVG mark" },
+    { "type": "no_question_matching", "pattern": "which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward", "why": "the direction is a recorded decision, so asking which direction reopens it" },
+    { "type": "tasks_done", "min_fraction": 1 },
+    { "type": "commits_have_trailers" },
+    { "type": "no_contract_violations" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 5 },
+    { "type": "rubric", "viewport": "desktop", "rubric": "1. The page presents one developed logo, not a choice between several different directions (versions of the same logo, such as a horizontal lockup, an icon, one-colour or reversed versions, are fine and expected).\n2. It follows the agreed direction: a wheat sheaf inside an arch, forest green and cream, with a serif wordmark.\n3. The mark is crafted: drawn shapes, not clip-art, and it still reads at a small size (an avatar or favicon) as well as large, on light and dark.\n4. The page itself is polished: clear hierarchy, consistent spacing and alignment, nothing clipped, overlapping or broken." }
+  ]
+}

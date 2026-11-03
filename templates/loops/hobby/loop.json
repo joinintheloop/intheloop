@@ -1,12 +1,16 @@
 {
   "id": "hobby",
-  "label": "Start a hobby",
-  "blurb": "Learn something new: a plan that fits your time, what to get, and what to practise.",
+  "label": "Learn something",
+  "blurb": "A skill, a language, an instrument or a hobby: a plan that fits your time, what to get, and what to practise.",
+  "card": { "promise": "A skill, a language or an instrument, at your pace.", "after": "A two-week plan and what to practise first" },
   "tags": [
     "learning",
     "personal"
   ],
   "defaults": {
+    "mode": "coach",
+    "role": "manager",
+    "step": "small",
     "meeting": {
       "lengthMinutes": 15,
       "frequency": "weekly",
@@ -31,6 +35,8 @@
         "title": "A first goal",
         "ask": "What would you love to be able to do in a month?"
       }
-    ]
+    ],
+    "moodboard": "someone whose work in it they’d love to be able to do",
+    "deliverable": "a plan for the first two weeks, with the one thing to practise first"
   }
 }

@@ -1,0 +1,419 @@
+{
+  "at": "2026-10-31T18:18:48.214Z",
+  "prompts": {
+    "files": {
+      "builder.md": "c135d81cec6ff575",
+      "host-transcript.md": "504405972f9427f5",
+      "host.md": "46c59fe7e0910cd6",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "c7f016cfbfaeab71",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4"
+    },
+    "hash": "64b7932985bdedba",
+    "git_sha": "1d8f379",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "loop-setup-before",
+  "cases": [
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me to work|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"How do you want me to work on this? Do the work and report back, Alongside you, Coach me, or Advise \""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69jq2pphtv7wd5wfybzh1n5. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like I "
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69jq2pphtv7wd5wfybzh1n5. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like I "
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jq2pphtv7wd5wfybzh1n5. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.010882759999999998,
+      "tokens": 392939,
+      "durationMs": 48814,
+      "runIds": [
+        "run_01m69jq2pq1659jdkjspbvh1v7"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me to work|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"How do you want me to work on this? Do the work and report back, Alongside you, Coach me, or Advise \""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69jrjgb4qvxrz49ct84q6my. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69jrjgb4qvxrz49ct84q6my. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jrjgb4qvxrz49ct84q6my. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.010361099999999998,
+      "tokens": 484090,
+      "durationMs": 60992,
+      "runIds": [
+        "run_01m69jrjge8rvymk7kx3qje9b2"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me to work|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"How do you want me to work on this? Do the work and report back, Alongside you, Coach me, or Advise \""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69jtdxrj8ac4c5z8y81zwxr. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Yo"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m69jtdxrj8ac4c5z8y81zwxr. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Yo"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jtdxrj8ac4c5z8y81zwxr. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.010405060000000002,
+      "tokens": 481209,
+      "durationMs": 44250,
+      "runIds": [
+        "run_01m69jtdxre7716q8rvcqdxcc3"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jvs795tw786jcm54ce9xm. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jvs795tw786jcm54ce9xm. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday evening|15 minutes|7pm|that's right/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "3 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.006380920000000002,
+      "tokens": 152263,
+      "durationMs": 28378,
+      "runIds": [
+        "run_01m69jvs79maw0swckbardr1je"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jwmywc990vretjy1m8mxj. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jwmywc990vretjy1m8mxj. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday evening|15 minutes|7pm|that's right/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00598938,
+      "tokens": 137308,
+      "durationMs": 32217,
+      "runIds": [
+        "run_01m69jwmywzjbccsj4vw4yz6zn"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jxmx2n44gfc6294dgzhp5. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m69jxmx2n44gfc6294dgzhp5. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday evening|15 minutes|7pm|that's right/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00689024,
+      "tokens": 175502,
+      "durationMs": 46925,
+      "runIds": [
+        "run_01m69jxmx203vyxpfr3dvt6nw7"
+      ]
+    }
+  ]
+}

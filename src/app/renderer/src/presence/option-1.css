@@ -12,7 +12,7 @@
   background: #1c2522;
   border: 1px solid #2a3632;
   border-radius: 16px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--ui);
   box-shadow: 0 10px 24px #08100c26;
 }
 .presence-1 *,
@@ -121,9 +121,18 @@
   position: absolute;
   width: 90px;
   height: 90px;
+  opacity: 0;
+}
+/* The ring. The dot rides in a break in it (ADR-060), not on top of it: a wedge round the dot's
+   spot (half past ten) is masked out of the ring, and turns with it. */
+.presence-1 .orb-orbit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   border: 1px solid #536c5f50;
   border-radius: 50%;
-  opacity: 0;
+  -webkit-mask: conic-gradient(from 303deg, transparent 0 24deg, #000 24deg);
+  mask: conic-gradient(from 303deg, transparent 0 24deg, #000 24deg);
 }
 .presence-1 .orb-orbit::before {
   content: "";
@@ -150,9 +159,17 @@
 .presence-1[data-state="listening"] .orb-body {
   transform: scale(calc(1 + var(--level) * 0.045));
 }
+.presence-1 .orb-orbit {
+  transition: opacity 240ms ease;
+}
+/* Thinking is its own calm motion (ADR-071): the dot goes round and the orb breathes slowly, so
+   it never reads as speaking (which moves with the voice) or listening (rings that ripple). */
 .presence-1[data-state="thinking"] .orb-orbit {
   opacity: 0.9;
-  animation: p1-orbit 8s linear infinite;
+  animation: p1-orbit 3.6s linear infinite;
+}
+.presence-1[data-state="thinking"] .orb-body {
+  animation: p1-breathe 2.8s ease-in-out infinite;
 }
 .presence-1[data-state="speaking"] .orb-body {
   transform: translateY(calc(var(--level) * -5px))

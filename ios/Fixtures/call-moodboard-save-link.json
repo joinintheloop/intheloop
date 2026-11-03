@@ -1,0 +1,22 @@
+{
+  "v": 2,
+  "id": "fx-call-moodboard-save-link",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "moodboard:save",
+    "args": [
+      {
+        "from": "phone",
+        "target": {
+          "project": "crumb"
+        },
+        "kind": "link",
+        "url": "https://www.tartinebakery.com/",
+        "title": "Tartine",
+        "note": "Simple, lots of white space, big photos"
+      }
+    ]
+  }
+}

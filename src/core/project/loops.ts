@@ -4,6 +4,8 @@ import { basename, join } from 'node:path';
 import { z } from 'zod';
 import { inloopHome } from '../config.js';
 import { PACKAGE_ROOT } from '../version.js';
+import { MODES } from './modes.js';
+import { INVOLVES, ROLES, STEPS } from './roles.js';
 
 /**
  * A loop is one way of working with In the Loop: plan an event, start a business, coach towards
@@ -35,11 +37,43 @@ export const LOOP_ID = /^[a-z][a-z0-9-]{1,30}$/;
 const ID = LOOP_ID;
 
 /**
+ * The loop a project runs in when nobody picked one: no template, and the first meeting agrees
+ * the project's own loop with the person (ADR-034). Older projects with no loop at all are
+ * still websites (`ProjectStore.info`).
+ */
+export const OPEN_LOOP = 'open';
+
+/** Segment ids the first meeting uses itself, so a loop's questions can't take them. */
+export const FIRST_MEETING_SEGMENTS = [
+  'opening',
+  'mode',
+  'standard',
+  'how-we-work',
+  'plan',
+] as const;
+
+/**
+ * Segments the kickoff adds to every first meeting (ADR-055). A loop question with one of these
+ * ids is dropped from the kickoff rather than refusing the loop, so a personal loop written
+ * before them still loads.
+ */
+export const KICKOFF_SEGMENTS = ['role', 'step', 'goals', 'look', 'details'] as const;
+
+/**
  * The preferences a loop may set. Every field reaches a prompt (the host's and the planner's
  * context list them all), so each is bounded and nothing else is accepted.
  */
 export const LoopDefaultsSchema = z
   .object({
+    /** How Claude works with the person in this loop, until they say otherwise (ADR-042). */
+    mode: z.enum(MODES).optional(),
+    /**
+     * The role Claude plays, how far it goes before checking in and what the person decides,
+     * suggested in the kickoff (ADR-055). A role sets its mode, so `mode` is only needed alone.
+     */
+    role: z.enum(ROLES).optional(),
+    step: z.enum(STEPS).optional(),
+    involve: z.enum(INVOLVES).optional(),
     meeting: z
       .object({
         lengthMinutes: z.number().int().min(5).max(180).optional(),
@@ -67,6 +101,17 @@ export const LoopManifestSchema = z
     /** Who wrote it, shown as "by …" in the picker. Shipped loops have none. */
     author: z.string().min(1).max(LOOP_CAPS.author).optional(),
     tags: z.array(z.string().regex(ID)).max(8).default([]),
+    /**
+     * How its card reads in the new-loop gallery (ADR-055, Oct 31): a one-line promise, and what
+     * the person has after the first meeting. Without them the card shows the blurb.
+     */
+    card: z
+      .object({
+        promise: z.string().min(1).max(70).optional(),
+        after: z.string().min(1).max(80).optional(),
+      })
+      .strict()
+      .optional(),
     /** Preferences for this loop, laid over the shipped defaults. */
     defaults: LoopDefaultsSchema.default({}),
     firstMeeting: z.object({
@@ -74,12 +119,12 @@ export const LoopManifestSchema = z
       questions: z
         .array(
           z.object({
-            // The first meeting's own segments are "opening" and "plan".
+            // The first meeting's own segments (opening, how-we-work, plan).
             id: z
               .string()
               .regex(ID)
-              .refine((id) => !['opening', 'plan'].includes(id), {
-                message: '"opening" and "plan" are taken by the first meeting itself',
+              .refine((id) => !(FIRST_MEETING_SEGMENTS as readonly string[]).includes(id), {
+                message: `${FIRST_MEETING_SEGMENTS.map((s) => `"${s}"`).join(', ')} are taken by the first meeting itself`,
               }),
             title: z.string().min(1).max(60),
             ask: z.string().min(1).max(300),
@@ -87,6 +132,13 @@ export const LoopManifestSchema = z
         )
         .min(1)
         .max(6),
+      /**
+       * The kickoff's moodboard prompt: what to ask about the look, e.g. "Two or three logos you
+       * love, and one you can't stand" (ADR-055).
+       */
+      moodboard: z.string().min(1).max(200).optional(),
+      /** The first thing Claude makes after the kickoff, in the person's words. */
+      deliverable: z.string().min(1).max(200).optional(),
     }),
     /** What the builder makes between meetings. In a folder loop this is `builder.md` instead. */
     builder: z.string().min(1).max(LOOP_CAPS.builder).optional(),
@@ -193,7 +245,7 @@ export interface ListLoopsOptions {
 }
 
 /**
- * The loops on offer, websites first and then the rest by name. A personal loop with the same
+ * The loops on offer: the open loop, then websites and the other shipped ones, then the rest by name. A personal loop with the same
  * id as a shipped one replaces it. A broken shipped loop throws (it's a bug in the app); a
  * broken personal loop is reported through `onProblem` and skipped.
  */
@@ -215,7 +267,17 @@ export function listLoops(opts: ListLoopsOptions = {}): Loop[] {
       opts.onProblem?.(p, e as Error);
     }
   }
-  const order = ['website', 'event', 'business', 'hobby', 'coaching'];
+  const order = [
+    OPEN_LOOP,
+    'brand',
+    'website',
+    'financial-model',
+    'business',
+    'event',
+    'coaching',
+    'board',
+    'hobby',
+  ];
   const rank = (l: Loop) => (order.includes(l.id) ? order.indexOf(l.id) : order.length);
   return [...byId.values()].sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
 }

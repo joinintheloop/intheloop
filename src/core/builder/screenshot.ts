@@ -4,7 +4,10 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, sep } from 'node:path';
 import type { Browser } from 'playwright';
 import { canonicalize, checkPath } from '../guards/paths.js';
-import { rendered, renderWork } from '../work/render.js';
+import { previewPolicy } from '../starting/preview-policy.js';
+import { coverPage } from '../work/cover.js';
+import { isPlaceholder } from '../work/placeholder.js';
+import { kindOf, rendered, renderWork } from '../work/render.js';
 
 /**
  * Screenshots run in the app process (headless Chromium via Playwright), not in the builder's
@@ -26,7 +29,8 @@ export interface Shot {
 }
 
 let browser: Promise<Browser> | undefined;
-async function getBrowser(): Promise<Browser> {
+/** The one headless Chromium, shared with the phone's stage pictures (src/phone/stage-render.ts). */
+export async function getBrowser(): Promise<Browser> {
   if (!browser) {
     browser = import('playwright').then(({ chromium }) => chromium.launch({ headless: true }));
   }
@@ -68,6 +72,11 @@ export interface SiteServerOptions {
     handle: (path: string, req: IncomingMessage, res: ServerResponse) => boolean;
     inject: string;
   };
+  /**
+   * The loop whose look rendered work takes (ADR-063), when the site isn't in it: a revision
+   * exported to a temp folder for a before/after.
+   */
+  themeFrom?: string;
 }
 
 export function serveSite(
@@ -75,9 +84,13 @@ export function serveSite(
   opts: SiteServerOptions = {},
 ): Promise<{ origin: string; server: Server }> {
   const root = canonicalize(siteDir);
+  // A loop copied from an unreviewed link runs a stranger's page: it may not reach the network.
+  const csp = previewPolicy(join(root, '..'), opts.themeFrom);
   const server = createServer((req, res) => {
+    if (csp) res.setHeader('content-security-policy', csp);
     try {
-      const rel = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+      const url = new URL(req.url ?? '/', 'http://x');
+      const rel = decodeURIComponent(url.pathname);
       if (opts.extras && rel.startsWith('/__inloop/') && opts.extras.handle(rel, req, res)) return;
       const target = canonicalize(join(root, rel.endsWith('/') ? `${rel}index.html` : rel));
       const inside = target.startsWith(root + sep);
@@ -89,6 +102,13 @@ export function serveSite(
         res.writeHead(404).end();
         return;
       }
+      // An image on its own page, so it can be screenshotted like one: a bare SVG document
+      // never finishes a full-page screenshot (ADR-058).
+      if (url.searchParams.has('frame') && kindOf(target) === 'image') {
+        res.writeHead(200, { 'content-type': TYPES['.html']!, 'cache-control': 'no-store' });
+        res.end(framePage(rel));
+        return;
+      }
       // Documents, slide decks and spreadsheets are rendered to pages here, so the stage, pins
       // and before/after screenshots treat them like any other page.
       const asPage = rendered(target);
@@ -96,10 +116,15 @@ export function serveSite(
         ? TYPES['.html']!
         : (TYPES[extname(target)] ?? 'application/octet-stream');
       res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
-      if (asPage || (opts.extras && extname(target) === '.html')) {
+      if (asPage || extname(target) === '.html') {
+        const text = readFileSync(target, 'utf8');
+        // The template's placeholder is never shown as it is: the loop's cover stands in for
+        // it, on the stage, the phone's stage picture and in a browser alike (cover.ts).
         const html = asPage
-          ? renderWork(target, readFileSync(target, 'utf8'))
-          : readFileSync(target, 'utf8');
+          ? renderWork(target, text, { ...(opts.themeFrom && { projectDir: opts.themeFrom }) })
+          : isPlaceholder(text)
+            ? coverPage(opts.themeFrom ?? join(root, '..'))
+            : text;
         if (!opts.extras) {
           res.end(html);
           return;
@@ -124,6 +149,21 @@ export function serveSite(
   });
 }
 
+/** An image alone on a plain page, at its own size up to the window. */
+function framePage(rel: string): string {
+  const src = rel
+    .split('/')
+    .map((p) => encodeURIComponent(p))
+    .join('/');
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#fff}body{display:grid;place-items:center}img{max-width:92vw;max-height:92vh}</style></head><body><img src="${src}" alt=""></body></html>`;
+}
+
+/** The URL path a page is screenshotted at: an image gets its own frame page. */
+export function shotPath(page: string): string {
+  const path = page.split(sep).join('/');
+  return kindOf(path.split('#')[0]!) === 'image' ? `${path}?frame` : path;
+}
+
 /**
  * Something other than Playwright that can screenshot a URL: the Mac app's offscreen WebKit,
  * so the packaged app doesn't need a separate Chromium download. It must load only `url`'s own
@@ -142,6 +182,9 @@ let provider: ScreenshotProvider | undefined;
 export function setScreenshotProvider(p: ScreenshotProvider | undefined): void {
   provider = p;
 }
+export function screenshotProvider(): ScreenshotProvider | undefined {
+  return provider;
+}
 
 export async function screenshotSite(opts: {
   projectDir: string;
@@ -150,6 +193,8 @@ export async function screenshotSite(opts: {
   viewports?: ViewportName[];
   outDir: string;
   label: string;
+  /** The loop whose look the work takes, when `projectDir` is an exported copy (ADR-063). */
+  themeFrom?: string;
 }): Promise<Shot[]> {
   const page = opts.page ?? 'index.html';
   // A deck's slide (`#3`) is part of the URL, not the file.
@@ -158,12 +203,14 @@ export async function screenshotSite(opts: {
   mkdirSync(opts.outDir, { recursive: true });
 
   if (provider) {
-    const { origin, server } = await serveSite(join(opts.projectDir, 'site'));
+    const { origin, server } = await serveSite(join(opts.projectDir, 'site'), {
+      ...(opts.themeFrom && { themeFrom: opts.themeFrom }),
+    });
     const shots: Shot[] = [];
     try {
       for (const viewport of opts.viewports ?? ['mobile', 'desktop']) {
         const buffer = await provider({
-          url: `${origin}/${page.split(sep).join('/')}`,
+          url: `${origin}/${shotPath(page)}`,
           ...VIEWPORTS[viewport],
           fullPage: !opts.selector,
           maxHeight: MAX_SHOT_HEIGHT,
@@ -180,7 +227,9 @@ export async function screenshotSite(opts: {
   }
 
   const b = await getBrowser();
-  const { origin, server } = await serveSite(join(opts.projectDir, 'site'));
+  const { origin, server } = await serveSite(join(opts.projectDir, 'site'), {
+    ...(opts.themeFrom && { themeFrom: opts.themeFrom }),
+  });
   const shots: Shot[] = [];
   try {
     for (const viewport of opts.viewports ?? ['mobile', 'desktop']) {
@@ -191,7 +240,7 @@ export async function screenshotSite(opts: {
         route.request().url().startsWith(`${origin}/`) ? route.continue() : route.abort(),
       );
       const p = await context.newPage();
-      await p.goto(`${origin}/${page.split(sep).join('/')}`, { waitUntil: 'load' });
+      await p.goto(`${origin}/${shotPath(page)}`, { waitUntil: 'load' });
       const path = join(opts.outDir, `${opts.label}-${viewport}.png`);
       const target = opts.selector ? p.locator(opts.selector).first() : undefined;
       const buffer = target

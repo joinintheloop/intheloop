@@ -130,6 +130,49 @@ describe('checking a drafted meeting plan', () => {
     expect(r.errors.join('\n')).toMatch(/reusing its prepared change segment/);
   });
 
+  it('shows a page change live when asked, so beats can point at what changed', () => {
+    const d = good();
+    d.segments[1] = {
+      id: 'change-abc1234',
+      section: 'What changed',
+      title: 'Bigger name',
+      use: 'change-abc1234',
+      live: true,
+      beats: [{ id: 'name', say: 'The name is twice the size now.', at: 'name' }],
+    };
+    const r = checkDraft(base, d, { 'index.html': ['name', 'order'] });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // The change's own page, live, still tied to its commit for "Why this changed".
+    expect(r.script.segments[1]!.stage).toEqual({
+      kind: 'site',
+      page: 'index.html',
+      change: 'abc1234',
+    });
+    // Its anchors are checked on that page like any other.
+    d.segments[1]!.beats = [{ id: 'logo', say: 'Here is the logo.', at: 'logo' }];
+    const bad = checkDraft(base, d, { 'index.html': ['name', 'order'] });
+    expect(!bad.ok && bad.errors.join('\n')).toMatch(/no anchor "logo" on index.html/);
+  });
+
+  it('keeps `live` to page changes', () => {
+    const d = good();
+    d.segments[2] = { ...d.segments[2]!, live: true };
+    d.segments.push({
+      id: 'tour',
+      section: 'What changed',
+      title: 'The page',
+      script: 'Here is the page.',
+      live: true,
+      stage: { kind: 'site' },
+    });
+    const r = checkDraft(base, d);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors.join('\n')).toMatch(/logo: `live` is for a page change/);
+    expect(r.errors.join('\n')).toMatch(/tour: `live` goes with `use`/);
+  });
+
   it('needs the opening first', () => {
     const d = good();
     d.segments.push(d.segments.shift()!);

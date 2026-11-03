@@ -1,0 +1,18 @@
+{
+  "v": 2,
+  "id": "fx-call-work-point",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "work:point",
+    "args": [
+      "crumb",
+      "decks/pitch.slides.md",
+      "9c41e0b2d7a35f18",
+      2,
+      120,
+      340
+    ]
+  }
+}

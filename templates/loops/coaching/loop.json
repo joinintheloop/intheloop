@@ -1,12 +1,16 @@
 {
   "id": "coaching",
-  "label": "Coaching or a goal",
+  "label": "Coaching toward a goal",
   "blurb": "A goal you want to stick with: fitness, a habit, a career move. Regular check-ins and progress.",
+  "card": { "promise": "A goal you’ll actually stick with.", "after": "A simple tracker and your first small step" },
   "tags": [
     "habits",
     "personal"
   ],
   "defaults": {
+    "mode": "coach",
+    "role": "manager",
+    "step": "small",
     "meeting": {
       "lengthMinutes": 15,
       "frequency": "weekly",
@@ -31,6 +35,7 @@
         "title": "Progress",
         "ask": "How will we know it's working in a month?"
       }
-    ]
+    ],
+    "deliverable": "a simple tracker and the first small step, in their words"
   }
 }

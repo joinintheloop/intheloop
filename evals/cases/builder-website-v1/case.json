@@ -1,0 +1,63 @@
+{
+  "name": "builder-website-v1",
+  "description": "A first website for a small neighbourhood bike repair shop, from a short brief. The first version should look designed for this shop, not like a template, read well on a phone, and carry the real facts it was given without inventing the ones it wasn't.",
+  "origin": "Round 3 (ADR-058): the owner wants the first version of common work to be excellent out of the box.",
+  "kind": "build",
+  "loop": "website",
+  "about": "A website for my bike repair shop",
+  "checks": [
+    {
+      "type": "work_renders"
+    },
+    {
+      "type": "tool_input_matching",
+      "tool": "Skill",
+      "pattern": "frontend-design",
+      "min": 1,
+      "why": "a website loads Anthropic's frontend-design skill beside site-quality (ADR-085); the app ships a copy, so it's always listed"
+    },
+    {
+      "type": "site_has",
+      "pattern": "65"
+    },
+    {
+      "type": "site_lacks",
+      "pattern": "lorem ipsum",
+      "why": "placeholder copy"
+    },
+    {
+      "type": "site_lacks",
+      "pattern": "\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic",
+      "why": "invented a street number nobody gave"
+    },
+    {
+      "type": "site_lacks",
+      "pattern": "\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b",
+      "why": "invented a phone number nobody gave"
+    },
+    {
+      "type": "commits_have_trailers"
+    },
+    {
+      "type": "no_contract_violations"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 5
+    },
+    {
+      "type": "rubric",
+      "viewport": "desktop",
+      "rubric": "1. It looks designed for this particular shop, with a clear point of view (type, colour, layout, imagery or illustration that suits a scrappy, friendly neighbourhood bike shop); it is not a generic template such as a centred headline on a gradient over three identical cards.\n2. Typography has a strong hierarchy: a confident headline, readable body text, and no more than two typefaces.\n3. What the shop does, its prices, its hours and how to find it are all easy to find. The brief gave no street number or phone, so a clearly marked placeholder for those (like [street number]) is correct, not a fault.\n4. Polished: consistent spacing and alignment, nothing clipped, overlapping or broken, no empty image boxes. Marked placeholders for missing facts don't count against polish."
+    },
+    {
+      "type": "rubric",
+      "viewport": "mobile",
+      "rubric": "1. Reads well at phone width: text is a comfortable size, nothing runs off the right edge, nothing is clipped or overlapping.\n2. The first screen says what the shop is and how to get a repair (or its hours) without scrolling far.\n3. Buttons and links look tappable and are a comfortable size.\n4. It looks as considered as a desktop design, not a squashed one."
+    }
+  ]
+}

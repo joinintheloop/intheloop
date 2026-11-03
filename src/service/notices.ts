@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Notice, ProjectSummary } from '../app/shared/ipc.js';
+import type { ElsewhereCard, Notice, ProjectSummary } from '../app/shared/ipc.js';
 import { projectLink, sessionLink } from '../core/links.js';
 
 /**
@@ -157,4 +157,55 @@ export class NudgeLedger {
       return {};
     }
   }
+}
+
+/**
+ * Work done on another Mac came in (ADR-091): "Sam's Mac finished the work from Tuesday's
+ * meeting". It's a nudge like a build notice, so the same limit holds: at most one a day per
+ * loop, none on a day its meeting is booked, and it replaces that loop's build notice.
+ */
+export function elsewhereNotice(
+  p: ProjectSummary,
+  card: Pick<ElsewhereCard, 'headline' | 'summary'>,
+  now: Date,
+  lastNudgeDay?: string,
+): BuildNoticeDecision {
+  const today = localDay(now);
+  if (lastNudgeDay === today) return { reason: 'already-today' };
+  if (p.nextMeeting) {
+    const next = new Date(p.nextMeeting);
+    if (next.getTime() > now.getTime() && localDay(next) === today)
+      return { reason: 'meeting-today' };
+  }
+  return {
+    notice: {
+      id: buildNoticeId(p.name),
+      project: p.name,
+      title: p.title || p.name,
+      body: `${card.headline}: ${card.summary}. A quick catch-up shows you what changed.`,
+      link: projectLink(p.name),
+    },
+    day: today,
+  };
+}
+
+export const jobsNoticeId = (project: string): string => `jobs:${project}`;
+
+/**
+ * Claude finished looking into things after the meeting ended (ADR-093): one notice per meeting,
+ * once nothing of it is still being looked into. It's the meeting's own follow-through, which the
+ * person asked for in the meeting, so it isn't held to the build's once-a-day nudge limit; it has
+ * its own id, so it never replaces a build notice, and a later meeting's replaces it.
+ */
+export function jobsNotice(project: string, title: string, filed: number): Notice {
+  return {
+    id: jobsNoticeId(project),
+    project,
+    title: title || project,
+    body:
+      filed === 1
+        ? 'Claude finished looking into a question from your meeting. It’s in your notes for next time.'
+        : `Claude finished looking into ${filed} questions from your meeting. They’re in your notes for next time.`,
+    link: projectLink(project),
+  };
 }

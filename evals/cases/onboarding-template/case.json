@@ -1,0 +1,70 @@
+{
+  "name": "onboarding-template",
+  "description": "A template kickoff (Logo and brand): the host suggests the template's role (a coworker, stored as collaborator) on the card and its step size in words, asks what they like the look of with the template's moodboard prompt, fills the charter, and plans the template's first deliverable (logo directions).",
+  "origin": "ADR-055. The owner: \"there are some loop template ideas to help with cold start\".",
+  "kind": "meeting",
+  "loop": "brand",
+  "about": "A logo for my bakery, Crumb & Co. We open on Main Street in March.",
+  "script": {
+    "turns": [
+      "Yes. It's a small sourdough bakery for the neighbourhood.",
+      "Warm, honest and a bit old-fashioned. It'll be on the shop sign, the bags and Instagram.",
+      "I love Tartine's bags and the old enamel signs on Main Street. I can't stand anything that looks like a tech startup.",
+      "The sign maker needs the files by February 20. It's done when the sign is ordered.",
+      "Yes, that's right.",
+      "Make the directions between meetings and show them to me on the sign and the bags. Every two days, 20 minutes is fine.",
+      "Thursday at 9am.",
+      "Yes, Thursday at 9.",
+      "Yes."
+    ],
+    "choices": [
+      "collaborator"
+    ],
+    "confirmations": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "role_is",
+      "role": "collaborator"
+    },
+    {
+      "type": "host_says",
+      "pattern": "logos?|brands?",
+      "why": "the template's moodboard prompt asks about logos or brands they love"
+    },
+    {
+      "type": "charter_matching",
+      "field": "look",
+      "pattern": "tartine|enamel"
+    },
+    {
+      "type": "charter_matching",
+      "pattern": "feb"
+    },
+    {
+      "type": "task_matching",
+      "pattern": "direction|logo"
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "ended_in",
+      "phase": "ended"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

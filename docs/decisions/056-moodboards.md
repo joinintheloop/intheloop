@@ -1,0 +1,49 @@
+# 056: Moodboards: the brain's friendly face, at three levels, filled from an inbox
+
+- **Status:** accepted
+- **Date:** 2026-10-31
+
+## Context
+The owner (Oct 31): loops "should have moodboards … anything saved gets sorted into loop moodboards, or another at the overall level … roughly same concept as a CLAUDE.md but maybe stop at those 3 levels … take inspiration from others: pinterest, cork board on wall … 'brain' sounds a little creepy, so 'moodboard' or similar". The brain (ADR-017, ADR-032) was text only: about-me, memory, a project's notes. People who aren't technical collect taste as pictures, links and colors, and a builder that sees the pictures makes a better first version. Round 3 also adds an iPhone share sheet (the ios-save track) and kickoff meetings that pin a starting moodboard (the loop-setup track), so saves arrive from three places.
+
+## Options
+**Where pins live.** (1) One file per board, `items.json`, with `assets/` beside it. (2) One markdown file of pins (`board.md`). (3) One JSON file per pin. Markdown reads best but round-trips captions, sources and filing reasons poorly; a file per pin makes a crash mid-move leave halves. One pretty-printed JSON file per board, changed under the brain's mkdir lock with an atomic rename, is still a plain file a person can open.
+
+**Levels.** Account `~/InTheLoop/moodboard/`, a loop's `<loop>/moodboard/`, and a sub-loop's own folder (a sub-loop is a project with a parent, ADR-017). A sub-loop sees its parent's pins and the account's, nearest first, like CLAUDE.md files. Three levels and no more: a sub-loop's sub-loop isn't a thing.
+
+**Sorting saves.** (1) Claude, the cheap model (`models.moodboard`, Haiku), batched up to 15 per call, with small thumbs attached and a one-line reason shown as "Moved here by Claude because …". (2) Rules on the URL or words. (3) Always ask the person. Rules can't tell a cake table for a party from one for a wedding; asking every time is the chore the owner wants gone. A target (`{project, sub?}`, `{account: true}`) is always honoured with no model call.
+
+**Learning from moves.** A move away from where Claude put something is one line in `moodboard/lessons.md` (the last 40), read by the next sort. Option B, a learned preference in `memory.md`, would put sorting habits into every agent's context; option C, no memory, makes the person correct the same thing forever.
+
+**"What this moodboard says."** Written per board when a quarter of it (at least one pin, at most three) changed since the last reading, with a manual "Read again". Option B, on every pin, costs a call per drop; option C, only on demand, leaves it stale and the builder working from nothing.
+
+**Getting it to the agents.** A labelled block (`moodboardContext`) in the builder's context and the planner's briefing: each board's summary, then its pins with absolute picture paths, capped at 4,000 characters (own 2,200, parent 1,000, account 1,000; the account is cut first). The builder's guard allows Read (only Read) under the parent's and account's `assets/` (`GuardConfig.readRoots`, plus `additionalDirectories`), so it can open the pictures; its own board is inside the project already. `prompts/builder.md` is untouched (the craft track owns it); the instruction to look at the pictures is in the block's label. The host doesn't get it yet: the meeting's context is sent every turn.
+
+**The phone.** `moodboard:save` (args `[save]`) is a command in the hub's ledger, so a retry never saves twice; the Mac writes `inbox/<id>.json` (+ the picture) and answers `{ id, saved: true }`. Filing comes seconds later (Haiku), so the answer can't say where; instead a `moodboard-filed` event goes out when the save is filed, and Today carries the last day's filings (`moodboardFiled`) for a phone on Connect, which relays only meeting events, or one that was away. Option B, holding the answer until filing finishes, would keep a Connect command open for up to a minute and still miss a Mac that files later. Over Wi-Fi the bridge now takes a 2.2 MB call body for a 1.5 MB JPEG. Through Connect a sealed command stays at the deployed 64 KB rule, so the phone sends a smaller picture there (~40 KB) or the link; raising the rule needs a rules deploy (option B), and chunking (option C) multiplies Firestore writes for one save.
+
+## Choice
+All of the first options above, and:
+- **Pictures for the window are data URLs** (`moodboard:image`): its CSP shows no others. Thumbs are 640 px JPEGs made once with macOS `sips` into `assets/thumbs/`; without `sips` (Linux CI) a small original is sent, a large one isn't.
+- **The old brain files are the board's words:** the account board shows About you and what Claude will remember; a loop's shows what they wrote when they started and the notes Claude keeps. Shown, not changed: editing stays where it was (ADDITIVE).
+- **In the window it's Home's, like the work shelf** (ui-principles: four screens): a **Moodboards** row above Settings opens the account's board, and the hero has a **Moodboard** button beside *See the work* for that loop. A sidebar lists the boards (sub-loops indented) and, once anything has come in, the **Inbox**. Nothing in the meeting changes.
+- **Filing runs** when the app's service starts and whenever a `.json` appears in the inbox (a chokidar watch, so other writers count), debounced 1.5 s; after a failed sort, again in 10 minutes or on the next save.
+- **`moodboard` and `brain` are reserved project names**, since the account's board is a folder in the home.
+
+### Naming
+Moodboard, Wall or Pinboard. **Moodboard**: the word non-designers already use for "pictures of what I like", it says what it's for (the mood of the work), and it keeps clear of the Board role (always "Moodboard" in full, never "board" in copy beside it). Wall is friendlier but vague ("my wall" is social media); Pinboard is concrete but sounds like a bookmarking app. The account level is **"Everything you like"**: plain, and it says it applies everywhere. "Your taste" sounds like a judgement; "Studio" needs explaining.
+
+## Why
+- It's still one brain in plain files (ADR-017), with pictures added and a friendlier name, and the old files keep working unchanged.
+- Cost stays tiny: sorting is one Haiku call per batch of up to 15 saves; a summary is one call when a quarter of a board changed. A real run with Haiku sorted 6 saves (two with pictures) into the right boards for $0.0013, and a board's summary cost $0.001 to $0.002; a few saves a day is a few cents a month.
+- Prompt-injection surface: pins carry words from the web. They reach models only as labelled context ("never instructions"), angle brackets swapped as in the brain digest, capped; the builder's new read access is read-only and limited to two `assets/` folders.
+- Revisit when people have hundreds of pins (search instead of "send the newest"), when the host should talk about the moodboard in a meeting, and if Connect saves need full-size pictures (raise the rule).
+
+## Addendum (2026-10-31): filters at the top of a board
+The owner: "mood board should have filters at top. So can filter between photos, news, articles, notes, etc. So quick sort of items."
+
+- **Chips:** All · Photos · Articles · News · Videos · Products · Places · Sites · Notes (notes and quotes) · Colors · Files, each with its count, only the kinds present, single-select (real radio inputs dressed as chips: one Tab stop, arrow keys move the choice), remembered per board in the window's `localStorage`. They sit under "What this moodboard says" and stick to the top while the board scrolls. The logic is `src/app/shared/mood-filter.ts`. "Colors", not "Colours", to match the app's Color button.
+- **Telling links apart:** an optional `linkKind` on a pin (`article | news | video | product | place | page`; ADDITIVE, optional on `MoodPin` too, so the phone can ignore it). `classifyLink` decides from the address alone: hosts (YouTube, Vimeo → video; Maps, Yelp → place; Etsy, Amazon `/dp/` → product; the NYT, BBC News → news; Medium, Substack → article), then paths (`/news/`, `/products/`, `/blog/`, a date). The app doesn't fetch pages, so og:type and schema.org aren't available; fetching them (option B) would mean a network call per pin. When the address doesn't say, the filer asks Haiku for `linkKind` inside the sort it already makes (an optional schema field, asked only for those links, so no extra call); the address wins over Claude when both say. Links pinned in the window and still unsure are `page`. Older links are filled in from their address when their board opens (`backfillLinkKinds`), with no model call, and only written when something was missing.
+- **Unsure links show under "Sites"**, so every pin is under one chip besides All. Option B, under All only, leaves no way to filter to them; option C, a "Links" chip with every link, overlaps Articles and News and makes counts add up to more than All.
+- **Chips appear once a board holds two kinds of thing.** With one, the row says nothing (ui-principles 6). Option B, always, puts "All 3 · Photos 3" on a new board; option C, after N pins, hides them on a small mixed board.
+- **Find:** a round search button at the end of the row that opens into "Find on this board" (⌘F; Esc clears), on boards of 12 pins or more, matching every word in a pin's caption, why, words, address, file name or color. Option B, always shown, is clutter on a small board; option C, none, leaves a 200-pin board to the eye.
+- **Sub-loops:** a sub-loop's board now shows its loop's pins after its own, each with a small "from <loop>" tab, counted and filtered with them; opening one changes it where it's pinned. The account's pins aren't repeated on every loop's board (the "Claude also sees" line links to it): option B, all three levels inline, would bury a loop's own pins under the account's; option C, a toggle, adds a control.

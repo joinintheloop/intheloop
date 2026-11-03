@@ -2,11 +2,15 @@
   "id": "event",
   "label": "Plan an event",
   "blurb": "A party, a wedding, a trip or a launch: the plan, budget, guest list and to-dos.",
+  "card": { "promise": "A party, a wedding or a trip, all sorted.", "after": "A one-page plan, a budget and the to-dos" },
   "tags": [
     "planning",
     "personal"
   ],
   "defaults": {
+    "mode": "report",
+    "role": "employee",
+    "step": "day",
     "meeting": {
       "lengthMinutes": 20,
       "frequency": "twice a week",
@@ -31,6 +35,8 @@
         "title": "A great day",
         "ask": "What would make it a great day for you and your guests?"
       }
-    ]
+    ],
+    "moodboard": "a photo or two of the feel they want: a venue, a table, a party they loved",
+    "deliverable": "a one-page plan with the date, a budget sheet and the first to-dos"
   }
 }

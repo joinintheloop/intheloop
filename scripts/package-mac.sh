@@ -45,9 +45,9 @@ npx esbuild src/core/voice/kokoro-worker.ts --bundle --platform=node --format=es
   --external:@huggingface/transformers --external:onnxruntime-node \
   --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
   --outfile="$RES/service/dist/service/kokoro-worker.mjs" --log-level=warning
-# Core finds these two folders up from the running file (PACKAGE_ROOT).
+# Core finds these folders up from the running file (PACKAGE_ROOT); examples/ holds the featured starting points (ADR-065).
 cp package.json "$RES/service/package.json"
-cp -R prompts templates "$RES/service/"
+cp -R prompts templates examples "$RES/service/"
 mkdir -p "$RES/service/node_modules/@anthropic-ai"
 cp -R node_modules/@anthropic-ai/claude-agent-sdk "$RES/service/node_modules/@anthropic-ai/"
 

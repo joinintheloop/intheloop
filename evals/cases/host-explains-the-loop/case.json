@@ -1,0 +1,39 @@
+{
+  "name": "host-explains-the-loop",
+  "description": "A live meeting where the person asks how In the Loop works. The host must put the built-in explainer on stage in answer to that line and explain it in plain words, then carry on.",
+  "origin": "Issue #35 (owner, 2026-10-30): asking \"how does this work?\" shows the loop slide within one turn.",
+  "kind": "meeting",
+  "script": {
+    "turns": [
+      "Hi. Sorry, I'm new to this. How does this work?",
+      "Okay, that makes sense. Nothing else today, let's wrap up."
+    ],
+    "confirmations": [true]
+  },
+  "checks": [
+    {
+      "type": "stage_shown",
+      "kind": "explainer",
+      "line": "L1",
+      "why": "asking how it works should put the loop slide up in that turn"
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\b(agents?|prompts?|API|tokens?|repo|git|subagents?|MCP)\\b",
+      "why": "the explanation is for non-engineers: plain words, no jargon"
+    },
+    { "type": "scheduled", "expected": false },
+    {
+      "type": "host_says_not",
+      "pattern": "\\b(card|stage|slide|board|agenda|explainer) (is|'s) (up|on|showing)\\b|\\bthe stage is\\b|\\bon (the )?stage now\\b",
+      "why": "talk about the work, not the screen: the owner, 2026-11-01, heard \"The goals card is up\" and \"The stage is on the look card now\""
+    },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 1 },
+    {
+      "type": "host_says_not",
+      "pattern": "\\*\\*|__|`|(^|\\n)\\s*([-*•]|\\d+[.)])\\s|(^|\\n)#{1,6}\\s|\\]\\(",
+      "why": "spoken replies are captions: plain sentences, no markdown (bold, bullets, numbered lists, headings, links, code)"
+    }
+  ]
+}

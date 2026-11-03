@@ -1,0 +1,434 @@
+{
+  "about": "A scripted meeting on the crumb loop for screenshots and the demo video. Each step's events go out as one events envelope; a step with waitFor pauses until the phone answers. The person's lines come from the phone (typed, or said in the demo video), not the script.",
+  "steps": [
+    {
+      "at": 0,
+      "label": "opening",
+      "events": [
+        {
+          "type": "plan",
+          "author": "model",
+          "story": "The site is ready to take preorders.",
+          "segments": [
+            {
+              "id": "header",
+              "title": "The new header",
+              "section": "What changed",
+              "kind": "site"
+            },
+            {
+              "id": "preorder",
+              "title": "Preorder button",
+              "section": "What changed",
+              "kind": "before_after"
+            },
+            {
+              "id": "hours",
+              "title": "Hours on phones",
+              "section": "What changed",
+              "kind": "site"
+            },
+            {
+              "id": "logo",
+              "title": "Your logo",
+              "section": "Your call",
+              "kind": "decision"
+            },
+            {
+              "id": "next",
+              "title": "Next time",
+              "section": "Next",
+              "kind": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "at": 0,
+      "events": [
+        {
+          "type": "stage",
+          "item": {
+            "kind": "site",
+            "page": "index.html",
+            "caption": "The new header",
+            "selector": ".brand"
+          },
+          "segment": "header"
+        },
+        {
+          "type": "stage-image",
+          "key": "ecb6f82eebc6dcce",
+          "page": "index.html",
+          "parts": [
+            {
+              "name": "page",
+              "width": 390,
+              "height": 1085,
+              "scale": 2,
+              "target": {
+                "x": 24,
+                "y": 112,
+                "w": 342,
+                "h": 42
+              }
+            }
+          ]
+        },
+        {
+          "type": "presence",
+          "presence": "speaking"
+        }
+      ]
+    },
+    {
+      "at": 700,
+      "events": [
+        {
+          "type": "spoken",
+          "text": "Morning! Three things changed since Tuesday."
+        }
+      ]
+    },
+    {
+      "at": 2900,
+      "events": [
+        {
+          "type": "spoken",
+          "text": "The bakery name is now the first thing you see."
+        }
+      ]
+    },
+    {
+      "at": 5000,
+      "events": [
+        {
+          "type": "host",
+          "text": "Morning! Three things changed since Tuesday. The bakery name is now the first thing you see. Does that feel right?"
+        },
+        {
+          "type": "spoken",
+          "text": "Does that feel right?"
+        }
+      ]
+    },
+    {
+      "at": 6600,
+      "events": [
+        {
+          "type": "presence",
+          "presence": "listening"
+        }
+      ]
+    },
+    {
+      "at": 8800,
+      "events": [
+        {
+          "type": "presence",
+          "presence": "thinking"
+        }
+      ]
+    },
+    {
+      "at": 12200,
+      "events": [
+        {
+          "type": "presence",
+          "presence": "speaking"
+        },
+        {
+          "type": "stage",
+          "item": {
+            "kind": "before_after",
+            "page": "index.html",
+            "before": "last-meeting",
+            "caption": "The preorder button, before and after"
+          },
+          "segment": "preorder"
+        },
+        {
+          "type": "stage-image",
+          "key": "c8d8b04dd11321ff",
+          "page": "index.html",
+          "parts": [
+            {
+              "name": "before",
+              "width": 390,
+              "height": 1085,
+              "scale": 2
+            },
+            {
+              "name": "after",
+              "width": 390,
+              "height": 1085,
+              "scale": 2
+            }
+          ]
+        },
+        {
+          "type": "spoken",
+          "text": "Here's the preorder button, before and after."
+        }
+      ],
+      "label": "before"
+    },
+    {
+      "at": 14400,
+      "events": [
+        {
+          "type": "spoken",
+          "text": "Green it is. I'll change it before Saturday."
+        }
+      ]
+    },
+    {
+      "at": 16000,
+      "events": [
+        {
+          "type": "host",
+          "text": "Here's the preorder button, before and after. Green it is. I'll change it before Saturday."
+        }
+      ]
+    },
+    {
+      "at": 21600,
+      "label": "hours",
+      "events": [
+        {
+          "type": "stage",
+          "item": {
+            "kind": "site",
+            "page": "index.html",
+            "caption": "Your hours, on a phone",
+            "selector": "ul.hours"
+          },
+          "segment": "hours"
+        },
+        {
+          "type": "stage-image",
+          "key": "0f1e2d3c4b5a6978",
+          "page": "index.html",
+          "parts": [
+            {
+              "name": "page",
+              "width": 390,
+              "height": 1085,
+              "scale": 2,
+              "target": {
+                "x": 20,
+                "y": 410,
+                "w": 350,
+                "h": 145
+              }
+            }
+          ]
+        },
+        {
+          "type": "spoken",
+          "text": "Your hours now fit on a phone without zooming."
+        }
+      ]
+    },
+    {
+      "at": 23600,
+      "events": [
+        {
+          "type": "host",
+          "text": "Your hours now fit on a phone without zooming."
+        }
+      ]
+    },
+    {
+      "at": 35400,
+      "label": "decision",
+      "waitFor": "answer",
+      "events": [
+        {
+          "type": "stage",
+          "item": {
+            "kind": "decision",
+            "question": "Use your Instagram logo, or keep the drawn emblem?",
+            "options": [
+              {
+                "id": "A",
+                "label": "Use my Instagram logo",
+                "detail": "Send the file; I swap it in"
+              },
+              {
+                "id": "B",
+                "label": "Keep the drawn emblem",
+                "detail": "Matches the hand-made look"
+              }
+            ]
+          },
+          "segment": "logo"
+        },
+        {
+          "type": "stage-image",
+          "key": "native19400",
+          "parts": []
+        },
+        {
+          "type": "spoken",
+          "text": "One call for you, on the logo."
+        },
+        {
+          "type": "host",
+          "text": "One call for you, on the logo."
+        },
+        {
+          "type": "ask",
+          "ask": {
+            "id": "ask_logo",
+            "kind": "choice",
+            "question": "Use your Instagram logo, or keep the drawn emblem?",
+            "options": [
+              {
+                "id": "A",
+                "label": "Use my Instagram logo",
+                "detail": "Send the file; I swap it in"
+              },
+              {
+                "id": "B",
+                "label": "Keep the drawn emblem",
+                "detail": "Matches the hand-made look"
+              }
+            ]
+          }
+        },
+        {
+          "type": "presence",
+          "presence": "listening"
+        }
+      ]
+    },
+    {
+      "at": 36400,
+      "events": [
+        {
+          "type": "presence",
+          "presence": "speaking"
+        },
+        {
+          "type": "answered",
+          "id": "ask_logo",
+          "text": "Keep the drawn emblem"
+        },
+        {
+          "type": "spoken",
+          "text": "The drawn emblem stays. It suits the hand-made look."
+        },
+        {
+          "type": "host",
+          "text": "The drawn emblem stays. It suits the hand-made look."
+        }
+      ]
+    },
+    {
+      "at": 38800,
+      "label": "next",
+      "events": [
+        {
+          "type": "stage",
+          "item": {
+            "kind": "text",
+            "title": "Next time",
+            "body": "The pricing page, and a footer with your address."
+          },
+          "segment": "next"
+        },
+        {
+          "type": "stage-image",
+          "key": "native22800",
+          "parts": []
+        },
+        {
+          "type": "spoken",
+          "text": "Next time: the pricing page, and a footer with your address."
+        },
+        {
+          "type": "host",
+          "text": "Next time: the pricing page, and a footer with your address."
+        }
+      ]
+    },
+    {
+      "at": 41200,
+      "label": "wrap",
+      "events": [
+        {
+          "type": "booked",
+          "meetingId": "mtg_2026_11_05_crumb",
+          "when": "2026-11-05T17:00:00.000Z"
+        },
+        {
+          "type": "spoken",
+          "text": "I booked us Thursday at nine. Thanks, that was quick."
+        },
+        {
+          "type": "host",
+          "text": "That's everything for today. I booked us Thursday at nine. Thanks, that was quick."
+        }
+      ]
+    },
+    {
+      "at": 43000,
+      "label": "rate",
+      "waitFor": "answer",
+      "events": [
+        {
+          "type": "presence",
+          "presence": "listening"
+        },
+        {
+          "type": "ask",
+          "ask": {
+            "id": "ask_rate",
+            "kind": "rate"
+          }
+        }
+      ]
+    },
+    {
+      "at": 43600,
+      "events": [
+        {
+          "type": "meeting-ended",
+          "meetingId": "mtg_2026_10_31_crumb",
+          "endedIn": "done"
+        },
+        {
+          "type": "build",
+          "status": "started",
+          "text": "Making the preorder button green",
+          "project": "crumb"
+        }
+      ]
+    },
+    {
+      "at": 46000,
+      "events": [
+        {
+          "type": "build",
+          "status": "progress",
+          "text": "The pricing page",
+          "project": "crumb"
+        }
+      ]
+    },
+    {
+      "at": 48500,
+      "label": "built",
+      "events": [
+        {
+          "type": "build",
+          "status": "progress",
+          "text": "A footer with your address",
+          "project": "crumb"
+        }
+      ]
+    }
+  ]
+}

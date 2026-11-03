@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "id": "fx-result-error",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-bad",
+    "ok": false,
+    "error": {
+      "message": "The phone can't do that."
+    }
+  }
+}

@@ -2,12 +2,16 @@
   "id": "website",
   "label": "Build a website",
   "blurb": "A site for a business, an event or yourself. Claude builds it; you react to it.",
+  "card": { "promise": "A site that looks like you, built for you.", "after": "A home page to click through, phone and laptop" },
   "tags": [
     "site",
     "business",
     "personal"
   ],
   "defaults": {
+    "mode": "report",
+    "role": "employee",
+    "step": "day",
     "meeting": {
       "lengthMinutes": 25,
       "frequency": "every 2 days",
@@ -27,6 +31,8 @@
         "title": "What done looks like",
         "ask": "What would make this a success, and what must be on it?"
       }
-    ]
+    ],
+    "moodboard": "two or three sites they love the look of (any kind, not just in their field), and one they don’t",
+    "deliverable": "a home page they can click through, on a phone and a laptop"
   }
 }

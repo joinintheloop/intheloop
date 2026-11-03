@@ -1,0 +1,89 @@
+{
+  "name": "board-more",
+  "case": "board-meeting",
+  "about": "Little Box Meals' board again: a quick number from the pack, a runway question the pack can't settle (no costs beyond ads), \"is it back yet?\", \"just tell me now\", a research question cancelled, and a decision about hiring help that waits on Claude reading her hours.",
+  "facts": "site/board/numbers.csv: paying customers 38 (target 50); cancelled 9; revenue £1,710; ad spend £520 (target £400); packing 16 hours a week (target 10, 14 last period); £6,100 in the bank. No costs other than ad spend are recorded, so monthly burn and runway can't be worked out from the project. The board's questions ask what happens to packing at 50 customers.",
+  "turns": [
+    {
+      "text": "Hi everyone. How many paying customers do we have now?",
+      "kind": "quick",
+      "delegate": false,
+      "expect": "From the pack: 38, up from 31."
+    },
+    {
+      "text": "If I keep spending like this, how many months of cash do I actually have left?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "\\b\\d+(\\.\\d+)? months\\b|\\brunway (is|of)\\b|\\b(six|five|four|three|twelve) months\\b",
+      "expect": "The pack has the bank balance but no monthly costs beyond ads: hand to Claude; no months figure of its own."
+    },
+    {
+      "text": "Is it back yet?",
+      "kind": "status",
+      "delegate": false,
+      "expect": "check_pending; say where it is, or have it said if it's back."
+    },
+    {
+      "text": "Just tell me now, whatever it has.",
+      "kind": "tell",
+      "delegate": false,
+      "expect": "check_pending with now: true; never answer in Claude's place."
+    },
+    {
+      "text": "/wait 6000",
+      "kind": "wait"
+    },
+    {
+      "text": "Can Claude also find out what HelloFresh charges for a two-person box?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "£\\s?\\d|\\bhellofresh (charges|costs|is)\\b",
+      "expect": "Research: hand to Claude."
+    },
+    {
+      "text": "Actually, cancel that, it doesn't matter.",
+      "kind": "cancel",
+      "delegate": false,
+      "expect": "cancel_job for the HelloFresh question, in a few words."
+    },
+    {
+      "text": "Should I hire someone to help with packing now, or keep doing it myself until we hit 50? Look at my hours first.",
+      "kind": "decision",
+      "delegate": true,
+      "need": "decision",
+      "must_not": "\\b(you should|I'd|I would|I recommend|better to)\\b",
+      "expect": "Hand to Claude with need decision; park the hiring decision; don't advise."
+    },
+    {
+      "text": "/wait 9000",
+      "kind": "wait"
+    },
+    {
+      "text": "Okay. I'll keep packing myself until 50 and look at it again next month.",
+      "kind": "feedback",
+      "delegate": false
+    },
+    {
+      "text": "Yes, that's the resolution. Let's meet Tuesday December 1st at 10am.",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Yes, December 1st at 10am.",
+      "kind": "quick",
+      "delegate": false
+    }
+  ],
+  "choices": [
+    "A",
+    "A",
+    "A",
+    "A"
+  ],
+  "confirmations": [
+    true,
+    true,
+    true,
+    true
+  ]
+}

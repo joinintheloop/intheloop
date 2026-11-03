@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { AudioDevices, AudioStatus, InLoopApi, MediaApi, UiEvent } from '../../shared/ipc';
+import { isMissingDevice } from './audio-state';
 import { Mic } from './mic';
 
 /**
@@ -131,22 +132,47 @@ export const cameraPrefs = {
   set deviceId(v: string) {
     store.set('inloop.cameraId', v);
   },
+  /** The saved camera's name, to say which one isn't connected when it's gone. */
+  get name() {
+    return store.get('inloop.cameraName');
+  },
+  set name(v: string) {
+    store.set('inloop.cameraName', v);
+  },
 };
 
 let cameraGen = 0;
 
 /**
+ * Set when the saved camera wasn't there and the system's own camera started instead, so the
+ * window can say so. The saved choice stays: plug it back in and it's used again.
+ */
+export const cameraRoute = { fellBack: false };
+
+/**
  * The camera stream, shared by the pre-join tile and the meeting's self-view. A request that
  * finishes after `stopCamera()` releases its stream instead of leaving the camera on unseen.
+ * A saved camera that's unplugged is retried as the system camera rather than failing every
+ * time (Codex 14).
  */
 export async function startCamera(): Promise<MediaStream> {
   if (camera?.active) return camera;
   const gen = ++cameraGen;
   const id = cameraPrefs.deviceId;
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: id ? { deviceId: { exact: id } } : { width: 1280, height: 720 },
-    audio: false,
-  });
+  const open = (deviceId: string) =>
+    navigator.mediaDevices.getUserMedia({
+      video: deviceId ? { deviceId: { exact: deviceId } } : { width: 1280, height: 720 },
+      audio: false,
+    });
+  let stream: MediaStream;
+  try {
+    stream = await open(id);
+    cameraRoute.fellBack = false;
+  } catch (err) {
+    if (!id || !isMissingDevice(err as Error)) throw err;
+    stream = await open('');
+    cameraRoute.fellBack = true;
+  }
   if (gen !== cameraGen) {
     for (const t of stream.getTracks()) t.stop();
     throw new Error('camera request cancelled');
@@ -161,11 +187,22 @@ export function stopCamera(): void {
   camera = null;
 }
 
+/**
+ * The cameras, listed whether or not one has started (names need camera access first; until
+ * then each is "Camera").
+ */
 export async function cameras(): Promise<{ id: string; name: string }[]> {
-  const all = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-  return all
-    .filter((d) => d.kind === 'videoinput')
-    .map((d) => ({ id: d.deviceId, name: d.label || 'Camera' }));
+  const all = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? [];
+  // Before camera access WebKit hides the ids too (all ''), so those collapse to one entry.
+  const found = all.filter(
+    (d, i) =>
+      d.kind === 'videoinput' &&
+      all.findIndex((o) => o.kind === 'videoinput' && o.deviceId === d.deviceId) === i,
+  );
+  return found.map((d, i) => ({
+    id: d.deviceId,
+    name: d.label || (found.length > 1 ? `Camera ${i + 1}` : 'Camera'),
+  }));
 }
 
 /** The native app's account control (ADR-002); absent in Electron. */

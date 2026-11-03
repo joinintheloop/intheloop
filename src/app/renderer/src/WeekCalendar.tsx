@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CalendarEvent, ProjectSummary } from '../../shared/ipc';
+import { formatRange, formatSpan, formatTime } from '../../shared/when';
+import { OpenO } from './brand';
 import {
   addDays,
   fitToWidth,
@@ -9,22 +11,25 @@ import {
   placeCard,
   startOfDay,
   startOfWeek,
+  visibleHours,
 } from './calendar-layout';
+import { ChevronIcon } from './icons';
 
 /**
  * The week on Home: meetings by time of day, and the stretches Claude spent building between
- * them. The whole day is there and scrolls, opening on the useful part (now, or the week's first
- * meeting). Meetings that overlap sit side by side; building is a faint band behind the day.
+ * them. Compact (the owner's "calendar" call): only the hours around the week's meetings, builds
+ * and now, so a quiet week isn't a wall of empty rows; when that's still taller than the space,
+ * it scrolls and opens on the useful part (now, or the week's first meeting). Meetings that overlap sit side by side; building is a faint band behind the day.
+ * Events use Home's one status vocabulary (H4), so there's no legend to read: amber is ready for
+ * you, pine is Claude working towards it, grey is booked or held. Each event's name says its full
+ * date and time to VoiceOver (Codex 37), which the columns only say to the eye.
  */
 
 const HOUR_PX = 48;
-const DAY_PX = 24 * HOUR_PX;
 /** The shortest a meeting card is drawn, so its name and time fit. */
 const CARD_MIN_PX = 38;
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
-const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const time = (iso: string) => formatTime(iso);
 
 export function WeekCalendar({
   week,
@@ -46,15 +51,31 @@ export function WeekCalendar({
   }, []);
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const byName = new Map(projects.map((p) => [p.name, p]));
-  // Pixels from the top of the day, by the clock (so a daylight saving day still lines up);
-  // the end of the day is the bottom.
+  // The hours shown, from `first` to `last` (exclusive), and how tall that is.
+  const { from: first, to: last } = visibleHours(week, events, now);
+  const HOURS = Array.from({ length: last - first }, (_, i) => first + i);
+  const DAY_PX = (last - first) * HOUR_PX;
+  // Pixels from the top of the hours shown, by the clock (so a daylight saving day still lines
+  // up); the end of the day is the bottom. Anything outside the hours shown sits at an edge.
   const y = (t: number, dayEnd: number) => {
     if (t >= dayEnd) return DAY_PX;
     const d = new Date(t);
-    return ((d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 60) * HOUR_PX;
+    const h = (d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 60;
+    return Math.max(0, Math.min(DAY_PX, (h - first) * HOUR_PX));
   };
   const today = startOfDay(new Date(now)).getTime();
-  const label = `${days[0]!.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })} – ${days[6]!.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}`;
+  // Each project's latest build, by its start.
+  const latestBuild = new Map<string, string>();
+  for (const e of events) {
+    if (e.kind !== 'build') continue;
+    const was = latestBuild.get(e.project);
+    if (!was || Date.parse(e.start) > Date.parse(was)) latestBuild.set(e.project, e.start);
+  }
+  const label = formatRange(days[0]!, days[6]!);
+  // Now, if it's in the week shown: a line across today, a thread across the other days, and the
+  // time in the hours column.
+  const nowShown = now >= week.getTime() && now < addDays(week, 7).getTime();
+  const nowY = y(now, addDays(new Date(today), 1).getTime());
 
   // Open on the useful part of the day: once per week shown, and again when its meetings first
   // arrive, unless they've already scrolled it themselves.
@@ -78,8 +99,9 @@ export function WeekCalendar({
     const el = body.current;
     const header = el.querySelector('.week-day')?.getBoundingClientRect().height ?? 0;
     const visible = ((el.clientHeight - header) / HOUR_PX) * 60;
-    el.scrollTop = (openingMinute(week, events, Date.now(), visible) / 60) * HOUR_PX;
-  }, [weekKey, inWeek > 0]);
+    const top = openingMinute(week, events, Date.now(), visible) / 60 - first;
+    el.scrollTop = Math.max(0, top) * HOUR_PX;
+  }, [weekKey, inWeek > 0, first]);
   // How wide one day is, so overlapping meetings that would be slivers become one card.
   const [dayWidth, setDayWidth] = useState(0);
   useLayoutEffect(() => {
@@ -114,38 +136,26 @@ export function WeekCalendar({
         <div className="week-nav">
           <button
             type="button"
-            className="quiet"
+            className="quiet icon-only"
             aria-label="Previous week"
+            data-tip="Previous week"
             onClick={() => onWeek(addDays(week, -7))}
           >
-            ‹
+            <ChevronIcon dir="left" />
           </button>
           <button type="button" className="quiet" onClick={() => onWeek(startOfWeek(new Date()))}>
             Today
           </button>
           <button
             type="button"
-            className="quiet"
+            className="quiet icon-only"
             aria-label="Next week"
+            data-tip="Next week"
             onClick={() => onWeek(addDays(week, 7))}
           >
-            ›
+            <ChevronIcon dir="right" />
           </button>
         </div>
-        <ul className="week-legend">
-          <li>
-            <i className="lg-ready" />
-            Claude is ready
-          </li>
-          <li>
-            <i className="lg-booked" />
-            Booked
-          </li>
-          <li>
-            <i className="lg-build" />
-            Claude building
-          </li>
-        </ul>
       </header>
       <div className="week-grid" ref={body}>
         <div className="week-corner" />
@@ -156,12 +166,20 @@ export function WeekCalendar({
           </div>
         ))}
         <div className="week-hours" style={{ height: DAY_PX }}>
-          {/* Midnight at the top goes unlabelled, as in other calendars: it would sit under the days. */}
+          {/* The top hour goes unlabelled, as in other calendars: it would sit under the days. */}
           {HOURS.map((h) => (
             <span key={h} style={{ height: HOUR_PX }}>
-              {h > 0 && new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}
+              {/* An hour the now time would cover gives way to it, as in Notion Calendar. */}
+              {h > first &&
+                !(nowShown && Math.abs((h - first) * HOUR_PX - nowY) < 14) &&
+                new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}
             </span>
           ))}
+          {nowShown && (
+            <time className="now-time" style={{ top: nowY }} aria-hidden="true">
+              {formatTime(now)}
+            </time>
+          )}
         </div>
         {days.map((d) => {
           const dayStart = d.getTime();
@@ -187,12 +205,31 @@ export function WeekCalendar({
             const isNext = e.kind === 'meeting' && p?.nextMeetingId === e.meetingId;
             const ready = isNext && p?.status === 'ready';
             const building = isNext && (p?.status === 'building' || p?.status === 'planning');
-            return { ready, note: ready ? ' · Claude is ready' : building ? ' · building' : '' };
+            const tone = ready ? 'ready' : building ? 'busy' : 'quiet';
+            const said =
+              e.kind === 'held'
+                ? 'held'
+                : ready
+                  ? 'Claude is ready'
+                  : building
+                    ? 'Claude is building'
+                    : 'booked';
+            return {
+              ready,
+              tone,
+              note: ready ? ' · Claude is ready' : building ? ' · building' : '',
+              label: `${e.title}, ${formatSpan(e.start, e.end)}, ${said}`,
+            };
           };
+          const weekday = d.getDay();
           return (
-            <div key={dayStart} className="week-col" style={{ height: DAY_PX }}>
+            <div
+              key={dayStart}
+              className={`week-col${dayStart === today ? ' today' : ''}${weekday === 0 || weekday === 6 ? ' weekend' : ''}`}
+              style={{ height: DAY_PX }}
+            >
               {HOURS.map((h) => (
-                <span key={h} className="week-line" style={{ top: h * HOUR_PX }} />
+                <span key={h} className="week-line" style={{ top: (h - first) * HOUR_PX }} />
               ))}
               {builds.map((e) => {
                 const s = Math.max(Date.parse(e.start), dayStart);
@@ -203,13 +240,27 @@ export function WeekCalendar({
                   6,
                   DAY_PX,
                 );
+                // Still going: the project is building and this is its latest build. A running
+                // build's `end` is only when the calendar was read, not when it will finish.
+                const st = byName.get(e.project)?.status;
+                const going =
+                  (st === 'building' || st === 'planning') &&
+                  latestBuild.get(e.project) === e.start;
                 return (
                   <span
                     key={`${e.project}-${e.start}`}
                     className="cal-ev build"
                     style={{ top, height }}
-                    title={`Claude built ${e.title}, ${time(e.start)}–${time(e.end)}`}
-                  />
+                    aria-hidden="true"
+                    data-tip={`Claude built ${e.title}, ${time(e.start)}–${time(e.end)}`}
+                  >
+                    {height >= 30 && (
+                      <span className="cal-build-label">
+                        <OpenO size={11} tone="mono" state={going ? 'working' : 'rest'} />
+                        {going ? 'Claude building' : 'Claude built'}
+                      </span>
+                    )}
+                  </span>
                 );
               })}
               {meetings.map((m) => {
@@ -222,6 +273,11 @@ export function WeekCalendar({
                 if (isCombined(m)) {
                   const list = m.members.map(({ e }) => ({ e, ...status(e) }));
                   const ready = list.some((x) => x.ready);
+                  const tone = ready
+                    ? 'ready'
+                    : list.some((x) => x.tone === 'busy')
+                      ? 'busy'
+                      : 'quiet';
                   const kind = list.some((x) => x.e.kind === 'meeting') ? 'meeting' : 'held';
                   const first = list[0]!.e;
                   // Late in the day the list opens upwards, and on the last days to the left,
@@ -236,27 +292,32 @@ export function WeekCalendar({
                     >
                       <button
                         type="button"
-                        className={`cal-ev ${kind}${ready ? ' ready' : ''}`}
-                        aria-label={`${list.length} meetings: ${list.map((x) => `${x.e.title}, ${time(x.e.start)}`).join('; ')}`}
+                        className={`cal-ev ${kind} tone-${tone}`}
+                        aria-label={`${list.length} meetings: ${list.map((x) => x.label).join('; ')}`}
                       >
                         <b>{list.length} meetings</b>
-                        <span>{time(first.start)}</span>
+                        <span>
+                          <i className={`dot ${tone}`} aria-hidden="true" />
+                          <time dateTime={first.start}>{time(first.start)}</time>
+                        </span>
                       </button>
                       <ul
                         className={`cal-group-list${up ? ' up' : ''}${left ? ' left' : ''}`}
                         aria-label="Meetings at this time"
                       >
-                        {list.map(({ e, ready: r, note }) => (
+                        {list.map(({ e, tone: t, note, label: l }) => (
                           <li key={`${e.project}-${e.start}`}>
                             <button
                               type="button"
-                              className={`cal-group-item ${e.kind}${r ? ' ready' : ''}`}
+                              className={`cal-group-item ${e.kind} tone-${t}`}
+                              aria-label={l}
                               onClick={() => onPick(e.project)}
                               disabled={e.kind === 'held'}
                             >
                               <b>{e.title}</b>
                               <span>
-                                {time(e.start)}
+                                <i className={`dot ${t}`} aria-hidden="true" />
+                                <time dateTime={e.start}>{time(e.start)}</time>
                                 {note}
                               </span>
                             </button>
@@ -268,32 +329,39 @@ export function WeekCalendar({
                 }
                 const { e, col, cols, span } = m;
                 const w = 100 / cols;
-                const { ready, note } = status(e);
+                const { tone, note, label: name } = status(e);
                 return (
                   <button
                     key={`${e.project}-${e.start}`}
                     type="button"
-                    className={`cal-ev ${e.kind}${ready ? ' ready' : ''}`}
+                    className={`cal-ev ${e.kind} tone-${tone}`}
                     style={{
                       top,
                       height,
                       left: `calc(${col * w}% + 3px)`,
                       width: `calc(${span * w}% - ${col + span === cols ? 6 : 4}px)`,
                     }}
-                    title={`${e.title}, ${time(e.start)}${note}`}
+                    aria-label={name}
+                    // The whole title, which the card may cut short, on hover and on focus.
+                    data-tip={`${e.title}, ${time(e.start)}${note}`}
                     onClick={() => onPick(e.project)}
                     disabled={e.kind === 'held'}
                   >
                     <b>{e.title}</b>
                     <span>
-                      {time(e.start)}
+                      <i className={`dot ${tone}`} aria-hidden="true" />
+                      <time dateTime={e.start}>{time(e.start)}</time>
                       {note}
                     </span>
                   </button>
                 );
               })}
-              {dayStart === today && (
-                <span className="now-line" style={{ top: y(now, dayEnd) }} aria-hidden="true" />
+              {nowShown && (
+                <span
+                  className={`now-line${dayStart === today ? '' : ' ghost'}`}
+                  style={{ top: nowY }}
+                  aria-hidden="true"
+                />
               )}
             </div>
           );

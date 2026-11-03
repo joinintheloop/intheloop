@@ -1,0 +1,17 @@
+{
+  "v": 2,
+  "id": "fx-call-meeting-job",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "meeting:job",
+    "args": [
+      {
+        "id": "job_k3m9xq",
+        "action": "seen",
+        "rev": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "v": 2,
+  "id": "fx-call-charter-set",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "charter:set",
+    "args": [
+      "crumb",
+      {
+        "parts": {
+          "done": "Preorders work on a phone."
+        },
+        "role": "collaborator"
+      }
+    ]
+  }
+}

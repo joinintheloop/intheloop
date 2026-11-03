@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { DEFAULT_APPEARANCE, toAppearance } from './appearance.js';
+import { DEFAULT_HOST_MODEL } from './host-model.js';
 
 const EffortSchema = z.enum(['low', 'medium', 'high', 'xhigh', 'max']);
 
@@ -24,6 +26,8 @@ export const ConfigSchema = z.object({
       // Like a normal meeting, the app listens all the time; push-to-talk (hold space) is optional.
       listening: z.enum(['always', 'push-to-talk']).default('always'),
       speak: z.boolean().default(true),
+      /** The person uses the mic in meetings. Off: they join without it and type (#25). */
+      talk: z.boolean().default(true),
       /** Claude's voice: a natural Kokoro voice (ADR-018), or "mac" for the system voice. */
       claude: z.enum(['af_heart', 'am_michael', 'bf_emma', 'mac']).default('af_heart'),
       /** A macOS voice name for `say` (see `say -v ?`); the system voice when unset. */
@@ -31,28 +35,110 @@ export const ConfigSchema = z.object({
       whisperModel: z.string().optional(),
     })
     .prefault({}),
+  /** The person, across every loop: how they appear in meetings (#23). */
+  me: z
+    .object({
+      // Kept forgiving: a hand-edited or newer value falls back per field instead of failing.
+      appearance: z
+        .unknown()
+        .optional()
+        .transform((v) => toAppearance(v)),
+    })
+    .prefault({})
+    .catch({ appearance: DEFAULT_APPEARANCE }),
   meeting: z
     .object({
       // Meetings present the work and gather feedback; the work happens between them. Live edits
       // (the builder changing the site mid-meeting) are an opt-in (ADR-016).
       liveEdits: z.boolean().default(false),
+      /**
+       * Where Claude presents (#38, ADR-029): its own tile, or inside the work on stage as an orb
+       * that points at what it's talking about. The orb is the default (the owner, 2026-10-30);
+       * a saved `classic` ("Claude in its tile" in the meeting's ⋯ menu) stays.
+       */
+      presenter: z.enum(['classic', 'orb']).default('orb'),
+      /**
+       * Whether the host thinks before it answers (ADR-078). `adaptive` is the SDK's default:
+       * the model decides. `off` skips thinking, for a sooner first sentence.
+       */
+      hostThinking: z.enum(['adaptive', 'off']).default('adaptive'),
+      /**
+       * The bridge (ADR-078): while Claude writes its reply, the app says a short, content-free
+       * acknowledgement ("One moment.") so the person knows they were heard. Claude still gives
+       * every answer; the bridge never says anything about the work.
+       */
+      bridge: z.boolean().default(true),
+      /**
+       * Background workers (ADR-093): the host hands questions it can't answer from the plan,
+       * the stage or the meeting to a Claude worker, and the app says the answer at a pause.
+       * One at a time, a few per meeting, and only while both plan windows have room for the
+       * builder's work after the meeting. `perMeeting: 0` turns it off.
+       */
+      workers: z
+        .object({
+          perMeeting: z.number().int().min(0).max(12).default(4),
+          concurrent: z.number().int().min(0).max(3).default(1),
+          /** Workers may search and read the web (read-only either way; connectors stay off). */
+          web: z.boolean().default(true),
+          /** No new jobs once the 5-hour window is this full, or the week is. */
+          fiveHourMax: z.number().min(0).max(1).default(0.7),
+          weekMax: z.number().min(0).max(1).default(0.85),
+        })
+        .prefault({}),
+    })
+    .prefault({}),
+  /**
+   * Features in beta, off by default (Settings › Beta). Shared loops (ADR-091): "Let's have shared
+   * loops be a beta feature. Toggle on in settings. Want to launch without it probably".
+   */
+  beta: z
+    .object({ sharedLoops: z.boolean().default(false) })
+    .prefault({})
+    .catch({ sharedLoops: false }),
+  /**
+   * Shared loops (ADR-091): the GitHub App this build signs in with (its client id, and its slug
+   * for the install page). Unset: signing in with a code isn't offered; the GitHub CLI's login
+   * still works. `INLOOP_GITHUB_CLIENT_ID` overrides it.
+   */
+  sharing: z
+    .object({
+      githubClientId: z.string().max(60).optional(),
+      githubAppSlug: z.string().max(60).optional(),
     })
     .prefault({}),
   auth: AuthSchema.default({ mode: 'inherit-local-cli' }),
   models: z
     .object({
-      host: z.string().default('claude-haiku-5-5'),
+      // Hosts meetings: Haiku by default, Sonnet when the person picks it (ADR-076).
+      host: z.string().default(DEFAULT_HOST_MODEL),
       builder: z.string().default('claude-opus-5-5'),
       // Writes the next meeting's plan after a build. Nobody waits on it, so it can think (ADR-016).
       prep: z.string().default('claude-sonnet-5-5'),
       // Grades screenshots against eval rubrics. Needs good vision; it's cheap per call.
       grader: z.string().default('claude-sonnet-5-5'),
+      // Sorts saves onto moodboards and writes what each one says (ADR-056): small, frequent,
+      // nobody waits on it, so the cheap model.
+      moodboard: z.string().default('claude-haiku-5-5'),
+      // Summarises the person's past work with Claude and suggests loops, once, at their request
+      // (ADR-064): short reading, so the cheap model.
+      pastWork: z.string().default('claude-haiku-5-5'),
+      // Sorts a brain dump or the set-up interview into proposals across About me, memory,
+      // moodboards and loops (ADR-069): one short call per dump, so the cheap model.
+      outerLoop: z.string().default('claude-haiku-5-5'),
+      // Draws each loop's picture (ADR-080): one short turn when a loop starts and when it has
+      // moved on. Drawing a good small mark needs more than the cheapest model.
+      visual: z.string().default('claude-sonnet-5-5'),
+      // Looks things up in the background while a meeting goes on (ADR-093): quality matters
+      // and nobody waits on its first word, so not the host's fast model.
+      worker: z.string().default('claude-sonnet-5-5'),
     })
     .prefault({}),
   effort: z
     .object({
       builder: EffortSchema.default('high'),
       liveEdit: EffortSchema.default('medium'),
+      /** The meeting host's effort; unset is the model's default (ADR-078). */
+      host: EffortSchema.optional(),
     })
     .prefault({}),
   caps: z

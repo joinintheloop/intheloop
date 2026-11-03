@@ -1,0 +1,16 @@
+{
+  "v": 2,
+  "id": "fx-hello",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "hello",
+    "mac": "Jack's Mac mini",
+    "protocol": 2,
+    "capabilities": [
+      "meetings",
+      "previews",
+      "moodboard"
+    ]
+  }
+}

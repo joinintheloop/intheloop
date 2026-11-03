@@ -1,0 +1,67 @@
+{
+  "v": 2,
+  "id": "fx-events",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "events",
+    "seq": 7,
+    "boot": "boot-a1",
+    "events": [
+      {
+        "type": "stage",
+        "item": {
+          "kind": "site",
+          "page": "index.html",
+          "caption": "The new header"
+        },
+        "segment": "change-a"
+      },
+      {
+        "type": "presence",
+        "presence": "speaking"
+      },
+      {
+        "type": "spoken",
+        "text": "The bakery name is now the first thing you see."
+      },
+      {
+        "type": "host",
+        "text": "The bakery name is now the first thing you see. Does this feel right?"
+      },
+      {
+        "type": "you",
+        "text": "Yes, much better."
+      },
+      {
+        "type": "ask",
+        "ask": {
+          "id": "ask_1",
+          "kind": "choice",
+          "question": "Use your Instagram logo, or keep the drawn emblem?",
+          "options": [
+            {
+              "id": "A",
+              "label": "Use my Instagram logo",
+              "detail": "Send the file; I swap it in"
+            },
+            {
+              "id": "B",
+              "label": "Keep the drawn emblem",
+              "detail": "Matches the hand-made look"
+            }
+          ]
+        }
+      },
+      {
+        "type": "answered",
+        "id": "ask_1",
+        "text": "Keep the drawn emblem"
+      },
+      {
+        "type": "a-future-event",
+        "anything": true
+      }
+    ]
+  }
+}

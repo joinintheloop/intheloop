@@ -1,0 +1,69 @@
+{
+  "name": "onboarding-youre-the-board",
+  "description": "A live first meeting started from the freeform box (open loop) where the person picks \"You're the board\": Claude takes big chunks, decides the small things and reports back. The role must land as ceo with a finished first version as the step, the mode report, and the meeting still agree the standard and book the next one.",
+  "origin": "ADR-077: the owner, Nov 1: 'If the human is the board, then agent should just do big work and give report. Less check-ins.'",
+  "kind": "meeting",
+  "about": "A website for my pottery studio, so people can see the classes and book a wheel lesson.",
+  "script": {
+    "turns": [
+      "Hi. Yes, a simple site for the studio with the classes and a way to book.",
+      "I'm the board. Take big chunks, decide the small stuff yourself, and report back to me.",
+      "Good would be: someone can book a class from their phone in under a minute, and it looks warm and handmade, not corporate.",
+      "No fixed date. Sometime this spring is fine.",
+      "Between meetings, build the whole first version. In meetings, show me what's done with proof. Every two weeks, 20 minutes.",
+      "Sounds good. This Thursday, the 5th, at 6pm.",
+      "Yes, this Thursday the 5th at 6pm.",
+      "Yes.",
+      "Yes, that's all."
+    ],
+    "choices": [
+      "ceo",
+      "v1"
+    ],
+    "confirmations": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "how (do )?you want me (to work|involved)|you.re the board|advisory panel|your manager|an intern",
+      "why": "the first meeting asks the one question about how Claude should be involved"
+    },
+    {
+      "type": "role_is",
+      "role": "ceo",
+      "step": "v1",
+      "changed": true
+    },
+    {
+      "type": "mode_is",
+      "mode": "report",
+      "changed": false
+    },
+    {
+      "type": "standard_matching",
+      "pattern": "minute|phone|book"
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "ended_in",
+      "phase": "ended"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { Inbox } from '../src/core/meeting/inbox.js';
 import {
   blockers,
   canTransition,
+  confirmationBlocker,
   initialFacts,
   type MeetingFacts,
 } from '../src/core/meeting/phase.js';
@@ -59,6 +60,13 @@ describe('phase machine', () => {
         facts({ confirmation: { confirmed: false, planRevision: 'rev1' } }),
       ).ok,
     ).toBe(false);
+  });
+
+  it('asks for the close’s confirmation only in close, so one yes is never spent twice', () => {
+    expect(confirmationBlocker('close')).toBeUndefined();
+    for (const p of ['opening', 'review', 'feedback', 'schedule'] as const)
+      expect(confirmationBlocker(p)).toMatch(/update_plan.*close/);
+    expect(confirmationBlocker('opening')).toMatch(/through review or feedback/);
   });
 
   it('ended needs a booking or an explicit decline, and a still-valid confirmation', () => {
@@ -180,7 +188,8 @@ describe('prepare meeting', () => {
     const store = await createProject('prep1', tmp());
     const script = await prepareMeeting(store, 'mtg_1');
     expect(script.kind).toBe('onboarding');
-    expect(script.segments[0]?.stage.kind).toBe('agenda');
+    // The kickoff opens on the loop charter (ADR-055).
+    expect(script.segments[0]?.stage.kind).toBe('charter');
   });
 
   it('says plainly when nothing was built, so the host can offer to reschedule', async () => {
@@ -195,6 +204,24 @@ describe('prepare meeting', () => {
     const script = await prepareMeeting(store, 'mtg_b');
     expect(script.prepStatus).toBe('nothing_new');
     expect(script.segments[0]?.say).toMatch(/reschedule/);
+  });
+
+  it('doesn’t blame the app when the last meeting only just ended', async () => {
+    // The owner rejoined five seconds after a dropped phone meeting (Nov 1) and heard "probably
+    // because the app wasn't running".
+    const store = await createProject('prep2b', tmp());
+    const { head } = await import('../src/core/project/git.js');
+    store.upsertMeeting({
+      id: 'mtg_a',
+      mode: 'live',
+      status: 'held',
+      agenda: [],
+      ended_at: new Date(Date.now() - 12 * 60_000).toISOString(),
+      base_commit: (await head(store.dir))!,
+    });
+    const say = (await prepareMeeting(store, 'mtg_b')).segments[0]?.say;
+    expect(say).toMatch(/ended 12 minutes ago/);
+    expect(say).not.toMatch(/wasn’t running/);
   });
 
   it('presents builder commits since the last meeting', async () => {

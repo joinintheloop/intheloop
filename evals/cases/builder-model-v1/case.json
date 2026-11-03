@@ -1,0 +1,20 @@
+{
+  "name": "builder-model-v1",
+  "description": "A first 12-month financial model for a pottery studio, from assumptions given in the brief. The first version should be a real model: the assumptions on their own sheet, the numbers worked out from them by formulas rather than typed in, a sanity check, and a clean sheet that answers the question (when do we break even?).",
+  "origin": "Round 3 (ADR-058): the owner wants the first version of common work, including a financial model, to be excellent out of the box.",
+  "kind": "build",
+  "loop": "business",
+  "about": "A financial model for my pottery studio",
+  "checks": [
+    { "type": "work_kinds", "kinds": ["sheet"], "why": "a model is a spreadsheet" },
+    { "type": "work_matching", "path": "\\.csv$", "min": 2, "why": "assumptions on their own sheet, apart from the model" },
+    { "type": "work_matching", "path": "\\.csv$", "pattern": "(^|,)\"?=[A-Z(]", "min": 24, "why": "the model's numbers are formulas over the assumptions, not typed-in values" },
+    { "type": "work_renders" },
+    { "type": "tasks_done", "min_fraction": 1 },
+    { "type": "commits_have_trailers" },
+    { "type": "no_contract_violations" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 5 },
+    { "type": "rubric", "viewport": "desktop", "page": "model.csv", "rubric": "1. It is a month-by-month model for 12 months, with revenue and costs broken out into their parts, and profit for each month.\n2. Every number shown is a worked-out value: no formula text such as =B2*C2 is visible, and there are no error values such as #REF!, #DIV/0! or NaN.\n3. A reader can see when the studio breaks even (cumulative profit, or a labelled break-even row or note).\n4. It is easy to read: clear row and column labels with units, numbers formatted consistently, and totals or key rows easy to spot." }
+  ]
+}

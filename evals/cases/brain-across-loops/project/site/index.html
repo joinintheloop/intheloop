@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crumb and Co · Sourdough bakery on Alberta Street, Portland</title>
+    <meta name="description" content="Crumb and Co is a small sourdough bakery on Alberta Street in Portland. Open Wednesday to Sunday, 7am to 2pm." />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside class="visit" aria-label="Hours and address">
+      <div class="wrap">
+        <ul class="visit__list">
+          <li>
+            <span class="visit__label">Open</span>
+            <span class="visit__value">Wednesday to Sunday, 7am to 2pm</span>
+          </li>
+          <li>
+            <span class="visit__label">Closed</span>
+            <span class="visit__value visit__closed">Monday and Tuesday</span>
+          </li>
+          <li>
+            <span class="visit__label">Find us</span>
+            <span class="visit__value">Alberta Street, Portland</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <header class="masthead">
+      <div class="wrap">
+        <svg class="masthead__emblem" viewBox="0 0 240 240" role="img" aria-labelledby="logo-title">
+          <title id="logo-title">Crumb and Co logo: a scored sourdough loaf between two sprigs of wheat</title>
+          <!-- badge rings -->
+          <circle cx="120" cy="120" r="114" fill="var(--paper)" stroke="var(--ink)" stroke-width="3" />
+          <circle cx="120" cy="120" r="104" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 5" />
+          <!-- wheat, left -->
+          <g fill="none" stroke="var(--rust)" stroke-width="2.5" stroke-linecap="round">
+            <path d="M58 170 C 52 140, 54 110, 66 84" />
+            <path d="M60 150 q -14 -6 -16 -20 q 14 4 16 20 z" fill="var(--rust)" />
+            <path d="M58 132 q -14 -6 -15 -20 q 13 5 15 20 z" fill="var(--rust)" />
+            <path d="M60 114 q -12 -8 -12 -21 q 12 6 12 21 z" fill="var(--rust)" />
+            <path d="M61 150 q 13 -8 13 -22 q -12 6 -13 22 z" fill="var(--rust)" />
+            <path d="M60 131 q 13 -8 14 -21 q -12 6 -14 21 z" fill="var(--rust)" />
+            <path d="M63 112 q 12 -9 12 -22 q -11 7 -12 22 z" fill="var(--rust)" />
+          </g>
+          <!-- wheat, right (mirrored) -->
+          <g transform="translate(240 0) scale(-1 1)" fill="none" stroke="var(--rust)" stroke-width="2.5" stroke-linecap="round">
+            <path d="M58 170 C 52 140, 54 110, 66 84" />
+            <path d="M60 150 q -14 -6 -16 -20 q 14 4 16 20 z" fill="var(--rust)" />
+            <path d="M58 132 q -14 -6 -15 -20 q 13 5 15 20 z" fill="var(--rust)" />
+            <path d="M60 114 q -12 -8 -12 -21 q 12 6 12 21 z" fill="var(--rust)" />
+            <path d="M61 150 q 13 -8 13 -22 q -12 6 -13 22 z" fill="var(--rust)" />
+            <path d="M60 131 q 13 -8 14 -21 q -12 6 -14 21 z" fill="var(--rust)" />
+            <path d="M63 112 q 12 -9 12 -22 q -11 7 -12 22 z" fill="var(--rust)" />
+          </g>
+          <!-- loaf -->
+          <path d="M78 150 C 74 112, 96 92, 120 92 C 144 92, 166 112, 162 150 Z" fill="#c98a4b" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" />
+          <path d="M100 106 q 8 10 6 24 M120 98 q 8 14 5 32 M140 106 q 6 10 4 24" fill="none" stroke="var(--cream)" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="70" y1="150" x2="170" y2="150" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" />
+          <!-- small lettering -->
+          <text x="120" y="178" text-anchor="middle" font-family="var(--font-serif)" font-size="13" letter-spacing="3" fill="var(--ink)">SOURDOUGH</text>
+          <text x="120" y="196" text-anchor="middle" font-family="var(--font-serif)" font-size="10" letter-spacing="2" fill="var(--ink-soft)">PORTLAND</text>
+        </svg>
+        <h1 class="masthead__name">Crumb <span class="masthead__amp">and</span> Co</h1>
+        <p class="masthead__tagline">A small sourdough bakery on Alberta Street</p>
+        <div class="masthead__rule" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="loaves" aria-labelledby="loaves-heading">
+        <div class="wrap">
+          <h2 id="loaves-heading" class="section-title">Our signature loaves</h2>
+          <ul class="loaves__list">
+            <li class="loaf">
+              <h3 class="loaf__name">Alberta country loaf</h3>
+              <p class="loaf__desc">Named for our street. A deep, crackling crust and a soft, tangy crumb.</p>
+            </li>
+            <li class="loaf">
+              <h3 class="loaf__name">Seeded rye</h3>
+              <p class="loaf__desc">Dark, hearty and full of seeds. Good with butter, better with soup.</p>
+            </li>
+            <li class="loaf">
+              <p class="loaf__tag">Weekends only</p>
+              <h3 class="loaf__name">Cardamom knot</h3>
+              <p class="loaf__desc">A sweet, twisted knot fragrant with cardamom. Baked for the weekend only.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="preorder" id="preorder" aria-labelledby="preorder-heading">
+        <div class="wrap">
+          <h2 id="preorder-heading" class="section-title">Preorder for the weekend</h2>
+          <p class="preorder__lede">Reserve your loaves ahead of time and they'll be waiting for you on Saturday or Sunday.</p>
+          <!-- TODO(task_wvvk3v): replace with Maya's Square preorder URL: add href="…" and remove aria-disabled and the note below. -->
+          <a class="button button--pending" role="link" aria-disabled="true">Preorder on Square</a>
+          <p class="preorder__note">[Square preorder link coming soon]</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="site-footer__name">Crumb <em>and</em> Co</p>
+        <p>Sourdough on Alberta Street, Portland</p>
+        <p>Wednesday to Sunday, 7am to 2pm &middot; Closed Monday and Tuesday</p>
+        <p class="site-footer__small">See you on Saturday morning.</p>
+      </div>
+    </footer>
+  </body>
+</html>

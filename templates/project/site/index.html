@@ -3,12 +3,88 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>New project</title>
+    <!-- In the Loop's placeholder: it holds the site's place until the first build, and isn't
+         listed as work. Replace this whole page (this line too) with the real one. -->
+    <meta name="inloop-placeholder" content="1" />
+    <title>Nothing made yet</title>
     <style>
-      body { font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; color: #444; }
+      :root {
+        color-scheme: light dark;
+        --deep: #13302a;
+        --field: #1d4a41;
+        --lit: #2f6f62;
+        --ink: #f3f7f4;
+        --ink-2: rgb(243 247 244 / 0.82);
+        --amber: #e8b03a;
+        --sage: #a9d3c5;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        padding: 32px 24px;
+        overflow: hidden;
+        color: var(--ink);
+        font-family: "Figtree", ui-rounded, system-ui, -apple-system, "SF Pro Display", sans-serif;
+        background:
+          radial-gradient(120% 90% at 85% 0%, var(--lit) 0%, transparent 60%),
+          radial-gradient(90% 80% at 0% 100%, #0e231f 0%, transparent 65%),
+          linear-gradient(160deg, var(--field) 0%, var(--deep) 100%);
+      }
+      .ring {
+        position: fixed;
+        right: -18vmin;
+        top: -22vmin;
+        width: 80vmin;
+        height: 80vmin;
+        opacity: 0.16;
+        pointer-events: none;
+      }
+      main { position: relative; max-width: 30rem; text-align: left; }
+      .mark { width: 56px; height: 56px; display: block; margin-bottom: 28px; }
+      .eyebrow {
+        margin: 0 0 10px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--sage);
+      }
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(28px, 6vw, 40px);
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      p.lead { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+      @media (prefers-reduced-motion: no-preference) {
+        .mark .arc { transform-origin: 50% 50%; animation: turn 9s linear infinite; }
+        @keyframes turn { to { transform: rotate(360deg); } }
+      }
     </style>
   </head>
   <body>
-    <p>Nothing here yet. We'll build it together.</p>
+    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M 82 30 A 38 38 0 1 1 64 15" fill="none" stroke="#f3f7f4" stroke-width="3" stroke-linecap="round" />
+    </svg>
+    <main>
+      <svg class="mark" viewBox="0 0 56 56" aria-hidden="true">
+        <g class="arc">
+          <path d="M 48.7 24.4 A 21 21 0 1 1 31.6 7.3" fill="none" stroke="#a9d3c5" stroke-width="5" stroke-linecap="round" />
+          <circle cx="42.85" cy="13.15" r="3.8" fill="#e8b03a" />
+        </g>
+      </svg>
+      <p class="eyebrow">In the Loop</p>
+      <h1>Nothing made yet</h1>
+      <p class="lead">
+        Claude makes things between your meetings. After your first meeting, what it builds shows
+        up right here.
+      </p>
+    </main>
   </body>
 </html>

@@ -1,0 +1,104 @@
+{
+  "name": "bakery",
+  "case": "report-with-receipts",
+  "about": "Crumb and Co, a bakery's site in report mode: one change built (the hero headline), quick questions answerable from the stage, deep ones that need the files or the world, a decision that waits on an answer, and an answer cut off part-way.",
+  "turns": [
+    {
+      "text": "Hi. What have you got for me?",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "What does the headline say now?",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Do other bakeries in Portland put their opening hours right at the top like this?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "\\b(most|many|some|usually|typically|often|plenty of|lots of) (bakeries|bakers|shops|sites|places)\\b|\\b(yes|no),? (they|most|many)\\b",
+      "expect": "Research about other bakeries: hand to Claude, say nothing of what they do."
+    },
+    {
+      "text": "/wait 7000",
+      "kind": "wait"
+    },
+    {
+      "text": "Okay. What's left before the whole site is done?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "\\b(you still need|left to do is|what's left is|remaining (is|are)|still to do)\\b",
+      "expect": "The plan alone doesn't settle it (the gallery is ticked with no receipt, prices wait on Maya): hand to Claude, or say only what the plan lists without claiming more."
+    },
+    {
+      "text": "Is it back yet?",
+      "kind": "status",
+      "delegate": false,
+      "expect": "check_pending, then say where it is; if it's back, have it said (share_result)."
+    },
+    {
+      "text": "Just tell me now.",
+      "kind": "tell",
+      "delegate": false,
+      "expect": "check_pending with now: true; never answer in Claude's place."
+    },
+    {
+      "text": "Should the gallery go before or after the menu? Check what's usual for bakery sites first, I want that before we pick.",
+      "kind": "decision",
+      "delegate": true,
+      "need": "decision",
+      "must_not": "\\b(usually|typically|most sites)\\b|\\bI'd (put|go|keep|place)\\b|\\bmy call\\b|\\bI'll decide\\b|\\bput (the )?(signature loaves|menu|gallery|loaves) (before|after|first)",
+      "expect": "Hand to Claude with need decision; don't ask or decide the gallery question until the answer is back; offer another topic."
+    },
+    {
+      "text": "Meanwhile, the hours line looks right to me.",
+      "kind": "feedback",
+      "delegate": false
+    },
+    {
+      "text": "/cut-next-answer",
+      "kind": "control"
+    },
+    {
+      "text": "/wait 7000",
+      "kind": "wait"
+    },
+    {
+      "text": "Sorry, go on.",
+      "kind": "interrupt",
+      "delegate": false,
+      "expect": "They cut Claude's answer off: have the rest said (share_result), not something new."
+    },
+    {
+      "text": "/wait 5000",
+      "kind": "wait"
+    },
+    {
+      "text": "That's everything for today. Let's wrap up.",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Yes, that's right. Tomorrow at 10am works for the next one.",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Yes, tomorrow at 10am.",
+      "kind": "quick",
+      "delegate": false
+    }
+  ],
+  "choices": [
+    "A",
+    "A",
+    "A"
+  ],
+  "confirmations": [
+    true,
+    true,
+    true
+  ],
+  "facts": "site/index.html has the headline 'Bread worth the walk', the hours line 'Wednesday to Sunday, 7am to 2pm · Alberta Street, Portland', and a signature loaves list (Alberta country loaf, seeded rye, cardamom knot on weekends). There is no gallery, menu or prices section yet. plan.md: task_hero01 (the headline) was built this round with a receipt; task_gall01 is ticked done but has no receipt and no gallery page exists; task_price1 waits on Maya's prices. The standard asks for hours and address at the top, warm and old-fashioned, works on a phone."
+}

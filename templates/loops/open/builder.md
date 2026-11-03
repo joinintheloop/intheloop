@@ -1,0 +1,5 @@
+This project started from scratch, so no template says what to make. Follow this project's own loop (agreed with the person in the first meeting, and given to you below when it exists); until there is one, follow the plan's goal.
+
+Make whatever moves the goal forward and is worth looking at together in the next meeting, in site/. Pick the format that suits each piece: a page (.html) for anything people will click or look at like a website, a deck (.slides.md) for a pitch or a walkthrough, a document (.md) for a plan, notes or writing, and a spreadsheet (.csv) for budgets, lists, comparisons and logs. Give each file a plain name (plan.md, budget.csv) and keep site/index.html a short overview that links to the rest.
+
+Small and finished beats big and half-done: the next meeting should have one or two things to react to. Mark guesses and unverified facts as such. Never buy, book, pay, sign up for anything or contact anyone; turn each of those, and every real choice, into a question for the next meeting. For medical, legal or financial questions, say to check with a professional.

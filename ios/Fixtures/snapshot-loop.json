@@ -1,0 +1,94 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-loop",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "loop",
+    "rev": 4,
+    "project": "crumb",
+    "data": {
+      "loop": {
+        "name": "crumb",
+        "title": "Crumb and Co website",
+        "goal": "A one-page site for a sourdough bakery on Alberta Street, with preorders.",
+        "status": "ready",
+        "openTasks": 3,
+        "doneTasks": 9,
+        "workCount": 4,
+        "changes": 3,
+        "openQuestions": 1,
+        "lastMeeting": "2026-10-31T16:00:00.000Z",
+        "nextMeeting": "2026-10-31T17:00:00.000Z",
+        "nextMeetingId": "mtg_2026_10_31_crumb",
+        "prepared": {
+          "story": "The site is ready to take preorders.",
+          "segments": 5,
+          "sections": [
+            "What changed",
+            "Your call",
+            "Next"
+          ]
+        }
+      },
+      "work": [
+        {
+          "path": "index.html",
+          "kind": "page",
+          "title": "Home page",
+          "updatedAt": "2026-10-31T15:00:00.000Z"
+        },
+        {
+          "path": "decks/pitch.slides.md",
+          "kind": "deck",
+          "title": "Pitch",
+          "count": 6,
+          "updatedAt": "2026-10-31T14:00:00.000Z"
+        },
+        {
+          "path": "budget.csv",
+          "kind": "sheet",
+          "title": "Budget",
+          "count": 11,
+          "updatedAt": "2026-10-31T13:00:00.000Z"
+        }
+      ],
+      "meetings": [
+        {
+          "id": "mtg_2026_10_28_crumb",
+          "endedAt": "2026-10-31T16:00:00.000Z",
+          "minutes": 24,
+          "decisions": [
+            "Use the drawn emblem",
+            "Launch Friday"
+          ],
+          "built": [
+            "Bigger bakery name",
+            "Preorder button",
+            "Hours on phones"
+          ],
+          "excerpt": [
+            {
+              "who": "claude",
+              "text": "The bakery name is now the first thing you see."
+            },
+            {
+              "who": "you",
+              "text": "Yes, much better."
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "kind": "question",
+          "project": "crumb",
+          "id": "q_logo",
+          "text": "Use your Instagram logo, or keep the drawn emblem?",
+          "state": "open"
+        }
+      ]
+    }
+  }
+}

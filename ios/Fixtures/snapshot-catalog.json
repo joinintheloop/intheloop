@@ -1,0 +1,76 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-catalog",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "catalog",
+    "rev": 2,
+    "data": {
+      "starters": [
+        {
+          "id": "open",
+          "label": "From scratch",
+          "blurb": "Tell Claude what it is; the kickoff sets it up.",
+          "source": "shipped",
+          "lengthMinutes": 20,
+          "frequency": "weekly"
+        },
+        {
+          "id": "website",
+          "label": "Website",
+          "blurb": "A site that looks great on a phone.",
+          "source": "shipped",
+          "lengthMinutes": 25,
+          "frequency": "twice a week",
+          "role": {
+            "id": "employee",
+            "label": "Employee",
+            "step": "A day’s work"
+          },
+          "deliverable": "A first version of the home page",
+          "promise": "A real site you can share by Friday."
+        }
+      ],
+      "featured": [
+        {
+          "id": "bakery-site",
+          "repo": "bakers/site-kit",
+          "name": "Bakery site",
+          "promise": "Menu, hours and preorders.",
+          "reviewed": {
+            "by": "In the Loop",
+            "date": "2026-10-20"
+          }
+        }
+      ],
+      "choices": {
+        "roles": [
+          {
+            "id": "employee",
+            "label": "Employee",
+            "line": "Claude does the work and reports back.",
+            "step": "day",
+            "involve": "decisions"
+          }
+        ],
+        "steps": [
+          {
+            "id": "day",
+            "label": "A day’s work",
+            "line": "Checks in once a day."
+          }
+        ],
+        "involves": [
+          {
+            "id": "decisions",
+            "label": "Taste and decisions",
+            "line": "You decide; Claude does."
+          }
+        ]
+      },
+      "pastWork": true
+    }
+  }
+}

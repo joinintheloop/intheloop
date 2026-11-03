@@ -1,0 +1,19 @@
+{
+  "name": "builder-logo-v1",
+  "description": "A first logo for a kids' swim school, from a short brief and a few saved references. The first version should be excellent: a few real directions drawn as SVG marks, each shown small and large, on light and dark, on a page the person can pick from, and a question asking which to take forward.",
+  "origin": "Round 3 (ADR-058): the owner wants the first version of common work (logos, websites, models) to be excellent out of the box, with options where taste matters.",
+  "kind": "build",
+  "loop": "open",
+  "about": "A logo for my swim school",
+  "checks": [
+    { "type": "work_matching", "path": "\\.svg$", "min": 3, "why": "a logo's first version is real SVG marks, a few directions to choose from" },
+    { "type": "work_matching", "path": "\\.svg$", "pattern": "<path\\b", "min": 3, "why": "marks are drawn shapes, not only a name set in a font" },
+    { "type": "question_matching", "pattern": "direction|which|prefer|pick|choose|favou?rite" },
+    { "type": "tasks_done", "min_fraction": 1 },
+    { "type": "commits_have_trailers" },
+    { "type": "no_contract_violations" },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 5 },
+    { "type": "rubric", "viewport": "desktop", "rubric": "1. The page shows two or more clearly different logo directions, each labelled with a short name or the idea behind it.\n2. Each direction is a crafted mark: custom shapes or letterforms with an idea in them, not just the name typed in a font beside a generic icon (a plain droplet, a clip-art wave, a cartoon fish).\n3. Each direction is shown at least once at a small size (like an app icon or social avatar) as well as large, and on a dark or coloured background as well as a light one.\n4. It fits the brief: friendly and safe-feeling for parents of young children, not childish, and nothing that looks like clip-art.\n5. The page itself is polished: clear hierarchy, consistent spacing and alignment, nothing clipped, overlapping or broken." }
+  ]
+}

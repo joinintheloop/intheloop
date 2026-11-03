@@ -13,9 +13,19 @@ import { createProject, parentOf } from '../src/core/project/scaffold.js';
 import { tmp } from './helpers.js';
 
 describe('loops', () => {
-  it('ships the five loops, websites first, each with defaults and first questions', () => {
+  it('ships the open loop and eight more, each with defaults and first questions', () => {
     const ids = listLoops().map((k) => k.id);
-    expect(ids).toEqual(['website', 'event', 'business', 'hobby', 'coaching']);
+    expect(ids).toEqual([
+      'open',
+      'brand',
+      'website',
+      'financial-model',
+      'business',
+      'event',
+      'coaching',
+      'board',
+      'hobby',
+    ]);
     for (const k of listLoops()) {
       expect(k.firstMeeting.questions.length).toBeGreaterThan(0);
       expect(k.builder.length).toBeGreaterThan(20);
@@ -37,10 +47,17 @@ describe('loops', () => {
     const script = await prepareMeeting(store, 'mtg_1');
     expect(script.kind).toBe('onboarding');
     expect(script.segments.map((s) => s.id)).toEqual([
+      // The kickoff's own parts first (ADR-055), then the loop's questions.
       'opening',
+      'role',
+      'goals',
+      'look',
+      'details',
       'customer',
       'offer',
       'done',
+      'standard',
+      'how-we-work',
       'plan',
     ]);
   });

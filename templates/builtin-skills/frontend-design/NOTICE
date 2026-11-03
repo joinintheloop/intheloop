@@ -1,0 +1,8 @@
+frontend-design skill
+Copyright Anthropic, PBC. Licensed under the Apache License, Version 2.0 (LICENSE.txt).
+
+Source: the frontend-design plugin, version 1.1.1, from Anthropic's claude-plugins-official
+marketplace (commit f8c5e7a1dcb71b10cb74586224b5401f3de5db28). The file is unmodified here. When
+In the Loop serves it to the builder it rewrites only the front matter (keeping the name and
+description, dropping the license line, which this notice and LICENSE.txt replace). A person's
+own installed copy of the plugin is used in its place when there is one (ADR-085).

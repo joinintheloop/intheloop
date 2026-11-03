@@ -34,7 +34,14 @@ final class Transcriber {
     }
   }
 
+  /// True when a terminal (or any process but launchd) started this binary. macOS then holds the
+  /// terminal responsible for privacy prompts, and asking for speech recognition kills the app
+  /// with a TCC "NSSpeechRecognitionUsageDescription" crash, even though our Info.plist has it.
+  /// Apps opened from Finder, the Dock or `open` are children of launchd (pid 1).
+  static let launchedFromTerminal = getppid() != 1
+
   static func requestAccess(_ done: @escaping (Bool) -> Void) {
+    guard !launchedFromTerminal else { return done(false) }
     SFSpeechRecognizer.requestAuthorization { s in
       DispatchQueue.main.async { done(s == .authorized) }
     }
@@ -58,6 +65,16 @@ final class Transcriber {
     }
     // A recognizer that never answers isn't a reason to warn anyone.
     DispatchQueue.main.asyncAfter(deadline: .now() + 5) { answer("ok") }
+  }
+
+  /// Recognition while the person is still talking (ADR-071): their words so far come back as
+  /// they're said, and the final words are ready moments after they stop, instead of the whole
+  /// utterance being recognized only then. Nil when Apple's recognizer can't be used.
+  func live(onPartial: @escaping (String) -> Void) -> LiveRecognition? {
+    guard let recognizer, available else { return nil }
+    return LiveRecognition(recognizer: recognizer, format: format, hints: hints, onPartial: onPartial) {
+      [weak self] e in if Self.isDictationOff(e) { self?.dictationOff = true }
+    }
   }
 
   /// 16 kHz mono samples in, text out ('' if nothing was recognized).
@@ -93,5 +110,97 @@ final class Transcriber {
         DispatchQueue.main.async { done(empty ? .success("") : .failure(error)) }
       }
     }
+  }
+}
+
+/// One utterance being recognized as it's said. Main thread only.
+final class LiveRecognition {
+  private let req = SFSpeechAudioBufferRecognitionRequest()
+  private var task: SFSpeechRecognitionTask?
+  private let format: AVAudioFormat
+  private var result: Result<String, Error>?
+  private var waiting: ((Result<String, Error>) -> Void)?
+  private var lastPartial = ""
+  private var ended = false
+  /// Held by itself from `finish` until it settles: the app lets go of it when the person stops,
+  /// and the recognizer's callbacks hold it only weakly (Codex review).
+  private var finishing: LiveRecognition?
+
+  init(
+    recognizer: SFSpeechRecognizer, format: AVAudioFormat, hints: [String],
+    onPartial: @escaping (String) -> Void, onError: @escaping (Error) -> Void
+  ) {
+    self.format = format
+    req.requiresOnDeviceRecognition = true
+    req.shouldReportPartialResults = true
+    req.addsPunctuation = true
+    req.taskHint = .dictation
+    req.contextualStrings = Array(hints.prefix(100))
+    task = recognizer.recognitionTask(with: req) { [weak self] r, error in
+      DispatchQueue.main.async {
+        guard let self, self.result == nil else { return }
+        if let r {
+          let text = r.bestTranscription.formattedString
+          if r.isFinal {
+            self.settle(.success(text))
+          } else if !self.ended, !text.isEmpty, text != self.lastPartial {
+            self.lastPartial = text
+            onPartial(text)
+          }
+        } else if let error {
+          onError(error)
+          // "No speech detected" is an empty turn, not a failure.
+          let ns = error as NSError
+          let empty = ns.domain == "kAFAssistantErrorDomain" && [1110, 203].contains(ns.code)
+          self.settle(empty ? .success("") : .failure(error))
+        }
+      }
+    }
+  }
+
+  func append(_ samples: [Float]) {
+    guard !ended, !samples.isEmpty,
+      let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
+      let ch = buf.floatChannelData
+    else { return }
+    buf.frameLength = AVAudioFrameCount(samples.count)
+    samples.withUnsafeBufferPointer { ch[0].update(from: $0.baseAddress!, count: samples.count) }
+    req.append(buf)
+  }
+
+  /// The person stopped: the final words, once the recognizer has them. If it's slow to say,
+  /// the last words it heard stand (they're what the person saw on screen).
+  func finish(_ done: @escaping (Result<String, Error>) -> Void) {
+    ended = true
+    req.endAudio()
+    if let result { return done(result) }
+    waiting = done
+    finishing = self
+    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+      guard let self, self.result == nil else { return }
+      Log.write("[voice] live recognition slow; using its last words")
+      self.task?.cancel()
+      self.settle(self.lastPartial.isEmpty
+        ? .failure(NSError(domain: "InLoop", code: 3, userInfo: [NSLocalizedDescriptionKey: "recognition timed out"]))
+        : .success(self.lastPartial))
+    }
+  }
+
+  /// Not a turn after all.
+  func cancel() {
+    ended = true
+    result = .success("")
+    waiting = nil
+    finishing = nil
+    task?.cancel()
+  }
+
+  private func settle(_ r: Result<String, Error>) {
+    guard result == nil else { return }
+    result = r
+    let w = waiting
+    waiting = nil
+    w?(r)
+    finishing = nil
   }
 }

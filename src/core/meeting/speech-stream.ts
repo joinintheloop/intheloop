@@ -53,6 +53,16 @@ export class SentenceStream {
   }
 }
 
+/**
+ * A finished reply as the sentences it's spoken in, one caption each: the same rules as the
+ * stream, so a sentence said ahead and the same sentence said whole are split alike (#38).
+ */
+export function speechSentences(text: string): string[] {
+  const out: string[] = [];
+  new SentenceStream((s) => out.push(s)).push(`${text}\n`);
+  return out;
+}
+
 const ABBREVIATIONS = /(?:^|\s)(?:e\.g|i\.e|vs|mr|mrs|ms|dr|approx)\.$/i;
 
 function endsSentence(s: string): boolean {
@@ -77,30 +87,61 @@ export function unspoken(blocks: string[], handed: string, handedAny: boolean): 
 }
 
 /**
- * Whether the host has said anything in its current response, so a decision it puts on stage
- * in silence gets its words said for it (once per response): the person never gets a card
- * without a voice. `say` records and speaks the line.
+ * When `unspoken` can't say exactly what's left (the message came in several blocks, or its
+ * text doesn't continue what was handed), the sentences after the first `handed` of the whole
+ * message: the same splitter on the same words, so nothing is said twice and the tail isn't left
+ * shown but never said.
+ */
+export function afterHanded(full: string, handed: number): string {
+  return speechSentences(full).slice(handed).join(' ');
+}
+
+/**
+ * What the host has said in its current response, so a decision it puts on stage in silence
+ * gets its words said for it (once per response): the person never gets a card without a voice.
+ * `say` records and speaks the line.
  */
 export class ResponseVoice {
-  private spoken = false;
+  private words = 0;
+  private claimed = false;
+  /** The host's last words were a question: a card's words after it would ask twice. */
+  private asked = false;
 
   constructor(private say: (words: string) => void) {}
 
   /** The host began a new response. */
   start(): void {
-    this.spoken = false;
+    this.words = 0;
+    this.claimed = false;
+    this.asked = false;
   }
 
   /** The host said something (a streamed sentence or a finished message). */
-  spoke(): void {
-    this.spoken = true;
+  spoke(text = ''): void {
+    this.words += Math.max(1, text.split(/\s+/).filter(Boolean).length);
+    if (text.trim()) this.asked = /\?["'”’)\]]*$/.test(text.trim());
   }
 
-  /** Says `words` if nothing was said yet in this response. True when it spoke. */
-  sayIfSilent(words: string): boolean {
-    if (this.spoken || !words.trim()) return false;
-    this.spoken = true;
+  /**
+   * Says `words` if the host has said at most `leadIn` words in this response, and they didn't
+   * end with a question of its own. True when it spoke.
+   */
+  sayIfSilent(words: string, leadIn = 0): boolean {
+    if (!words.trim() || !this.claim(leadIn)) return false;
     this.say(words.trim());
+    return true;
+  }
+
+  /**
+   * Takes the response's next words for the app (the orb presenting a segment, #38), once: true
+   * if the host has said at most `leadIn` words so far (a short "Good, the hours stay." before
+   * the next segment, ADR-049) and didn't end on a question, and from now on nothing else is
+   * taken for the app.
+   */
+  claim(leadIn = 0): boolean {
+    // After the host's own question, prepared words would ask a second one (Codex review).
+    if (this.claimed || this.asked || this.words > leadIn) return false;
+    this.claimed = true;
     return true;
   }
 }

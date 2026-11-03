@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "id": "fx-call-brain-set",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "brain:set",
+    "args": [
+      "I run a small bakery.",
+      "3f1a9c0e7b2d4a6f"
+    ]
+  }
+}

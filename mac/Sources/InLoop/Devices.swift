@@ -34,6 +34,36 @@ enum Devices {
     all(input: input).first { $0.uid == uid }
   }
 
+  /// The system's default input or output device's UID, so the window lists each device once
+  /// and marks the default on its own row.
+  static func defaultUID(input: Bool) -> String {
+    var addr = AudioObjectPropertyAddress(
+      mSelector: input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice,
+      mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    var id = AudioObjectID(0)
+    var size = UInt32(MemoryLayout<AudioObjectID>.size)
+    guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id) == noErr,
+      id != 0
+    else { return "" }
+    return string(id, kAudioDevicePropertyDeviceUID)
+  }
+
+  /// Calls `changed` on the main queue whenever a device is plugged in or out or the system's
+  /// default input or output changes. Lives as long as the app.
+  static func observe(_ changed: @escaping () -> Void) {
+    let system = AudioObjectID(kAudioObjectSystemObject)
+    for selector in [
+      kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultInputDevice,
+      kAudioHardwarePropertyDefaultOutputDevice,
+    ] {
+      var addr = AudioObjectPropertyAddress(
+        mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+      let status = AudioObjectAddPropertyListenerBlock(system, &addr, DispatchQueue.main) { _, _ in changed() }
+      if status != noErr { Log.write("[voice] couldn't watch audio devices (\(status))") }
+    }
+  }
+
   private static func channels(_ id: AudioObjectID, input: Bool) -> Int {
     var addr = AudioObjectPropertyAddress(
       mSelector: kAudioDevicePropertyStreamConfiguration,

@@ -2,17 +2,26 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { basename, join } from 'node:path';
+import { REQUEST_ID } from '../app/shared/chat.js';
 import {
   type Answer,
+  type BrainView,
   type CalendarEvent,
+  type CharterView,
   CLAUDE_VOICES,
+  type GoRequest,
+  type LoopDetail,
   type Notice,
+  type OpenLinkInfo,
+  type PhoneStatus,
   type ProjectStatus,
   type ProjectSummary,
   type SessionLinkInfo,
+  type TakeoverResult,
   type UiEvent,
   type VoiceSettings,
 } from '../app/shared/ipc.js';
+import { toAppearance } from '../core/appearance.js';
 import { runBuilder } from '../core/builder/builder.js';
 import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
 import { closeBrowser, screenshotSite } from '../core/builder/screenshot.js';
@@ -28,20 +37,86 @@ import {
 } from '../core/connectors/google.js';
 import { type Connectors, connectorLabel, openConnectors } from '../core/connectors/session.js';
 import { promote, rateRun } from '../core/evals/candidates.js';
+import { fakeJobs } from '../core/evals/fake-jobs.js';
+import { isHostModel } from '../core/host-model.js';
+import { timeId } from '../core/ids.js';
 import type { InLoopLink } from '../core/links.js';
 import { parseAnchor } from '../core/meeting/anchor.js';
 import { changesSince, stageShots } from '../core/meeting/changes.js';
+import {
+  type JobEvent,
+  type JobSupervisor,
+  sharedSupervisor,
+} from '../core/meeting/job-supervisor.js';
+import { JobBook, WORKING } from '../core/meeting/jobs.js';
 import { loadPrepared } from '../core/meeting/prepare.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
+import { ScreenAssembler, saveScreen, screenPath } from '../core/meeting/screens.js';
 import { runMeeting } from '../core/meeting/session.js';
 import type { StageItem } from '../core/meeting/stage.js';
+import { savePhoneItem } from '../core/moodboard/inbox.js';
+import { MoodboardKeeper } from '../core/moodboard/keeper.js';
+import { claudeModel, type MoodModel } from '../core/moodboard/model.js';
+import { OuterLoop, startSuggestedLoop } from '../core/outer/outer-loop.js';
+import { PastWork } from '../core/pastwork/past-work.js';
+import { type PastWorkPaths, tilde } from '../core/pastwork/scan.js';
+import { notePhoneFirst, type PhoneFirst } from '../core/phone-firsts.js';
 import { LivePreview } from '../core/preview/live.js';
-import { ensureHomeBrain, readAboutMe, writeAboutMe } from '../core/project/brain.js';
-import { commit, discardChanges } from '../core/project/git.js';
+import {
+  addSharedMemory,
+  editSharedMemory,
+  ensureHomeBrain,
+  forgetSharedMemory,
+  homeBrainDir,
+  MEMORY_RESTORE_MAX,
+  MEMORY_TEXT_MAX,
+  readAboutMe,
+  refreshLoopIndex,
+  setLoopLeftOut,
+  sharedMemoryList,
+  writeAboutMe,
+} from '../core/project/brain.js';
+import {
+  CHARTER,
+  CHARTER_FIELDS,
+  CHARTER_GROUPS,
+  CHARTER_PARTS,
+  type Charter,
+  isDraftCharter,
+} from '../core/project/charter.js';
+import { commit, discardChanges, setCommitIdentity } from '../core/project/git.js';
 import { listLoops } from '../core/project/loops.js';
+import { isMode, modeChip } from '../core/project/modes.js';
+import { dropTarget, saveToInbox } from '../core/project/moodboard-inbox-shim.js';
+import { noteBetweenMeetings } from '../core/project/notes.js';
 import { allTasks } from '../core/project/plan.js';
-import { createProject, openProject } from '../core/project/scaffold.js';
-import { dueBooking } from '../core/project/store.js';
+import {
+  INVOLVE_INFO,
+  INVOLVES,
+  isInvolve,
+  isRole,
+  isStep,
+  ROLE_INFO,
+  ROLES,
+  resolveRole,
+  STEP_INFO,
+  STEPS,
+} from '../core/project/roles.js';
+import { createProject, openProject, startingRhythm } from '../core/project/scaffold.js';
+import { DESCRIPTION_MAX, dueBooking } from '../core/project/store.js';
+import type { GitHubPort, TokenStore } from '../core/sharing/github.js';
+import { commitIdentityFor } from '../core/sharing/identity.js';
+import { pausedView, SharedLoops } from '../core/sharing/manager.js';
+import type { MergeModel } from '../core/sharing/merge.js';
+import type { ElsewhereCard } from '../core/sharing/shared.js';
+import { CATCH_UP_MINUTES } from '../core/sharing/shared.js';
+import { startFromReview } from '../core/starting/adopt.js';
+import {
+  discardReview,
+  featuredCards,
+  reviewFeatured,
+  reviewLink,
+} from '../core/starting/review.js';
 import type { TraceEvent } from '../core/trace/events.js';
 import {
   isRunId,
@@ -55,6 +130,9 @@ import {
   withLiveness,
 } from '../core/trace/explore.js';
 import { billingMode, lastPlanUsage } from '../core/usage.js';
+import { VisualKeeper } from '../core/visual/keeper.js';
+import { type Rasterize, rasterize } from '../core/visual/raster.js';
+import type { VisualChange } from '../core/visual/shared.js';
 import {
   AfplayOut,
   type AudioOut,
@@ -70,9 +148,12 @@ import {
   type TextToSpeech,
   WhisperCppSTT,
 } from '../core/voice/providers.js';
+import { type LibraryResult, workLibrary } from '../core/work/library.js';
 import { listWork } from '../core/work/list.js';
+import type { WorkKind } from '../core/work/render.js';
+import { meetingRecords } from '../phone/snapshots.js';
 import { AppChannel, prepareLine } from './app-channel.js';
-import { buildNotice, NudgeLedger, reminderPlan } from './notices.js';
+import { buildNotice, elsewhereNotice, jobsNotice, NudgeLedger, reminderPlan } from './notices.js';
 
 /**
  * Everything the app does, with no window in it: projects, voice settings, running a meeting
@@ -93,7 +174,67 @@ export interface ServiceOptions {
   allowPromote: boolean;
   /** The person's connectors through their Claude Code (ADR-022). Tests pass a fake. */
   connectors?: () => Connectors;
+  /** No speech recognition (the MCP server and the phone bridge's own service don't listen). */
+  noSpeech?: boolean;
+  /** Claude for moodboard sorting and summaries (ADR-056); tests pass a stub. */
+  moodboardModel?: () => MoodModel;
+  /** Finding past work (ADR-064): the cheap model, and where Claude Code keeps its folders. */
+  pastWorkModel?: () => MoodModel;
+  pastWorkPaths?: PastWorkPaths;
+  /** Sorting brain dumps and the set-up interview (ADR-069): the cheap model; tests pass a stub. */
+  outerModel?: () => MoodModel;
+  /** Drawing each loop's picture (ADR-080), and making the phone's copy; tests pass stubs. */
+  visualModel?: () => MoodModel;
+  visualRaster?: Rasterize;
+  /**
+   * Shared loops (ADR-091, a beta): tests pass a stand-in GitHub (bare repos in a folder), the
+   * token store and Claude's merge. The app uses the real ones.
+   */
+  sharing?: { github?: GitHubPort; tokens?: TokenStore; merge?: MergeModel; intervalMs?: number };
 }
+
+/**
+ * The companion phone, as the service reaches it (src/phone/host.ts). Only the Mac app's own
+ * service has one (stdio.ts); without it the `phone:*` and `connect:*` methods refuse.
+ */
+export interface PhonePort {
+  status(): PhoneStatus;
+  pair(): Promise<PhoneStatus>;
+  cancelPair(): Promise<PhoneStatus>;
+  unpair(id: string): Promise<PhoneStatus>;
+  /** A short name on this Mac for a paired phone, or '' for its own name again. */
+  rename(id: string, name: string): Promise<PhoneStatus>;
+  connectView(): PhoneStatus['connect'];
+  setConnect(on: boolean): Promise<PhoneStatus>;
+  approve(invite: string, phone: string, yes: boolean): Promise<PhoneStatus>;
+  /** Renames a phone on this Mac ('' forgets the rename) (ADR-067). */
+  rename(id: string, name: string): Promise<PhoneStatus>;
+}
+
+/** A paired phone's id (LAN) or `c:` + its Connect uid. */
+const PHONE_ID = /^(c:[A-Za-z0-9_-]{1,128}|[0-9a-f]{8})$/;
+/** Connect invite ids are 32 random bytes, base64url; uids are Firebase's. */
+const INVITE_ID = /^[A-Za-z0-9_-]{16,128}$/;
+const UID = /^[A-Za-z0-9_-]{1,128}$/;
+/** Events a phone meeting keeps, so the window can take it over mid-meeting. */
+const REPLAYED = new Set<UiEvent['type']>([
+  'preview',
+  'host',
+  'you',
+  'note',
+  'plan',
+  'speaking',
+  'stage',
+  'segment',
+  'ask',
+  'answered',
+  'presence',
+  'booked',
+  'mode',
+  'charter',
+  'error',
+]);
+const MAX_REPLAY = 3000;
 
 const CONNECTORS_TTL_MS = 5 * 60_000;
 
@@ -105,11 +246,26 @@ export type CalendarTarget = { kind: 'path' | 'url'; value: string };
 const MAX_AUDIO_BYTES = 2_000_000; // ~60s of 16 kHz mono PCM16
 const MAX_TEXT = 2000;
 const MEETING_ID = /^mtg_[0-9a-z_]{6,60}$/;
+const WORK_KINDS: WorkKind[] = ['page', 'slides', 'doc', 'sheet', 'image', 'pdf'];
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : undefined);
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/** A project's title as Home shows it, or its folder name. */
+function projectTitle(store: ReturnType<typeof openProject>, name: string): string {
+  try {
+    return store.readPlan().title || name;
+  } catch {
+    return name;
+  }
+}
+
 export class InLoopService {
   private channel: AppChannel | undefined;
+  /**
+   * The last meeting's channel, once it's over: the After card stays up, and a changed rating
+   * still reaches it (it replaces the one given).
+   */
+  private finished: AppChannel | undefined;
   private preview: LivePreview | undefined;
   private stt: SpeechToText | undefined;
   private busy = false;
@@ -131,13 +287,329 @@ export class InLoopService {
       current?: string;
     }
   >();
+  /** A build that stopped or paused, by project, until the next one starts (build-state.ts). */
+  private lastBuild = new Map<string, { status: 'failed' | 'paused'; text: string }>();
 
   constructor(private opts: ServiceOptions) {
-    const model = findWhisperModel(loadConfig().voice.whisperModel);
+    const model = opts.noSpeech ? undefined : findWhisperModel(loadConfig().voice.whisperModel);
     if (model) {
       this.stt = new WhisperCppSTT(model);
       void this.stt.warmUp();
     }
+  }
+
+  /**
+   * Background jobs for every meeting this service runs (ADR-093). They outlive their meeting:
+   * one still running when it ends is filed into the project when it finishes, and the meeting
+   * gets one notification once nothing of it is left running.
+   */
+  private supervisor?: JobSupervisor;
+  /** Jobs filed after their meeting ended, by meeting, for that meeting's one notification. */
+  private lateFiled = new Map<string, number>();
+  private jobsFor(config: ReturnType<typeof loadConfig>): JobSupervisor {
+    if (!this.supervisor) {
+      // `INLOOP_WORKER=fake:<ms>` (smoke tests, voice-timing): a worker with no model, so a
+      // driven meeting can hand off and hear an answer for free. Never set by the app.
+      const fake = process.env.INLOOP_WORKER;
+      const made = fake?.startsWith('fake:') ? fakeJobs(fake).supervisor : sharedSupervisor(config);
+      made.watch((e) => this.jobFiled(e));
+      this.supervisor = made;
+    }
+    return this.supervisor;
+  }
+
+  private jobFiled(e: JobEvent & { meetingId: string; projectDir: string }): void {
+    if (e.type !== 'filed') return;
+    const n = (this.lateFiled.get(e.meetingId) ?? 0) + 1;
+    this.lateFiled.set(e.meetingId, n);
+    if (new JobBook(e.projectDir).forMeeting(e.meetingId).some((j) => WORKING.includes(j.state)))
+      return;
+    this.lateFiled.delete(e.meetingId);
+    const project = basename(e.projectDir);
+    let title = project;
+    try {
+      title = projectTitle(openProject(project), project);
+    } catch {
+      // A loop that moved or went: the name will do.
+    }
+    console.log(
+      `${new Date().toISOString()} [jobs] ${project}: ${n} filed after meeting ${e.meetingId}`,
+    );
+    this.opts.emit({
+      type: 'jobs-filed',
+      project,
+      meetingId: e.meetingId,
+      count: n,
+      notice: jobsNotice(project, title, n),
+    });
+  }
+
+  /** Moodboards (ADR-056): the window's methods, inbox filing and summaries. */
+  private keeper?: MoodboardKeeper;
+  private get moodboards(): MoodboardKeeper {
+    this.keeper ??= new MoodboardKeeper({
+      onChange: () => this.opts.emit({ type: 'moodboard-changed' }),
+      onFiled: (r) =>
+        this.opts.emit({
+          type: 'moodboard-filed',
+          id: r.id,
+          board: r.board,
+          boardTitle: r.boardTitle,
+          by: r.by,
+          reason: r.reason,
+          from: r.from === 'share' ? 'share' : 'phone',
+        }),
+      model: this.opts.moodboardModel ?? (() => claudeModel()),
+      log: (l) => console.error(l),
+    });
+    return this.keeper;
+  }
+
+  /** Finding past work with Claude (ADR-064): what this window's run found, by id. */
+  private pastWorkRun?: PastWork;
+  private get pastWork(): PastWork {
+    this.pastWorkRun ??= new PastWork({
+      ...(this.opts.pastWorkPaths && { paths: this.opts.pastWorkPaths }),
+      model:
+        this.opts.pastWorkModel ??
+        (() => {
+          const config = loadConfig();
+          return claudeModel(config, inloopHome(), {
+            role: 'past_work',
+            model: config.models.pastWork,
+          });
+        }),
+      billed: () => (loadConfig().auth.mode === 'inherit-local-cli' ? 'plan' : 'api'),
+    });
+    return this.pastWorkRun;
+  }
+
+  /** The Outer Loop (ADR-069): brain dumps, the set-up interview, and what Claude sorted. */
+  private outerRun?: OuterLoop;
+  private get outer(): OuterLoop {
+    this.outerRun ??= new OuterLoop({
+      model:
+        this.opts.outerModel ??
+        (() => {
+          const config = loadConfig();
+          return claudeModel(config, inloopHome(), {
+            role: 'outer_loop',
+            model: config.models.outerLoop,
+          });
+        }),
+      ports: {
+        // A kept pin goes the way the window's own add does: the board refreshes, Claude reads it.
+        pin: (board, item) => {
+          this.moodboards.pin(board, item);
+        },
+        // A kept note goes the way "Tell Claude" does, so it may start a build when Claude is free.
+        note: async (loop, text) => {
+          await this.leaveNote(openProject(loop), text, undefined);
+        },
+        createLoop: async (s) => {
+          const name = await startSuggestedLoop(s);
+          this.opts.emit({ type: 'projects-changed' });
+          return name;
+        },
+      },
+      onChange: () => this.opts.emit({ type: 'outer-changed' }),
+      log: (l) => console.error(l),
+    });
+    return this.outerRun;
+  }
+
+  /** Each loop's picture (ADR-080). Claude draws only once `startVisuals()` has been called. */
+  private visualKeeper?: VisualKeeper;
+  private visualsOn = false;
+  private get visuals(): VisualKeeper {
+    this.visualKeeper ??= new VisualKeeper({
+      model:
+        this.opts.visualModel ??
+        (() => {
+          const config = loadConfig();
+          return claudeModel(config, inloopHome(), { role: 'visual', model: config.models.visual });
+        }),
+      raster: this.opts.visualRaster ?? rasterize,
+      open: (n) => openProject(n),
+      onChange: () => this.opts.emit({ type: 'projects-changed' }),
+      log: (l) => console.error(l),
+    });
+    return this.visualKeeper;
+  }
+
+  /**
+   * The app's own service: Claude draws loop pictures as loops start and grow (ADR-080). Off in
+   * tests and the CLI, so nothing calls Claude unasked there.
+   */
+  startVisuals(): void {
+    this.visualsOn = true;
+  }
+
+  /** Draws a loop's picture if it's due (store.ts `drawDue`). */
+  private kickVisual(name: string, onlyFirst = false): void {
+    if (this.visualsOn) this.visuals.kick(name, onlyFirst);
+  }
+
+  /** The app's own service: watch the save inbox and file it, and keep summaries current. */
+  startMoodboards(): void {
+    this.moodboards.start();
+  }
+
+  // ── shared loops (ADR-091, a beta: off unless Settings › Beta turns it on) ───────────────
+
+  /** Shared loops while the beta is on; undefined when it's off, so nothing of it runs. */
+  private shared?: SharedLoops;
+  /** The app's own service syncs shared loops; tests and the CLI only when they ask. */
+  private sharingAllowed = false;
+
+  private get sharedLoopsOn(): boolean {
+    return loadConfig().beta.sharedLoops;
+  }
+
+  /**
+   * The app's own service: shared loops sync while the beta is on. With it off this does
+   * nothing: no timers, no network, no files.
+   */
+  startSharing(): void {
+    this.sharingAllowed = true;
+    if (this.sharedLoopsOn) this.sharingOn();
+  }
+
+  private sharingOn(): SharedLoops {
+    if (!this.shared) {
+      const config = loadConfig();
+      const o = this.opts.sharing ?? {};
+      this.shared = new SharedLoops({
+        home: inloopHome(),
+        ...(o.github && { github: o.github }),
+        ...(o.tokens && { tokens: o.tokens }),
+        ...(o.merge && { merge: o.merge }),
+        ...(o.intervalMs && { intervalMs: o.intervalMs }),
+        clientId: process.env.INLOOP_GITHUB_CLIENT_ID || config.sharing.githubClientId,
+        onChange: (project, card) => void this.sharedChanged(project, card),
+        startBuild: (project) => {
+          if (this.busy || this.channel || this.jobs.has(project)) return;
+          this.buildInBackground(project, openProject(project), loadConfig());
+        },
+        isBuilding: (project) => this.jobs.has(project),
+        inMeeting: (project) => this.inMeetingFor === project,
+        log: (l) => console.error(l),
+      });
+    }
+    // Commits in shared loops say who made them, from any shell, while the beta is on.
+    setCommitIdentity(commitIdentityFor);
+    if (this.sharingAllowed) this.shared.start();
+    return this.shared;
+  }
+
+  private sharingOff(): void {
+    this.shared?.stop();
+    this.shared = undefined;
+  }
+
+  /** The shared loops, or a plain refusal while the beta is off. */
+  private sharing(): SharedLoops {
+    if (!this.sharedLoopsOn)
+      throw new Error('Shared loops are off. Turn them on in Settings › Beta.');
+    return this.shared ?? this.sharingOn();
+  }
+
+  /** Is this loop shared, with the beta on (so the builder rule applies)? */
+  private sharedActive(project: string): boolean {
+    return Boolean(this.sharedLoopsOn && this.sharing().isShared(project));
+  }
+
+  /** Work came in from another Mac, or its state changed: the window reloads, maybe a notice. */
+  private async sharedChanged(project: string, card?: ElsewhereCard): Promise<void> {
+    let notice: Notice | undefined;
+    if (card?.finished) {
+      const ledger = new NudgeLedger(inloopHome());
+      const d = elsewhereNotice(
+        await this.summary(project),
+        card,
+        new Date(),
+        ledger.last(project),
+      );
+      if (d.notice) {
+        ledger.record(project, d.day);
+        notice = d.notice;
+      }
+    }
+    this.opts.emit({ type: 'shared', project, ...(notice && { notice }) });
+    this.opts.emit({ type: 'projects-changed' });
+  }
+
+  private async sharingCall(method: string, a: unknown, b: unknown): Promise<unknown> {
+    const sh = this.sharing();
+    const project = () => {
+      const n = str(a, 63) ?? '';
+      openProject(n);
+      return n;
+    };
+    switch (method) {
+      case 'sharing:account':
+        return sh.account();
+      case 'sharing:signin': {
+        const how = a === 'gh' ? 'gh' : 'device';
+        return sh.signIn(how, (r) => {
+          this.opts.emit({ type: 'sharing-signin', ...r });
+          if (r.status === 'done') this.opts.emit({ type: 'projects-changed' });
+        });
+      }
+      case 'sharing:signin-cancel':
+        sh.cancelSignIn();
+        return null;
+      case 'sharing:signout':
+        return sh.signOut();
+      case 'sharing:share': {
+        const n = project();
+        const login = str(b, 60) ?? '';
+        await sh.share(n, login, projectTitle(openProject(n), n));
+        return (await this.summary(n)).shared;
+      }
+      case 'sharing:invite': {
+        const n = project();
+        await sh.invite(n, str(b, 60) ?? '');
+        return (await this.summary(n)).shared;
+      }
+      case 'sharing:joinable':
+        return sh.joinable();
+      case 'sharing:join': {
+        const o = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>;
+        const invitation = str(o.invitation, 30);
+        const repo = str(o.repo, 150);
+        const link = str(o.link, 400);
+        if (invitation && !/^\d{1,20}$/.test(invitation)) throw new Error('not an invitation');
+        const name = await sh.join({
+          ...(invitation && { invitation }),
+          ...(repo && { repo }),
+          ...(link && { link }),
+        });
+        this.opts.emit({ type: 'projects-changed' });
+        this.kickVisual(name, true);
+        return this.summary(name);
+      }
+      case 'sharing:takeover': {
+        const n = project();
+        if (b === true) await sh.takeOver(n);
+        return (await this.summary(n)).shared;
+      }
+      case 'sharing:seen':
+        await sh.seen(project());
+        return null;
+      case 'sharing:sync': {
+        const n = project();
+        await sh.syncNow(n);
+        return (await this.summary(n)).shared;
+      }
+      default:
+        throw new Error(`unknown method ${method}`);
+    }
+  }
+
+  /** A save reached the moodboard inbox: the window updates, and filing runs (ADR-056). */
+  private moodboardSaved(): void {
+    this.moodboards.saved();
   }
 
   /** The methods a shell may call, by name. The names match the Electron IPC channels. */
@@ -149,15 +621,31 @@ export class InLoopService {
       case 'projects:create': {
         const n = str(a, 63) ?? '';
         const o = (b ?? {}) as Record<string, unknown>;
+        const title = str(o.title, 80)?.trim();
         const loop = str(o.loop, 31) ?? str(o.kind, 31);
         const parent = str(o.parent, 63);
-        await createProject(n, undefined, { ...(loop && { loop }), ...(parent && { parent }) });
+        const description = str(o.description, DESCRIPTION_MAX)?.trim();
+        const length = typeof o.lengthMinutes === 'number' ? o.lengthMinutes : undefined;
+        const frequency = str(o.frequency, 40)?.trim();
+        await createProject(n, undefined, {
+          ...(title && { title }),
+          ...(loop && { loop }),
+          ...(parent && { parent }),
+          ...(description && { description }),
+          ...(length !== undefined && { lengthMinutes: length }),
+          ...(frequency && { frequency }),
+        });
+        this.kickVisual(n);
         return this.summary(n);
       }
+      case 'loop:detail':
+        return this.loopDetail(str(a, 63) ?? '');
       case 'work:list': {
         const store = openProject(str(a, 63) ?? '');
         return listWork(join(store.dir, 'site'));
       }
+      case 'work:library':
+        return this.workLibrary(a);
       case 'work:exports': {
         const store = openProject(str(a, 63) ?? '');
         return Object.fromEntries(
@@ -176,23 +664,189 @@ export class InLoopService {
         if (!text) throw new Error('Write a note first.');
         return this.leaveNote(store, text, parseAnchor(str(c, 2000)));
       }
+      case 'moodboard:home':
+        return this.moodboards.overview();
+      case 'moodboard:view':
+        return this.moodboards.view(a);
+      case 'moodboard:image':
+        return this.moodboards.image(a, b, c);
+      case 'moodboard:add':
+        return this.moodboards.add(a, b);
+      case 'moodboard:change':
+        return this.moodboards.change(a, b);
+      case 'moodboard:read':
+        return this.moodboards.readNow(a);
+      case 'moodboard:save': {
+        // A phone's save (ADR-056): into the inbox once (the hub's ledger), then filed.
+        const entry = savePhoneItem(a);
+        this.moodboardSaved();
+        this.phoneFirst(entry.from === 'share' ? 'share' : 'save');
+        return { id: entry.id, saved: true };
+      }
       case 'projects:starters':
+        // Includes the open loop: the sheet uses its rhythm when nothing is picked. Each rhythm is
+        // what a new project would really use, preferences learned everywhere included.
         return listLoops({
           onProblem: (p, e) => console.warn(`[loops] skipped ${p}: ${e.message}`),
-        }).map((l) => {
-          const m = (l.defaults.meeting ?? {}) as { lengthMinutes?: number; frequency?: string };
-          return {
-            id: l.id,
-            label: l.label,
-            blurb: l.blurb,
-            ...(l.author && { author: l.author }),
-            source: l.source,
-            lengthMinutes: m.lengthMinutes ?? 25,
-            frequency: m.frequency ?? 'every 2 days',
-          };
+        }).map((l) => ({
+          id: l.id,
+          label: l.label,
+          blurb: l.blurb,
+          ...(l.author && { author: l.author }),
+          source: l.source,
+          ...startingRhythm(l),
+          // The role this kind of loop starts with, if it suggests one (ADR-055).
+          ...((l.defaults.role || l.defaults.mode) && {
+            role: (() => {
+              const r = resolveRole({}, l.defaults);
+              return { id: r.role, label: ROLE_INFO[r.role].label, step: STEP_INFO[r.step].label };
+            })(),
+          }),
+          ...(l.firstMeeting.deliverable && { deliverable: l.firstMeeting.deliverable }),
+          ...(l.card?.promise && { promise: l.card.promise }),
+          ...(l.card?.after && { after: l.card.after }),
+        }));
+      case 'starting:featured':
+        return featuredCards();
+      case 'starting:review': {
+        // A featured id, or a link as pasted: checked and fetched in core, GitHub only (ADR-065).
+        const o = (a ?? {}) as Record<string, unknown>;
+        const deps = { summarize: this.opts.moodboardModel?.() ?? claudeModel() };
+        const featured = str(o.featured, 41);
+        if (featured) return reviewFeatured(featured, deps);
+        return reviewLink(str(o.link, 300) ?? '', deps);
+      }
+      case 'starting:start': {
+        const id = str(a, 40) ?? '';
+        const o = (b ?? {}) as Record<string, unknown>;
+        const n = str(o.name, 63) ?? '';
+        const title = str(o.title, 80)?.trim();
+        await startFromReview(id, { name: n, ...(title && { title }) });
+        this.opts.emit({ type: 'projects-changed' });
+        return this.summary(n);
+      }
+      case 'starting:cancel':
+        discardReview(str(a, 40) ?? '');
+        return undefined;
+      case 'pastwork:available':
+        return { available: this.pastWork.available() };
+      case 'pastwork:list':
+        return this.pastWork.list();
+      case 'pastwork:read':
+        return this.pastWork.read(a);
+      case 'pastwork:sources':
+        return this.pastWork.sources();
+      case 'pastwork:ideas': {
+        const r = (a ?? {}) as Record<string, unknown>;
+        return this.pastWork.ideas({
+          aboutMe: r.aboutMe === true,
+          memory: r.memory === true,
+          claudeMd: r.claudeMd === true,
+          folderNotes: r.folderNotes === true,
+          ...(typeof r.pasted === 'string' && { pasted: r.pasted.slice(0, 100_000) }),
+          keepInAboutMe: r.keepInAboutMe === true,
         });
+      }
+      case 'pastwork:add': {
+        const o = (b ?? {}) as Record<string, unknown>;
+        const name = await this.pastWork.add(a, { pinNotes: o.pinNotes === true });
+        this.opts.emit({ type: 'projects-changed' });
+        return this.summary(name);
+      }
+      case 'pastwork:log':
+        return this.pastWork.readLog();
+      case 'charter:get':
+        return this.charterView(str(a, 63) ?? '');
+      case 'charter:set': {
+        const name = str(a, 63) ?? '';
+        const store = openProject(name);
+        const p = (b ?? {}) as Record<string, unknown>;
+        const parts = (p.parts ?? {}) as Record<string, unknown>;
+        const patch: Charter = {};
+        for (const f of CHARTER_FIELDS) {
+          const v = parts[f];
+          if (typeof v === 'string') patch[f] = v.slice(0, 2000);
+        }
+        // Saving the sheet, even unchanged, checks a draft from a starting point, past work or an
+        // idea: the charter is rewritten with the usual line, and stops saying "check it". The
+        // sheet always sends `parts`; a role-only change (a new loop's role, from the phone)
+        // leaves the draft to check.
+        if (
+          Object.keys(patch).length ||
+          (p.parts !== undefined && isDraftCharter(store.read(CHARTER)))
+        )
+          store.saveCharter(patch, { by: 'person' });
+        const role = isRole(p.role) ? p.role : undefined;
+        const step = isStep(p.step) ? p.step : undefined;
+        const involve = isInvolve(p.involve) ? p.involve : undefined;
+        if (role || step || involve)
+          store.setRole({
+            ...(role && { role }),
+            ...(step && { step }),
+            ...(involve && { involve }),
+            quote: 'changed by hand in the loop charter',
+            via: 'app',
+          });
+        this.opts.emit({ type: 'projects-changed' });
+        return this.charterView(name);
+      }
+      case 'charter:drop': {
+        const name = str(a, 63) ?? '';
+        const store = openProject(name);
+        const d = (b ?? {}) as Record<string, unknown>;
+        const kind = d.kind === 'image' || d.kind === 'link' || d.kind === 'text' ? d.kind : null;
+        if (!kind) throw new Error('Drop a picture, a link or some words.');
+        // Refused rather than cut: a cut base64 picture would still pass the type check.
+        if (typeof d.image === 'string' && d.image.length > 2_200_000)
+          throw new Error('That picture is over 1.5 MB.');
+        const image = str(d.image, 2_200_000)?.replace(/^data:image\/[a-z]+;base64,/, '');
+        if (image && !/^[A-Za-z0-9+/=\s]+$/.test(image))
+          throw new Error('That picture couldn’t be read.');
+        const url = str(d.url, 2000);
+        const title = str(d.title, 300);
+        const text = str(d.text, 5000);
+        const item = saveToInbox({
+          from: 'mac',
+          target: dropTarget(name, store.info().parent),
+          kind,
+          ...(url && { url }),
+          ...(title && { title }),
+          ...(text && { text }),
+          ...(image && { bytes: Buffer.from(image, 'base64') }),
+        });
+        return { id: item.id };
+      }
+      case 'visual:get':
+        return this.visuals.view(str(a, 63) ?? '');
+      case 'visual:set':
+        return this.visuals.change(
+          str(a, 63) ?? '',
+          visualChange(b),
+          c === 'phone' ? 'phone' : 'mac',
+        );
+      case 'outer:view':
+        return this.outer.view();
+      case 'outer:dump':
+        return this.outer.addDump(a, b === 'phone' ? 'phone' : 'mac');
+      case 'outer:interview':
+        return this.outer.addInterview(a, b === 'phone' ? 'phone' : 'mac');
+      case 'outer:decide':
+        return this.outer.decide(a, b, c);
+      case 'outer:retry':
+        return this.outer.retry(a);
+      case 'outer:dismiss':
+        return this.outer.dismissOffer(a);
       case 'me:get':
-        return { name: macUserName() };
+        return { name: macUserName(), appearance: loadConfig().me.appearance };
+      case 'me:set': {
+        // Only the look, checked field by field; anything else in the patch is ignored.
+        const p = (a ?? {}) as Record<string, unknown>;
+        const appearance = toAppearance(p.appearance, loadConfig().me.appearance);
+        this.writeConfig((raw) => {
+          raw.me = { ...(raw.me && typeof raw.me === 'object' ? raw.me : {}), appearance };
+        });
+        return { name: macUserName(), appearance };
+      }
       case 'brain:get':
         ensureHomeBrain();
         return readAboutMe();
@@ -204,6 +858,12 @@ export class InLoopService {
         writeAboutMe(text);
         return undefined;
       }
+      case 'brain:view':
+        ensureHomeBrain();
+        return this.brainView();
+      case 'brain:change':
+        this.changeBrain(a);
+        return this.brainView();
       case 'projects:calendar': {
         const from = Date.parse(str(a, 40) ?? '');
         const days = Math.min(Math.max(Number(b) || 7, 1), 42);
@@ -228,7 +888,10 @@ export class InLoopService {
             ? { listening: p.listening }
             : {}),
           ...(typeof p.speak === 'boolean' ? { speak: p.speak } : {}),
+          ...(typeof p.talk === 'boolean' ? { talk: p.talk } : {}),
           ...(claude && { claude }),
+          ...(p.presenter === 'classic' || p.presenter === 'orb' ? { presenter: p.presenter } : {}),
+          ...(isHostModel(p.host) && { host: p.host }),
         });
       }
       case 'voice:preview': {
@@ -250,21 +913,182 @@ export class InLoopService {
         );
       }
       case 'meeting:start': {
+        // (project, booking?, options?), or (project, options) when there's no booking.
         const booking = str(b, 64);
         if (booking && !MEETING_ID.test(booking)) throw new Error('not a meeting id');
-        return this.startMeeting(str(a, 63) ?? '', booking);
+        const o = [b, c].find((v) => v && typeof v === 'object' && !Array.isArray(v)) as
+          | Record<string, unknown>
+          | undefined;
+        const opt = [b, c, d].find((v) => v && typeof v === 'object' && !Array.isArray(v)) as
+          | Record<string, unknown>
+          | undefined;
+        return this.startMeeting(str(a, 63) ?? '', booking, {
+          ...((o ?? opt)?.channel === 'phone' && { channel: 'phone' as const }),
+          ...(opt?.kind === 'catch-up' && { kind: 'catch-up' as const }),
+        });
       }
-      case 'meeting:say':
-        return this.channel?.userTurn(str(a, MAX_TEXT) ?? '', str(b, 2000));
+      case 'meeting:say': {
+        // A typed message is acknowledged only when a meeting took it, so the window can offer
+        // Retry instead of showing it as sent (Codex 06).
+        if (!this.channel) throw new Error("The meeting isn't running.");
+        const id = str(c, 32);
+        return this.channel.userTurn(
+          str(a, MAX_TEXT) ?? '',
+          str(b, 2000),
+          id && REQUEST_ID.test(id) ? id : undefined,
+        );
+      }
+      case 'meeting:screen': {
+        // A screenshot from the phone (ADR-081), in one part or several (Connect's 64 KB).
+        if (!this.channel || !this.inMeetingFor) throw new Error("The meeting isn't running.");
+        const r = this.screens.add(a);
+        const sent = a as { id: string; part: number };
+        if (r.complete) {
+          const s = r.screen;
+          const path = saveScreen(openProject(this.inMeetingFor).dir, s);
+          this.channel.screen({
+            id: s.id,
+            path,
+            ...(s.width && { width: s.width }),
+            ...(s.height && { height: s.height }),
+            ...(s.note && { note: s.note }),
+            from: s.from,
+            // A frame from a live share: why the phone picked it, and whether it waits for a line.
+            ...(s.why && { why: s.why }),
+            ...(s.hold && { hold: true }),
+            ...(s.ask && { ask: s.ask }),
+          });
+        }
+        return { id: sent.id, part: sent.part, complete: r.complete || Boolean(r.repeat) };
+      }
+      case 'meeting:sharing': {
+        // ([{ on }]): the phone started or stopped sharing its screen live. A stop that comes
+        // after the meeting ended has nothing left to stop.
+        const o = (a ?? {}) as Record<string, unknown>;
+        if (typeof o.on !== 'boolean') throw new Error('not a sharing state');
+        return this.channel?.sharing(o.on) ?? { ok: true };
+      }
+      case 'meeting:job': {
+        // A background job's chip (ADR-093): Tell me, Cancel; and from a phone, that it showed
+        // a revision (`seen`) or played the answer (`heard`), ADR-095.
+        const o = (a ?? {}) as Record<string, unknown>;
+        const id = str(o.id, 40) ?? '';
+        const action = o.action;
+        if (!/^job_[0-9a-z]{4,30}$/.test(id)) throw new Error('not a job id');
+        if (action !== 'tell' && action !== 'cancel' && action !== 'seen' && action !== 'heard')
+          throw new Error('not a job action');
+        if (!this.channel) return { ok: true };
+        return this.channel.jobCall({
+          id,
+          action,
+          ...(typeof o.rev === 'number' && { rev: o.rev }),
+        });
+      }
+      case 'meeting:jobs':
+        // Every job of the meeting on now, for a screen that reconnects (ADR-095).
+        return this.channel?.jobs() ?? { jobs: [] };
+      case 'meeting:floor': {
+        const f = ((a ?? {}) as Record<string, unknown>).floor;
+        if (
+          f !== 'idle' &&
+          f !== 'listening' &&
+          f !== 'hearing' &&
+          f !== 'thinking' &&
+          f !== 'speaking'
+        )
+          throw new Error('not a floor');
+        return this.channel?.setFloor(f) ?? { ok: true };
+      }
+      case 'meeting:next':
+        // The phone's Next: the plan's next section, as the window's Next does with meeting:go.
+        if (!this.channel) throw new Error('No meeting is running.');
+        return this.channel.next();
+      case 'meeting:cut': {
+        // The phone cut Claude off in a meeting it voices (ADR-078): where, so the host knows
+        // and every screen marks the line.
+        const c = (a ?? {}) as Record<string, unknown>;
+        const s = (v: unknown) => (typeof v === 'string' ? v.slice(0, 4000) : '');
+        this.channel?.cutOnPhone({
+          said: s(c.said),
+          unsaid: s(c.unsaid),
+          ...(s(c.text) && { text: s(c.text) }),
+        });
+        return { ok: true };
+      }
+      case 'questions:answer':
+        return this.answerQuestion(a, b, c);
+      case 'meeting:takeover':
+        // (talk?): the native shell reads whether to start the mic; nothing else is taken.
+        return this.takeover();
+      case 'phone:list':
+        return this.phonePort().status();
+      case 'phone:pair':
+        // ('start' | 'cancel'), start by default.
+        if (a !== undefined && a !== null && a !== 'start' && a !== 'cancel')
+          throw new Error('not a pairing action');
+        return a === 'cancel' ? this.phonePort().cancelPair() : this.phonePort().pair();
+      case 'phone:unpair': {
+        const id = str(a, 140) ?? '';
+        if (!PHONE_ID.test(id)) throw new Error('not a phone id');
+        return this.phonePort().unpair(id);
+      }
+      case 'phone:rename': {
+        // The Mac's own name for a phone, from Settings › Your phone; it wins on this Mac.
+        const id = str(a, 140) ?? '';
+        if (!PHONE_ID.test(id)) throw new Error('not a phone id');
+        if (typeof b !== 'string' || b.length > 200) throw new Error('not a name');
+        return this.phonePort().rename(id, b);
+      }
+      case 'connect:status':
+        return this.phonePort().connectView();
+      case 'connect:set':
+        if (typeof a !== 'boolean') throw new Error('on or off');
+        return this.phonePort().setConnect(a);
+      case 'connect:approve': {
+        const invite = str(a, 128) ?? '';
+        const phone = str(b, 128) ?? '';
+        if (!INVITE_ID.test(invite)) throw new Error('not an invite id');
+        if (!UID.test(phone)) throw new Error('not a phone id');
+        if (typeof c !== 'boolean') throw new Error('approve or deny');
+        return this.phonePort().approve(invite, phone, c);
+      }
       case 'meeting:audio':
         return this.audio(a, str(b, 2000));
       case 'meeting:answer':
+        if (!this.channel && this.finished?.takesRatingChange(a))
+          return this.finished.answer(a as Answer);
         return this.channel?.answer(a as Answer);
+      case 'build:retry':
+        return this.retryBuild(str(a, 63) ?? '');
       case 'meeting:leave':
         return this.channel?.leave();
+      case 'meeting:away':
+        // The phone app left the foreground (true) or the person pressed Resume (false): ADR-083.
+        if (typeof a !== 'boolean') throw new Error('away or back');
+        return this.channel?.away(a);
       case 'tts:stop':
         this.previewSpeech?.abort();
         return this.channel?.stopSpeaking();
+      case 'meeting:go':
+        return this.channel?.go(goRequest(a));
+      case 'meeting:page': {
+        // The same shape the window accepts from the preview (look.ts).
+        const page = str(a, 130);
+        if (page && /^[A-Za-z0-9._/-]{1,120}(#\d{1,3})?$/.test(page))
+          this.channel?.showingPage(page);
+        return;
+      }
+      case 'meeting:put-back': {
+        const c = (a ?? {}) as Record<string, unknown>;
+        const rev = (v: unknown) => (typeof v === 'string' && v.length <= 64 ? v : '');
+        return (
+          this.channel?.putBack({ before: rev(c.before), after: rev(c.after) }) ?? {
+            ok: false,
+            why: 'unknown',
+            message: 'There is no meeting.',
+          }
+        );
+      }
       case 'trace:runs':
         return {
           groups: listRuns(openProject(str(a, 63) ?? '').dir),
@@ -304,15 +1128,246 @@ export class InLoopService {
         const project = str(a, 63) ?? '';
         const id = str(b, 64);
         if (id && !MEETING_ID.test(id)) throw new Error('not a meeting id');
+        if (c === 'catch-up') return this.catchUpInfo(project);
         return this.joinInfo(project, id);
       }
+      case 'beta:get':
+        return { sharedLoops: this.sharedLoopsOn };
+      case 'beta:set': {
+        const p = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>;
+        if (typeof p.sharedLoops === 'boolean') {
+          const on = p.sharedLoops;
+          this.writeConfig((raw) => {
+            raw.beta = { ...(raw.beta ?? {}), sharedLoops: on };
+          });
+          // Off: sync pauses; shared loops keep their files and remote, untouched. On: resumes.
+          if (on && this.sharingAllowed) this.sharingOn();
+          if (!on) this.sharingOff();
+          this.opts.emit({ type: 'projects-changed' });
+        }
+        return { sharedLoops: this.sharedLoopsOn };
+      }
+      case 'sharing:account':
+      case 'sharing:signin':
+      case 'sharing:signin-cancel':
+      case 'sharing:signout':
+      case 'sharing:share':
+      case 'sharing:invite':
+      case 'sharing:joinable':
+      case 'sharing:join':
+      case 'sharing:takeover':
+      case 'sharing:seen':
+      case 'sharing:sync':
+        return this.sharingCall(method, a, b);
       default:
         throw new Error(`unknown method ${method}`);
     }
   }
 
+  /**
+   * A loop's page (ADR-087): its plan and its last meetings as minutes, read the way the
+   * iPhone's loop page reads them (snapshots.ts), without the transcript lines.
+   */
+  private async loopDetail(name: string): Promise<LoopDetail> {
+    const store = openProject(name);
+    const plan = store.readPlan();
+    const meetings = await meetingRecords(store);
+    return {
+      plan: {
+        phases: plan.phases.slice(0, 30).map((p) => ({
+          title: p.title,
+          tasks: p.tasks.slice(0, 100).map((t) => ({ id: t.id, text: t.text, status: t.status })),
+        })),
+      },
+      meetings: meetings.slice(0, 5).map(({ excerpt: _excerpt, ...m }) => m),
+    };
+  }
+
+  /** The loop charter as the window shows it (ADR-055). */
+  private charterView(name: string): CharterView {
+    const store = openProject(name);
+    const c = store.charter();
+    const r = store.role();
+    const group = new Map(CHARTER_GROUPS.flatMap((g) => g.fields.map((f) => [f, g.title])));
+    // Where it came from (a starting point, past work or an idea) and whether the charter is
+    // still that draft: one mark, the charter's "Drafted from …" line (ADR-064, ADR-065).
+    const from = store.origin();
+    const draft = isDraftCharter(store.read(CHARTER));
+    return {
+      ...(from?.kind === 'starting-point' && {
+        startedFrom: {
+          kind: 'starting-point' as const,
+          repo: from.repo,
+          sha: from.sha,
+          tier: from.tier,
+          ...(from.name && { name: from.name }),
+          draft,
+        },
+      }),
+      ...(from?.kind === 'past-work' && {
+        startedFrom: {
+          kind: 'past-work' as const,
+          ...(from.folder && { folder: tilde(from.folder) }),
+          draft,
+        },
+      }),
+      ...(from?.kind === 'idea' && { startedFrom: { kind: 'idea' as const, draft } }),
+      project: name,
+      role: r.role,
+      step: r.step,
+      involve: r.involve,
+      roleChosen: r.source === 'set' || r.source === 'mode',
+      parts: CHARTER_FIELDS.map((f) => ({
+        field: f,
+        heading: CHARTER_PARTS[f].heading,
+        hint: CHARTER_PARTS[f].hint,
+        group: group.get(f) ?? '',
+        text: c[f] ?? '',
+      })),
+      choices: {
+        roles: ROLES.map((id) => ({
+          id,
+          label: ROLE_INFO[id].label,
+          line: ROLE_INFO[id].line,
+          step: ROLE_INFO[id].step,
+          involve: ROLE_INFO[id].involve,
+        })),
+        steps: STEPS.map((id) => ({ id, label: STEP_INFO[id].label, line: STEP_INFO[id].line })),
+        involves: INVOLVES.map((id) => ({
+          id,
+          label: INVOLVE_INFO[id].label,
+          line: INVOLVE_INFO[id].line,
+        })),
+      },
+    };
+  }
+
   get inMeeting(): boolean {
     return this.channel !== undefined;
+  }
+
+  /** A change to the rating of the meeting that just ended: taken with no meeting running. */
+  takesRatingChange(answer: unknown): boolean {
+    return !this.channel && this.finished?.takesRatingChange(answer) === true;
+  }
+
+  /** The meeting running now, for the phone's Today: which project, since when, from where. */
+  liveMeeting():
+    | {
+        project: string;
+        startedAt: string;
+        channel: 'mac' | 'phone';
+        title?: string;
+        runId?: string;
+        meetingId?: string;
+      }
+    | undefined {
+    return this.channel && this.inMeetingFor && this.live
+      ? { project: this.inMeetingFor, ...this.live }
+      : undefined;
+  }
+  private live:
+    | {
+        startedAt: string;
+        channel: 'mac' | 'phone';
+        title?: string;
+        /** From the meeting's first trace event: the phone's log lines carry them (ADR-086). */
+        runId?: string;
+        meetingId?: string;
+      }
+    | undefined;
+  /** A phone meeting's events so far, for a window that takes it over (`meeting:takeover`). */
+  private meetingLog: UiEvent[] | undefined;
+  private phone: PhonePort | undefined;
+
+  /** The companion phone, once the Mac app's service has made it (stdio.ts). */
+  setPhone(phone: PhonePort): void {
+    this.phone = phone;
+  }
+
+  /**
+   * The phone did something for the first time (ADR-066): noted, and the window hears through a
+   * fresh `phone-status`, so its tips stop suggesting it and the iPhone guide ticks it off.
+   */
+  private phoneFirst(what: PhoneFirst): void {
+    try {
+      if (!notePhoneFirst(what)) return;
+    } catch (err) {
+      console.warn(`[phone] couldn't note the first ${what}: ${(err as Error).message}`);
+      return;
+    }
+    if (this.phone) this.opts.emit({ type: 'phone-status', status: this.phone.status() });
+  }
+
+  private phonePort(): PhonePort {
+    if (!this.phone) throw new Error('The phone isn’t available in this version of the app.');
+    return this.phone;
+  }
+
+  /**
+   * Take over: a meeting running from the phone moves to the Mac. Claude's voice comes back as
+   * the person has it set (for this meeting; nothing is saved), the phone becomes a follower
+   * (Today shows the meeting on the Mac), and the window gets the meeting so far to replay into
+   * the room. The native shell starts the mic when this succeeds.
+   */
+  private async takeover(): Promise<TakeoverResult> {
+    const name = this.inMeetingFor;
+    if (!this.channel || !name || this.live?.channel !== 'phone')
+      throw new Error('There’s no meeting on your phone to take over.');
+    const project = await this.summary(name);
+    // Checked again: the meeting may have ended while the summary was read.
+    if (!this.channel || this.inMeetingFor !== name || this.live?.channel !== 'phone')
+      throw new Error('That meeting has ended.');
+    this.live = { ...this.live, channel: 'mac' };
+    // In the replay too, so the room starts with the voice as it now is.
+    this.channel.setVoicedOnPhone(false);
+    this.channel.setSpeaking(loadConfig().voice.speak);
+    const note: UiEvent = {
+      type: 'note',
+      text: 'You took this meeting over on the Mac. Your phone follows along.',
+    };
+    this.meetingLog?.push(note);
+    this.opts.emit(note);
+    const events = this.meetingLog ?? [];
+    this.meetingLog = undefined;
+    this.opts.emit({ type: 'phone-meeting' });
+    this.opts.emit({ type: 'projects-changed' });
+    return { project, events };
+  }
+
+  /**
+   * An open question answered between meetings (from the phone): the person's own words go into
+   * questions.md as the answer, so the next build and the meeting plan read them.
+   */
+  private async answerQuestion(
+    project: unknown,
+    id: unknown,
+    text: unknown,
+  ): Promise<{ id: string; answered: true }> {
+    const store = openProject(str(project, 63) ?? '');
+    const qid = str(id, 64) ?? '';
+    if (!/^q_[0-9a-z]+$/.test(qid)) throw new Error('not a question id');
+    const answer = str(text, MAX_TEXT)?.trim();
+    if (!answer) throw new Error('Write an answer first.');
+    const q = store.questions().find((x) => x.id === qid);
+    if (!q) throw new Error('That question is no longer there.');
+    if (q.status !== 'todo') throw new Error('That question was already answered.');
+    store.answerQuestion(qid, answer, 'phone');
+    try {
+      // Committed at once: pausing a build discards uncommitted changes to questions.md, and the
+      // phone has been told it's saved (Codex review).
+      await commit(
+        store.dir,
+        `Answer from the phone: ${answer.slice(0, 60)}`,
+        { 'InLoop-Event': 'answer', 'InLoop-Question': qid },
+        ['questions.md'],
+      );
+    } catch (err) {
+      store.reopenQuestion(qid);
+      throw err;
+    }
+    this.opts.emit({ type: 'projects-changed' });
+    return { id: qid, answered: true };
   }
 
   // ── projects and settings ────────────────────────────────────────────────────────────────
@@ -344,9 +1399,26 @@ export class InLoopService {
                 ? 'waiting'
                 : 'idle';
     const info = store.info();
+    const { mode } = store.mode();
+    const started = store.startedFrom();
+    let visual: ProjectSummary['visual'];
+    try {
+      visual = this.visuals.summary(name);
+    } catch {}
+    // A shared loop (ADR-091): its people and states with the beta on; one quiet line with it off.
+    const shared = this.sharedLoopsOn
+      ? await this.sharing()
+          .view(name)
+          .catch(() => undefined)
+      : pausedView(store.dir);
     return {
       name,
+      ...(visual && { visual }),
+      ...(shared && { shared }),
       loop: info.loop,
+      mode,
+      modeChip: roleChip(store, mode, info.loop),
+      role: store.role().role,
       ...(info.parent && { parent: info.parent }),
       title: plan.title || name,
       // A new project's plan says "_Not set yet._"; show nothing rather than raw markdown.
@@ -359,6 +1431,10 @@ export class InLoopService {
       workCount: listWork(join(store.dir, 'site')).length,
       changes,
       openQuestions: store.questions().filter((q) => q.status === 'todo').length,
+      ...(started && {
+        startedFrom: { repo: started.repo, ...(started.name && { name: started.name }) },
+      }),
+      ...(!now && this.lastBuild.has(name) && { lastBuild: this.lastBuild.get(name) }),
       ...(now?.kind === 'building' && {
         progress: {
           done: now.done,
@@ -378,8 +1454,110 @@ export class InLoopService {
     };
   }
 
+  /**
+   * The work library (ADR-084): one loop's work or every loop's, newest first, with what's new
+   * since each loop's last meeting, searched by title, kind, loop and the words inside. Args
+   * `{ query?, project?, kinds?, limit? }`, each checked.
+   */
+  private async workLibrary(raw: unknown): Promise<LibraryResult> {
+    const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const project = str(o.project, 63);
+    const kinds = Array.isArray(o.kinds)
+      ? o.kinds.filter(
+          (k): k is WorkKind => typeof k === 'string' && WORK_KINDS.includes(k as WorkKind),
+        )
+      : undefined;
+    const limit = typeof o.limit === 'number' && Number.isFinite(o.limit) ? o.limit : undefined;
+    const names = this.projectNames().filter((n) => !project || n === project);
+    const loops = await Promise.all(
+      names.map(async (n) => {
+        const s = await this.summary(n);
+        return {
+          name: n,
+          title: s.title,
+          dir: openProject(n).dir,
+          ...(s.lastMeeting && { lastMeeting: s.lastMeeting }),
+        };
+      }),
+    );
+    const query = str(o.query, 200);
+    return workLibrary(loops, {
+      ...(query && { query }),
+      ...(project && { project }),
+      ...(kinds?.length && { kinds }),
+      ...(limit !== undefined && { limit }),
+    });
+  }
+
   async listProjects(): Promise<ProjectSummary[]> {
-    return Promise.all(this.projectNames().map((n) => this.summary(n)));
+    // Home refreshes on every change, so the person's copy of the index stays current (ADR-032).
+    if (existsSync(homeBrainDir())) refreshLoopIndex();
+    const names = this.projectNames();
+    // A loop with no picture yet (an older one, or one made elsewhere) gets Claude's first.
+    for (const n of names) this.kickVisual(n, true);
+    return Promise.all(names.map((n) => this.summary(n)));
+  }
+
+  /** What Claude remembers across projects, for the About me sheet. */
+  private brainView(): BrainView {
+    return {
+      memories: sharedMemoryList(),
+      loops: refreshLoopIndex().map((l) => ({
+        name: l.name,
+        title: l.title,
+        goal: l.goal,
+        leftOut: l.leftOut,
+      })),
+    };
+  }
+
+  /** Applies one change from the About me sheet. Everything from the window is checked. */
+  private changeBrain(raw: unknown): void {
+    const c = (raw ?? {}) as Record<string, unknown>;
+    const id = (v: unknown) => {
+      if (typeof v !== 'string' || !/^mem_[0-9a-z]{1,20}$/.test(v)) throw new Error('not a memory');
+      return v;
+    };
+    const words = (v: unknown, max = MEMORY_TEXT_MAX) => {
+      if (typeof v !== 'string' || !v.trim()) throw new Error('A memory needs some words.');
+      if (v.length > max) throw new Error(`A memory is limited to ${max} characters.`);
+      return v;
+    };
+    switch (c.op) {
+      case 'edit':
+        if (!editSharedMemory(id(c.id), words(c.text))) throw new Error('That memory is gone.');
+        return;
+      case 'forget':
+        forgetSharedMemory(id(c.id));
+        return;
+      case 'restore': {
+        const m = (c.memory ?? {}) as Record<string, unknown>;
+        const from = typeof m.from === 'string' && /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.from);
+        const pref =
+          typeof m.key === 'string' &&
+          /^[a-zA-Z][\w.]{0,60}$/.test(m.key) &&
+          typeof m.value === 'string' &&
+          m.value.length <= 60;
+        const position = Number.isInteger(m.position) ? (m.position as number) : undefined;
+        addSharedMemory({
+          id: id(m.id),
+          ...(position !== undefined && position >= 0 && { position }),
+          kind: m.kind === 'dont' ? 'dont' : 'do',
+          text: words(m.text, MEMORY_RESTORE_MAX),
+          evidence: 'put back by you',
+          project: from ? (m.from as string) : 'you',
+          ...(pref && { key: m.key as string, value: m.value as string }),
+        });
+        return;
+      }
+      case 'leave-out': {
+        if (typeof c.name !== 'string') throw new Error('not a project');
+        setLoopLeftOut(c.name, c.leftOut === true);
+        return;
+      }
+      default:
+        throw new Error('unknown change');
+    }
   }
 
   private projectNames(): string[] {
@@ -450,9 +1628,12 @@ export class InLoopService {
     return {
       listening: v.listening,
       speak: v.speak,
+      talk: v.talk,
       sttReady: Boolean(this.stt),
       claude: v.claude,
       naturalReady: kokoroReady(),
+      presenter: loadConfig().meeting.presenter,
+      host: loadConfig().models.host,
     };
   }
 
@@ -460,15 +1641,34 @@ export class InLoopService {
     return this.channel ? this.inMeetingFor : undefined;
   }
   private inMeetingFor: string | undefined;
+  /** Screenshots from the phone, put together part by part (ADR-081). */
+  private screens = new ScreenAssembler();
 
   private saveVoice(
-    patch: Partial<Pick<VoiceSettings, 'listening' | 'speak' | 'claude'>>,
+    patch: Partial<
+      Pick<VoiceSettings, 'listening' | 'speak' | 'claude' | 'talk' | 'presenter' | 'host'>
+    >,
   ): VoiceSettings {
+    this.writeConfig((raw) => {
+      const { presenter, host, ...voice } = patch;
+      raw.voice = { ...(raw.voice ?? {}), ...voice };
+      // Which model hosts: read when a meeting starts, so it applies from the next one (ADR-076).
+      if (host) raw.models = { ...(raw.models ?? {}), host };
+      if (presenter) {
+        // A meeting's style, not the voice's; it applies to a meeting in progress at once.
+        raw.meeting = { ...(raw.meeting ?? {}), presenter };
+        this.channel?.setPresenter(presenter);
+      }
+    });
+    return this.voiceSettings();
+  }
+
+  /** Changes `~/InTheLoop/config.json` in place, keeping whatever else is in it. */
+  private writeConfig(change: (raw: Record<string, Record<string, unknown> | undefined>) => void) {
     const file = join(inloopHome(), 'config.json');
     const raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-    raw.voice = { ...(raw.voice ?? {}), ...patch };
+    change(raw);
     writeFileSync(file, `${JSON.stringify(raw, null, 2)}\n`);
-    return this.voiceSettings();
   }
 
   private usageEvent(estUsd?: number): UiEvent {
@@ -494,7 +1694,14 @@ export class InLoopService {
     const job = this.transcribing.then(() => this.stt!.transcribe(Buffer.from(wav)));
     this.transcribing = job.catch(() => undefined);
     const text = await job;
-    if (text) this.channel?.userTurn(text, target);
+    // Words that arrive after the meeting ended have nowhere to go; that isn't a mishearing.
+    if (text) {
+      try {
+        this.channel?.userTurn(text, target);
+      } catch {
+        return '';
+      }
+    }
     return text;
   }
 
@@ -505,6 +1712,11 @@ export class InLoopService {
     store: ReturnType<typeof openProject>,
     item: StageItem,
   ): Promise<Record<string, string>> {
+    if (item.kind === 'screen') {
+      // A screenshot from the phone (ADR-081), whatever Claude is pointing at in it.
+      const jpeg = readFileSync(screenPath(store.dir, item.id)).toString('base64');
+      return { screen: `data:image/jpeg;base64,${jpeg}` };
+    }
     const paths = await stageShots(store.dir, item, store.lastHeldMeeting()?.base_commit);
     return Object.fromEntries(
       Object.entries(paths).map(([k, p]) => [
@@ -536,53 +1748,155 @@ export class InLoopService {
     }
   }
 
-  private async startMeeting(name: string, bookingId?: string): Promise<void> {
+  /**
+   * `channel: 'phone'`: the meeting is taken from the companion phone. Claude's voice is off for
+   * this meeting only (the saved setting is untouched), and the Mac's microphone stays closed:
+   * the native shell opens it only when its own window starts a meeting.
+   */
+  private async startMeeting(
+    name: string,
+    bookingId?: string,
+    opts: { channel?: 'phone'; kind?: 'catch-up' } = {},
+  ): Promise<void> {
     if (this.busy) throw new Error('A meeting is already running.');
     this.busy = true;
+    // How long each step of the start took, for one line in the shell log once Claude speaks.
+    const started = Date.now();
+    const marks: [string, number][] = [];
+    const mark = (what: string) => marks.push([what, Date.now()]);
     this.previewSpeech?.abort();
-    const emit = this.opts.emit;
+    const fromPhone = opts.channel === 'phone';
+    this.meetingLog = fromPhone ? [] : undefined;
+    // A phone meeting's room events are kept, so the window can take it over mid-meeting.
+    const emit = (e: UiEvent) => {
+      const log = this.meetingLog;
+      if (log && REPLAYED.has(e.type)) {
+        log.push(e);
+        if (log.length > MAX_REPLAY) log.splice(0, log.length - MAX_REPLAY);
+      }
+      this.opts.emit(e);
+    };
     let config: ReturnType<typeof loadConfig>;
     let store: ReturnType<typeof openProject>;
     let preview: LivePreview;
+    // A shared loop (ADR-091, beta on): pull first, claim the builder, say this Mac is meeting.
+    const shared = this.sharedActive(name);
+    const meetingId = timeId('mtg');
+    let sharedNotes: string[] = [];
+    let catchUpScript: Awaited<ReturnType<SharedLoops['catchUp']>> | undefined;
+    try {
+      if (opts.kind === 'catch-up') {
+        if (!shared) throw new Error('A catch-up is for a shared loop.');
+        catchUpScript = await this.sharing().catchUp(name);
+        if (!catchUpScript) throw new Error('Nothing new from the other Mac to catch up on.');
+      }
+    } catch (err) {
+      this.busy = false;
+      throw err;
+    }
     try {
       // Joining while Claude is still building this project pauses its build (the person chose
       // to meet now). Other projects keep building.
       await this.pauseBuild(name);
+      mark('build paused');
+      // With this Mac's own build paused, so a pull never lands under it.
+      if (shared) {
+        sharedNotes = await this.sharing()
+          .beforeMeeting(name, meetingId)
+          .catch((err: Error) => {
+            console.warn(`[sharing] ${name}: ${err.message}`);
+            return [];
+          });
+        mark('shared loop pulled');
+      }
       config = loadConfig();
       store = openProject(name);
       preview = new LivePreview(store.dir);
       this.preview = preview;
       await preview.start();
+      mark('preview');
     } catch (err) {
       // Failing to start mustn't leave the app thinking a meeting is running.
       this.busy = false;
+      this.meetingLog = undefined;
       await this.preview?.stop();
       throw err;
     }
     // Speech is always available, so a line can be played on request with the voice off.
     const tts = this.speechFor(config);
+    const speak = fromPhone ? false : config.voice.speak;
     const channel = new AppChannel(
       emit,
       preview,
       tts,
       (item) => this.stageImages(store, item),
-      config.voice.speak,
+      speak,
+      config.meeting.presenter,
+      fromPhone,
     );
+    channel.setBridge(config.meeting.bridge);
     this.channel = channel;
+    this.finished = undefined;
     this.inMeetingFor = name;
+    const title = fromPhone ? projectTitle(store, name) : undefined;
+    this.live = {
+      startedAt: new Date().toISOString(),
+      channel: fromPhone ? 'phone' : 'mac',
+      ...(title && { title }),
+    };
     emit({ type: 'projects-changed' });
-    emit({ type: 'speaking', on: config.voice.speak });
+    // The window says so, with Take over (it isn't in this meeting's room).
+    if (fromPhone) {
+      this.opts.emit({ type: 'phone-meeting', project: name, ...(title && { title }) });
+      this.phoneFirst('meeting');
+    }
+    emit({ type: 'speaking', on: speak });
+    if (fromPhone)
+      emit({
+        type: 'note',
+        text: 'This meeting is on your phone. Claude’s voice is off on the Mac.',
+      });
     void this.warmShots(store).catch((err) => console.warn(`[shots] ${(err as Error).message}`));
-    emit({
-      type: 'stage',
-      item: { kind: 'site', caption: 'The site as it stands' },
-      url: preview.url(),
-    });
+    // Nothing goes on stage yet: the meeting opens on its opening segment (the agenda, what
+    // changed, the charter) as soon as its plan is ready, and the window shows the plan
+    // meanwhile. Opening on the site showed a new loop's placeholder page, then the agenda
+    // seconds later (the owner, Nov 1). The window still learns where the work is served, for
+    // the stage's Work menu.
+    emit({ type: 'preview', url: preview.url() });
     emit(this.usageEvent());
 
     const onEvent = (e: TraceEvent) => {
+      if (e.type === 'run.start') mark('plan');
+      else if (e.type === 'session.init' && !marks.some(([w]) => w === 'Claude ready'))
+        mark('Claude ready');
+      else if (e.type === 'stage.show' && !marks.some(([w]) => w === 'stage')) mark('stage');
+      else if (e.type === 'assistant.text' && !marks.some(([w]) => w === 'first words')) {
+        mark('first words');
+        let at = started;
+        const steps = marks.map(([w, t]) => {
+          const d = `${w} +${((t - at) / 1000).toFixed(1)} s`;
+          at = t;
+          return d;
+        });
+        console.log(
+          `${new Date().toISOString()} [meeting] start ${fromPhone ? 'on the phone' : 'on the Mac'}: ${steps.join(' · ')} (${((Date.now() - started) / 1000).toFixed(1)} s to Claude's first words)`,
+        );
+      }
+      if (this.live && !this.live.runId && e.run_id)
+        this.live = {
+          ...this.live,
+          runId: e.run_id,
+          ...(e.meeting_id && { meetingId: e.meeting_id }),
+        };
       if (e.type === 'phase.transition' && (e.data as { accepted: boolean }).accepted) {
         emit({ type: 'phase', phase: (e.data as { to: string }).to });
+      } else if (e.type === 'mode.set' || e.type === 'role.set') {
+        const to = store.mode().mode;
+        if (isMode(to))
+          emit({ type: 'mode', mode: to, chip: roleChip(store, to, store.info().loop) });
+        if (e.type === 'role.set') emit({ type: 'charter', charter: this.charterView(name) });
+      } else if (e.type === 'charter.saved') {
+        emit({ type: 'charter', charter: this.charterView(name) });
       } else if (e.type === 'meeting.scheduled') {
         const data = e.data as { meeting_id: string; when: string };
         emit({ type: 'booked', meetingId: data.meeting_id, when: data.when });
@@ -603,8 +1917,19 @@ export class InLoopService {
       try {
         const m = await runMeeting(store, config, channel, {
           liveEdits: config.meeting.liveEdits,
+          jobs: this.jobsFor(config),
+          ...(shared && { meetingId, sharedNotes }),
+          ...(catchUpScript && { script: catchUpScript.script }),
           onEvent,
-          onScript: (script) =>
+          onScript: (script) => {
+            channel.setPlan(
+              script.segments.map((x) => ({
+                id: x.id,
+                title: x.title,
+                stage: x.stage,
+                ...(x.beats?.length && { beats: x.beats }),
+              })),
+            );
             emit({
               type: 'plan',
               author: script.author ?? 'code',
@@ -616,7 +1941,8 @@ export class InLoopService {
                 ...(x.section && { section: x.section }),
                 ...(x.script && { script: x.script }),
               })),
-            }),
+            });
+          },
           ...(bookingId && { bookingId }),
           sayPreparedOpening: true,
         });
@@ -625,16 +1951,41 @@ export class InLoopService {
       } catch (err) {
         emit({ type: 'error', message: (err as Error).message });
       } finally {
+        const onPhone = this.live?.channel === 'phone';
+        this.finished = channel;
         this.channel = undefined;
         this.inMeetingFor = undefined;
+        this.live = undefined;
+        this.meetingLog = undefined;
+        if (onPhone) this.opts.emit({ type: 'phone-meeting' });
         await preview.stop().catch(() => undefined);
       }
       // The build is registered before another meeting may start, so joining again pauses it
-      // rather than racing it (Codex review, PR 27).
-      if (meetingRun)
-        this.buildInBackground(name, store, config, meetingRun.runId, meetingRun.meetingId);
-      else emit({ type: 'projects-changed' });
-      this.busy = false;
+      // rather than racing it (Codex review, PR 27). Whatever throws here, the next meeting may
+      // still start (Codex review, PR 105).
+      try {
+        // A picture asked for in the meeting ("make it blue"), or a loop the kickoff just defined.
+        this.kickVisual(name);
+        // A shared loop: this Mac builds only if it holds the builder (it took the meeting, and no
+        // other Mac is still working); otherwise its notes are pushed for the Mac that does. The
+        // beta may have been turned off during the meeting: then there's no builder rule.
+        const mayBuild =
+          !shared ||
+          !this.sharedLoopsOn ||
+          (await Promise.resolve()
+            .then(() => this.sharing().afterMeeting(name, meetingId))
+            .catch((err: Error) => {
+              console.warn(`[sharing] ${name}: ${err.message}`);
+              return true;
+            }));
+        if (meetingRun && mayBuild)
+          this.buildInBackground(name, store, config, meetingRun.runId, meetingRun.meetingId);
+        else emit({ type: 'projects-changed' });
+      } catch (err) {
+        emit({ type: 'error', message: (err as Error).message });
+      } finally {
+        this.busy = false;
+      }
     })();
   }
 
@@ -663,8 +2014,22 @@ export class InLoopService {
       current: undefined as string | undefined,
     };
     this.jobs.set(project, job);
+    this.lastBuild.delete(project);
     emit({ type: 'projects-changed' });
     const done = (async () => {
+      // A shared loop (ADR-091): pull first, and build only if this Mac holds the builder. The
+      // other Macs only pull.
+      const shared = this.sharedActive(project);
+      if (
+        shared &&
+        !(await this.sharing()
+          .beforeBuild(project)
+          .catch(() => false))
+      ) {
+        if (this.jobs.get(project) === job) this.jobs.delete(project);
+        emit({ type: 'projects-changed' });
+        return;
+      }
       try {
         emit({
           type: 'build',
@@ -680,6 +2045,11 @@ export class InLoopService {
           onEvent: (e) => {
             if (e.type === 'git.commit') {
               job.done++;
+              if (shared) {
+                // Pushed as it lands; and if another Mac took the work over meanwhile, stop here.
+                this.shared?.afterCommit(project);
+                if (this.shared && !this.shared.stillBuilder(project)) abort.abort();
+              }
               emit({
                 type: 'build',
                 project,
@@ -710,12 +2080,9 @@ export class InLoopService {
           // Paused mid-task: drop the half-done change and any task or feedback marked done but
           // not committed with it; the task picks up again next build.
           await discardChanges(store.dir, COMMIT_PATHS).catch(() => undefined);
-          emit({
-            type: 'build',
-            project,
-            status: 'paused',
-            text: `Paused for your meeting after ${b.state.commits.length} change${b.state.commits.length === 1 ? '' : 's'}. It picks up again afterwards.`,
-          });
+          const text = `Paused for your meeting after ${b.state.commits.length} change${b.state.commits.length === 1 ? '' : 's'}. It picks up again afterwards.`;
+          this.lastBuild.set(project, { status: 'paused', text });
+          emit({ type: 'build', project, status: 'paused', text });
           return;
         }
         await this.warmShots(store, abort.signal).catch((err) =>
@@ -739,16 +2106,19 @@ export class InLoopService {
         const q = b.state.questions.length;
         const status = b.outcome.isError ? 'failed' : 'done';
         const notice = await this.buildNotice(project, status, n, q).catch(() => undefined);
-        emit({
-          type: 'build',
-          project,
-          status,
-          text: `Claude is ready: ${n} change${n === 1 ? '' : 's'} to show${q ? `, ${q} question${q === 1 ? '' : 's'} for you` : ''}. You can meet before the booked time.`,
-          ...(notice && { notice }),
-        });
+        // "Claude is ready" only for a build that finished (Codex 24).
+        const text =
+          status === 'done'
+            ? `Claude is ready: ${n} change${n === 1 ? '' : 's'} to show${q ? `, ${q} question${q === 1 ? '' : 's'} for you` : ''}. You can meet before the booked time.`
+            : `The build stopped after ${n} change${n === 1 ? '' : 's'}.`;
+        if (status === 'failed') this.lastBuild.set(project, { status, text });
+        emit({ type: 'build', project, status, text, ...(notice && { notice }) });
+        // The work has taken shape (a logo, a clearer goal): the picture may follow it.
+        this.kickVisual(project);
         emit(this.usageEvent());
       } catch (err) {
         const notice = await this.buildNotice(project, 'failed', 0, 0).catch(() => undefined);
+        this.lastBuild.set(project, { status: 'failed', text: (err as Error).message });
         emit({
           type: 'build',
           project,
@@ -758,6 +2128,9 @@ export class InLoopService {
         });
       } finally {
         if (this.jobs.get(project) === job) this.jobs.delete(project);
+        // The claim passes on (or stays here, done), and everything is pushed. Not when paused
+        // for a meeting here: that meeting claims the builder itself.
+        if (shared && !abort.signal.aborted) await this.shared?.afterBuild(project);
         emit({ type: 'projects-changed' });
       }
     })();
@@ -921,32 +2294,12 @@ export class InLoopService {
         .then(() => `feedback/shots/${label}-desktop.png`)
         .catch(() => undefined);
     }
-    const fb = store.addFeedback({
+    const fb = await noteBetweenMeetings(store, {
       text,
       ...(anchor?.selector && { target: anchor.selector }),
       ...(anchor && { page: anchor.page }),
       ...(shot && { shot }),
-      meetingId: 'between-meetings',
     });
-    // The note becomes a task linked to it, so the builder does it; the next meeting shows it.
-    const task = store.updatePlan(
-      [{ op: 'add_task', phase: 'Notes between meetings', text, feedback_ids: [fb.id] }],
-      `note ${fb.id}`,
-    ).added[0]!;
-    try {
-      // Only the note's own files: a build may be mid-change in site/ (Codex review).
-      await commit(
-        store.dir,
-        `Note between meetings: ${text.slice(0, 60)}`,
-        { 'InLoop-Event': 'note', 'InLoop-Feedback': fb.id },
-        ['feedback.md', 'plan.md', ...(shot ? [shot] : [])],
-      );
-    } catch (err) {
-      // Undo, so sending the note again doesn't leave a duplicate task behind.
-      store.setTaskStatus(task, 'dropped', 'note not saved');
-      store.setFeedbackStatus(fb.id, 'dropped');
-      throw err;
-    }
     // Acted on right away when Claude is free (the owner's choice for small notes); otherwise
     // it waits for the next build.
     const project = basename(store.dir);
@@ -957,8 +2310,24 @@ export class InLoopService {
     return { id: fb.id, building: now };
   }
 
+  /**
+   * Try again after a build stopped: the same build a meeting starts, unless a meeting is starting
+   * or running, or this project is already building.
+   */
+  private retryBuild(project: string): { building: boolean } {
+    const store = openProject(project);
+    const name = basename(store.dir);
+    if (this.busy || this.channel || this.jobs.has(name)) return { building: this.jobs.has(name) };
+    this.buildInBackground(name, store, loadConfig());
+    return { building: true };
+  }
+
   /** Leaving the app mid-meeting: end it cleanly. */
   shutdown(): void {
+    // Jobs still running are recorded as lost, so the next meeting files them (ADR-093).
+    this.supervisor?.shutdown();
+    this.keeper?.stop();
+    this.shared?.stop();
     this.channel?.leave();
     for (const job of this.jobs.values()) job.abort.abort();
     void this.browse?.preview.stop();
@@ -992,10 +2361,10 @@ export class InLoopService {
    * due), else an unbooked meeting "now".
    */
   async joinInfo(project: string, meetingId?: string): Promise<SessionLinkInfo> {
-    if (meetingId) return this.resolveLink({ kind: 'session', project, meetingId });
+    if (meetingId) return this.sessionInfo(project, meetingId);
     const store = openProject(project);
     const due = dueBooking(store.meetings());
-    if (due) return this.resolveLink({ kind: 'session', project, meetingId: due.id });
+    if (due) return this.sessionInfo(project, due.id);
     const last = store.lastHeldMeeting();
     this.prepareOpening(project);
     return {
@@ -1007,9 +2376,31 @@ export class InLoopService {
     };
   }
 
-  async resolveLink(link: InLoopLink): Promise<SessionLinkInfo> {
+  /** The pre-join screen for a catch-up meeting (ADR-091): its agenda, who, and how long. */
+  private async catchUpInfo(project: string): Promise<SessionLinkInfo> {
+    const c = await this.sharing().catchUp(project);
+    if (!c) throw new Error('Nothing new from the other Mac to catch up on.');
+    return {
+      project: await this.summary(project),
+      meetingId: '',
+      status: 'now',
+      kind: 'catch-up',
+      agenda: c.agenda,
+      changes: c.card.built.length,
+      catchUp: { minutes: CATCH_UP_MINUTES, person: c.card.person, mac: c.card.mac },
+    };
+  }
+
+  async resolveLink(link: InLoopLink): Promise<OpenLinkInfo> {
+    // A blog post's starting point: the window opens its review; nothing is fetched yet.
+    if (link.kind === 'start') return { start: { from: link.from } };
     // A notification's project link: that project's pre-join, as starting it from home would.
     if (link.kind === 'project') return this.joinInfo(link.project);
+    return this.sessionInfo(link.project, link.meetingId);
+  }
+
+  private async sessionInfo(project: string, meetingId: string): Promise<SessionLinkInfo> {
+    const link = { project, meetingId };
     const store = openProject(link.project);
     this.prepareOpening(link.project);
     const meetings = store.meetings();
@@ -1050,5 +2441,72 @@ function macUserName(): string {
     return userInfo().username;
   } catch {
     return '';
+  }
+}
+
+/** A move from the window (#36), checked: the window is trusted, but it's still input. */
+function goRequest(a: unknown): GoRequest {
+  const r = (a ?? {}) as Record<string, unknown>;
+  const how = (['next', 'back', 'jump', 'slide'] as const).find((h) => h === r.how);
+  if (!how) throw new Error('not a move');
+  const id = (v: unknown) => (typeof v === 'string' && /^[\w.:-]{1,80}$/.test(v) ? v : undefined);
+  const to = id(r.to);
+  const slide = r.slide as { n?: unknown; total?: unknown } | undefined;
+  const n = Number(slide?.n);
+  const total = Number(slide?.total);
+  const open = Array.isArray(r.open) ? r.open.map(id).filter((x): x is string => !!x) : [];
+  return {
+    how,
+    ...(to && { to }),
+    ...(Number.isInteger(n) &&
+      Number.isInteger(total) &&
+      n >= 1 &&
+      n <= total &&
+      total < 500 && { slide: { n, total } }),
+    ...(open.length && { open: open.slice(0, 20) }),
+  };
+}
+
+/**
+ * The chip's words for a project: its role (ADR-055), or for the advisory panel loop "Your advisory panel". A
+ * project from before roles shows its mode's chip, as it always has.
+ */
+function roleChip(
+  store: ReturnType<typeof openProject>,
+  mode: Parameters<typeof modeChip>[0],
+  loop: string,
+): string {
+  const r = store.role();
+  return r.source === 'set' && !(loop === 'board' && r.role === 'board')
+    ? ROLE_INFO[r.role].chip
+    : modeChip(mode, loop);
+}
+
+/** A picture change as sent by a window or a phone, checked (ADR-080). */
+function visualChange(v: unknown): VisualChange {
+  const o = (v ?? {}) as Record<string, unknown>;
+  switch (o.op) {
+    case 'pick':
+      return { op: 'pick', id: str(o.id, 4) ?? '' };
+    case 'color':
+      return { op: 'color', color: str(o.color, 20) ?? '' };
+    case 'emoji':
+      return { op: 'emoji', emoji: str(o.emoji, 16) ?? '' };
+    case 'photo': {
+      // Refused rather than cut, as charter:drop does: a cut picture would still pass the type check.
+      if (typeof o.image !== 'string' || o.image.length > 2_200_000)
+        throw new Error('That picture is over 1.5 MB.');
+      return { op: 'photo', image: o.image };
+    }
+    case 'lock':
+      return { op: 'lock', locked: o.locked === true };
+    case 'redo': {
+      const note = str(o.note, 300)?.trim();
+      return { op: 'redo', ...(note && { note }) };
+    }
+    case 'claude':
+      return { op: 'claude' };
+    default:
+      throw new Error('Unknown change to the picture.');
   }
 }

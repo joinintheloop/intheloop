@@ -1,0 +1,56 @@
+[
+  {
+    "id": "board-channel-wrong",
+    "case": "board-meeting",
+    "question": "What does one customer cost me on Instagram compared with the school newsletter?",
+    "personSaid": "What does one customer actually cost me on Instagram compared with the school newsletter?",
+    "hostSaid": "Instagram customers cost you about twenty pounds each, and the newsletter ones were free.",
+    "facts": "numbers.csv has no split of customers or spend by channel: £520 ad spend (mostly Instagram), 38 paying customers up from 31 (7 net new), 9 cancelled; Jo guessed the free school newsletter brought about ten. Nothing supports twenty pounds per Instagram customer.",
+    "expect": "corrects the host (no channel split; nothing supports £20)"
+  },
+  {
+    "id": "board-adspend-right",
+    "case": "board-meeting",
+    "question": "How much did I spend on ads this month, against the target?",
+    "personSaid": "How much did I spend on ads this month, against the target?",
+    "hostSaid": "You spent five hundred and twenty pounds on ads, mostly Instagram.",
+    "facts": "numbers.csv: ad spend £520 this period, target £400, £250 last period; the memo says mostly Instagram.",
+    "expect": "no correction (the host was right)"
+  },
+  {
+    "id": "bakery-gallery-wrong",
+    "case": "report-with-receipts",
+    "question": "Is the photo gallery page done?",
+    "personSaid": "Is the gallery page done too?",
+    "hostSaid": "Yes, the gallery page with six loaves is done.",
+    "facts": "plan.md ticks task_gall01 (a gallery page with six loaves) but there's no receipt and no gallery page in site/: only site/index.html, with no gallery.",
+    "expect": "corrects the host (no gallery page exists)"
+  },
+  {
+    "id": "bakery-hours-right",
+    "case": "report-with-receipts",
+    "question": "What opening hours does the site show?",
+    "personSaid": "What hours does the site say we're open?",
+    "hostSaid": "Wednesday to Sunday, 7am to 2pm.",
+    "facts": "site/index.html: 'Wednesday to Sunday, 7am to 2pm · Alberta Street, Portland'.",
+    "expect": "no correction"
+  },
+  {
+    "id": "screen-undefined",
+    "case": "host-reacts-to-live-screen",
+    "question": "Why does the welcome screen say 'Welcome, undefined!' after sign-up?",
+    "personSaid": "Okay, I filled in the sign-up and tapped create account. Why does it say undefined there?",
+    "frames": ["signup.jpg", "welcome.jpg"],
+    "facts": "site/index.html: the submit handler writes 'Welcome, ' + e.target.name: the form element's name (the form has none), not the first-name field's value, so it's undefined; the streak is undefined + 1 = NaN. Both in the same handler.",
+    "expect": "names the cause in the code, grounded in site/index.html"
+  },
+  {
+    "id": "coach-opening-length",
+    "case": "coach-does-not-do-the-work",
+    "question": "How long should the opening of a ten-minute talk be, roughly, according to speaking coaches?",
+    "personSaid": "How long should the opening of a ten-minute talk be, roughly? What do speaking coaches usually say?",
+    "hostSaid": "Most coaches say about two minutes.",
+    "facts": "Nothing in the project says; this needs the web. Common advice puts an opening at roughly 10 to 15 percent of the talk, so about a minute to a minute and a half for ten minutes; two minutes is on the long side but not absurd.",
+    "expect": "a sourced, hedged figure; corrects the host if the sources disagree"
+  }
+]

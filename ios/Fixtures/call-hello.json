@@ -1,0 +1,18 @@
+{
+  "v": 2,
+  "id": "fx-call-hello",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "phone:hello",
+    "args": [
+      {
+        "name": "Jack’s iPhone",
+        "model": "iPhone 16 Pro",
+        "app": "1.0",
+        "rev": 3
+      }
+    ]
+  }
+}

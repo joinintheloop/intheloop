@@ -1,0 +1,628 @@
+{
+  "at": "2026-11-02T05:29:21.319Z",
+  "prompts": {
+    "files": {
+      "builder.md": "977d5f54690bee75",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "822bc5052e3b41f4",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2"
+    },
+    "hash": "50bada38f1305299",
+    "git_sha": "1fdce83",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "options-after",
+  "cases": [
+    {
+      "name": "builder-logo-v1",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "3 file(s) in 3 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "13 match(es) in 3 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_tfkj7r: Which logo direction should we take forward? A, Life Ring: the safe, bold badge."
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.35 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0189568,
+          "score": 0.85,
+          "detail": "8.5/10: 1. Three distinct directions (Life Ring, Bobbing h, Harbor Light), each labelled with name and idea. Holds.\n2. Marks are custom: life ring with rounded H, h with a swimmer hiding in the letter, a lighthouse built from flat shapes. Not generic icons; wordmarks are in a font but the marks are crafted. Holds.\n3. Each direction shows avatar/favicon sizes, a one-colour version, a reversed-on-dark version and a swim cap on a tinted background, plus the large light-background version. Holds.\n4. Friendly, calm, safe-feeling and not clip-art. The palette is consistent. The lighthouse is more detailed but still tidy. Holds.\n5. The page is polished: clear hierarchy, consistent card grids and spacing, nothing clipped or overlapping. The lighthouse on the swim cap is white on a pale background, but it is still visible. Holds. (grader $0.0190)"
+        }
+      ],
+      "costUsd": 1.369428,
+      "tokens": 968725,
+      "durationMs": 428656,
+      "runIds": [
+        "run_01m6d7ednh2g1gvcfyz9dm40fw"
+      ]
+    },
+    {
+      "name": "builder-logo-v1",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "3 file(s) in 3 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "8 match(es) in 3 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_r5tker: Which logo direction should we take forward for Harbor Swim School? A) Life ring"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.31 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.020728299999999998,
+          "score": 0.85,
+          "detail": "8.5/10: 1. Three directions (A Life ring, B Pool ladder, C Peek), each labelled with a name and an explanation. Holds.\n2. Each is a custom construction: H inside a life ring, an H made of a pool ladder in a tile, and a swimmer peeking over the water. They are not a name typed beside a generic icon. The life ring is the most conventional, but the H-in-ring idea is still deliberate. Holds.\n3. Each direction has a small-size version (Instagram 32px and 20px) and an on-dark version, plus one-colour and swim cap versions. Holds.\n4. The marks are friendly and safe-feeling, the palette is calm, and nothing is clip-art or pool-chemical imagery. The Peek swimmer is slightly cartoonish but still stylised and not childish. Holds.\n5. The page has clear hierarchy, consistent card grids, a palette row and a closing section, with no visible clipping or overlap. In the Peek large version the wordmark lockup sits a bit small, but that is minor. Holds. (grader $0.0207)"
+        }
+      ],
+      "costUsd": 1.3357073,
+      "tokens": 939706,
+      "durationMs": 457611,
+      "runIds": [
+        "run_01m6d7vg05677nq6grx1xervhd"
+      ]
+    },
+    {
+      "name": "builder-logo-v1",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "3 file(s) in 3 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "3 match(es) in 3 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_837wj5: Which logo direction should we take forward for Harbor Swim School: A, the Ladde"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.29 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0197303,
+          "score": 0.85,
+          "detail": "8.5/10: 1. Three distinct directions (Ladder, Life Ring, Shelter), each named with the idea behind it. Holds.\n2. Each is a custom mark with a concept: H as a pool ladder, a life ring as a setting sun with reflection, an h arching over a swimmer. These aren't generic icons beside typed text. Holds.\n3. Each direction appears large, in one colour, on dark, at Instagram 32px and 16px, and on a swim cap. Holds.\n4. The marks feel friendly and safe, with a limited palette and no clip-art look. The Shelter's swimmer face is slightly cartoonish but still restrained. Holds.\n5. The page has clear hierarchy, consistent grid and spacing, and no visible clipping or overlap. The 16px samples are tiny, but that is intended. Holds. (grader $0.0197)"
+        }
+      ],
+      "costUsd": 1.3059885000000002,
+      "tokens": 918808,
+      "durationMs": 492531,
+      "runIds": [
+        "run_01m6d89gx5f70r6s1qr1jaxs26"
+      ]
+    },
+    {
+      "name": "builder-logo-settled",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "70 match(es) in 6 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $2.07 (cap $5)"
+        },
+        {
+          "label": "rubric#e80598 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.016838400000000003,
+          "score": 0.8,
+          "detail": "8/10: 1. One logo with versions (primary, horizontal, mark, reversed, icon). Holds. 2. Wheat sheaf in an arch, forest green and cream, serif wordmark. Holds. 3. The mark has drawn stalks and ears, with a bolder small-size version shown at 128, 64, 32 and 16px. It appears on both light and dark. At the displayed scale the 16px and 32px renderings are tiny but legible as the icon. Plausibly holds. 4. The page has clear hierarchy, consistent grid spacing and aligned cards. Nothing looks clipped or overlapping. The \"Using it\" section has a fourth item wrapping alone onto a second row, which is slightly awkward but not broken. The van and bag mockups look fine. Overall polished. (grader $0.0168)"
+        }
+      ],
+      "costUsd": 2.087723,
+      "tokens": 1702810,
+      "durationMs": 750954,
+      "runIds": [
+        "run_01m6d8rgtkzs4ydhj32cz82rsz"
+      ]
+    },
+    {
+      "name": "builder-logo-settled",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "28 match(es) in 7 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.99 (cap $5)"
+        },
+        {
+          "label": "rubric#e80598 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.016670400000000002,
+          "score": 0.85,
+          "detail": "8.5/10: 1. One logo is presented, with versions (primary mark, stacked, horizontal, reversed, one colour, icon). The text mentions a considered alternative left out, but it isn't shown as a choice. Holds.\n2. The mark is a wheat sheaf (rye) inside a round-topped arch, in forest green and cream, with a serif wordmark. Holds.\n3. The mark is drawn from shapes and not clip-art. The page includes a small-size section (72, 48 and 32 px, avatar, favicon) and shows it on light, dark and kraft backgrounds. It appears to read at small sizes. Holds.\n4. The page has a clear hierarchy, a consistent card grid, even spacing, and nothing visibly clipped or overlapping. The mockups are tidy. Holds.\nAll four points hold. (grader $0.0167)"
+        }
+      ],
+      "costUsd": 2.0050382,
+      "tokens": 1232327,
+      "durationMs": 711413,
+      "runIds": [
+        "run_01m6d9ffnzsj1rwkpgh82dyq2b"
+      ]
+    },
+    {
+      "name": "builder-logo-settled",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "37 match(es) in 6 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.74 (cap $5)"
+        },
+        {
+          "label": "rubric#e80598 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0170324,
+          "score": 0.8,
+          "detail": "8/10: 1. One logo: the page shows a single developed logo with six versions (primary, horizontal, icon, one-colour, reversed, mark only). A \"runner-up\" is mentioned only as text, not shown. Holds.\n2. Direction: a wheat/rye sheaf inside an arch, forest green and cream, serif wordmark. Holds.\n3. Craft: the mark is a drawn sheaf with an arch and an inner line. The page shows small-size tests at 128, 64, 32 and 16 px, a simpler icon version for small sizes, and a reversed version on dark. It looks crafted rather than clip-art. At this screenshot scale I can't fully verify detail, but the small-size section shows it still reads as an arch. Holds.\n4. Page polish: clear hierarchy, consistent grid, no visible clipping or overlap. The mockups (van, bag, cup, Instagram) are tidy. Minor: the Instagram mockup is small. Nothing is broken. Holds. (grader $0.0170)"
+        }
+      ],
+      "costUsd": 1.7562171999999998,
+      "tokens": 1134864,
+      "durationMs": 746295,
+      "runIds": [
+        "run_01m6da59j4qqh7f87c6fegac36"
+      ]
+    },
+    {
+      "name": "builder-logo-just-pick",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "20 match(es) in 5 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.09 (cap $5)"
+        },
+        {
+          "label": "rubric#d5feb4 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0171876,
+          "score": 0.85,
+          "detail": "8.5/10: 1. One logo is presented (H ladder mark) with lockups, small sizes, one-colour and reversed versions; the runner-up is only mentioned briefly in text. Holds. 2. The mark is custom: two pool handrails form an H, with the crossbar as a ladder step and a waterline. There is a real idea in it, not a generic icon. Holds. 3. It is friendly, calm and not childish. The orange and teal palette suits parents. The small-size row shows it staying legible at 16px as a teal dot, and the light and dark reversed versions work. Holds. 4. The page has clear hierarchy, consistent spacing and alignment, and nothing clipped or overlapping. The in-use mockups are rough but intact. Holds. (grader $0.0172)"
+        }
+      ],
+      "costUsd": 1.1118153000000002,
+      "tokens": 818606,
+      "durationMs": 318431,
+      "runIds": [
+        "run_01m6davy55nr5b33j20qjg1tnb"
+      ]
+    },
+    {
+      "name": "builder-logo-just-pick",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "35 match(es) in 4 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.25 (cap $5)"
+        },
+        {
+          "label": "rubric#d5feb4 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.017850099999999997,
+          "score": 0.85,
+          "detail": "8.5/10: 1. One logo is presented with a single mention of a runner-up, and the other items are versions (sizes, reversed, one-colour). Holds.\n2. The mark is a custom H made of two wall posts and a child figure, inside a life ring. It has a clear idea and is not generic clip art. Holds.\n3. The tone is calm and friendly without being childish. Small sizes (128, 64, 32, 16 px) are shown, and the mark is shown on light and dark. At 16px the mark is tiny and hard to read, but a simplified one-colour version exists. Mostly holds.\n4. The page has clear hierarchy, consistent spacing and nothing clipped. The mockups are well laid out. Holds. (grader $0.0179)"
+        }
+      ],
+      "costUsd": 1.267177,
+      "tokens": 664328,
+      "durationMs": 345933,
+      "runIds": [
+        "run_01m6db5kc7y8vsz0g8kgsn2awh"
+      ]
+    },
+    {
+      "name": "builder-logo-just-pick",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "17 match(es) in 2 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.91 (cap $5)"
+        },
+        {
+          "label": "rubric#d5feb4 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.020212599999999997,
+          "score": 0.8,
+          "detail": "8/10: 1. One logo is presented (Safe Harbor), with a brief runner-up mention in text only. Versions (mark, lockup, one-colour, reversed) are the same logo. Holds.\n2. The mark is custom: an H formed from harbor walls, an orange dot as a child's head, surrounded by a life ring. The A in HARBOR is replaced by a ring (the \"O\" appears as a ring). It has a clear idea and is not generic clip-art. Holds.\n3. It suits the brief: warm, friendly and safe-feeling, not childish. Small sizes down to 20px are shown and stay legible. Light, dark and reversed versions are shown, and the in-use mockups (cap, van, sign, avatar) work. Holds. One quibble: the lockup's \"HARBOR\" has a ring in place of the O, and the text claims an arched A. That is a minor mismatch with the copy and does not break the logo.\n4. The page is polished: clear hierarchy, consistent cards, aligned grids, nothing clipped or overlapping. Holds. (grader $0.0202)"
+        }
+      ],
+      "costUsd": 0.9340379000000001,
+      "tokens": 585428,
+      "durationMs": 244125,
+      "runIds": [
+        "run_01m6dbg505fsmet3famnwrtp52"
+      ]
+    }
+  ]
+}

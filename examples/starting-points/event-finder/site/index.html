@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c1838">
+  <title>Out this weekend</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <p class="kicker">Events near Madison, picked from your sources</p>
+    <h1>Out this <em>weekend</em></h1>
+    <nav class="jump" id="jump" aria-label="Weekends"></nav>
+  </header>
+
+  <main>
+    <div id="weekends"></div>
+
+    <section class="sources" id="sources" aria-labelledby="sources-h">
+      <h2 id="sources-h">Your sources</h2>
+      <p class="lead">Turn a source off and its events leave the list. These are samples: in your first meeting, tell Claude where you already look for things to do.</p>
+      <ul class="feeds" id="feeds"></ul>
+      <details class="how">
+        <summary>How do I add my own?</summary>
+        <ol>
+          <li>Find where the events live: a library’s calendar page, a venue’s “what’s on”, a farmers’ market, a newsletter.</li>
+          <li>Say it in a meeting: “add the Central Library’s events.” Claude adds it as a source here, with its own colour.</li>
+          <li>Each source keeps a link back, so you can always check the details where they came from.</li>
+        </ol>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot"><p>Made with In the Loop. Dates and times come from each source; check before you go.</p></footer>
+  <script src="events.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

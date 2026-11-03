@@ -1,0 +1,256 @@
+{
+  "v": 2,
+  "id": "demo-catalog",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "catalog",
+    "rev": 3,
+    "data": {
+      "starters": [
+        {
+          "id": "open",
+          "label": "Start from scratch",
+          "blurb": "Anything at all. Your first meeting sets it up with you: how Claude's involved, the goals, the look you like and the details.",
+          "source": "shipped",
+          "lengthMinutes": 25,
+          "frequency": "every 2 days"
+        },
+        {
+          "id": "brand",
+          "label": "Logo and brand",
+          "blurb": "A logo, colours and type that feel like you, shown in real places: a sign, a card, a phone screen.",
+          "source": "shipped",
+          "lengthMinutes": 20,
+          "frequency": "every 2 days",
+          "role": {
+            "id": "collaborator",
+            "label": "A coworker",
+            "step": "A day’s work"
+          },
+          "deliverable": "three distinct logo directions on one page, each shown on a sign, a card and a phone",
+          "promise": "A logo and a look that feel like you.",
+          "after": "Three logo directions, shown in real places"
+        },
+        {
+          "id": "website",
+          "label": "Build a website",
+          "blurb": "A site for a business, an event or yourself. Claude builds it; you react to it.",
+          "source": "shipped",
+          "lengthMinutes": 25,
+          "frequency": "every 2 days",
+          "role": {
+            "id": "employee",
+            "label": "An employee",
+            "step": "A day’s work"
+          },
+          "deliverable": "a home page they can click through, on a phone and a laptop",
+          "promise": "A site that looks like you, built for you.",
+          "after": "A home page to click through, phone and laptop"
+        },
+        {
+          "id": "financial-model",
+          "label": "A financial model",
+          "blurb": "The numbers behind a plan: revenue, costs, cash and what has to be true, in a sheet you can change and understand.",
+          "source": "shipped",
+          "lengthMinutes": 25,
+          "frequency": "twice a week",
+          "role": {
+            "id": "employee",
+            "label": "An employee",
+            "step": "A day’s work"
+          },
+          "deliverable": "a first model: an assumptions sheet, a monthly sheet that runs on it, and a one-page summary of what has to be true",
+          "promise": "The numbers behind a plan, in a sheet you get.",
+          "after": "A working model, and what has to be true"
+        },
+        {
+          "id": "business",
+          "label": "Business plan",
+          "blurb": "From idea to first customers: the one-pager, who it’s for, pricing, and the first steps.",
+          "source": "shipped",
+          "lengthMinutes": 30,
+          "frequency": "weekly",
+          "role": {
+            "id": "employee",
+            "label": "An employee",
+            "step": "A day’s work"
+          },
+          "deliverable": "a one-page plan: customer, problem, offer, price and the first milestone",
+          "promise": "From an idea to your first customers.",
+          "after": "A one-page plan: customer, offer, price"
+        },
+        {
+          "id": "event",
+          "label": "Plan an event",
+          "blurb": "A party, a wedding, a trip or a launch: the plan, budget, guest list and to-dos.",
+          "source": "shipped",
+          "lengthMinutes": 20,
+          "frequency": "twice a week",
+          "role": {
+            "id": "employee",
+            "label": "An employee",
+            "step": "A day’s work"
+          },
+          "deliverable": "a one-page plan with the date, a budget sheet and the first to-dos",
+          "promise": "A party, a wedding or a trip, all sorted.",
+          "after": "A one-page plan, a budget and the to-dos"
+        },
+        {
+          "id": "coaching",
+          "label": "Coaching toward a goal",
+          "blurb": "A goal you want to stick with: fitness, a habit, a career move. Regular check-ins and progress.",
+          "source": "shipped",
+          "lengthMinutes": 15,
+          "frequency": "weekly",
+          "role": {
+            "id": "manager",
+            "label": "Your manager",
+            "step": "A small step"
+          },
+          "deliverable": "a simple tracker and the first small step, in their words",
+          "promise": "A goal you’ll actually stick with.",
+          "after": "A simple tracker and your first small step"
+        },
+        {
+          "id": "board",
+          "label": "Advisory panel",
+          "blurb": "Present your numbers and progress to a small advisory panel of experts. They ask the hard questions and hold you to what you commit.",
+          "source": "shipped",
+          "lengthMinutes": 30,
+          "frequency": "monthly",
+          "role": {
+            "id": "board",
+            "label": "An advisory panel",
+            "step": "A day’s work"
+          },
+          "deliverable": "the numbers sheet and a one-page memo to present from",
+          "promise": "Present to a panel that pushes back.",
+          "after": "Your numbers and a one-page memo"
+        },
+        {
+          "id": "hobby",
+          "label": "Learn something",
+          "blurb": "A skill, a language, an instrument or a hobby: a plan that fits your time, what to get, and what to practise.",
+          "source": "shipped",
+          "lengthMinutes": 15,
+          "frequency": "weekly",
+          "role": {
+            "id": "manager",
+            "label": "Your manager",
+            "step": "A small step"
+          },
+          "deliverable": "a plan for the first two weeks, with the one thing to practise first",
+          "promise": "A skill, a language or an instrument, at your pace.",
+          "after": "A two-week plan and what to practise first"
+        }
+      ],
+      "featured": [
+        {
+          "id": "grocery-list",
+          "repo": "jackinthesandbox/inloop-grocery-list",
+          "name": "Household groceries",
+          "promise": "A shared grocery list for your phone, sorted by aisle, with what’s for dinner",
+          "after": "Your own list on your phone, in your shop’s aisle order, with this week’s dinners",
+          "reviewed": {
+            "by": "In the Loop",
+            "date": "2026-10-31"
+          }
+        },
+        {
+          "id": "event-finder",
+          "repo": "jackinthesandbox/inloop-event-finder",
+          "name": "Weekend event finder",
+          "promise": "A phone page that gathers local events from sources you pick and lists them by weekend",
+          "after": "A page listing this weekend and next from two or three places you already trust",
+          "reviewed": {
+            "by": "In the Loop",
+            "date": "2026-10-31"
+          }
+        }
+      ],
+      "choices": {
+        "roles": [
+          {
+            "id": "ceo",
+            "label": "You’re the board",
+            "line": "You’re the board: Claude takes big chunks, decides the small things, and reports back with receipts; few check-ins.",
+            "step": "v1",
+            "involve": "taste"
+          },
+          {
+            "id": "board",
+            "label": "An advisory panel",
+            "line": "You present and decide; Claude voices an advisory panel that challenges you and holds you to what you commit.",
+            "step": "day",
+            "involve": "taste"
+          },
+          {
+            "id": "manager",
+            "label": "Your manager",
+            "line": "You do the work; Claude sets goals with you, checks in, and holds you to them.",
+            "step": "small",
+            "involve": "everything"
+          },
+          {
+            "id": "collaborator",
+            "label": "A coworker",
+            "line": "Side by side: Claude makes and suggests, and you decide together, often.",
+            "step": "day",
+            "involve": "approve"
+          },
+          {
+            "id": "employee",
+            "label": "An employee",
+            "line": "Claude does the work and reports back with proof; you make the big calls.",
+            "step": "day",
+            "involve": "taste"
+          },
+          {
+            "id": "intern",
+            "label": "An intern",
+            "line": "Claude takes small, clear steps and checks with you before each one.",
+            "step": "small",
+            "involve": "approve"
+          }
+        ],
+        "steps": [
+          {
+            "id": "small",
+            "label": "A small step",
+            "line": "One piece at a time, then Claude checks in."
+          },
+          {
+            "id": "day",
+            "label": "A day’s work",
+            "line": "About a day of work between check-ins."
+          },
+          {
+            "id": "v1",
+            "label": "A finished first version",
+            "line": "Claude keeps going until there’s a whole first version to show."
+          }
+        ],
+        "involves": [
+          {
+            "id": "taste",
+            "label": "Taste and the big calls",
+            "line": "You decide direction, money and taste; Claude decides the craft."
+          },
+          {
+            "id": "approve",
+            "label": "Approve each piece",
+            "line": "Claude shows each piece and gets your OK before building on it."
+          },
+          {
+            "id": "everything",
+            "label": "Everything",
+            "line": "Claude asks you about every real choice."
+          }
+        ]
+      },
+      "pastWork": true
+    }
+  }
+}

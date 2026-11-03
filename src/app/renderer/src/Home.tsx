@@ -1,120 +1,133 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type {
-  CalendarEvent,
-  InLoopApi,
-  ProjectStatus,
-  ProjectSummary,
-  Starter,
-} from '../../shared/ipc';
-import { startOfDay, startOfWeek } from './calendar-layout';
-import { LoadError, Pending, Skeleton, useLoad, Waiting } from './Loading';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { isRole, ROLE_INFO, ROLES } from '../../../core/project/role-info';
+import { looksLikeRepo } from '../../../core/starting/source';
+import type { CalendarEvent, InLoopApi, ProjectSummary, Starter } from '../../shared/ipc';
+import { formatWhen } from '../../shared/when';
+import { useBeta } from './beta';
+import { OpenO, Wordmark } from './brand';
+import { CharterEditor } from './Charter';
+import { startOfWeek } from './calendar-layout';
+import { ErrorNote, messageOf } from './ErrorNote';
+import { Glyph } from './glyphs';
+import { agendaLine, focusProject, heroFor, nested, statusLine } from './home-logic';
+import { GearIcon, PinIcon, PlusIcon, WorkIcon } from './icons';
+import { Skeleton, Waiting } from './Loading';
+import { LoopLanding } from './LoopLanding';
+import { LoopTile, PictureSheet } from './LoopPicture';
+import { MenuButton } from './MenuButton';
+import { OuterCard } from './OuterLoop';
+import { JoinCard, JoinSheet, PersonDiscs, SharedStrip } from './Sharing';
+import { Sheet, SheetActions } from './Sheet';
+import { START_TITLE, type StartingFrom, StartingPoints } from './StartingPoints';
+import { sharedShow, sharedSideLine, sharingEntries } from './sharing-logic';
+import { FREQUENCIES, LENGTHS, startRequest, suggestName, withCurrent } from './start';
+import { ClaudeTip, fireTip, IphoneRow, showPhoneTip, useTip } from './Tips';
 import { WeekCalendar } from './WeekCalendar';
+import { LibrarySheet } from './WorkLibrary';
 
 /**
- * Home: what's coming up and where each project stands. The next meeting is the hero, and when
- * Claude has finished early you can meet now instead of at the booked time. The week below is a
+ * Home: where each project stands, and what's next. The hero is the meeting to join: one going on
+ * now, a booking in the next three hours, or else whatever Claude has ready. The week below is a
  * calendar you can read at a glance: meetings by time of day, and the stretches Claude spent
- * building between them.
+ * building between them. The sidebar lists the projects, with one status vocabulary throughout
+ * (amber ready, pine working, grey nothing yet), and one Settings row at its foot. Picking a
+ * project there opens its page in the main pane (ADR-087); meetings start from Join, the week
+ * and calendar links.
  */
 
 const api = (): InLoopApi => window.inloop;
-const DAY = 86_400_000;
-
-const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-
-/** "Today 10:00", "Tomorrow 10:00", "Fri 31, 14:30". */
-export function shortWhen(iso: string): string {
-  const d = new Date(iso);
-  const days = Math.round((startOfDay(d).getTime() - startOfDay(new Date()).getTime()) / DAY);
-  const t = time(iso);
-  if (days === 0) return `Today ${t}`;
-  if (days === 1) return `Tomorrow ${t}`;
-  if (days === -1) return `Yesterday ${t}`;
-  return `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}, ${t}`;
-}
-
-/** A plain line about where a project stands, and its tone. */
-export function statusLine(p: ProjectSummary): { text: string; tone: Tone } {
-  switch (p.status) {
-    case 'ready':
-      return { text: 'Claude is ready', tone: 'ready' };
-    case 'building':
-      return p.progress?.total
-        ? { text: `Building, ${p.progress.done} of ${p.progress.total} done`, tone: 'busy' }
-        : { text: 'Building', tone: 'busy' };
-    case 'planning':
-      return { text: 'Planning the meeting', tone: 'busy' };
-    case 'in-meeting':
-      return { text: 'In a meeting', tone: 'busy' };
-    case 'waiting':
-      return { text: 'Waiting to build', tone: 'quiet' };
-    case 'new':
-      return { text: 'First meeting not held', tone: 'quiet' };
-    default:
-      return { text: p.nextMeeting ? 'Booked' : 'No meeting booked', tone: 'quiet' };
-  }
-}
-type Tone = 'ready' | 'busy' | 'quiet';
-
-/** Projects in sidebar order: each top-level project followed by its sub-projects. */
-function nested(projects: ProjectSummary[]): ProjectSummary[] {
-  const byName = new Map(projects.map((p) => [p.name, p]));
-  // Top level: no parent, a missing parent, or a parent that is itself a sub-project (hand
-  // edits can make cycles; nothing may vanish from the list).
-  const isTop = (p: ProjectSummary) => {
-    const parent = p.parent ? byName.get(p.parent) : undefined;
-    return !parent || parent === p || Boolean(parent.parent);
-  };
-  const tops = projects.filter(isTop);
-  return tops.flatMap((t) => [t, ...projects.filter((p) => !isTop(p) && p.parent === t.name)]);
-}
-
-/** The project the hero is about: ready first, then busy, then the soonest booking. */
-export function focusProject(projects: ProjectSummary[]): ProjectSummary | undefined {
-  const rank: Record<ProjectStatus, number> = {
-    'in-meeting': 0,
-    ready: 1,
-    building: 2,
-    planning: 2,
-    waiting: 3,
-    idle: 4,
-    new: 5,
-  };
-  const soon = (p: ProjectSummary) => (p.nextMeeting ? Date.parse(p.nextMeeting) : Infinity);
-  return [...projects].sort((a, b) => rank[a.status] - rank[b.status] || soon(a) - soon(b))[0];
-}
 
 export function Home({
   onStart,
-  onTrace,
-  onAudio,
-  onAccount,
+  onSettings,
   onWork,
+  onMoodboard,
+  startLink,
+  loop,
+  onLoop,
+  onCatchUp,
 }: {
+  /** Into a meeting: the pre-join screen for this project. */
   onStart: (p: ProjectSummary) => void;
-  onTrace: () => void;
-  onAudio?: () => void;
-  onAccount?: () => void;
-  onWork?: (p: ProjectSummary) => void;
+  /** The catch-up on work done on another Mac (ADR-091): its pre-join screen. */
+  onCatchUp?: (p: ProjectSummary) => void;
+  /** Opens Settings (also Settings… ⌘, in the menu bar). */
+  onSettings: () => void;
+  /** Opens a loop's Work view; from the library, on one piece, maybe presenting it (ADR-084). */
+  onWork?: (p: ProjectSummary, start?: { path: string; present?: boolean }) => void;
+  /** Opens the moodboards, on one loop's board or the account's (`null`), ADR-056. */
+  onMoodboard?: (board: string | null) => void;
+  /** A starting point's link (ADR-065): opens its review over Home. */
+  startLink?: { link: string; n: number } | undefined;
+  /** The loop whose page is open (ADR-087), or none for the overview. */
+  loop?: string | null;
+  /** Opens a loop's page, or (null) goes back to the overview. */
+  onLoop?: (name: string | null) => void;
 }) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [needsTools, setNeedsTools] = useState(false);
   const [week, setWeek] = useState(() => startOfWeek(new Date()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [sheet, setSheet] = useState<'start' | 'brain' | 'tools' | null>(null);
+  const [starting, setStarting] = useState(false);
+  const close = useCallback(() => setStarting(false), []);
+  /** The starting-points sheet (ADR-065): open on the gallery, or on one to review. */
+  const [startingPoint, setStartingPoint] = useState<{ from: StartingFrom } | null>(null);
+  const closeStartingPoint = useCallback(() => setStartingPoint(null), []);
+  const [spTitle, setSpTitle] = useState(START_TITLE);
+  useEffect(() => {
+    if (!startLink) return;
+    setStarting(false);
+    setStartingPoint({ from: { link: startLink.link } });
+  }, [startLink]);
+  const openStartingPoint = useCallback((from?: StartingFrom) => {
+    setStarting(false);
+    setStartingPoint({ from });
+  }, []);
+  const [charterFor, setCharterFor] = useState<ProjectSummary | null>(null);
+  const closeCharter = useCallback(() => setCharterFor(null), []);
+  /** The picture sheet (ADR-080), opened from the hero's picture. */
+  const [pictureFor, setPictureFor] = useState<ProjectSummary | null>(null);
+  const closePicture = useCallback(() => setPictureFor(null), []);
+  /** The work library across loops (ADR-084): a sheet over Home, also ⌘F. */
+  const [library, setLibrary] = useState(false);
+  const closeLibrary = useCallback(() => setLibrary(false), []);
+  useEffect(() => {
+    if (!onWork || !api().workLibrary) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        setLibrary(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onWork]);
 
   const refresh = useCallback(() => {
     void api().listProjects().then(setProjects);
   }, []);
   useEffect(() => {
     refresh();
-    // A build starting, progressing or finishing changes what the home screen shows.
+    // A build starting, progressing or finishing changes what the home screen shows, and so does
+    // a shared loop's news from another Mac (ADR-091).
     return api().onEvent((e) => {
-      if (e.type === 'projects-changed' || (e.type === 'build' && e.status !== 'progress'))
+      if (
+        e.type === 'projects-changed' ||
+        e.type === 'shared' ||
+        (e.type === 'build' && e.status !== 'progress')
+      )
         refresh();
     });
   }, [refresh]);
+  // Shared loops are a beta (ADR-091): while it's off, no Join, no Share, no sign-in.
+  const beta = useBeta().sharedLoops;
+  const entries = sharingEntries(beta, Boolean(api().sharing));
+  const [joining, setJoining] = useState(false);
+  const closeJoin = useCallback(() => setJoining(false), []);
+  const openJoin = useCallback(() => {
+    setStarting(false);
+    setJoining(true);
+  }, []);
   useEffect(() => {
     const load = () =>
       void api()
@@ -136,90 +149,121 @@ export function Home({
     window.addEventListener('focus', check);
     return () => window.removeEventListener('focus', check);
   }, []);
+  // The hero's choice depends on the clock (a booking coming within three hours), so it's
+  // looked at again each minute.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
 
-  const focus = projects && focusProject(projects);
-  const upcoming = useMemo(
-    () =>
-      (projects ?? [])
-        .filter((p) => p.nextMeeting)
-        .sort((a, b) => Date.parse(a.nextMeeting!) - Date.parse(b.nextMeeting!)),
-    [projects],
+  const focus = projects && focusProject(projects, now);
+  // The loop page open, while that loop is still there (a removed one falls back to the overview).
+  const picked = (loop && projects?.find((p) => p.name === loop)) || null;
+  const lit = picked ?? focus;
+  const firstRun = projects?.length === 0;
+  // A sheet over Home has the window's attention: Home's tips wait (ADR-092).
+  const covered = Boolean(
+    starting || startingPoint || joining || charterFor || pictureFor || library,
   );
+  // Home's one tip (ADR-066): Claude on your iPhone until paired, then the share sheet once.
+  const tip = useTip(projects && !firstRun && !covered ? 'home' : null);
 
   return (
     <div className="home">
-      <aside className="home-side" aria-label="Upcoming and projects">
+      <aside className="home-side" aria-label="Loops and settings">
         <p className="home-brand" data-drag-region>
-          In the Loop
+          <Wordmark height={24} />
         </p>
-        <section>
-          <h2 className="side-h">Upcoming</h2>
-          {projects && upcoming.length === 0 && <p className="side-empty">No meetings booked.</p>}
-          <ol className="upcoming">
-            {upcoming.map((p) => {
-              const s = statusLine(p);
-              const d = new Date(p.nextMeeting!);
-              return (
-                <li key={p.name}>
-                  <button type="button" className="up-item" onClick={() => onStart(p)}>
-                    <span className="up-date">
-                      <span>{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
-                      <b>{d.getDate()}</b>
-                    </span>
-                    <span className="up-body">
-                      <span className="up-title">{p.title}</span>
-                      <span className={`up-status ${s.tone}`}>
-                        {time(p.nextMeeting!)} · {s.text}
+        {/* The Outer Loop (ADR-069): you and everything around your loops, above them and quieter. */}
+        {projects && <OuterCard />}
+        {/* First run: nothing to list yet, so the hero carries the start (H8). */}
+        {projects && !firstRun && (
+          <section aria-labelledby="side-loops">
+            <div className="side-head">
+              <h2 className="side-h" id="side-loops">
+                Loops
+              </h2>
+              <button
+                type="button"
+                className="quiet small side-new"
+                onClick={() => setStarting(true)}
+              >
+                <PlusIcon size={12} />
+                New loop
+              </button>
+            </div>
+            <ul className="proj-list">
+              {nested(projects).map((p) => {
+                const side = sharedSideLine(p, beta);
+                const s = side
+                  ? { text: side.text, tone: side.tone === 'warn' ? 'ready' : side.tone }
+                  : statusLine(p);
+                const show = sharedShow(p, beta);
+                return (
+                  <li key={p.name} className={p.parent ? 'sub' : undefined}>
+                    <button
+                      type="button"
+                      className={`proj-item${p.name === lit?.name ? ' is-focus' : ''}`}
+                      aria-current={p.name === picked?.name ? 'page' : undefined}
+                      onClick={() => (onLoop ? onLoop(p.name) : onStart(p))}
+                    >
+                      {/* Its picture (ADR-080), where the letter was. */}
+                      <LoopTile project={p} size={p.parent ? 24 : 30} className="proj-tile">
+                        <i className={`dot ${s.tone}`} />
+                      </LoopTile>
+                      <span className="proj-name-row">
+                        <span className="proj-name">{p.title}</span>
+                        {show.kind === 'live' && <PersonDiscs people={show.others} size={16} />}
                       </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-        <section>
-          <h2 className="side-h">Projects</h2>
-          <ul className="proj-list">
-            {nested(projects ?? []).map((p) => {
-              const s = statusLine(p);
-              return (
-                <li key={p.name} className={p.parent ? 'sub' : undefined}>
-                  <button type="button" className="proj-item" onClick={() => onStart(p)}>
-                    <span className={`dot ${s.tone}`} aria-hidden="true" />
-                    <span className="proj-name">{p.title}</span>
-                    <span className="proj-state">{s.text}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <button type="button" className="link new-link" onClick={() => setSheet('start')}>
-            Start something new
-          </button>
-        </section>
-        <footer className="side-links">
-          <button type="button" className="link" onClick={() => setSheet('brain')}>
-            About me
-          </button>
-          {onAccount && (
-            <button type="button" className="link" onClick={onAccount}>
-              Claude account
+                      <span className="proj-state">
+                        {s.text}
+                        {p.modeChip && <span className="proj-mode"> · {p.modeChip}</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+        {tip?.def.id === 'home-share-sheet' && (
+          <ClaudeTip tip={tip} prefer={['right', 'above']} onShowMe={() => showPhoneTip(tip)} />
+        )}
+        {/* Settings in one place (the owner's call); the trace viewer is in Window › Trace. */}
+        <footer className="side-foot-row">
+          {tip?.def.id === 'home-iphone' && <IphoneRow tip={tip} />}
+          {onWork && api().workLibrary && !firstRun && projects && (
+            <button
+              type="button"
+              className="side-settings side-work"
+              onClick={() => {
+                // The long way round: ⌘F opens it from anywhere on Home (ADR-092).
+                fireTip('work-find');
+                setLibrary(true);
+              }}
+            >
+              <WorkIcon size={15} />
+              Work
+              <kbd>⌘F</kbd>
             </button>
           )}
-          <button type="button" className="link" onClick={() => setSheet('tools')}>
-            Connected tools
+          {onMoodboard && api().moodboards && !firstRun && projects && (
+            <button
+              type="button"
+              className="side-settings side-mood"
+              data-tip-anchor="side-moodboards"
+              onClick={() => onMoodboard(null)}
+            >
+              <PinIcon size={15} />
+              Moodboards
+            </button>
+          )}
+          <button type="button" className="side-settings" onClick={onSettings}>
+            <GearIcon size={15} />
+            Settings
+            <kbd>⌘,</kbd>
           </button>
-          {onAudio && (
-            <button type="button" className="link" onClick={onAudio}>
-              Audio and voice
-            </button>
-          )}
-          {projects && projects.length > 0 && (
-            <button type="button" className="link" onClick={onTrace}>
-              Trace <kbd>⌘⇧D</kbd>
-            </button>
-          )}
         </footer>
       </aside>
 
@@ -228,28 +272,72 @@ export function Home({
           <div className="lobby-banner" role="alert">
             <p className="lobby-banner-copy">
               <strong>One more thing this Mac needs.</strong> In the Loop keeps a history of every
-              project with git, which comes with Apple's free command line tools.
+              loop with git, which comes with Apple's free command line tools.
             </p>
-            <button type="button" onClick={() => void api().app?.installTools()}>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void api().app?.installTools()}
+            >
               Install command line tools
             </button>
           </div>
         )}
         {projects === null && (
-          <Waiting message="Your projects didn't load." onRetry={refresh}>
-            <Skeleton lines={3} className="home-skel" label="Loading your projects" />
+          <Waiting message="Your loops didn't load." onRetry={refresh}>
+            <Skeleton lines={3} className="home-skel" label="Loading your loops" />
             <Skeleton lines={1} className="home-skel home-skel-week" label="Loading your week" />
           </Waiting>
         )}
-        {projects && projects.length === 0 && <FirstRun projects={[]} onCreated={onStart} />}
-        {focus && (
-          <NextUp
-            project={focus}
-            onJoin={() => onStart(focus)}
-            {...(onWork && focus.workCount > 0 && { onWork: () => onWork(focus) })}
+        {firstRun && (
+          <FirstRun
+            projects={[]}
+            onCreated={onStart}
+            onStartingPoint={openStartingPoint}
+            {...(entries.join && { onJoinShared: openJoin })}
           />
         )}
-        {projects && projects.length > 0 && (
+        {picked && (
+          <LoopLanding
+            key={picked.name}
+            project={picked}
+            hero={
+              <NextUp
+                project={picked}
+                now={now}
+                landing
+                beta={beta}
+                onJoin={() => onStart(picked)}
+                {...(onCatchUp && { onCatchUp: () => onCatchUp(picked) })}
+                {...(api().visual && { onPicture: () => setPictureFor(picked) })}
+              />
+            }
+            onBack={() => onLoop?.(null)}
+            onWork={onWork && ((path) => onWork(picked, path ? { path } : undefined))}
+            onCharter={api().charter && (() => setCharterFor(picked))}
+            onMoodboard={
+              onMoodboard && api().moodboards ? () => onMoodboard(picked.name) : undefined
+            }
+            onCatchUp={onCatchUp && (() => onCatchUp(picked))}
+            {...(api().visual && { onPicture: () => setPictureFor(picked) })}
+            covered={covered}
+          />
+        )}
+        {focus && !picked && (
+          <NextUp
+            project={focus}
+            now={now}
+            beta={beta}
+            onJoin={() => onStart(focus)}
+            {...(onCatchUp && { onCatchUp: () => onCatchUp(focus) })}
+            {...(onLoop && { onOpen: () => onLoop(focus.name) })}
+            {...(onWork && { onWork: () => onWork(focus) })}
+            {...(api().charter && { onCharter: () => setCharterFor(focus) })}
+            {...(onMoodboard && api().moodboards && { onMoodboard: () => onMoodboard(focus.name) })}
+            {...(api().visual && { onPicture: () => setPictureFor(focus) })}
+          />
+        )}
+        {projects && projects.length > 0 && !picked && (
           <WeekCalendar
             week={week}
             events={events}
@@ -261,28 +349,87 @@ export function Home({
             }}
           />
         )}
-        <p className="footnote">
-          Claude builds on this Mac while In the Loop is open (closing the window is fine). You get
-          a notification when your next meeting is ready.
-        </p>
       </main>
-      {sheet === 'start' && (
-        <Sheet title="Start something new" onClose={() => setSheet(null)}>
+      {charterFor && (
+        <Sheet
+          title={charterFor.title}
+          className="loop-sheet charter-sheet"
+          eyebrow={
+            <>
+              <OpenO size={16} tone="mono" /> Loop charter
+            </>
+          }
+          onClose={closeCharter}
+        >
+          <CharterEditor project={charterFor.name} onDone={closeCharter} />
+        </Sheet>
+      )}
+      {pictureFor && <PictureSheet project={pictureFor} onClose={closePicture} />}
+      {library && onWork && (
+        <LibrarySheet
+          projects={projects ?? []}
+          onClose={closeLibrary}
+          onOpen={(p, path, present) => {
+            setLibrary(false);
+            onWork(p, { path, ...(present && { present }) });
+          }}
+        />
+      )}
+      {starting && (
+        <Sheet
+          title="What do you want to work on?"
+          className="loop-sheet start-sheet"
+          eyebrow={
+            <>
+              <OpenO size={16} tone="mono" /> New loop
+            </>
+          }
+          onClose={close}
+        >
           <StartProject
             projects={projects ?? []}
             onCreated={onStart}
-            onCancel={() => setSheet(null)}
+            onCancel={close}
+            onStartingPoint={openStartingPoint}
+            {...(entries.join && { onJoinShared: openJoin })}
+            labelHidden
           />
         </Sheet>
       )}
-      {sheet === 'brain' && (
-        <Sheet title="About me" onClose={() => setSheet(null)}>
-          <AboutMe onClose={() => setSheet(null)} />
-        </Sheet>
+      {joining && entries.join && (
+        <JoinSheet
+          onClose={closeJoin}
+          onJoined={(p) => {
+            setJoining(false);
+            refresh();
+            onLoop?.(p.name);
+          }}
+        />
       )}
-      {sheet === 'tools' && (
-        <Sheet title="Connected tools" onClose={() => setSheet(null)}>
-          <ConnectedTools onClose={() => setSheet(null)} />
+      {startingPoint && (
+        <Sheet
+          title={spTitle}
+          className="loop-sheet start-sheet sp-sheet"
+          eyebrow={
+            <>
+              <OpenO size={16} tone="mono" /> Starting points
+            </>
+          }
+          onClose={closeStartingPoint}
+        >
+          <StartingPoints
+            // A new link replaces whatever was open.
+            key={startLink?.n ?? 0}
+            projects={projects ?? []}
+            from={startingPoint.from}
+            onCreated={(p) => {
+              setStartingPoint(null);
+              refresh();
+              onStart(p);
+            }}
+            onCancel={closeStartingPoint}
+            onTitle={setSpTitle}
+          />
         </Sheet>
       )}
     </div>
@@ -291,111 +438,136 @@ export function Home({
 
 // ── The next meeting ─────────────────────────────────────────────────────────────────────────
 
+/**
+ * The hero (H10): the project's own name as the title, so with two projects it's plain which one
+ * is up; the chip and the line beside it carry its state and time.
+ */
 function NextUp({
   project: p,
+  now,
+  landing = false,
   onJoin,
+  onOpen,
   onWork,
+  onCharter,
+  onMoodboard,
+  onPicture,
+  beta = false,
+  onCatchUp,
 }: {
   project: ProjectSummary;
+  now: number;
+  /** Shared loops are on (Settings › Beta, ADR-091). */
+  beta?: boolean;
+  /** The catch-up on work done on another Mac. */
+  onCatchUp?: () => void;
+  /** On the loop's own page (ADR-087): its goal under the name; the rest is in the cards below. */
+  landing?: boolean;
   onJoin: () => void;
+  /** Opens the loop's page, from its name. */
+  onOpen?: () => void;
   onWork?: () => void;
+  /** Opens the loop charter to read or change by hand (ADR-055). */
+  onCharter?: () => void;
+  onMoodboard?: () => void;
+  /** Opens the picture sheet (ADR-080). */
+  onPicture?: () => void;
 }) {
-  const booked = p.nextMeeting ? shortWhen(p.nextMeeting) : '';
-  const early = p.nextMeeting && Date.parse(p.nextMeeting) - Date.now() > 15 * 60_000;
+  const hero = heroFor(p, now);
+  // On a loop's page with nothing booked, the meeting is one you start, not one you join.
+  const join = landing && !p.nextMeeting && hero.join === 'Join now' ? 'Meet now' : hero.join;
+  const booked = p.nextMeeting ? formatWhen(p.nextMeeting) : '';
   const busy = p.status === 'building' || p.status === 'planning';
-  const ready = p.status === 'ready';
   const pct = p.progress?.total ? Math.round((p.progress.done / p.progress.total) * 100) : 0;
-
-  const chip = ready
-    ? early
-      ? { text: 'Ready early', tone: 'ready' }
-      : { text: 'Ready', tone: 'ready' }
-    : busy
-      ? { text: p.status === 'planning' ? 'Planning' : 'Building', tone: 'busy' }
-      : p.status === 'new'
-        ? { text: 'New project', tone: 'quiet' }
-        : { text: booked ? 'Booked' : 'Not booked', tone: 'quiet' };
-
-  const heading = ready
-    ? 'Your next meeting is ready'
-    : busy
-      ? p.status === 'planning'
-        ? 'Claude is planning your next meeting'
-        : 'Claude is working through the plan'
-      : p.status === 'new'
-        ? 'Your first meeting'
-        : p.status === 'waiting'
-          ? 'Waiting to build'
-          : 'Nothing new yet';
-
-  const story = ready
-    ? (p.prepared?.story ??
-      `${p.changes} change${p.changes === 1 ? '' : 's'} to show${p.openQuestions ? `, ${p.openQuestions} question${p.openQuestions === 1 ? '' : 's'} for you` : ''}.`)
-    : busy
-      ? p.progress?.current
-        ? `Working on: ${p.progress.current}`
-        : 'Writing the plan for your next meeting: what to show you, and what to ask.'
-      : p.status === 'new'
-        ? 'Claude asks what you want to build, who it’s for and what done looks like, then starts.'
-        : p.status === 'waiting'
-          ? `${p.openTasks} task${p.openTasks === 1 ? '' : 's'} planned. Claude builds while In the Loop is open.`
-          : 'Everything planned is done. Meet to decide what’s next.';
+  const agenda = p.status === 'ready' && p.prepared ? agendaLine(p.prepared.sections) : '';
 
   return (
-    <section className="nextup" aria-label="Your next meeting">
+    <section
+      className={`nextup tone-${hero.chip.tone}${landing ? ' is-landing' : ''}`}
+      aria-labelledby="nextup-title"
+    >
+      {/* The Open O as the hero's structure: a big quiet loop behind the meeting, turning while
+          Claude builds. Decoration only. */}
+      <OpenO size={320} state={busy ? 'working' : 'rest'} className="oo-field nextup-field" />
       <div className="nextup-head">
-        <span className={`chip ${chip.tone}`}>
-          <i aria-hidden="true" />
-          {chip.text}
+        <span className={`chip ${hero.chip.tone}`}>
+          {/* Claude working: the Open O turning; otherwise the state's dot. */}
+          {hero.chip.tone === 'busy' ? (
+            <OpenO size={13} state="working" tone="mono" />
+          ) : (
+            <i aria-hidden="true" />
+          )}
+          {hero.chip.text}
         </span>
-        <span className="nextup-when">
-          {p.title}
-          {booked && ` · ${booked}`}
-        </span>
-      </div>
-      <h1>{heading}</h1>
-      <p className="nextup-story">{story}</p>
-      {busy && p.progress?.total ? (
-        <div className="nextup-progress">
-          <div
-            className="progress"
-            role="img"
-            aria-label={`${p.progress.done} of ${p.progress.total} tasks done`}
+        <span className="nextup-when">{booked || 'No meeting booked'}</span>
+        {p.modeChip && (
+          <span
+            className="mode-chip"
+            title="How Claude works on this. Say so in a meeting to change it."
           >
-            <b style={{ width: `${pct}%` }} />
-          </div>
-          <span>
-            {p.progress.done} of {p.progress.total} done
+            {p.modeChip}
           </span>
+        )}
+      </div>
+      <div className="nextup-titleline">
+        {/* The loop's picture (ADR-080): click to change it. */}
+        {onPicture ? (
+          <button
+            type="button"
+            className="nextup-pic"
+            data-tip-anchor="loop-picture"
+            onClick={onPicture}
+            title="Change the picture"
+            aria-label={`${p.title}'s picture. Change it`}
+            data-no-drag
+          >
+            <LoopTile project={p} size={60} />
+          </button>
+        ) : (
+          <LoopTile project={p} size={60} className="nextup-pic" />
+        )}
+        <h1 id="nextup-title">
+          {onOpen ? (
+            <button
+              type="button"
+              className="nextup-open"
+              onClick={onOpen}
+              title="Open this loop’s page"
+              data-no-drag
+            >
+              {p.title}
+            </button>
+          ) : (
+            p.title
+          )}
+        </h1>
+      </div>
+      {landing && p.goal && <p className="nextup-goal">{p.goal}</p>}
+      <p className="nextup-story">{hero.story}</p>
+      <SharedStrip project={p} show={sharedShow(p, beta)} landing={landing} onCatchUp={onCatchUp} />
+      {busy && p.progress?.total ? (
+        <div
+          className="progress"
+          role="img"
+          aria-label={`${p.progress.done} of ${p.progress.total} tasks done`}
+        >
+          <b style={{ width: `${pct}%` }} />
         </div>
       ) : null}
-      {ready && p.prepared && p.prepared.sections.length > 0 && (
-        <ol className="nextup-sections" aria-label="What the meeting covers">
-          {p.prepared.sections.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ol>
+      {agenda && (
+        <p className="nextup-agenda">
+          <span className="nextup-agenda-label">Agenda</span> {agenda}
+        </p>
       )}
       <div className="nextup-actions">
-        {busy ? (
-          <>
-            <button type="button" className="join" disabled>
-              Join early when ready
-            </button>
-            <button type="button" className="quiet" onClick={onJoin}>
-              Join anyway
-            </button>
-            <span className="nextup-note">
-              Joining now pauses the build. It picks up afterwards.
-            </span>
-          </>
-        ) : (
+        {join ? (
           <button type="button" className="join" onClick={onJoin}>
-            {ready && early
-              ? 'Join early'
-              : p.status === 'new'
-                ? 'Start first meeting'
-                : 'Join now'}
+            {join}
+          </button>
+        ) : (
+          // Still building: no disabled primary (H9). Joining now is possible, and says what it costs.
+          <button type="button" className="quiet" onClick={onJoin}>
+            Join anyway
           </button>
         )}
         {onWork && (
@@ -403,7 +575,18 @@ function NextUp({
             See the work
           </button>
         )}
-        {p.nextMeetingId && !busy && (
+        {/* A new loop's charter is set up in its kickoff; one from a starting point already has a draft to read. */}
+        {onCharter && (p.status !== 'new' || p.startedFrom) && (
+          <button type="button" className="quiet" onClick={onCharter}>
+            Loop charter
+          </button>
+        )}
+        {onMoodboard && (
+          <button type="button" className="quiet mood-open" onClick={onMoodboard}>
+            Moodboard
+          </button>
+        )}
+        {p.nextMeetingId && !busy && p.status !== 'in-meeting' && (
           <button
             type="button"
             className="quiet"
@@ -412,6 +595,7 @@ function NextUp({
             Add to calendar
           </button>
         )}
+        {busy && <span className="nextup-note">Joining now pauses the build.</span>}
       </div>
     </section>
   );
@@ -419,299 +603,366 @@ function NextUp({
 
 // ── Starting something ───────────────────────────────────────────────────────────────────────
 
-const slug = (t: string) =>
-  t
-    .trim()
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 63);
-
 /**
- * Pick what you're starting (a website, an event, a business, a hobby, a goal), name it, and
- * optionally make it part of another project so it shares that project's brain.
+ * Start something new (ADR-034): say what you want to work on, in your words, and start. Loops
+ * are optional suggestions below the box; the meeting rhythm and the name are filled in and can
+ * be changed. The first meeting works out the rest with Claude.
  */
 function StartProject({
   projects,
   onCreated,
   onCancel,
+  onStartingPoint,
+  onJoinShared,
+  labelHidden,
 }: {
   projects: ProjectSummary[];
   onCreated: (p: ProjectSummary) => void;
   onCancel?: () => void;
+  /** Joins a loop someone shared (ADR-091); only while shared loops are on. */
+  onJoinShared?: (() => void) | undefined;
+  /** Opens the starting points (ADR-065): the gallery, or a pasted GitHub link's review. */
+  onStartingPoint?: (from?: StartingFrom) => void;
+  /** The empty home asks the question in its own heading. */
+  labelHidden?: boolean;
 }) {
   const [starters, setStarters] = useState<Starter[]>([]);
-  const [loop, setLoop] = useState('website');
-  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [loop, setLoop] = useState<string>();
+  const [name, setName] = useState<string>();
+  const [length, setLength] = useState<number>();
+  const [frequency, setFrequency] = useState<string>();
   const [parent, setParent] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const formId = useId();
+  const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
+    box.current?.focus();
     void api()
       .starters()
       .then(setStarters)
       .catch(() => setStarters([]));
   }, []);
   const parents = projects.filter((p) => !p.parent);
-  const chosen = starters.find((x) => x.id === loop);
+  // Not picking is the open loop; its defaults are what an untouched sheet shows.
+  const open = starters.find((x) => x.id === 'open');
+  const suggestions = starters.filter((x) => x.id !== 'open');
+  const picked = suggestions.find((x) => x.id === loop);
+  const base = picked ?? open;
+  const shownLength = length ?? base?.lengthMinutes ?? 25;
+  const shownFrequency = frequency ?? base?.frequency ?? 'every 2 days';
+  const shownName = name ?? (suggestName(description) || picked?.label || '');
+  const request = startRequest(
+    {
+      description,
+      name: shownName,
+      ...(loop && { loop }),
+      ...(parent && { parent }),
+      lengthMinutes: shownLength,
+      frequency: shownFrequency,
+      touched: { length: length !== undefined, frequency: frequency !== undefined },
+    },
+    projects.map((p) => p.name),
+    picked?.label,
+  );
   const create = async () => {
+    if (!request || busy) return;
     setError('');
+    setBusy(true);
     try {
-      onCreated(await api().createProject(slug(title), { loop, ...(parent && { parent }) }));
+      onCreated(await api().createProject(request.name, request.opts));
     } catch (e) {
-      setError(
-        (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''),
-      );
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
     }
   };
   return (
     <form
+      id={formId}
       className="start"
       onSubmit={(e) => {
         e.preventDefault();
-        if (slug(title)) void create();
+        void create();
       }}
     >
-      <fieldset className="starters">
-        <legend className="sr-only">What are you starting?</legend>
-        {starters.map((x) => (
-          <label key={x.id} className={`starter${x.id === loop ? ' on' : ''}`}>
-            <input
-              type="radio"
-              name="loop"
-              value={x.id}
-              checked={x.id === loop}
-              onChange={() => setLoop(x.id)}
-              className="sr-only"
-            />
-            <span className="starter-label">{x.label}</span>
-            <span className="starter-blurb">{x.blurb}</span>
-            {(x.author || x.source === 'personal') && (
-              <span className="starter-by">
-                {x.author ? `by ${x.author}` : 'yours'}
-                {x.author && x.source === 'personal' ? ' · yours' : ''}
-              </span>
-            )}
-          </label>
-        ))}
-      </fieldset>
-      {chosen && (
-        <p className="start-defaults">
-          Suggested: {chosen.lengthMinutes}-minute meetings, {chosen.frequency}. You can change this
-          in any meeting.
-        </p>
-      )}
-      <div className="start-row">
-        <input
-          id="new-name"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={
-            loop === 'event' ? 'Mia’s 40th' : loop === 'business' ? 'Dog walking' : 'Bakery site'
-          }
-          aria-label="Name"
+      <div className="start-hero">
+        <label className={labelHidden ? 'sr-only' : 'start-ask'} htmlFor="new-about">
+          What do you want to work on?
+        </label>
+        <textarea
+          id="new-about"
+          ref={box}
+          className="start-box"
+          rows={3}
+          value={description}
+          maxLength={2000}
+          onChange={(e) => setDescription(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter starts, like a chat box; Shift-Enter is a new line.
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void create();
+            }
+          }}
+          placeholder="A website for my bakery, Mia’s 40th birthday, learning sourdough, finishing my thesis… a sentence is plenty."
         />
-        {parents.length > 0 && (
-          <select
-            value={parent}
-            onChange={(e) => setParent(e.target.value)}
-            aria-label="Part of another project"
-          >
-            <option value="">On its own</option>
-            {parents.map((p) => (
-              <option key={p.name} value={p.name}>
-                Part of {p.title}
-              </option>
-            ))}
-          </select>
-        )}
-        <button type="submit" className="join" disabled={!slug(title)}>
-          Start first meeting
-        </button>
-        {onCancel && (
-          <button type="button" className="quiet" onClick={onCancel}>
-            Cancel
-          </button>
+        {onStartingPoint && looksLikeRepo(description) && (
+          <p className="sp-pasted" aria-live="polite">
+            <Glyph kind="template" id="starting-point" size={28} />
+            <span>That’s a GitHub link. Use it as a starting point?</span>
+            <button
+              type="button"
+              className="sp-pasted-go"
+              onClick={() => onStartingPoint({ link: description.trim() })}
+            >
+              Review it
+            </button>
+          </p>
         )}
       </div>
-      {error && <p className="error">{error}</p>}
+      <div className="start-paper">
+        {suggestions.length > 0 && (
+          <fieldset className="start-gallery">
+            <legend className="start-gallery-label">Start from</legend>
+            <div className="start-cards">
+              <button
+                type="button"
+                className={`start-card scratch${loop ? '' : ' on'}`}
+                aria-pressed={!loop}
+                onClick={() => setLoop(undefined)}
+              >
+                <span className="start-tile">
+                  <Glyph kind="template" id="open" size="100%" />
+                </span>
+                <span className="start-card-text">
+                  <span className="start-card-title">From scratch</span>
+                  <span className="start-card-promise">
+                    Anything at all. You set it up together in your first meeting.
+                  </span>
+                  <span className="start-card-after">
+                    After it: a charter, and Claude working the way you chose
+                  </span>
+                </span>
+                {!loop && <OpenO className="start-check" size={22} state="close" />}
+              </button>
+              {suggestions.map((x, i) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  className={`start-card${x.id === loop ? ' on' : ''}`}
+                  aria-pressed={x.id === loop}
+                  style={{ '--i': i } as React.CSSProperties}
+                  onClick={() => setLoop(x.id === loop ? undefined : x.id)}
+                  title={x.blurb}
+                >
+                  <span className={`start-tile tone-${TILE_TONE[x.id] ?? 'mist'}`}>
+                    <Glyph
+                      kind="template"
+                      id={x.source === 'personal' ? 'page' : x.id}
+                      size="100%"
+                    />
+                  </span>
+                  <span className="start-card-text">
+                    <span className="start-card-title">
+                      {x.label}
+                      {x.source === 'personal' && <span className="chip-pick-by"> · yours</span>}
+                    </span>
+                    <span className="start-card-promise">{x.promise ?? x.blurb}</span>
+                    {(x.after ?? x.deliverable) && (
+                      <span className="start-card-after">
+                        After it: {lower(x.after ?? x.deliverable!)}
+                      </span>
+                    )}
+                  </span>
+                  {x.id === loop && (
+                    <OpenO className="start-check" size={22} state="close" play={x.id} />
+                  )}
+                </button>
+              ))}
+              {onStartingPoint && (
+                <button
+                  type="button"
+                  className="start-card sp-entry"
+                  style={{ '--i': suggestions.length } as React.CSSProperties}
+                  onClick={() => onStartingPoint()}
+                >
+                  <span className="start-tile tone-kraft">
+                    <Glyph kind="template" id="starting-point" size="100%" />
+                  </span>
+                  <span className="start-card-text">
+                    <span className="start-card-title">A starting point</span>
+                    <span className="start-card-promise">
+                      Copy someone’s loop: a grocery list, an event finder…
+                    </span>
+                    <span className="start-card-after">Checked before anything is copied</span>
+                  </span>
+                </button>
+              )}
+              {onJoinShared && <JoinCard onJoin={onJoinShared} index={suggestions.length + 1} />}
+            </div>
+          </fieldset>
+        )}
+        <StartPicked picked={picked} />
+        <div className="start-setup">
+          <label className="start-field start-name">
+            <span>Called</span>
+            <input
+              value={shownName}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Named from what you write"
+            />
+          </label>
+          <div className="start-field">
+            <span aria-hidden="true">Meet for</span>
+            <MenuButton
+              label="Meet for"
+              value={String(shownLength)}
+              options={withCurrent(LENGTHS, shownLength).map((m) => ({
+                value: String(m),
+                label: `${m} min`,
+              }))}
+              onChange={(v) => setLength(Number(v))}
+            />
+            <MenuButton
+              label="How often"
+              value={shownFrequency}
+              options={withCurrent(FREQUENCIES, shownFrequency).map((f) => ({
+                value: f,
+                label: f,
+              }))}
+              onChange={setFrequency}
+            />
+          </div>
+        </div>
+        {parents.length > 0 && (
+          <details className="start-more">
+            <summary>Part of another loop</summary>
+            <div className="start-more-body">
+              <MenuButton
+                label="Part of another loop"
+                value={parent}
+                options={[
+                  { value: '', label: 'It stands alone' },
+                  ...parents.map((p) => ({ value: p.name, label: `Part of ${p.title}` })),
+                ]}
+                onChange={setParent}
+              />
+              <span className="start-hint">
+                A part shares that loop’s notes and sits under it on Home.
+              </span>
+            </div>
+          </details>
+        )}
+        <div className="start-actions">
+          <SheetActions>
+            {onCancel && (
+              <button type="button" className="quiet" onClick={onCancel}>
+                Cancel
+              </button>
+            )}
+            <button
+              type="submit"
+              form={formId}
+              className="join"
+              disabled={!request}
+              aria-busy={busy || undefined}
+            >
+              Start first meeting
+            </button>
+          </SheetActions>
+        </div>
+        <ErrorNote error={error} fallback="Couldn't start the loop. Try again." />
+      </div>
     </form>
+  );
+}
+
+/** Each template's tile, from the identity's quiet colours: sage mist, kraft paper, amber. */
+const TILE_TONE: Record<string, 'mist' | 'kraft' | 'amber'> = {
+  website: 'mist',
+  brand: 'kraft',
+  event: 'amber',
+  business: 'mist',
+  'financial-model': 'kraft',
+  coaching: 'mist',
+  board: 'mist',
+  hobby: 'kraft',
+};
+
+const lower = (t: string) => (t ? t[0]!.toLowerCase() + t.slice(1) : t);
+
+/**
+ * Under the gallery: what the pick means for how Claude works with you. From scratch, the five
+ * roles the first meeting will offer; a template, the role it starts with and its first step.
+ */
+function StartPicked({ picked }: { picked: Starter | undefined }) {
+  const role = picked?.role && isRole(picked.role.id) ? picked.role.id : undefined;
+  if (!picked || !role) {
+    return (
+      <div className="start-picked scratch" aria-live="polite">
+        <span className="start-picked-art">
+          {ROLES.map((r) => (
+            <Glyph key={r} kind="role" id={r} size={30} />
+          ))}
+        </span>
+        <p>
+          <strong>Your first meeting starts by setting it up.</strong> You pick how Claude works
+          with you, from big chunks while you're the board to small steps like an intern, how far it
+          goes before checking in, the goals and the look. A charter fills in as you talk.
+        </p>
+      </div>
+    );
+  }
+  const r = ROLE_INFO[role];
+  return (
+    <div className="start-picked" aria-live="polite">
+      <span className="start-picked-art">
+        <Glyph kind="role" id={role} size={44} />
+      </span>
+      <p>
+        <strong>
+          Claude starts as {r.label.toLowerCase()}, {picked.role!.step.toLowerCase()} at a time.
+        </strong>{' '}
+        {r.card.claude} You can change it in your first meeting.
+        {picked.author ? ` By ${picked.author}.` : ''}
+      </p>
+    </div>
   );
 }
 
 function FirstRun({
   projects,
   onCreated,
+  onStartingPoint,
+  onJoinShared,
 }: {
   projects: ProjectSummary[];
   onCreated: (p: ProjectSummary) => void;
+  onStartingPoint?: (from?: StartingFrom) => void;
+  onJoinShared?: () => void;
 }) {
   return (
     <section className="nextup first">
-      <h1>What should we start?</h1>
+      <OpenO size={380} className="oo-field nextup-field" />
+      <h1>What do you want to work on?</h1>
       <p className="nextup-story">
-        Pick one and your first meeting starts right away. Claude asks a few questions, then gets to
-        work before you meet again.
+        Say it in a sentence and your first meeting starts right away. Claude asks what it needs,
+        you agree how the work will run, and it gets going before you meet again.
       </p>
-      <StartProject projects={projects} onCreated={onCreated} />
-    </section>
-  );
-}
-
-/** A sheet over home, for starting something or editing the brain. */
-function Sheet({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    // Clicking the dimmed backdrop closes the sheet; Escape does too, for keyboards.
-    // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is a mouse convenience
-    <div className="sheet-back" role="presentation" onClick={onClose}>
-      <div
-        className="sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onClose();
-        }}
-      >
-        <h2>{title}</h2>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/**
- * The connectors the person has in Claude (ADR-022). In the Loop adds none of its own: what's
- * connected in Claude is what it can use, through their Claude Code.
- */
-function ConnectedTools({ onClose }: { onClose: () => void }) {
-  // Asking Claude Code starts a session and waits for claude.ai's connectors to settle (up to
-  // 15s in core), so it gets longer than most waits. Try again asks for a fresh answer.
-  const tools = useLoad((attempt) => api().connectors(attempt > 0), 'tools', {
-    timeoutMs: 30_000,
-    timeoutMessage:
-      "Claude Code didn't answer in 30 seconds. Check it's installed and signed in, then try again.",
-  });
-  return (
-    <div className="tools-sheet">
-      <p className="start-defaults">
-        In the Loop uses the tools you've connected in Claude, through your Claude Code. Right now
-        that's copying documents, sheets and decks to Google. Add or remove tools at claude.ai, in
-        Settings → Connectors.
-      </p>
-      <div className="tools-body">
-        {tools.status === 'loading' && (
-          <Skeleton rows={4} className="tools-skel" label="Asking Claude Code for your tools" />
-        )}
-        {tools.status === 'error' && <LoadError message={tools.error} onRetry={tools.retry} />}
-        {tools.status === 'ready' &&
-          (tools.data.length ? (
-            <ul className="tools-list">
-              {tools.data.map((c) => (
-                <li key={c.name}>
-                  <span className="tools-name">{c.label}</span>
-                  <span className={`tools-state ${c.status === 'connected' ? 'ok' : ''}`}>
-                    {c.status === 'connected'
-                      ? 'Connected'
-                      : c.status === 'needs-auth'
-                        ? 'Needs sign-in in Claude'
-                        : c.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="start-defaults">
-              No tools found. Connect some at claude.ai, and check Claude Code is signed in to the
-              same Claude account.
-            </p>
-          ))}
-      </div>
-      <div className="start-row">
-        {tools.status === 'loading' && <Pending label="Asking Claude Code" />}
-        {tools.status === 'ready' && (
-          <button type="button" className="quiet" onClick={tools.retry}>
-            Check again
-          </button>
-        )}
-        <button type="button" className="quiet" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** About me: what Claude should know in every project. Plain text, saved to ~/InTheLoop/brain. */
-function AboutMe({ onClose }: { onClose: () => void }) {
-  const [text, setText] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    void api()
-      .getAboutMe()
-      .then(setText)
-      .catch(() => setText(''));
-  }, []);
-  return (
-    <div className="about-me">
-      <p className="start-defaults">
-        Claude reads this before every meeting and every build, in all your projects. Things it
-        learns along the way are kept too, in <code>~/InTheLoop/brain/</code>.
-      </p>
-      <textarea
-        value={text ?? ''}
-        onChange={(e) => {
-          setText(e.target.value);
-          setSaved(false);
-        }}
-        rows={14}
-        maxLength={20_000}
-        aria-label="About me"
-        disabled={text === null}
+      <StartProject
+        projects={projects}
+        onCreated={onCreated}
+        onStartingPoint={onStartingPoint}
+        onJoinShared={onJoinShared}
+        labelHidden
       />
-      <div className="start-row">
-        <button
-          type="button"
-          className="join"
-          disabled={text === null}
-          onClick={() =>
-            void api()
-              .setAboutMe(text ?? '')
-              .then(() => {
-                setSaved(true);
-                setError('');
-              })
-              .catch((e: Error) =>
-                setError(
-                  e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''),
-                ),
-              )
-          }
-        >
-          {saved ? 'Saved' : 'Save'}
-        </button>
-        <button type="button" className="quiet" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      {error && <p className="error">{error}</p>}
-    </div>
+      {/* Said once, where it matters: the first time, before anything is built (H7). */}
+      <p className="nextup-foot">
+        Claude builds on this Mac while In the Loop is open (closing the window is fine). You get a
+        notification when your next meeting is ready.
+      </p>
+    </section>
   );
 }

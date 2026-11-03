@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The app's privacy manifest. It covers InLoopKit too: the package links statically into the app.
+  Why each entry is here, and the App Store privacy label that matches it: docs/phone/RELEASE.md,
+  "Privacy". Keep the two in step when the app starts sending something new.
+  The app's own log (ADR-086) goes only to the person's paired Mac (Wi-Fi, or Connect's sealed
+  relay), never to us, and holds no words unless they turn on Detailed meeting logs: not
+  collected data, so no entry.
+  Screenshots and a live screen share (ADR-081, ADR-089) are the same: the frames Claude sees go
+  only to the person's own Mac, sealed through Connect; the broadcast extension keeps one frame
+  in the App Group and sends nothing. Not collected, so no entry. The broadcast extension bundles
+  this same manifest (it links InLoopKit statically, as the app does).
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array>
+		<!-- Connect only (opt-in): the phone's anonymous Firebase account id, to keep its mailbox. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<!-- Connect only: the unencrypted envelope of each message (when it was sent, its size and
+		     state). What the messages say is end-to-end encrypted and isn't readable by us. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<!-- Launch.swift reads launch arguments (simulator automation) and AppModel moves the
+		     proof of concept's pairing out of UserDefaults: this app's own defaults only. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<!-- ContinuousClock (Unpairing's deadline, timeouts): elapsed time inside the app. Not on
+		     Apple's list by name, but it reads the same monotonic clock, so it's declared. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

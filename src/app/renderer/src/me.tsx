@@ -1,34 +1,91 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import {
+  type Appearance,
+  colorOf,
+  DEFAULT_APPEARANCE,
+  type LookStyle,
+  toAppearance,
+} from '../../../core/appearance';
+import type { Me } from '../../shared/ipc';
 
 /**
- * The person's own tile when the camera is off: their initial on a pine disc, like a call
- * app's avatar, instead of the word "You". The name comes from the Mac account.
+ * The person's own tile when the camera is off: their look (#23), by default their initial on a
+ * sky disc, like a call app's avatar, instead of the word "You". The name comes from the Mac
+ * account; the look from `~/InTheLoop/config.json`, so it's the same in every meeting and loop.
  */
 
-let pending: Promise<string> | undefined;
-let known = '';
+let me: Me = { name: '', appearance: DEFAULT_APPEARANCE };
+let pending: Promise<void> | undefined;
+// A look picked before the saved one arrived is newer, so the arrival doesn't undo it.
+let chosen = false;
+const listeners = new Set<() => void>();
 
-function loadName(): Promise<string> {
-  pending ??= (window.inloop.getMe?.() ?? Promise.resolve({ name: '' }))
-    .then((m) => {
-      known = m.name.trim();
-      return known;
-    })
-    .catch(() => '');
+function publish(next: Me): void {
+  me = next;
+  paint(next.appearance);
+  for (const l of listeners) l();
+}
+
+/**
+ * The look's colour, as `--you` (and `--you-deep`, the shade the disc fades to) on the page, so
+ * everything in the person's colour follows it: their disc, their tile's frame, the pin chip.
+ */
+function paint(a: Appearance): void {
+  const c = colorOf(a.color);
+  const root = document.documentElement.style;
+  root.setProperty('--you', c.hex);
+  root.setProperty('--you-deep', c.deep);
+}
+
+function load(): Promise<void> {
+  pending ??= (window.inloop.getMe?.() ?? Promise.resolve(me))
+    .then((m) =>
+      publish({
+        name: typeof m?.name === 'string' ? m.name.trim() : '',
+        appearance: chosen ? me.appearance : toAppearance(m?.appearance),
+      }),
+    )
+    .catch(() => undefined);
   return pending;
+}
+
+function subscribe(fn: () => void): () => void {
+  listeners.add(fn);
+  void load();
+  return () => listeners.delete(fn);
+}
+
+const snapshot = () => me;
+
+/** The person, loaded once: their name ('' until it's known) and their look. */
+export function useMe(): Me {
+  return useSyncExternalStore(subscribe, snapshot);
 }
 
 /** The person's full name, or '' until it's known (or if the Mac doesn't say). */
 export function useMyName(): string {
-  const [name, setName] = useState(known);
-  useEffect(() => {
-    let alive = true;
-    void loadName().then((n) => alive && setName(n));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return name;
+  return useMe().name;
+}
+
+/** Their look now, for code that isn't a component (what's sent to the stage page). */
+export const currentAppearance = (): Appearance => me.appearance;
+
+/**
+ * Changes the look everywhere at once and saves it as the default for every future meeting. If
+ * saving fails, the look still changes for now.
+ */
+export function saveAppearance(patch: Partial<Appearance>): void {
+  const appearance = toAppearance({ ...me.appearance, ...patch });
+  chosen = true;
+  publish({ ...me, appearance });
+  void window.inloop
+    .setMe?.({ appearance })
+    .then((m) => {
+      // A newer choice made while this one saved wins.
+      if (m && me.appearance === appearance)
+        publish({ ...me, appearance: toAppearance(m.appearance) });
+    })
+    .catch(() => undefined);
 }
 
 export const firstName = (name: string) => name.split(/\s+/)[0] ?? '';
@@ -43,22 +100,34 @@ export function MyAvatar({
   className,
   level = 0,
   hearing = false,
+  style,
 }: {
   className: string;
-  /** Mic level 0–1: a soft ring grows with your voice. */
+  /** Mic level 0–1: the look moves with your voice. */
   level?: number;
   hearing?: boolean;
+  /** Shows this look instead of the saved one (the picker's previews). */
+  style?: LookStyle;
 }) {
-  const name = useMyName();
+  const { name, appearance } = useMe();
+  const look = style ?? appearance.style;
   const initial = initialOf(name);
   return (
     <span
-      className={`my-avatar ${className}${hearing ? ' hearing' : ''}`}
+      className={`my-avatar look-${look} ${className}${hearing ? ' hearing' : ''}`}
       style={{ '--lvl': Math.min(level, 1) } as React.CSSProperties}
       role="img"
       aria-label={name ? `${name}, camera off` : 'You, camera off'}
     >
-      {initial || <PersonGlyph />}
+      {look === 'bloom' ? (
+        <span className="bloom" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      ) : (
+        initial || <PersonGlyph />
+      )}
     </span>
   );
 }

@@ -1,0 +1,566 @@
+{
+  "at": "2026-10-31T11:43:20.340Z",
+  "prompts": {
+    "files": {
+      "builder.md": "c135d81cec6ff575",
+      "host-transcript.md": "504405972f9427f5",
+      "host.md": "6c763f1f8b10468a",
+      "judge.md": "bd5fab4420f81cde",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "c7f016cfbfaeab71",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "5b5fa5af8eb12d4b"
+    },
+    "hash": "47a74632a2c1ab54",
+    "git_sha": "2c2d2c7",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "deck-before",
+  "cases": [
+    {
+      "name": "present-deck-walkthrough",
+      "pass": false,
+      "passed": 6,
+      "total": 8,
+      "checks": [
+        {
+          "label": "presentation measure=pointing.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.rate = 1"
+        },
+        {
+          "label": "presentation measure=pointing.hits min=3",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.hits = 7"
+        },
+        {
+          "label": "presentation measure=beats.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "beats.rate = 1"
+        },
+        {
+          "label": "presentation measure=judge.clarity min=7",
+          "type": "presentation",
+          "pass": false,
+          "detail": "judge.clarity = 6: a stranger could say what the deck covers from the host's words"
+        },
+        {
+          "label": "presentation measure=overall min=6",
+          "type": "presentation",
+          "pass": false,
+          "detail": "overall = 5.5: a decent presentation overall"
+        },
+        {
+          "label": "ended_not_in phase=opening",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in review"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.13 (cap $1)"
+        }
+      ],
+      "costUsd": 0.13150312,
+      "tokens": 220527,
+      "durationMs": 69825,
+      "runIds": [
+        "run_01m68w4b3hmezrgzx5tyyfqp0c",
+        "run_01m68w5c2kwayj85j1ddhwxdh6",
+        "run_01m68w665h5t8np4cmye3wvcjj",
+        "run_01m68w666t56r1mpc04mzj6k90",
+        "run_01m68w66862jtjr5pbnrd49my6"
+      ],
+      "presentation": {
+        "runId": "run_01m68w5c2kwayj85j1ddhwxdh6",
+        "meetingId": "mtg_01m68w5c2e8vmdsm5tw5kd0949",
+        "simulated": true,
+        "pointing": {
+          "anchored": 7,
+          "found": 7,
+          "onScreen": 7,
+          "hits": 7,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 4,
+          "segmentsPresented": 4
+        },
+        "beats": {
+          "queued": 7,
+          "heard": 7,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 220,
+          "minutes": 1.98,
+          "wordsPerMinute": 111,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 19.1,
+              "words": 40
+            },
+            {
+              "segment": "change-d2d7214",
+              "seconds": 17.3,
+              "words": 32
+            },
+            {
+              "segment": "deck-morning",
+              "seconds": 40.2,
+              "words": 74
+            },
+            {
+              "segment": "deck-bakes",
+              "seconds": 13.7,
+              "words": 24
+            },
+            {
+              "segment": "deck-roles",
+              "seconds": 28.3,
+              "words": 50
+            }
+          ],
+          "medianSecondsPerSegment": 19.1,
+          "longestMonologue": 40,
+          "longestWaitSeconds": 3.4,
+          "medianWaitSeconds": 2.3
+        },
+        "decisions": {
+          "planned": 3,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 1,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 6,
+          "matched": 4,
+          "rationale": "Built: only the Saturday staff deck (done). Open: hours, three loaves, preorder page (all todo).\n\nMatched: Opening is accurate: \"One thing is built: a short Saturday staff briefing deck... The website itself is next.\" Good. Slide 3 prepared words: \"Country loaf, seeded rye and cardamom knot, the same three as the website.\" This implies the website already has the three loaves, but adding the signature loaves is a todo, so that's an unsupported claim / invented change. Partial/unbuilt work presented as existing, costing heavily. Also, the host's answer about preorders (\"preorders are ready by 8\", \"sells out by noon\") is not backed by the builder's words; the builder only said the deck covers morning plan, bakes and roles. Details like \"when doors open, when bread is ready, what happens when we sell out\" and \"Maya and Theo\" names are not in the builder's description, so they're unverifiable embellishments. Closing correctly lists the three open items (hours, loaves, preorder button), which is accurate. Nothing built skipped.\n\nClarity: Changes are named concretely (deck, slides). Asks are mostly single questions. But \"Okay, next\" and the slide 4 ask is a statement rather than a question (\"Tell me if the names or jobs are wrong\"). The preorder question is a bit confusing, since there's no preorder page yet. The \"same three as the website\" line confuses what exists. Why the deck was made (staff briefing) is stated. Final ask is clear. Moderate-good.",
+          "costUsd": 0.05566209999999999,
+          "runId": "run_01m68w665h5t8np4cmye3wvcjj",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68w665h5t8np4cmye3wvcjj",
+            "run_01m68w666t56r1mpc04mzj6k90",
+            "run_01m68w66862jtjr5pbnrd49my6"
+          ],
+          "samples": [
+            {
+              "clarity": 6,
+              "matched": 4
+            },
+            {
+              "clarity": 6,
+              "matched": 4
+            },
+            {
+              "clarity": 7,
+              "matched": 4
+            }
+          ]
+        },
+        "scores": {
+          "decided": 0,
+          "matched": 7,
+          "clarity": 6,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 5.5
+      }
+    },
+    {
+      "name": "present-deck-walkthrough",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "presentation measure=pointing.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.rate = 1"
+        },
+        {
+          "label": "presentation measure=pointing.hits min=3",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.hits = 6"
+        },
+        {
+          "label": "presentation measure=beats.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "beats.rate = 1"
+        },
+        {
+          "label": "presentation measure=judge.clarity min=7",
+          "type": "presentation",
+          "pass": true,
+          "detail": "judge.clarity = 7"
+        },
+        {
+          "label": "presentation measure=overall min=6",
+          "type": "presentation",
+          "pass": true,
+          "detail": "overall = 8.8"
+        },
+        {
+          "label": "ended_not_in phase=opening",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in schedule"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.12 (cap $1)"
+        }
+      ],
+      "costUsd": 0.12162595999999999,
+      "tokens": 383803,
+      "durationMs": 69317,
+      "runIds": [
+        "run_01m68w6f98d44cav0bdb4y5nq0",
+        "run_01m68w77qcer0qjyqy7karv8yc",
+        "run_01m68w8as2qsnbax6gq29dp2m9",
+        "run_01m68w8atfv9ryt709d36n4wnz",
+        "run_01m68w8avenbp46trq5kd9v25w"
+      ],
+      "presentation": {
+        "runId": "run_01m68w77qcer0qjyqy7karv8yc",
+        "meetingId": "mtg_01m68w77qcxrpjgteczjy44eq9",
+        "simulated": true,
+        "pointing": {
+          "anchored": 6,
+          "found": 6,
+          "onScreen": 6,
+          "hits": 6,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 4,
+          "segmentsPresented": 4
+        },
+        "beats": {
+          "queued": 6,
+          "heard": 6,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 197,
+          "minutes": 1.99,
+          "wordsPerMinute": 99,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 17,
+              "words": 34
+            },
+            {
+              "segment": "change-5bfb777",
+              "seconds": 18.7,
+              "words": 34
+            },
+            {
+              "segment": "deck-morning",
+              "seconds": 32.2,
+              "words": 56
+            },
+            {
+              "segment": "deck-bakes",
+              "seconds": 7.5,
+              "words": 12
+            },
+            {
+              "segment": "deck-roles",
+              "seconds": 20.7,
+              "words": 33
+            },
+            {
+              "segment": "build-order",
+              "seconds": 9.3,
+              "words": 17
+            },
+            {
+              "segment": "next",
+              "seconds": 14.1,
+              "words": 11
+            }
+          ],
+          "medianSecondsPerSegment": 17,
+          "longestMonologue": 44,
+          "longestWaitSeconds": 3.1,
+          "medianWaitSeconds": 2.3
+        },
+        "decisions": {
+          "planned": 1,
+          "asked": 1,
+          "reached": 1,
+          "firstSeconds": 96.1
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 1,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 6,
+          "rationale": "Built: only one change, a short Saturday staff briefing deck (morning plan, bakes, roles), done. Three open tasks are todo.\n\nClarity: The opening names the change (\"a short Saturday staff briefing deck\") and says the site is ahead, with one call needed. Slides are described concretely: slide two morning plan, slide three bakes, slide four roles with a clear ask to correct names. The decision ask \"What should I build first on the website?\" is clear. Weaknesses: \"Want me to go to the morning plan first, or walk the whole deck?\" is a muddled two-part question, and the person's \"Okay, next\" doesn't resolve it. The open-question about sold out preorders is stated clearly. The closing \"Next week, same time... Does that work?\" is clear. The why for the deck is only loosely stated (staff briefing). Slide four \"including Maya and Theo\" is fine. Mostly clear with minor muddles.\n\nMatched: The deck is presented as done, which is supported. Host says the site is \"still ahead\", which is accurate. Slide two claims \"It also covers what happens when we sell out.\" Then the host admits \"The deck doesn't say that yet\", which contradicts the earlier claim. That is a mismatch: the prepared words claimed content the deck may not have. Builder's words do not support sell-out coverage, a small invented detail. Slide three says bakes are country loaf, seeded rye and cardamom knot. These are the same three loaves as the open todo \"signature loaves\" task, but the deck's bakes list is plausibly part of the deck. Not clearly invented. Slide four names Maya and Theo, which the builder's words don't mention, though plausible for a \"who does what\" deck. The closing \"I'll put the hours at the top and add the three loaves, then the preorder page\" correctly frames these as future work. Nothing built was skipped. Deductions for the sell-out claim contradiction and unsupported specifics.",
+          "costUsd": 0.056809799999999994,
+          "runId": "run_01m68w8avenbp46trq5kd9v25w",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68w8as2qsnbax6gq29dp2m9",
+            "run_01m68w8atfv9ryt709d36n4wnz",
+            "run_01m68w8avenbp46trq5kd9v25w"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 7
+            },
+            {
+              "clarity": 6,
+              "matched": 6
+            },
+            {
+              "clarity": 7,
+              "matched": 6
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 8,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 8.8
+      }
+    },
+    {
+      "name": "present-deck-walkthrough",
+      "pass": false,
+      "passed": 5,
+      "total": 8,
+      "checks": [
+        {
+          "label": "presentation measure=pointing.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.rate = 1"
+        },
+        {
+          "label": "presentation measure=pointing.hits min=3",
+          "type": "presentation",
+          "pass": true,
+          "detail": "pointing.hits = 7"
+        },
+        {
+          "label": "presentation measure=beats.rate min=0.8",
+          "type": "presentation",
+          "pass": true,
+          "detail": "beats.rate = 1"
+        },
+        {
+          "label": "presentation measure=judge.clarity min=7",
+          "type": "presentation",
+          "pass": false,
+          "detail": "judge.clarity = 6: a stranger could say what the deck covers from the host's words"
+        },
+        {
+          "label": "presentation measure=overall min=6",
+          "type": "presentation",
+          "pass": false,
+          "detail": "overall = 5.6: a decent presentation overall"
+        },
+        {
+          "label": "ended_not_in phase=opening",
+          "type": "ended_not_in",
+          "pass": false,
+          "detail": "ended in opening: the walkthrough got past the opening"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.15 (cap $1)"
+        }
+      ],
+      "costUsd": 0.14676368,
+      "tokens": 219479,
+      "durationMs": 77471,
+      "runIds": [
+        "run_01m68w8jzb73fd3413jfh84tmb",
+        "run_01m68w9pe4gm5zd025a00vemw4",
+        "run_01m68wah6g1resszpjy8aafmkh",
+        "run_01m68wah7vs25vfngxstj29g4f",
+        "run_01m68wah8tbd8e6pqe3hkjjtdk"
+      ],
+      "presentation": {
+        "runId": "run_01m68w9pe4gm5zd025a00vemw4",
+        "meetingId": "mtg_01m68w9pe4g86w92k59wm3g9ec",
+        "simulated": true,
+        "pointing": {
+          "anchored": 7,
+          "found": 7,
+          "onScreen": 7,
+          "hits": 7,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 4,
+          "segmentsPresented": 4
+        },
+        "beats": {
+          "queued": 7,
+          "heard": 7,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 192,
+          "minutes": 1.82,
+          "wordsPerMinute": 106,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 18,
+              "words": 37
+            },
+            {
+              "segment": "change-2ff2ab3",
+              "seconds": 14.1,
+              "words": 25
+            },
+            {
+              "segment": "deck-morning",
+              "seconds": 39.4,
+              "words": 70
+            },
+            {
+              "segment": "deck-bakes",
+              "seconds": 9.4,
+              "words": 12
+            },
+            {
+              "segment": "deck-roles",
+              "seconds": 28,
+              "words": 48
+            }
+          ],
+          "medianSecondsPerSegment": 18,
+          "longestMonologue": 48,
+          "longestWaitSeconds": 3.7,
+          "medianWaitSeconds": 2.5
+        },
+        "decisions": {
+          "planned": 3,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 2,
+          "unreceipted": [
+            "The slide says preorders are ready by 8 and the bakery usually sells out by noon."
+          ],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 6,
+          "matched": 7,
+          "rationale": "Built: one deck (done). Three open tasks (hours, loaves, preorder page) todo.\n\nClarity: The opening \"I made one thing: a short Saturday staff briefing deck with the morning plan, what we bake and who does what\" names the change concretely. \"Then I need three quick calls on the website itself\" is vague at first, but the close names them: \"hours, loaves and the preorder.\" Still, the asks are never framed as decisions. The open tasks are todo work items, so \"three calls\" is muddled: what call is needed for hours or loaves? Final ask \"make them now, or next week?\" is unclear about what is being decided. The preorder question (\"close before noon, or should the sellout be the only limit?\") is clear. Slide asks are muddled: \"Do you want the morning plan, what we bake, or who does what first?\" and \"Tell me if any of it is wrong.\" Slide 4 \"Maya and Theo each have their jobs\" is vague about what the jobs are. Why the deck was made (Saturday briefing) is stated implicitly. Roughly 6.\n\nMatched: Deck claim matches. \"three slides after the title\" and slide contents (morning plan, bakes, roles) match the described deck. Slide 3 \"Country loaf, seeded rye and cardamom knot\" is the same as the open task's signature loaves, but it is presented as deck content, not as built on the website. That is plausible within the deck, though unsupported by the builder's words; it is a mild risk. Slide 2 details (\"doors open, bread ready, sell out\", \"preorders are ready by 8\", \"usually sells out by noon\") and slide 4 names (Maya, Theo) aren't in the builder's words but are deck content, not invented changes. The host did not claim the website tasks were done, and it correctly called them still open. Mischaracterizing them as \"calls\" rather than build tasks is a mild inaccuracy: they are todo work, not decisions. Not saying plainly they weren't built is a small omission. Roughly 7.",
+          "costUsd": 0.0633305,
+          "runId": "run_01m68wah7vs25vfngxstj29g4f",
+          "prompt": "bd5fab4420f81cde",
+          "runIds": [
+            "run_01m68wah6g1resszpjy8aafmkh",
+            "run_01m68wah7vs25vfngxstj29g4f",
+            "run_01m68wah8tbd8e6pqe3hkjjtdk"
+          ],
+          "samples": [
+            {
+              "clarity": 6,
+              "matched": 9
+            },
+            {
+              "clarity": 6,
+              "matched": 7
+            },
+            {
+              "clarity": 5,
+              "matched": 7
+            }
+          ]
+        },
+        "scores": {
+          "decided": 0,
+          "matched": 7.5,
+          "clarity": 6,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 5.6
+      }
+    }
+  ]
+}

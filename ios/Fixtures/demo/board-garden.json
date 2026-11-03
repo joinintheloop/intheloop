@@ -1,0 +1,26 @@
+{
+ "v": 2,
+ "id": "fx-demo-board-garden",
+ "ts": 1793379600000,
+ "from": "mac",
+ "body": {
+  "kind": "snapshot",
+  "name": "board",
+  "rev": 12,
+  "board": "garden",
+  "data": {
+   "key": "garden",
+   "title": "Garden club",
+   "level": "loop",
+   "pins": [],
+   "words": [],
+   "inherits": [
+    {
+     "key": null,
+     "title": "Everything you like",
+     "count": 8
+    }
+   ]
+  }
+ }
+}

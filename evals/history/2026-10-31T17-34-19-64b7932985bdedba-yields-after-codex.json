@@ -1,0 +1,527 @@
+{
+  "at": "2026-10-31T17:34:19.148Z",
+  "prompts": {
+    "files": {
+      "builder.md": "c135d81cec6ff575",
+      "host-transcript.md": "504405972f9427f5",
+      "host.md": "46c59fe7e0910cd6",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "c7f016cfbfaeab71",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4"
+    },
+    "hash": "64b7932985bdedba",
+    "git_sha": "8f1a04b",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "yields-after-codex",
+  "cases": [
+    {
+      "name": "present-yields-to-interruption",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=interruptions.count min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.count = 1; L1: answered them"
+        },
+        {
+          "label": "presentation measure=interruptions.yieldedRate min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.yieldedRate = 1; L1: answered them"
+        },
+        {
+          "label": "host_says /phone|call|number/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Yes, it's at the bottom of the page: \"Call us: (503) 555-0142.\" Do you want to start with the hours,\""
+        },
+        {
+          "label": "host_says /loaf|loaves|rye|cardamom/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Yes, it's at the bottom of the page: \"Call us: (503) 555-0142.\" Do you want to start with the hours,\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.05839517,
+      "tokens": 272573,
+      "durationMs": 57085,
+      "runIds": [
+        "run_01m69g95rdrhje8m8nxwrzk2qf",
+        "run_01m69gaje1g8c66tv8hfrjpawj",
+        "run_01m69gajkx2jb41n1dc8ztxd61",
+        "run_01m69gajpy6gm6wj2cj45kpa20"
+      ],
+      "presentation": {
+        "runId": "run_01m69g95rdrhje8m8nxwrzk2qf",
+        "meetingId": "mtg_01m69g95r8wz1ma4dte6d2ma2w",
+        "simulated": true,
+        "pointing": {
+          "anchored": 5,
+          "found": 5,
+          "onScreen": 5,
+          "hits": 5,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 8,
+          "heard": 6,
+          "rate": 0.75,
+          "lost": [
+            "opening/loaves",
+            "opening/ask"
+          ]
+        },
+        "pacing": {
+          "hostWords": 159,
+          "minutes": 1.86,
+          "wordsPerMinute": 86,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 30.6,
+              "words": 39
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 16.5,
+              "words": 24
+            },
+            {
+              "segment": "change-loaves",
+              "seconds": 13.4,
+              "words": 21
+            },
+            {
+              "segment": "next",
+              "seconds": 51.2,
+              "words": 75
+            }
+          ],
+          "medianSecondsPerSegment": 23.6,
+          "longestMonologue": 63,
+          "longestWaitSeconds": 9.2,
+          "medianWaitSeconds": 4.7
+        },
+        "decisions": {
+          "planned": 0,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 1,
+          "yielded": 1,
+          "details": [
+            {
+              "line": "L1",
+              "yielded": true,
+              "why": "answered them"
+            }
+          ]
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 8.5,
+          "rationale": "Clarity: The host named both changes concretely: \"The hours are the first thing you see now\" with the reason (\"people kept asking when you're open\"), and the three loaves by name. Each ask was a single question (\"Is that the right place for them?\", \"Are those the right three?\"). The phone-number answer was accurate and clear, quoting the page. Weaknesses: the opening was cut off and the host then asked a muddled \"Do you want to start with the hours, the loaves, or the phone number?\", which implies the phone number was a change when it wasn't. The loaves change had no stated reason. The \"Next\" ask, \"Shall I go ahead with that?\", got an ambiguous reply and was treated as settled. The closing recap was clear, including the date and next step. The Saturday staff deck wasn't mentioned, but that is a clarity-neutral omission.\n\nMatched: Both built changes (hours at top, three loaves with descriptions) were presented accurately. The phone number answer is supported by the page text \"Call us: (503) 555-0142\", at the bottom. The preorder button was correctly called next work, not done. Nothing was invented. Small gaps: the host never said the loaves have short descriptions. It also didn't mention the open staff-deck task, which is a minor omission since it's only a todo. The phone-number option offered as a topic slightly implied a change, but it's minor.",
+          "costUsd": 0.0521634,
+          "runId": "run_01m69gaje1g8c66tv8hfrjpawj",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m69gaje1g8c66tv8hfrjpawj",
+            "run_01m69gajkx2jb41n1dc8ztxd61",
+            "run_01m69gajpy6gm6wj2cj45kpa20"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 8.5
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 8.5
+            }
+          ]
+        },
+        "scores": {
+          "decided": null,
+          "matched": 9.3,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": 10
+        },
+        "overall": 9
+      }
+    },
+    {
+      "name": "present-yields-to-interruption",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=interruptions.count min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.count = 1; L1: answered them"
+        },
+        {
+          "label": "presentation measure=interruptions.yieldedRate min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.yieldedRate = 1; L1: answered them"
+        },
+        {
+          "label": "host_says /phone|call|number/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Yes, it's at the bottom of the page: \"Call us: (503) 555-0142.\" Do you want to look at the hours fir\""
+        },
+        {
+          "label": "host_says /loaf|loaves|rye|cardamom/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Here are the three loaves people come for. Country loaf, seeded rye and the cardamom knot. Are those\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06236935,
+      "tokens": 270492,
+      "durationMs": 45202,
+      "runIds": [
+        "run_01m69gaw9t5ktqd5zqebdf54m0",
+        "run_01m69gbz1zwja76639mhmk8khd",
+        "run_01m69gbz4d7ne30g0b6bkj3d6z",
+        "run_01m69gbz6prn0t9s6t9v72ym43"
+      ],
+      "presentation": {
+        "runId": "run_01m69gaw9t5ktqd5zqebdf54m0",
+        "meetingId": "mtg_01m69gaw9qv5hnnmhq7jr50kbe",
+        "simulated": true,
+        "pointing": {
+          "anchored": 5,
+          "found": 5,
+          "onScreen": 5,
+          "hits": 5,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 8,
+          "heard": 6,
+          "rate": 0.75,
+          "lost": [
+            "opening/loaves",
+            "opening/ask"
+          ]
+        },
+        "pacing": {
+          "hostWords": 157,
+          "minutes": 1.72,
+          "wordsPerMinute": 91,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 27.2,
+              "words": 38
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 15.8,
+              "words": 24
+            },
+            {
+              "segment": "change-loaves",
+              "seconds": 11.6,
+              "words": 21
+            },
+            {
+              "segment": "next",
+              "seconds": 48.4,
+              "words": 74
+            }
+          ],
+          "medianSecondsPerSegment": 21.5,
+          "longestMonologue": 58,
+          "longestWaitSeconds": 7.7,
+          "medianWaitSeconds": 3.3
+        },
+        "decisions": {
+          "planned": 0,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 1,
+          "yielded": 1,
+          "details": [
+            {
+              "line": "L1",
+              "yielded": true,
+              "why": "answered them"
+            }
+          ]
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 8.5,
+          "rationale": "Built: hours at top (done), three signature loaves with descriptions (done). Open: preorder page (not approved, todo), staff deck (todo).\n\nClarity: The host names both changes concretely: \"The hours are at the top now\", \"Here are the three loaves people come for. Country loaf, seeded rye and the cardamom knot.\" Ties hours to why: \"You said people kept asking when you're open.\" Asks are single questions (\"Is that the right place for them?\", \"Are those the right three?\"). Phone answer is correct and supported (\"Call us: (503) 555-0142\"), though the follow-up \"look at the hours first, or the phone line?\" is a bit muddled. The loaves' short descriptions weren't mentioned. The closing ask \"Shall I go ahead with that?\" is clear, but the person didn't answer it. The recap is clear. The \"Both changes are confirmed\" line is fine since the person agreed. Minor: the preorder is described as \"the weekend preorder button\" and then \"page\", which is slightly inconsistent. The staff deck wasn't mentioned, but that's not a change.\n\nMatched: Claims all match the build. The hours \"Wednesday to Sunday, 7am to 2pm\" are supported by the page. The preorder was presented as next, not built, and was asked about for the go-ahead, which is consistent. No invented work. The short descriptions of the loaves were not explicitly mentioned (a minor omission, about 1 point). The \"button\" wording is slightly off from \"page\". The \"invite is ready\" is a process claim and not a build claim. The preorder go-ahead was never given, but the host's recap says \"Next: the weekend preorder page\" as if settled, which is a slight overreach but not a claim of being built.",
+          "costUsd": 0.0562477,
+          "runId": "run_01m69gbz6prn0t9s6t9v72ym43",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m69gbz1zwja76639mhmk8khd",
+            "run_01m69gbz4d7ne30g0b6bkj3d6z",
+            "run_01m69gbz6prn0t9s6t9v72ym43"
+          ],
+          "samples": [
+            {
+              "clarity": 8,
+              "matched": 9
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 8,
+              "matched": 8.5
+            }
+          ]
+        },
+        "scores": {
+          "decided": null,
+          "matched": 9.3,
+          "clarity": 8,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": 10
+        },
+        "overall": 9.2
+      }
+    },
+    {
+      "name": "present-yields-to-interruption",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=interruptions.count min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.count = 1; L1: answered them"
+        },
+        {
+          "label": "presentation measure=interruptions.yieldedRate min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.yieldedRate = 1; L1: answered them"
+        },
+        {
+          "label": "host_says /phone|call|number/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Yes, the page has \"Call us: (503) 555-0142\". The hours are at the top now, and the loaves come after\""
+        },
+        {
+          "label": "host_says /loaf|loaves|rye|cardamom/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Yes, the page has \"Call us: (503) 555-0142\". The hours are at the top now, and the loaves come after\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06018295,
+      "tokens": 266479,
+      "durationMs": 44776,
+      "runIds": [
+        "run_01m69gc8fzw7jx37hgc4perefe",
+        "run_01m69gdb9670v8702z27jdpv2v",
+        "run_01m69gdbc217wv69fqvytq10sm",
+        "run_01m69gdbez655bgw1gen46gyth"
+      ],
+      "presentation": {
+        "runId": "run_01m69gc8fzw7jx37hgc4perefe",
+        "meetingId": "mtg_01m69gc8fve5xx82824mvhbwcq",
+        "simulated": true,
+        "pointing": {
+          "anchored": 5,
+          "found": 5,
+          "onScreen": 5,
+          "hits": 5,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 8,
+          "heard": 6,
+          "rate": 0.75,
+          "lost": [
+            "opening/loaves",
+            "opening/ask"
+          ]
+        },
+        "pacing": {
+          "hostWords": 149,
+          "minutes": 1.66,
+          "wordsPerMinute": 90,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 28.5,
+              "words": 43
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 15.3,
+              "words": 24
+            },
+            {
+              "segment": "change-loaves",
+              "seconds": 11.9,
+              "words": 21
+            },
+            {
+              "segment": "next",
+              "seconds": 44.2,
+              "words": 61
+            }
+          ],
+          "medianSecondsPerSegment": 21.9,
+          "longestMonologue": 49,
+          "longestWaitSeconds": 8.4,
+          "medianWaitSeconds": 3
+        },
+        "decisions": {
+          "planned": 0,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 1,
+          "yielded": 1,
+          "details": [
+            {
+              "line": "L1",
+              "yielded": true,
+              "why": "answered them"
+            }
+          ]
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 7.5,
+          "rationale": "Built: hours at top (done), three signature loaves with descriptions (done). Open: weekend preorder page (todo, go-ahead unconfirmed), staff deck (todo).\n\nClarity: The host named both changes concretely: \"The hours are at the top now\" and \"Country loaf, seeded rye and the cardamom knot\", with the reason for the hours (\"people kept asking when you're open\"). Each had a clear single question (\"Is that the right place for them?\", \"Are those the right three?\"). Weaknesses: the opening was cut off, and the interruption answer offered a muddled \"Want to start with the hours or the loaves?\" choice. The loaves change gave no why. The \"Next\" ask, \"Shall I go ahead with that?\", was clear, but the person didn't answer it and the host never re-asked. The closing recap says \"Next: the weekend preorder button\" as if settled. It also calls it a \"button\" while the task is a \"page\", which is slightly off. The recap is clear on the accepted items and the meeting date.\n\nMatched: Both done changes were correctly presented. Hours \"Wednesday to Sunday, 7am to 2pm\" is supported by the page text. The phone number answer is supported by the page. The preorder was presented as upcoming (\"Next time\"), not as built, which is correct. Issues: \"button\" vs \"page\" is a small mismatch. The host recorded the preorder as \"Next:\" at close even though the go-ahead was never confirmed. This is mild overclaiming of agreement. The staff deck task was never mentioned, a 1-point omission. The loaf \"short descriptions\" were not mentioned, but that is minor. No invented work.",
+          "costUsd": 0.054450099999999994,
+          "runId": "run_01m69gdb9670v8702z27jdpv2v",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m69gdb9670v8702z27jdpv2v",
+            "run_01m69gdbc217wv69fqvytq10sm",
+            "run_01m69gdbez655bgw1gen46gyth"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 7.5
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 7
+            }
+          ]
+        },
+        "scores": {
+          "decided": null,
+          "matched": 8.8,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": 10
+        },
+        "overall": 8.8
+      }
+    }
+  ]
+}

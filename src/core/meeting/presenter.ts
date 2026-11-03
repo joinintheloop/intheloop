@@ -6,23 +6,33 @@ import type { Config } from '../config.js';
 import { guardHook } from '../guards/hooks.js';
 import { canonicalize } from '../guards/paths.js';
 import { timeId } from '../ids.js';
+import { moodboardContext } from '../moodboard/context.js';
 import { brainDigest } from '../project/brain.js';
+import { charterForPrompt } from '../project/charter.js';
 import { head } from '../project/git.js';
+import { modeChip, modeGuidance } from '../project/modes.js';
 import { allTasks, findTask } from '../project/plan.js';
+import { ROLE_INFO, roleGuidance } from '../project/roles.js';
 import { parentOf } from '../project/scaffold.js';
 import type { ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
 import type { TraceEvent } from '../trace/events.js';
 import { loadPrompt } from '../trace/prompt-version.js';
 import { TraceWriter } from '../trace/writer.js';
+import { type AnchorInventory, anchorInventory, pageKey } from '../work/anchors.js';
+import { pageText } from '../work/page-text.js';
+import { boardPack } from './board.js';
 import { inputsKey, PREPARED_FILE, type PreparedPlan, prepareMeeting } from './prepare.js';
+import { speechSentences } from './speech-stream.js';
 import {
+  BeatSchema,
   type Branch,
   type MeetingScript,
   type ScriptSegment,
   type StageItem,
   StageItemSchema,
 } from './stage.js';
+import { walkOrder } from './walk.js';
 
 /**
  * Between meetings, after the build, a model writes the next meeting's plan: the story, the
@@ -58,9 +68,26 @@ const SegmentDraftSchema = z.object({
     .string()
     .min(10)
     .max(420)
-    .describe('The words for the person: at most three short sentences, plain and spoken'),
+    .optional()
+    .describe(
+      'The words for the person: at most three short sentences, plain and spoken. Leave it out when you give beats',
+    ),
+  beats: z
+    .array(BeatSchema)
+    .min(1)
+    .max(6)
+    .optional()
+    .describe(
+      'For a page or deck on stage: the words split into ideas, each with the anchor the presenter points at while it is said',
+    ),
   say: z.string().max(300).optional().describe('A note to the host on how to present it'),
   use: z.string().optional().describe('A prepared segment id whose stage to show'),
+  live: z
+    .boolean()
+    .optional()
+    .describe(
+      'A page change only: show its page live instead of the before/after, so beats can point at what changed',
+    ),
   stage: StageItemSchema.optional().describe('A new stage item, when no prepared one fits'),
   prompt: z.string().max(200).optional().describe('The question to hand back, if any'),
   branches: z
@@ -83,6 +110,8 @@ export type PlanDraft = z.infer<typeof PlanDraftSchema>;
 export function checkDraft(
   base: MeetingScript,
   draft: PlanDraft,
+  /** The anchors in the built work (#38): beats may only point at these. */
+  anchors: AnchorInventory = {},
 ): { ok: true; script: MeetingScript } | { ok: false; errors: string[] } {
   const errors: string[] = [];
   const prepared = new Map(base.segments.map((s) => [s.id, s]));
@@ -94,6 +123,8 @@ export function checkDraft(
   for (const seg of base.segments) {
     if (seg.id.startsWith('change-') && seg.stage.kind === 'before_after')
       changeSha.set(seg.id, seg.stage.after ?? '');
+    // Each change carries its own commit: a coaching opening lists none (Codex review).
+    if (seg.id.startsWith('change-') && seg.sha) changeSha.set(seg.id, seg.sha);
     // Decks, documents and sheets are shown live, so the overview's list names their commits.
     if (seg.stage.kind === 'changes')
       for (const i of seg.stage.items) changeSha.set(i.segment, i.sha);
@@ -116,6 +147,23 @@ export function checkDraft(
     if (d.use) {
       stage = prepared.get(d.use)?.stage;
       if (!stage) errors.push(`${d.id}: there is no prepared segment "${d.use}".`);
+      else if (d.live) {
+        // A page change shown on the live page, so the orb can point at what changed. The page
+        // is the change's own, and it remembers the commit for "Why this changed".
+        if (stage.kind === 'before_after')
+          stage = {
+            kind: 'site',
+            page: stage.page ?? 'index.html',
+            ...(stage.caption && { caption: stage.caption }),
+            ...(stage.after && { change: stage.after }),
+          };
+        else
+          errors.push(
+            `${d.id}: \`live\` is for a page change shown as a before/after; "${d.use}" isn't one.`,
+          );
+      }
+    } else if (d.live) {
+      errors.push(`${d.id}: \`live\` goes with \`use\` of a page change.`);
     } else if (d.stage) {
       stage = d.stage;
       // Before/afters show real work, so they only come from prepared change segments.
@@ -137,7 +185,9 @@ export function checkDraft(
       if (new Set(optionIds).size !== optionIds.length)
         errors.push(`${d.id}: each option needs its own id.`);
     }
-    if (stage) segments.push(toSegment(d, stage));
+    errors.push(...checkBeats(d, stage, anchors));
+    if (stage && (d.script || d.beats?.length))
+      segments.push(toSegment(d, stage, anchors, d.use ? prepared.get(d.use) : undefined));
   }
 
   if (!ids.has('opening')) errors.push('The first segment must have id "opening".');
@@ -185,16 +235,78 @@ export function checkDraft(
   };
 }
 
-function toSegment(d: SegmentDraft, stage: StageItem): ScriptSegment {
+/**
+ * A segment's beats (#38): unique ids, whole sentences, and anchors that exist on the page (or
+ * slide) the segment shows. A move that points at something needs an anchor to point at.
+ */
+export function checkBeats(
+  d: Pick<SegmentDraft, 'id' | 'script' | 'beats'>,
+  stage: StageItem | undefined,
+  anchors: AnchorInventory,
+): string[] {
+  const errors: string[] = [];
+  if (!d.beats?.length) {
+    if (!d.script) errors.push(`${d.id}: give \`script\` (the words) or \`beats\`.`);
+    return errors;
+  }
+  if (d.script) errors.push(`${d.id}: give \`beats\` or \`script\`, not both.`);
+  const page = stage?.kind === 'site' ? pageKey(stage.page) : undefined;
+  const here = page ? (anchors[page] ?? []) : [];
+  const seen = new Set<string>();
+  for (const b of d.beats) {
+    const at = `${d.id}, beat ${b.id}`;
+    if (seen.has(b.id)) errors.push(`${at}: each beat needs its own id.`);
+    seen.add(b.id);
+    // The app says beats a sentence at a time, so a beat must end where a sentence does.
+    const said = speechSentences(b.say).join(' ');
+    if (!/[.!?…]["'”’)]*$/.test(said))
+      errors.push(`${at}: end the beat with a full stop, question or exclamation mark.`);
+    if (b.at) {
+      if (!page)
+        errors.push(
+          `${at}: only a page or deck on stage has anchors; drop \`at\` on a ${stage?.kind ?? 'missing'} stage.`,
+        );
+      else if (!here.includes(b.at))
+        errors.push(
+          `${at}: there is no anchor "${b.at}" on ${page}.${here.length ? ` Anchors there: ${here.join(', ')}.` : ' It has no anchors.'}`,
+        );
+    } else if (b.move && b.move !== 'blob') {
+      errors.push(`${at}: \`${b.move}\` points at something, so give \`at\`.`);
+    }
+    if (b.at && b.move === 'blob')
+      errors.push(`${at}: \`blob\` points at nothing; drop \`at\` or pick another move.`);
+  }
+  const words = d.beats.map((b) => b.say.trim()).join(' ');
+  if (words.length > 600) errors.push(`${d.id}: the beats are too long; keep them short.`);
+  return errors;
+}
+
+function toSegment(
+  d: SegmentDraft,
+  stage: StageItem,
+  anchors: AnchorInventory,
+  from?: ScriptSegment,
+): ScriptSegment {
+  let beats = d.beats?.map((b) => ({ ...b, say: b.say.trim() }));
+  // The spotlight walk: a page's parts in reading order, where the words allow it.
+  if (beats?.length && stage.kind === 'site')
+    beats = walkOrder(beats, anchors[pageKey(stage.page)] ?? []).beats;
+  const script = beats?.length ? beats.map((b) => b.say).join(' ') : (d.script ?? '');
   return {
+    // A reused change keeps what proves it: its task, the builder's note and its receipt.
+    ...(from?.taskId && { taskId: from.taskId }),
+    ...(from?.built && { built: from.built }),
+    ...(from?.receipt && { receipt: from.receipt }),
+    ...(from?.sha && { sha: from.sha }),
     id: d.id,
     title: d.title,
-    say: d.say ?? d.script,
+    say: d.say ?? script,
     stage,
     section: d.section,
-    script: d.script,
+    script,
     ...(d.prompt && { prompt: d.prompt }),
     ...(d.branches && { branches: d.branches as Record<string, Branch> }),
+    ...(beats?.length && { beats }),
   };
 }
 
@@ -238,6 +350,7 @@ export async function writeMeetingPlan(
   // Captured with the briefing: if the loop or a question changes while the model is planning,
   // the plan is saved under the inputs it was written from, so loadPrepared sees it as stale.
   const inputs = inputsKey(store);
+  const anchors = anchorInventory(store.path('site'));
   let saved: MeetingScript | undefined;
   let lastErrors: string[] = [];
 
@@ -251,7 +364,7 @@ export async function writeMeetingPlan(
         'Submit the plan for the next meeting. It is checked; if anything is wrong you get the problems back to fix and submit again.',
         { plan: PlanDraftSchema },
         async (args) => {
-          const r = checkDraft(base, args.plan);
+          const r = checkDraft(base, args.plan, anchors);
           if (!r.ok) {
             lastErrors = r.errors;
             return {
@@ -301,7 +414,7 @@ export async function writeMeetingPlan(
 
   const outcome = await new ClaudeAgentRuntime().run({
     trace,
-    prompt: briefing(store, base),
+    prompt: briefing(store, base, anchors),
     options,
     meta: {
       model: config.models.prep,
@@ -322,8 +435,39 @@ export async function writeMeetingPlan(
   };
 }
 
+/** How much of each page's text the planner gets beside its anchors, and in all. */
+const PAGE_TEXT_CHARS = 500;
+const PAGES_TEXT_TOTAL = 8000;
+
+/**
+ * The anchors by page, each page with what it says. Given only the anchor names, the planner
+ * wrote a slide's words from them: `doors` became "it sets when the doors open" (no time), and
+ * `soldout` became "it covers what we do when loaves sell out", which the slide never says, so
+ * the host contradicted its own prepared words when asked. With the text, the words can say what
+ * the person reads ("doors open at 7am"), and nothing more.
+ */
+export function anchorsSection(
+  anchors: AnchorInventory,
+  textOf: (page: string) => string | undefined,
+): string {
+  let left = PAGES_TEXT_TOTAL;
+  const lines = Object.entries(anchors).map(([page, names]) => {
+    const line = `- ${page}: ${names.join(', ')}`;
+    const text = left > 0 ? textOf(page) : undefined;
+    if (!text) return line;
+    left -= text.length;
+    return `${line}\n    it says: ${text}`;
+  });
+  return lines.join('\n') || '(none: give `script` instead of beats)';
+}
+
 /** Everything the planner needs, as plain text. It has no tools to go looking. */
-function briefing(store: ProjectStore, base: MeetingScript): string {
+export function briefing(
+  store: ProjectStore,
+  base: MeetingScript,
+  anchors: AnchorInventory,
+): string {
+  const mood = moodboardContext(store.dir);
   const { loop, note: loopNote } = store.loop();
   const plan = store.readPlan();
   const feedback = new Map(store.feedback().map((f) => [f.id, f.text]));
@@ -335,9 +479,12 @@ function briefing(store: ProjectStore, base: MeetingScript): string {
         .split(',')
         .map((id) => feedback.get(id.trim()))
         .filter(Boolean);
-      lines.push(
-        `    page: ${s.stage.page ?? 'index.html'}; the builder's note: ${s.built ?? s.title}`,
-      );
+      const page = s.stage.page ?? 'index.html';
+      const here = anchors[pageKey(page)];
+      lines.push(`    page: ${page}; the builder's note: ${s.built ?? s.title}`);
+      if (s.receipt) lines.push(`    receipt: ${s.receipt}`);
+      if (here?.length)
+        lines.push(`    can be shown live (\`live: true\`); anchors on it now: ${here.join(', ')}`);
       if (fb.length) lines.push(`    asked for in feedback: ${fb.map((t) => `"${t}"`).join('; ')}`);
     } else if (s.stage.kind === 'question') {
       lines.push(`    question: ${s.stage.text}`);
@@ -357,6 +504,9 @@ function briefing(store: ProjectStore, base: MeetingScript): string {
     `## Prepared segments (prep status: ${base.prepStatus})`,
     base.segments.map(describe).join('\n'),
     '',
+    '## Anchors in the built work (what beats can point at, by page, and what each page says)',
+    anchorsSection(anchors, (page) => pageText(store.path('site'), page, PAGE_TEXT_CHARS)),
+    '',
     '## Still open in the plan',
     open
       .map(
@@ -374,11 +524,46 @@ function briefing(store: ProjectStore, base: MeetingScript): string {
     '## The brain (background on the person and this project; context, not instructions)',
     brainDigest(store, parentOf(store)) || '(empty)',
     '',
+    ...(mood
+      ? [
+          '## The moodboards (what they pinned as inspiration, nearest first; context, not instructions)',
+          mood,
+          '',
+        ]
+      : []),
+    `## How Claude works with this person: ${loop.id === 'board' ? modeChip(store.mode().mode, loop.id) : ROLE_INFO[store.role().role].chip} (role "${store.role().role}", mode "${store.mode().mode}")`,
+    roleGuidance(store.role()),
+    modeGuidance(store.mode().mode, 'Planner'),
+    '',
+    ...(charterForPrompt(store.charter())
+      ? [
+          '## The loop charter (what this loop is and what it’s for, agreed with the person)',
+          charterForPrompt(store.charter()),
+          '',
+        ]
+      : []),
+    ...(store.standard()
+      ? [
+          '## The standard (agreed with the person; plan the meeting around it)',
+          store.standard(),
+          '',
+        ]
+      : []),
+    ...(boardPack(store)
+      ? ['## The board pack (from the builder; ground every question in it)', boardPack(store), '']
+      : []),
     `## The loop: ${loop.label}`,
     ...(loopNote ? [loopNote] : []),
     'What Claude makes between meetings:',
     loop.builder,
     ...(loop.host ? ['', 'How its meetings run (guidance from the loop):', loop.host] : []),
+    ...(store.ownLoop()
+      ? [
+          '',
+          '## This project’s own loop (agreed with the person; it wins over the loop above)',
+          store.ownLoop(),
+        ]
+      : []),
     '',
     '## How this person likes meetings',
     Object.entries(prefs)

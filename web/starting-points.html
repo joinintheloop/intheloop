@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starting points: copy someone’s loop and make it yours · In the Loop</title>
+  <meta name="description" content="Starting points are small, real pieces of work you can copy into In the Loop and make your own: a grocery list for your phone, a weekend event finder. Reviewed before anything is copied.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/app-icon-ios.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="open-o.css">
+  <style>
+    /* Starting points: a pine field up top, paper panels for each post. */
+    .top nav a[aria-current="page"] { color: var(--ink); font-weight: 650; }
+
+    .sp-hero {
+      max-width: none !important;
+      padding: 0 !important;
+      margin-top: 8px;
+    }
+    .sp-field {
+      position: relative;
+      overflow: hidden;
+      background: var(--pine);
+      color: #fff;
+      border-radius: 28px;
+      margin: 0 auto;
+      max-width: calc(var(--max) + 2 * var(--pad));
+      width: calc(100% - 2 * clamp(12px, 3vw, 32px));
+      padding: clamp(40px, 7vw, 96px) var(--pad) clamp(40px, 6vw, 80px);
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: clamp(32px, 5vw, 72px);
+      align-items: center;
+    }
+    .sp-field .oo-big {
+      position: absolute;
+      right: -120px;
+      bottom: -160px;
+      width: 520px;
+      height: 520px;
+      opacity: 0.16;
+      pointer-events: none;
+    }
+    .sp-field .oo-big .oo-arc { stroke: #fff; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--pine-soft);
+    }
+    .sp-field h1 { margin-top: 14px; color: #fff; }
+    .sp-field .lede { color: #e2eee9; }
+    .sp-check {
+      position: relative;
+      background: var(--panel);
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 24px 24px 22px;
+      box-shadow: 0 30px 60px -30px rgb(10 30 25 / 0.6);
+      rotate: 1deg;
+    }
+    .sp-check-h { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+    .sp-check-title { margin-top: 6px; font-family: var(--serif); font-variation-settings: "SOFT" 100; font-size: 24px; line-height: 1.2; }
+    .sp-check-from { margin-top: 4px; font-size: 14px; color: var(--ink-3); }
+    .sp-check ul { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 12px; }
+    .sp-check li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 15.5px; line-height: 1.4; color: var(--ink-2); }
+    .sp-check li b { color: var(--ink); font-weight: 650; }
+    .sp-check li::before {
+      content: "";
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border-radius: 50%;
+      border: 2.5px solid var(--sage);
+    }
+    .sp-check li.warn::before { border-color: var(--amber); background: var(--amber-soft); }
+    .sp-check-actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .sp-check-actions span {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px;
+      font-size: 14.5px; font-weight: 600; background: var(--pine); color: #fff;
+    }
+    .sp-check-actions span + span { background: var(--room-2); color: var(--ink); }
+
+    .sp-posts-head { max-width: 46em; }
+    .sp-posts-head p { margin-top: 14px; color: var(--ink-2); }
+    .post {
+      margin-top: clamp(32px, 5vw, 56px);
+      background: var(--panel);
+      border-radius: 28px;
+      box-shadow: 0 0 0 1px var(--hair), 0 30px 60px -44px rgb(23 32 29 / 0.5);
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      overflow: hidden;
+    }
+    .post-shot {
+      position: relative;
+      min-height: 520px;
+      background: var(--tone);
+      overflow: hidden;
+    }
+    .post-shot img { height: auto; }
+    .post-shot .wide {
+      position: absolute;
+      left: 22%;
+      top: 9%;
+      width: 108%;
+      max-width: none;
+      border-radius: 14px;
+      box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.55);
+    }
+    .post-shot .phone-shot {
+      position: absolute;
+      left: 6%;
+      bottom: -70px;
+      width: 36%;
+      max-width: 230px;
+      border-radius: 30px;
+      border: 8px solid #101614;
+      box-shadow: 0 30px 50px -20px rgb(0 0 0 / 0.6);
+    }
+    .post-body { padding: clamp(28px, 4vw, 52px); display: flex; flex-direction: column; }
+    .post-kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pine); }
+    .post h2 { margin-top: 10px; font-size: clamp(30px, 3vw, 42px); }
+    .post-by { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .post-by span { padding: 4px 11px; border-radius: 999px; background: var(--pine-wash); font-size: 14px; font-weight: 550; color: var(--ink-2); }
+    .post-body h3 { margin-top: 22px; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+    .post-body p { margin-top: 6px; color: var(--ink-2); }
+    .post-body .lead { margin-top: 18px; font-size: 18.5px; color: var(--ink); }
+    .post-cta { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+    .post-note { margin-top: 12px; font-size: 14px; color: var(--ink-3); }
+
+    .sp-make { padding-bottom: clamp(72px, 10vw, 136px) !important; }
+    .make-card {
+      background: var(--room-2);
+      border-radius: 28px;
+      padding: clamp(28px, 5vw, 56px);
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(28px, 4vw, 56px);
+    }
+    .make-card > div > p { margin-top: 14px; color: var(--ink-2); }
+    .make-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: s; }
+    .make-steps li {
+      counter-increment: s;
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 18px 20px 18px 64px;
+      position: relative;
+      box-shadow: 0 10px 22px -18px rgb(23 32 29 / 0.5);
+    }
+    .make-steps li::before {
+      content: counter(s);
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--pine);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .make-steps b { display: block; color: var(--ink); }
+    .make-steps span { color: var(--ink-2); font-size: 15.5px; }
+    .make-steps code { font-size: 14.5px; background: var(--pine-wash); padding: 1px 6px; border-radius: 6px; }
+    .make-foot { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+
+    @media (max-width: 1020px) {
+      .sp-field, .post, .make-card { grid-template-columns: minmax(0, 1fr); }
+      .post-shot { min-height: 420px; }
+    }
+    @media (max-width: 760px) {
+      .sp-field { border-radius: 22px; }
+      .sp-field .oo-big { width: 340px; height: 340px; right: -110px; bottom: -120px; }
+      .sp-check { rotate: 0deg; }
+      .post { border-radius: 22px; }
+      .post-shot { min-height: 340px; }
+      .post-shot .wide { left: 22%; top: 8%; width: 150%; }
+      .post-shot .phone-shot { left: 6%; width: 46%; border-width: 6px; border-radius: 24px; bottom: -30px; }
+      .post-body .lead { font-size: 17px; }
+      .post-cta .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="In the Loop, home"><img src="assets/wordmark-paper.svg" alt="in the loop" width="168" height="36"></a>
+    <nav aria-label="The site">
+      <a href="index.html#how">How a meeting works</a>
+      <a href="starting-points.html" aria-current="page">Starting points</a>
+      <a href="index.html#pricing">Pricing</a>
+    </nav>
+    <a class="btn btn-small" href="index.html#pricing">Get the preview</a>
+  </header>
+
+  <main id="main">
+    <section class="sp-hero">
+      <div class="sp-field">
+        <svg class="oo-big" viewBox="0 0 100 100" aria-hidden="true"><circle class="oo-arc" cx="50" cy="50" r="34"/></svg>
+        <div>
+          <p class="eyebrow">Starting points</p>
+          <h1>Start from something that already works.</h1>
+          <p class="lede">A starting point is someone else’s loop you can copy: a small, real piece of work, the questions that shaped it and the look it was going for. You get your own copy on your Mac, and your first meeting starts from it instead of a blank page.</p>
+          <p class="lede">Before anything is copied, In the Loop reviews it. It takes out anything that could run on your Mac or steer Claude, looks for leaked passwords and tricks hidden in the text, and shows you the license. You decide.</p>
+        </div>
+        <div class="sp-check" role="img" aria-label="An example review card: Household groceries, from jackinthesandbox/inloop-grocery-list. What was checked, then Start my loop from this, or Cancel.">
+          <p class="sp-check-h">Before you start</p>
+          <p class="sp-check-title">Household groceries</p>
+          <p class="sp-check-from">jackinthesandbox/inloop-grocery-list · MIT</p>
+          <ul>
+            <li><span><b>Where it came from.</b> A public GitHub repo, pinned to one exact version.</span></li>
+            <li><span><b>What was taken out, and why.</b> Settings, add-ons and scripts that could run or steer Claude never come along.</span></li>
+            <li><span><b>Anything odd.</b> Text that tries to give Claude orders, or a key someone left in by mistake.</span></li>
+            <li class="warn"><span><b>The license.</b> Whether you’re free to copy it and change it.</span></li>
+          </ul>
+          <div class="sp-check-actions" aria-hidden="true"><span>Start my loop from this</span><span>Cancel</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sp-posts" id="examples">
+      <div class="sp-posts-head">
+        <h2>Two to try</h2>
+        <p>Each one is a real page that works on your phone the moment you open it, plus everything your first meeting needs to make it yours.</p>
+      </div>
+
+      <article class="post" id="groceries" aria-labelledby="groceries-h">
+        <div class="post-shot" style="--tone:#1f4a37">
+          <img class="wide" src="assets/starting-points/grocery-wide.jpg" alt="" width="2560" height="1600" loading="lazy">
+          <img class="phone-shot" src="assets/starting-points/grocery-phone.jpg" alt="The grocery list on a phone: a deep green header that says Groceries, an add box, and aisle cards with items to tick off." width="780" height="1688" loading="lazy">
+        </div>
+        <div class="post-body">
+          <p class="post-kicker">For the house</p>
+          <h2 id="groceries-h">A grocery list your whole house uses</h2>
+          <p class="post-by"><span>By Jack</span><span>MIT</span><span>Works on a phone</span></p>
+          <p class="lead">A shared list for your phone, sorted by aisle, so you walk the shop once. Tap a dinner and what it needs goes on the list.</p>
+          <h3>Who it’s for</h3>
+          <p>A household that shops together, or takes turns, and keeps forgetting the basil.</p>
+          <h3>After your first meeting</h3>
+          <p>Your own list in your shop’s aisle order, with this week’s dinners on it. Claude asks who shops, which store, and what you cook most weeks.</p>
+          <div class="post-cta">
+            <a class="btn" href="inloop://start?from=github.com/jackinthesandbox/inloop-grocery-list">Use this starting point</a>
+            <a class="quiet" href="https://github.com/jackinthesandbox/inloop-grocery-list">See it on GitHub</a>
+          </div>
+          <p class="post-note">Opens In the Loop on your Mac. You’ll see the review card before anything is copied.</p>
+        </div>
+      </article>
+
+      <article class="post" id="events" aria-labelledby="events-h">
+        <div class="post-shot" style="--tone:#1c1838">
+          <img class="wide" src="assets/starting-points/events-wide.jpg" alt="" width="2560" height="1600" loading="lazy">
+          <img class="phone-shot" src="assets/starting-points/events-phone.jpg" alt="The event finder on a phone: a night-blue header that says Out this weekend, and event cards with times, places and their source." width="780" height="1688" loading="lazy">
+        </div>
+        <div class="post-body">
+          <p class="post-kicker">For your weekends</p>
+          <h2 id="events-h">Know what’s on before it’s over</h2>
+          <p class="post-by"><span>By Jack</span><span>MIT</span><span>Works on a phone</span></p>
+          <p class="lead">One page that gathers events from the places you already trust, a library, a venue, a market, and lists them by weekend.</p>
+          <h3>Who it’s for</h3>
+          <p>Anyone who hears about the good stuff on Monday, after it happened.</p>
+          <h3>After your first meeting</h3>
+          <p>This weekend and next, from two or three sources you picked. Every event links back to where it came from, and you can switch a source off.</p>
+          <div class="post-cta">
+            <a class="btn" href="inloop://start?from=github.com/jackinthesandbox/inloop-event-finder">Use this starting point</a>
+            <a class="quiet" href="https://github.com/jackinthesandbox/inloop-event-finder">See it on GitHub</a>
+          </div>
+          <p class="post-note">Opens In the Loop on your Mac. You’ll see the review card before anything is copied.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="sp-make" id="make">
+      <div class="make-card">
+        <div>
+          <h2>Make your own</h2>
+          <p>Made something in In the Loop that someone else could use? A starting point is just a public GitHub repo with a README that guides. Anyone can open yours from a link.</p>
+          <p>Some are featured in the app. We read every file of those ourselves and pin the exact version we read.</p>
+        </div>
+        <div>
+          <ol class="make-steps">
+            <li><b>Put the work in a folder</b><span>A page, a deck, a document: usually <code>site/</code>.</span></li>
+            <li><b>Write a README that guides</b><span>What it is, who it’s for, what you have after the first meeting, how to make it yours.</span></li>
+            <li><b>Add <code>inloop.json</code>, if you like</b><span>A name, a one-line promise, kickoff questions, a draft charter and moodboard pictures. Without it, Claude reads your README instead.</span></li>
+            <li><b>Pick a license</b><span>MIT lets anyone copy and change it. Without one, people can look but not copy.</span></li>
+          </ol>
+          <p class="make-foot">
+            <a class="btn" href="https://github.com/jackinthesandbox/intheloop/blob/main/docs/starting-points.md">Read the format</a>
+            <a class="quiet" href="https://github.com/jackinthesandbox/inloop-grocery-list">See an example repo</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <img src="assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
+      <p class="made">Made in Wisconsin.</p>
+      <p class="privacy">A starting point is copied to your Mac and becomes yours. Nothing you change is sent back to whoever made it.</p>
+      <p class="links"><a href="index.html">Home</a><a href="starting-points.html">Starting points</a><a href="#">Privacy</a><a href="#">Security</a></p>
+    </div>
+  </footer>
+</body>
+</html>

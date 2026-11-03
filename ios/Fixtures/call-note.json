@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "id": "fx-call-note",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "work:note",
+    "args": [
+      "crumb",
+      "Make the preorder button green."
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "meetingId": "mtg_01m61qqcv6e9xt366gqbtcc76w",
+  "kind": "regular",
+  "prepStatus": "ready",
+  "segments": [
+    {
+      "id": "opening",
+      "title": "Opening",
+      "say": "Since last time: 1 change. List them in one breath and ask where they want to start.",
+      "stage": {
+        "kind": "agenda",
+        "items": [
+          "What changed (1 update)",
+          "1 question for you",
+          "Your feedback",
+          "Next steps and the next meeting"
+        ]
+      },
+      "prompt": "Where do you want to start?"
+    },
+    {
+      "id": "change-1a8e08a",
+      "title": "Meeting 2026-10-28: 1 feedback item(s), ended in review",
+      "say": "Show it and say what changed in one sentence: Meeting 2026-10-28: 1 feedback item(s), ended in review",
+      "stage": {
+        "kind": "site",
+        "caption": "Meeting 2026-10-28: 1 feedback item(s), ended in review"
+      },
+      "prompt": "Does this work for you?"
+    },
+    {
+      "id": "q_z7njk3",
+      "title": "Question",
+      "say": "Ask: The header now has a hand-drawn emblem (a loaf between two sprigs of wheat) as the Crumb and Co logo. Do you already have a logo, like the one on your Instagram? If so, can you send the file so we can use it instead?",
+      "stage": {
+        "kind": "question",
+        "question_id": "q_z7njk3",
+        "text": "The header now has a hand-drawn emblem (a loaf between two sprigs of wheat) as the Crumb and Co logo. Do you already have a logo, like the one on your Instagram? If so, can you send the file so we can use it instead?"
+      }
+    },
+    {
+      "id": "blocked",
+      "title": "Blocked",
+      "say": "1 task(s) are blocked on your answers.",
+      "stage": {
+        "kind": "text",
+        "title": "Blocked tasks",
+        "body": "task_wvvk3v: Point the weekend preorder button at the Square link https://crumbandco.square.site (received from Maya) and remove the 'link coming soon' placeholder."
+      }
+    },
+    {
+      "id": "next",
+      "title": "Next steps",
+      "say": "Next up: nothing planned; ask what’s next.",
+      "stage": {
+        "kind": "slide",
+        "title": "Next up",
+        "bullets": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "prepare-points-at-anchors",
+  "description": "After a build that made a page and a short deck, both with named parts (data-anchor, {@name}), the planner writes beats for the orb presenter that point at those parts, and only at parts that exist on the page or slide each segment shows.",
+  "origin": "#38 / ADR-029: decks are built for the orb presenter; the plan's beats name anchors, and an eval checks they exist.",
+  "kind": "prepare",
+  "built": [
+    {
+      "message": "Put the opening hours at the top of the page, as asked.",
+      "task": "task_hours1",
+      "files": {
+        "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Crumb and Co</title></head>\n<body><p class=\"hours\" data-anchor=\"hours\">Open Wednesday to Sunday, 7am to 2pm</p><h1 data-anchor=\"name\">Crumb and Co</h1><p>A small sourdough bakery on Alberta Street.</p></body></html>\n"
+      }
+    },
+    {
+      "message": "Add the three signature loaves with short descriptions.",
+      "task": "task_loave1",
+      "files": {
+        "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Crumb and Co</title></head>\n<body><p class=\"hours\" data-anchor=\"hours\">Open Wednesday to Sunday, 7am to 2pm</p><h1 data-anchor=\"name\">Crumb and Co</h1><p>A small sourdough bakery on Alberta Street.</p><ul data-anchor=\"loaves\"><li>Country loaf</li><li>Seeded rye</li><li>Cardamom knot</li></ul></body></html>\n"
+      }
+    },
+    {
+      "message": "Make a short deck for the Saturday staff briefing: the morning plan and what we bake.",
+      "task": "task_deck1",
+      "files": {
+        "site/weekend.slides.md": "# Crumb and Co {@title}\n\nThe weekend plan\n\n---\n\n## Saturday mornings {@saturday}\n\n- Doors at 7am {@doors}\n- Preorders ready by 8 {@ready}\n- Sold out by noon, most weeks {@soldout}\n\n---\n\n## What we bake {@bakes}\n\n- Country loaf {@country}\n- Seeded rye {@rye}\n- Cardamom knot {@knot}\n"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "type": "plan_written"
+    },
+    {
+      "type": "plan_segments",
+      "min": 3,
+      "max": 9
+    },
+    {
+      "type": "plan_beats",
+      "min": 2,
+      "why": "the page and the deck have named parts the host can point at"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 0.5
+    }
+  ]
+}

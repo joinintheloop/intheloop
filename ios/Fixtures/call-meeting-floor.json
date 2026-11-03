@@ -1,0 +1,15 @@
+{
+  "v": 2,
+  "id": "fx-call-meeting-floor",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "meeting:floor",
+    "args": [
+      {
+        "floor": "hearing"
+      }
+    ]
+  }
+}

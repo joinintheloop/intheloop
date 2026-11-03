@@ -1,0 +1,54 @@
+{
+  "v": 2,
+  "id": "fx-demo-settings",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "settings",
+    "rev": 12,
+    "data": {
+      "mac": "Jack's Mac mini",
+      "me": { "name": "Jack" },
+      "aboutMe": "I run a small sourdough bakery on Alberta Street with my partner, Ana. Mornings are busy, so meetings after 2pm work best. I'm not technical: plain words, and show me rather than tell me.",
+      "aboutMeRev": "demo-rev-1",
+      "memories": [
+        { "id": "mem_1", "kind": "do", "text": "Keep meetings to 15 minutes", "from": "crumb" },
+        { "id": "mem_2", "kind": "do", "text": "Show two options before any big change", "from": "party" },
+        { "id": "mem_3", "kind": "do", "text": "Use the bakery's cream and rust colours", "from": "crumb" },
+        { "id": "mem_4", "kind": "dont", "text": "Don't email or message anyone without asking first", "from": "investors" },
+        { "id": "mem_5", "kind": "dont", "text": "Don't use stock photos of people", "from": "you" }
+      ],
+      "loops": [
+        { "name": "crumb", "title": "Crumb and Co", "leftOut": false },
+        { "name": "party", "title": "Mia's 40th garden party", "leftOut": false },
+        { "name": "running", "title": "Morning run plan", "leftOut": true },
+        { "name": "investors", "title": "Investor update", "leftOut": false }
+      ],
+      "voice": {
+        "listening": "always",
+        "speak": true,
+        "talk": true,
+        "claude": "af_heart",
+        "presenter": "orb",
+        "naturalReady": true,
+        "voices": [
+          { "id": "af_heart", "name": "Heart", "blurb": "Warm, American" },
+          { "id": "am_michael", "name": "Michael", "blurb": "Calm, American" },
+          { "id": "bf_emma", "name": "Emma", "blurb": "Bright, British" },
+          { "id": "mac", "name": "Mac voice", "blurb": "Built into macOS" }
+        ],
+        "host": "claude-haiku-5-5",
+        "hosts": [
+          { "id": "claude-haiku-5-5", "name": "Haiku", "blurb": "Answers in about 3 s. The default." },
+          { "id": "claude-sonnet-5-5", "name": "Sonnet", "blurb": "About 5 s, clearer on decisions. Uses more of your plan." }
+        ]
+      },
+      "phones": [
+        { "id": "3f9a2c1e", "name": "Kitchen phone", "nickname": "Jack's iPhone", "renamed": true, "pairedAt": "2026-10-12T09:00:00.000Z", "lastSeen": "2026-10-30T16:58:00.000Z", "connected": true, "away": false },
+        { "id": "7b21d04a", "name": "Ana's iPhone", "pairedAt": "2026-10-20T18:30:00.000Z", "lastSeen": "2026-10-29T08:10:00.000Z", "connected": false, "away": false }
+      ],
+      "connect": { "on": true, "running": true, "lastSync": "2026-10-30T16:59:00.000Z" }
+    }
+  }
+}

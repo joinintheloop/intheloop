@@ -17,8 +17,11 @@ export interface SpeechToText {
 }
 
 export interface SpeakOptions {
-  /** Called when the first sound of this text starts, so captions can follow the voice. */
-  onStart?: () => void;
+  /**
+   * Called when the first sound of this text starts, so captions can follow the voice. `ms`:
+   * how long all of it plays, when that's known as it starts (the orb's dot rides it, #38).
+   */
+  onStart?: (info?: { ms?: number }) => void;
   /** A sentence in the middle of a reply: don't split it to start sooner. */
   continues?: boolean;
 }

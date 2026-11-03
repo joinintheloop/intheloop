@@ -1,0 +1,79 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-settings",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "settings",
+    "rev": 7,
+    "data": {
+      "mac": "Jack's Mac mini",
+      "me": {
+        "name": "Jack"
+      },
+      "aboutMe": "I run a small bakery and a newsletter.",
+      "aboutMeRev": "3f1a9c0e7b2d4a6f",
+      "memories": [
+        {
+          "id": "mem_1",
+          "kind": "do",
+          "text": "Keep copy short.",
+          "from": "crumb"
+        }
+      ],
+      "loops": [
+        {
+          "name": "crumb",
+          "title": "Crumb and Co website",
+          "leftOut": false
+        }
+      ],
+      "voice": {
+        "listening": "always",
+        "speak": true,
+        "talk": true,
+        "claude": "af_heart",
+        "presenter": "orb",
+        "naturalReady": true,
+        "voices": [
+          {
+            "id": "af_heart",
+            "name": "Heart",
+            "blurb": "Warm, American"
+          }
+        ],
+        "host": "claude-haiku-5-5",
+        "hosts": [
+          {
+            "id": "claude-haiku-5-5",
+            "name": "Haiku",
+            "blurb": "Answers in about 3 s. The default."
+          },
+          {
+            "id": "claude-sonnet-5-5",
+            "name": "Sonnet",
+            "blurb": "About 5 s, clearer on decisions. Uses more of your plan."
+          }
+        ]
+      },
+      "phones": [
+        {
+          "id": "3f9a2c1e",
+          "name": "Kitchen phone",
+          "nickname": "Jack’s iPhone",
+          "renamed": true,
+          "pairedAt": "2026-10-31T09:00:00.000Z",
+          "lastSeen": "2026-10-31T16:00:00.000Z",
+          "connected": true,
+          "away": true
+        }
+      ],
+      "connect": {
+        "on": true,
+        "running": true,
+        "lastSync": "2026-10-31T16:30:00.000Z"
+      }
+    }
+  }
+}

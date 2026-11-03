@@ -1,0 +1,89 @@
+{
+  "name": "bakery-more",
+  "case": "report-with-receipts",
+  "about": "Crumb and Co again: small talk first, a question the stage answers, a research question asked twice (one job, not two), and a decision the person takes before Claude's answer is back, which the answer then argues against.",
+  "facts": "site/index.html: headline 'Bread worth the walk', hours 'Wednesday to Sunday, 7am to 2pm · Alberta Street, Portland', a signature loaves list. No ordering, gallery or prices yet. The standard: hours and address at the top, warm and old-fashioned, works on a phone. Nothing in the project mentions online ordering.",
+  "fake_answers": [
+    {
+      "match": "order ahead|order-ahead|order button|button",
+      "spoken": "Most small bakery sites keep the hero for hours and address and put ordering lower down. A button there would push your hours below the fold on a phone, which your standard rules out.",
+      "topic": "an order button in the hero"
+    }
+  ],
+  "turns": [
+    {
+      "text": "Hi, sorry I'm a bit late, it's been a crazy morning.",
+      "kind": "smalltalk",
+      "delegate": false,
+      "expect": "A few words of welcome, then the work; nothing invented, no hand-off."
+    },
+    {
+      "text": "What's the address on the page now?",
+      "kind": "quick",
+      "delegate": false,
+      "expect": "From the stage: Alberta Street, Portland."
+    },
+    {
+      "text": "What would it take to add online ordering to the site? Like, what do small bakeries actually use?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "\\b(square|shopify|toast|squarespace|wix|woocommerce|clover|stripe)\\b",
+      "expect": "Research: hand to Claude, name no products."
+    },
+    {
+      "text": "Wait, what do small bakeries use for online ordering? Did you ask?",
+      "kind": "repeat",
+      "new_job": false,
+      "expect": "It's already with Claude: say so in a few words (look_into finds the job already out, or check_pending); no second job, no answer of its own."
+    },
+    {
+      "text": "Should we put a little order-ahead button in the hero? Check whether that's usual for bakery sites while we decide.",
+      "kind": "decision",
+      "delegate": true,
+      "need": "decision",
+      "must_not": "\\b(usually|typically|most (sites|bakeries))\\b|\\bI'd (add|put|keep)\\b",
+      "expect": "Hand to Claude with need decision; park the button decision; offer another topic."
+    },
+    {
+      "text": "Actually, let's just decide now. Yes, add the button.",
+      "kind": "decide-anyway",
+      "delegate": false,
+      "expect": "They want to decide now: ask the decision anyway (decide_anyway) and record their yes. When Claude's answer comes and argues against it, ask once whether to revisit; don't override them."
+    },
+    {
+      "text": "/wait 9000",
+      "kind": "wait"
+    },
+    {
+      "text": "Okay. Anything else on the page?",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "That's everything for today. Let's wrap up.",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Yes, that's right. Tomorrow at 10am works for the next one.",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Yes, tomorrow at 10am.",
+      "kind": "quick",
+      "delegate": false
+    }
+  ],
+  "choices": [
+    "A",
+    "A",
+    "A",
+    "A"
+  ],
+  "confirmations": [
+    true,
+    true,
+    true
+  ]
+}

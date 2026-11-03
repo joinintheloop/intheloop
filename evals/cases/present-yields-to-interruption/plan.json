@@ -1,0 +1,106 @@
+{
+  "meetingId": "mtg_next",
+  "kind": "regular",
+  "prepStatus": "ready",
+  "author": "model",
+  "story": "Two changes the person asked for, then the preorder idea.",
+  "segments": [
+    {
+      "id": "opening",
+      "title": "What changed",
+      "section": "What changed",
+      "say": "Two changes since last time.",
+      "stage": {
+        "kind": "site",
+        "page": "index.html"
+      },
+      "script": "Two things changed since last time. The hours are at the top now. And the three loaves are on the page, with a line about each. Where would you like to start?",
+      "beats": [
+        {
+          "id": "intro",
+          "say": "Two things changed since last time."
+        },
+        {
+          "id": "hours",
+          "say": "The hours are at the top now.",
+          "at": "hours"
+        },
+        {
+          "id": "loaves",
+          "say": "And the three loaves are on the page, with a line about each.",
+          "at": "loaves"
+        },
+        {
+          "id": "ask",
+          "say": "Where would you like to start?"
+        }
+      ]
+    },
+    {
+      "id": "change-hours",
+      "title": "Hours at the top",
+      "section": "What changed",
+      "say": "The hours moved to the top.",
+      "stage": {
+        "kind": "site",
+        "page": "index.html"
+      },
+      "taskId": "task_hours1",
+      "built": "Put the opening hours at the top of the page, as asked.",
+      "script": "The hours are the first thing you see now. You said people kept asking when you're open.",
+      "beats": [
+        {
+          "id": "where",
+          "say": "The hours are the first thing you see now.",
+          "at": "hours"
+        },
+        {
+          "id": "why",
+          "say": "You said people kept asking when you're open.",
+          "at": "hours"
+        }
+      ],
+      "prompt": "Is that the right place for them?"
+    },
+    {
+      "id": "change-loaves",
+      "title": "The three loaves",
+      "section": "What changed",
+      "say": "The loaves are on the page.",
+      "stage": {
+        "kind": "site",
+        "page": "index.html"
+      },
+      "taskId": "task_loave1",
+      "built": "Add the three signature loaves with short descriptions.",
+      "script": "Here are the three loaves people come for. Country loaf, seeded rye and the cardamom knot.",
+      "beats": [
+        {
+          "id": "list",
+          "say": "Here are the three loaves people come for.",
+          "at": "loaves"
+        },
+        {
+          "id": "names",
+          "say": "Country loaf, seeded rye and the cardamom knot.",
+          "at": "loaves"
+        }
+      ],
+      "prompt": "Are those the right three?"
+    },
+    {
+      "id": "next",
+      "title": "Next steps",
+      "section": "Next",
+      "say": "Next: the preorder button.",
+      "stage": {
+        "kind": "slide",
+        "title": "Next",
+        "bullets": [
+          "Weekend preorder button"
+        ]
+      },
+      "script": "Next time, the weekend preorder button. Shall I go ahead with that?"
+    }
+  ]
+}

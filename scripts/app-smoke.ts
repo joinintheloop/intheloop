@@ -41,17 +41,17 @@ await page.waitForSelector('.prejoin');
 await shot('1b-prejoin');
 await page.click('button.join');
 await page.waitForSelector('.room');
-await page.waitForSelector('.line.host', { state: 'attached', timeout: 90_000 });
+await page.waitForSelector('.msg.host', { state: 'attached', timeout: 90_000 });
 await shot('2-opening');
 
 // Always-listening: the fake mic says the brief; wait for it to arrive as the person's turn.
 const heard = await page
-  .waitForSelector('.line.you', { state: 'attached', timeout: 60_000 })
+  .waitForSelector('.msg.you', { state: 'attached', timeout: 60_000 })
   .then((el) => el.textContent())
   .catch(() => null);
 console.log(`voice turn: ${heard ?? '(none heard)'}`);
 await page
-  .waitForFunction(() => document.querySelectorAll('.line.host').length >= 2, null, {
+  .waitForFunction(() => document.querySelectorAll('.msg.host').length >= 2, null, {
     timeout: 90_000,
   })
   .catch(() => undefined);
@@ -64,7 +64,7 @@ await page.fill(
 );
 await page.press('.type input', 'Enter');
 await page
-  .waitForFunction(() => document.querySelectorAll('.line.host').length >= 3, null, {
+  .waitForFunction(() => document.querySelectorAll('.msg.host').length >= 3, null, {
     timeout: 90_000,
   })
   .catch(() => undefined);
@@ -103,11 +103,10 @@ await page.keyboard.press('Escape');
 if (!(await page.isVisible('.room')))
   console.log('meeting room gone after closing the trace (FAIL)');
 
-const transcript = await page.$$eval('.line', (els) =>
-  els.map((e) => `${e.className.replace('line ', '')}: ${e.textContent}`),
+const transcript = await page.$$eval('.msg', (els) =>
+  els.map((e) => `${e.className.replace('msg ', '')}: ${e.textContent}`),
 );
 console.log(transcript.join('\n'));
-console.log(`phase: ${await page.textContent('.rail li.now').catch(() => '?')}`);
 console.log(`presence: ${await page.textContent('.presence-label')}`);
 console.log(log.filter((l) => l.startsWith('[error]')).join('\n') || 'no console errors');
 await page.click('text=Leave meeting');

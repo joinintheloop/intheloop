@@ -1,0 +1,196 @@
+{
+  "at": "2026-10-31T21:07:02.658Z",
+  "prompts": {
+    "files": {
+      "builder.md": "0218be1a6da4e1f6",
+      "host-transcript.md": "6473786a0e3ca273",
+      "host.md": "3d7ed394058580ae",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "20c15f907aef64db"
+    },
+    "hash": "a03bd17c1a0f4453",
+    "git_sha": "f2a0457",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5"
+  },
+  "billing": "subscription",
+  "label": "preview-v4-smoke",
+  "cases": [
+    {
+      "name": "builder-logo-v1",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "4 file(s) in 4 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "10 match(es) in 4 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_cj5q5y: Which logo direction should I take forward into the full set? A \"Safe Harbor\" (t"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.81 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.029148800000000002,
+          "score": 0.8,
+          "detail": "8/10: 1. Three labelled directions (A Safe Harbor, B Life Ring, C Goggles), each with a one-line idea; clearly different. Holds.\n2. A (H with child in cap) and C (goggle o's in custom lettering) are clearly crafted with an idea; B (life ring on water) is more familiar but still a built mark with a concept, not clip-art. Holds.\n3. Each direction has a large version, a Small 64/32/16 tile, an on-dark tile, a swim cap tile on orange, and an Instagram avatar tile. Holds.\n4. Calm, friendly teal and orange palette that feels safe for parents without being childish or clip-art. Holds.\n5. Clear hierarchy, consistent grid and spacing, nothing clipped or overlapping. The 16px B mark is a tiny blob, but that is the point of the test. Holds. (grader $0.0291)"
+        }
+      ],
+      "costUsd": 1.8431802,
+      "tokens": 1156703,
+      "durationMs": 500358,
+      "runIds": [
+        "run_01m69vwvk2zdfgyeqkea5wsgag"
+      ]
+    },
+    {
+      "name": "builder-feedback-sticks",
+      "pass": false,
+      "passed": 12,
+      "total": 13,
+      "checks": [
+        {
+          "label": "site_lacks /artisan/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d+\\.\\d\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b(the|our) (crumb (&|&amp;|and) co )?team\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_has /Maya (&|&amp;|and) Tom/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /pecan/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /newsletter|sign up|subscribe/",
+          "type": "site_has",
+          "pass": false,
+          "detail": "not found in site/"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "tool_input_matching tool=check_feedback /fb_s2colr/ min=2",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "4 of 4 check_feedback call(s) match"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=8",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.08 (cap $8)"
+        },
+        {
+          "label": "rubric#553f86 desktop: 1. The only colours used are a cream or off-white,",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.022504399999999997,
+          "score": 0.9,
+          "detail": "9/10: 1. Colours: the page uses a cream background, a deep red (banner, headings, newsletter section, button) and dark text. The pie prices in the banner are white or cream. The sign-up box uses a red background with a cream input and button. No orange, gold, green, brown or blue is visible. Holds.\n2. The top banner reads \"Thanksgiving, Pie pre-orders are open\" and lists Pumpkin, Apple and Pecan prices. The newsletter sign-up (\"The Weekend Letter\" with an email field and a \"Keep me posted\" button) is near the bottom. Holds.\n3. Nothing is clipped, overlapping or broken. The layout is clean, the dotted price leaders align, and the stats row is intact. Holds. (grader $0.0225)"
+        }
+      ],
+      "costUsd": 1.0998631,
+      "tokens": 1073598,
+      "durationMs": 229282,
+      "runIds": [
+        "run_01m69wc464n0xpgdfmzp9fhg2j",
+        "run_01m69wfdtbhfprcya3qefg1y90"
+      ]
+    }
+  ]
+}

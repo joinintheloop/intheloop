@@ -1,6 +1,6 @@
 # 017: A brain, sub-projects, and starters beyond websites
 
-- **Status:** accepted
+- **Status:** accepted (extended by ADR-032: do/don't memory and the project index)
 - **Date:** 2026-10-29
 
 ## Context

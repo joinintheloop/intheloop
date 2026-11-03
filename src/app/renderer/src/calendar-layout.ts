@@ -138,6 +138,57 @@ export function openingMinute(
   return Math.max(0, Math.min(...meetings.map(minuteOfDay)) - 30);
 }
 
+/** The fewest hours the compact week shows, so a quiet week still reads as a day. */
+export const MIN_VISIBLE_HOURS = 6;
+
+/**
+ * The hours the compact week shows (the owner's "calendar" call): from an hour before the week's
+ * earliest meeting or build to an hour after its latest, and now when this is the current week.
+ * At least `minHours`, grown evenly around the middle and kept inside the day. A week with nothing
+ * in it shows a working day, 8 AM to 6 PM. Returns whole hours, `from` inclusive, `to` exclusive.
+ */
+export function visibleHours(
+  week: Date,
+  events: { start: string; end: string }[],
+  now: number,
+  minHours = MIN_VISIBLE_HOURS,
+): { from: number; to: number } {
+  const from = week.getTime();
+  const to = addDays(week, 7).getTime();
+  let lo = Number.POSITIVE_INFINITY;
+  let hi = Number.NEGATIVE_INFINITY;
+  const cover = (a: number, b: number) => {
+    lo = Math.min(lo, a);
+    hi = Math.max(hi, b);
+  };
+  for (const e of events) {
+    const s = Date.parse(e.start);
+    const end = Math.max(Date.parse(e.end) || s, s);
+    if (Number.isNaN(s) || end < from || s >= to) continue;
+    const startDay = startOfDay(new Date(s)).getTime();
+    // Anything running past midnight (a late build) needs the whole day on both sides of it.
+    if (end > addDays(new Date(startDay), 1).getTime() || s < from) {
+      cover(0, 24);
+      continue;
+    }
+    const h = minuteOfDay(new Date(s)) / 60;
+    const endH = end === s ? h : minuteOfDay(new Date(end)) / 60 || 24;
+    cover(Math.floor(h), Math.ceil(endH));
+  }
+  if (now >= from && now < to) {
+    const h = minuteOfDay(new Date(now)) / 60;
+    cover(Math.floor(h), Math.ceil(h + 0.01));
+  }
+  if (lo === Number.POSITIVE_INFINITY) return { from: 8, to: 18 };
+  let a = Math.max(0, lo - 1);
+  let b = Math.min(24, hi + 1);
+  while (b - a < minHours && (a > 0 || b < 24)) {
+    if (a > 0) a--;
+    if (b - a < minHours && b < 24) b++;
+  }
+  return { from: a, to: b };
+}
+
 /**
  * Where a card goes in a column `total` pixels tall: never shorter than `minH`, and moved up
  * rather than cut off when it starts too close to midnight to fit.

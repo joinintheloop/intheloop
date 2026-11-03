@@ -1,0 +1,85 @@
+{
+  "v": 2,
+  "id": "demo-loop-running",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "loop",
+    "rev": 40,
+    "project": "running",
+    "data": {
+      "loop": {
+        "name": "running",
+        "title": "Morning run plan",
+        "goal": "A 10k plan that fits around school drop-offs.",
+        "status": "idle",
+        "openTasks": 0,
+        "doneTasks": 6,
+        "workCount": 3,
+        "changes": 0,
+        "lastMeeting": "2026-10-29T14:30:00.000Z",
+        "nextMeeting": "2026-11-02T15:30:00.000Z",
+        "nextMeetingId": "mtg_2026_11_02_running",
+        "lastBuild": {
+          "status": "failed",
+          "text": "The build stopped: the training plan sheet had a formula Claude couldn't fix."
+        },
+        "visual": {
+          "version": "1-df52ed4def",
+          "color": "#1f3a4d",
+          "kind": "drawn",
+          "source": "claude",
+          "locked": false,
+          "jpeg": "data:image/jpeg;base64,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",
+          "idea": "A running shoe sole seen side-on with a rising sun dot behind it"
+        }
+      },
+      "work": [
+        {
+          "path": "plan.csv",
+          "kind": "sheet",
+          "title": "Ten-week plan",
+          "count": 70,
+          "updatedAt": "2026-10-29T15:00:00.000Z"
+        },
+        {
+          "path": "index.html",
+          "kind": "page",
+          "title": "This week",
+          "updatedAt": "2026-10-29T15:00:00.000Z"
+        },
+        {
+          "path": "notes.md",
+          "kind": "doc",
+          "title": "Shoes and stretches",
+          "updatedAt": "2026-10-22T15:00:00.000Z"
+        }
+      ],
+      "meetings": [
+        {
+          "id": "mtg_2026_10_29_running",
+          "endedAt": "2026-10-29T14:45:00.000Z",
+          "minutes": 15,
+          "decisions": [
+            "Long run on Sundays"
+          ],
+          "built": [
+            "Week 3 adjusted"
+          ],
+          "excerpt": [
+            {
+              "who": "you",
+              "text": "Tuesday is out this week."
+            },
+            {
+              "who": "claude",
+              "text": "I'll move the intervals to Wednesday."
+            }
+          ]
+        }
+      ],
+      "questions": []
+    }
+  }
+}

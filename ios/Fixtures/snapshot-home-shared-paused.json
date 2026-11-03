@@ -1,0 +1,66 @@
+{
+  "v": 2,
+  "id": "fx-snapshot-home-shared-paused",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "home",
+    "rev": 22,
+    "data": {
+      "mac": {
+        "name": "Jack's Mac mini",
+        "awake": true,
+        "at": "2026-10-30T17:00:00.000Z"
+      },
+      "loops": [
+        {
+          "name": "crumb",
+          "title": "Crumb and Co website",
+          "goal": "A one-page site for a sourdough bakery on Alberta Street, with preorders.",
+          "status": "ready",
+          "openTasks": 3,
+          "doneTasks": 9,
+          "workCount": 4,
+          "changes": 3,
+          "openQuestions": 1,
+          "lastMeeting": "2026-10-31T16:00:00.000Z",
+          "nextMeeting": "2026-10-31T17:00:00.000Z",
+          "nextMeetingId": "mtg_2026_10_31_crumb",
+          "prepared": {
+            "story": "The site is ready to take preorders.",
+            "segments": 5,
+            "sections": [
+              "What changed",
+              "Your call",
+              "Next"
+            ]
+          },
+          "shared": {
+            "repo": "jack/crumb",
+            "members": [
+              {
+                "id": "jack",
+                "name": "Jack",
+                "color": "#4a9a86",
+                "initial": "J",
+                "you": true
+              },
+              {
+                "id": "sam",
+                "name": "Sam",
+                "color": "#c4774f",
+                "initial": "S"
+              }
+            ],
+            "sync": {
+              "state": "paused"
+            }
+          }
+        }
+      ],
+      "calendar": [],
+      "inbox": []
+    }
+  }
+}

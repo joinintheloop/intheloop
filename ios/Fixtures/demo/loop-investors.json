@@ -1,0 +1,108 @@
+{
+  "v": 2,
+  "id": "demo-loop-investors",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "snapshot",
+    "name": "loop",
+    "rev": 40,
+    "project": "investors",
+    "data": {
+      "loop": {
+        "name": "investors",
+        "title": "Investor update",
+        "goal": "The Q4 update for the bakery's two investors.",
+        "status": "planning",
+        "openTasks": 2,
+        "doneTasks": 4,
+        "workCount": 1,
+        "changes": 1,
+        "lastMeeting": "2026-10-26T22:00:00.000Z",
+        "nextMeeting": "2026-11-03T23:00:00.000Z",
+        "nextMeetingId": "mtg_2026_11_03_investors",
+        "visual": {
+          "version": "1-bbfb40bac8",
+          "color": "#5b3a29",
+          "kind": "drawn",
+          "source": "claude",
+          "locked": false,
+          "jpeg": "data:image/jpeg;base64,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",
+          "idea": "A bread loaf sent as a paper plane, folded update on its way to investors"
+        },
+        "shared": {
+          "repo": "jack/investor-update",
+          "members": [
+            {
+              "id": "jack",
+              "name": "Jack",
+              "color": "#4a9a86",
+              "initial": "J",
+              "you": true
+            },
+            {
+              "id": "sam",
+              "name": "Sam",
+              "color": "#c4774f",
+              "initial": "S"
+            }
+          ],
+          "elsewhere": {
+            "id": "4e7a1c90",
+            "person": {
+              "id": "sam",
+              "name": "Sam",
+              "color": "#c4774f",
+              "initial": "S"
+            },
+            "mac": "Sam's MacBook Air",
+            "finished": true,
+            "headline": "Sam's Mac finished the work from Thursday's meeting",
+            "summary": "The update deck changed, a revenue chart, the plan updated",
+            "built": [
+              "A first draft of the Q4 letter",
+              "A revenue chart from the sales sheet",
+              "The plan: send it by the 15th"
+            ],
+            "decisions": [
+              "Lead with the preorder numbers",
+              "Send it from Jack"
+            ],
+            "work": [
+              "decks/q4.slides.md"
+            ],
+            "meetingAt": "2026-10-29T17:00:00.000Z",
+            "at": "2026-10-29T19:40:00.000Z"
+          },
+          "sync": {
+            "state": "ok"
+          }
+        }
+      },
+      "work": [
+        {
+          "path": "decks/q4.slides.md",
+          "kind": "slides",
+          "title": "Q4 update",
+          "count": 9,
+          "updatedAt": "2026-10-26T23:00:00.000Z"
+        }
+      ],
+      "meetings": [
+        {
+          "id": "mtg_2026_10_26_investors",
+          "endedAt": "2026-10-26T22:30:00.000Z",
+          "minutes": 20,
+          "decisions": [
+            "Lead with preorder numbers"
+          ],
+          "built": [
+            "First draft, 9 slides"
+          ],
+          "excerpt": []
+        }
+      ],
+      "questions": []
+    }
+  }
+}

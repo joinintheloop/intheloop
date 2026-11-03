@@ -1,0 +1,40 @@
+{
+  "featured": [
+    {
+      "id": "grocery-list",
+      "repo": "jackinthesandbox/inloop-grocery-list",
+      "bundled": {
+        "dir": "examples/starting-points/grocery-list",
+        "contentHash": "c1966638296bf738fb33e3bd455dc521d23b583a304e39fc84737a8b7e75348d"
+      },
+      "card": {
+        "name": "Household groceries",
+        "promise": "A shared grocery list for your phone, sorted by aisle, with what’s for dinner",
+        "after": "Your own list on your phone, in your shop’s aisle order, with this week’s dinners",
+        "picture": "moodboard/aisles.png"
+      },
+      "reviewed": {
+        "by": "In the Loop",
+        "date": "2026-10-31"
+      }
+    },
+    {
+      "id": "event-finder",
+      "repo": "jackinthesandbox/inloop-event-finder",
+      "bundled": {
+        "dir": "examples/starting-points/event-finder",
+        "contentHash": "0217149b8ee2cdeac614e9daa75d556134d57bde3e3888ad6dd952f4ddfd8a84"
+      },
+      "card": {
+        "name": "Weekend event finder",
+        "promise": "A phone page that gathers local events from sources you pick and lists them by weekend",
+        "after": "A page listing this weekend and next from two or three places you already trust",
+        "picture": "moodboard/flyers.png"
+      },
+      "reviewed": {
+        "by": "In the Loop",
+        "date": "2026-10-31"
+      }
+    }
+  ]
+}

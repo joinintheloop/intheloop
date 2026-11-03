@@ -1,0 +1,15 @@
+{
+  "v": 2,
+  "id": "fx-result-ok",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-note",
+    "ok": true,
+    "result": {
+      "feedbackId": "fb_k2x9",
+      "taskId": "task_9az1"
+    }
+  }
+}

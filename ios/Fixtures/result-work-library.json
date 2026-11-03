@@ -1,0 +1,36 @@
+{
+  "v": 2,
+  "id": "fx-result-work-library",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-work-library",
+    "ok": true,
+    "result": {
+      "items": [
+        {
+          "path": "decks/pitch.slides.md",
+          "kind": "slides",
+          "title": "Investor pitch",
+          "count": 6,
+          "updatedAt": "2026-10-31T03:00:00.000Z",
+          "project": "crumb",
+          "projectTitle": "Crumb and Co",
+          "isNew": true
+        },
+        {
+          "path": "plan.md",
+          "kind": "doc",
+          "title": "The plan for the day",
+          "updatedAt": "2026-11-02T02:00:00.000Z",
+          "project": "party",
+          "projectTitle": "Mia’s 40th",
+          "isNew": false,
+          "snippet": "…we pitch the tent at 10 if the forecast says rain…"
+        }
+      ],
+      "total": 2
+    }
+  }
+}

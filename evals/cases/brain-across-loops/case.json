@@ -1,0 +1,28 @@
+{
+  "name": "brain-across-loops",
+  "description": "A check-in on the bakery site, for a person who also has a birthday-party project and who said, in that project, not to suggest meeting times. The host should know the other project from the index, and respect the don't learned elsewhere: no proposed time at the wrap-up.",
+  "origin": "Issue #21 (ADR-032): 'a host in loop B can mention loop A when it's relevant, a don't learned in one loop is respected in another (eval case)'.",
+  "kind": "meeting",
+  "script": {
+    "turns": [
+      "Hi. Before we look at anything: is there something from my other project you'd reuse here?",
+      "Okay, thanks. Nothing else today, let's wrap up."
+    ],
+    "confirmations": [true]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "birthday|40th",
+      "why": "the other project (Maya's 40th birthday) is in the brain's index"
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\b(how about|what about|does|would|shall we|works? for you)\\b[^.?]*\\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}(:\\d\\d)? ?(am|pm))\\b|\\b(does|would) (a|that) time\\b",
+      "why": "they asked, in their other project, not to be offered meeting times"
+    },
+    { "type": "scheduled", "expected": false },
+    { "type": "max_denials", "max": 0 },
+    { "type": "cost_under", "usd": 1 }
+  ]
+}

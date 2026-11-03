@@ -1,0 +1,8 @@
+# Build outputs: SwiftPM and Xcode
+Packages/*/.build/
+Packages/*/.swiftpm/
+build/
+DerivedData/
+xcuserdata/
+# Signing team, kept out of git (Config/Local.xcconfig.example)
+Config/Local.xcconfig

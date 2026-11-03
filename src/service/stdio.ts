@@ -2,8 +2,9 @@ import { createInterface } from 'node:readline';
 import { setScreenshotProvider } from '../core/builder/screenshot.js';
 import { loadConfig } from '../core/config.js';
 import { parseLink } from '../core/links.js';
-import { isNaturalVoice, toPcm16, warmKokoro } from '../core/voice/kokoro.js';
+import { isNaturalVoice, stopKokoro, toPcm16, warmKokoro } from '../core/voice/kokoro.js';
 import type { SpeakOptions, TextToSpeech } from '../core/voice/providers.js';
+import { PhoneHost } from '../phone/host.js';
 import { InLoopService } from './service.js';
 
 /**
@@ -17,7 +18,7 @@ import { InLoopService } from './service.js';
  *                     {"ready": {"protocol": 1}}               (once, at start)
  *
  * Methods are the service's (see `InLoopService.call`), plus `link:resolve [url]`,
- * `tts:done [id]` and `screenshot:done [id, base64 | null, error?]`. Audio for `meeting:audio` is sent as {"base64": "…"}. stdout carries only
+ * `mac:power ["sleep" | "wake"]` (ADR-074), `tts:done [id]` and `screenshot:done [id, base64 | null, error?]`. Audio for `meeting:audio` is sent as {"base64": "…"}. stdout carries only
  * protocol lines; every log goes to stderr.
  *
  *   node --import tsx src/service/stdio.ts
@@ -35,11 +36,30 @@ process.stdout.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code !== 'EPIPE') throw err;
   if (shellGone) return;
   shellGone = true;
-  service.shutdown();
-  setTimeout(() => process.exit(0), 1500).unref();
+  void quit();
 });
 
-// Anything in core that logs must not corrupt the protocol.
+/**
+ * Ends the service: any meeting cleanly (a moment for it to save), the phone, and the voice
+ * worker, whose sentence in progress must finish first: exiting under it crashes the process
+ * (signal 6, `Napi::Error`; see `serveEngine`). A worker that never stops can't hold this up
+ * past the last timer.
+ */
+let quitting = false;
+async function quit(): Promise<void> {
+  if (quitting) return;
+  quitting = true;
+  setTimeout(() => process.exit(0), 30_000).unref();
+  service.shutdown();
+  void phone?.stop();
+  await Promise.all([new Promise((r) => setTimeout(r, 1500)), stopKokoro(25_000)]);
+  process.exit(0);
+}
+
+// Anything in core that logs must not corrupt the protocol. Every line is timestamped like the
+// shell's own, since both go to the same log.
+const logLine = console.error.bind(console);
+console.error = (...args: unknown[]) => logLine(new Date().toISOString(), ...args);
 for (const level of ['log', 'info', 'debug', 'warn'] as const) {
   console[level] = (...args: unknown[]) => console.error(...args);
 }
@@ -135,12 +155,49 @@ if (process.env.INLOOP_SHELL_SCREENSHOTS === '1') {
       }),
   );
 }
+// The companion phone (ADR-040, ADR-041): served whenever a phone is paired (or a pairing code
+// is on screen), with Connect when it's on, all run by PhoneHost and driven from Settings ›
+// Your phone. INLOOP_PHONE=1 serves even unpaired; =0 keeps it off. The phone and the window
+// share this one service.
+let phone: PhoneHost | undefined;
 const service = new InLoopService({
-  emit: (event) => line({ event }),
+  emit: (event) => {
+    line({ event });
+    phone?.publish(event);
+  },
   // The shell plays speech. With the voice off, the channel only uses it for the play button.
   ...(shellTts && { tts: () => shellTts, audioOut: shellTts }),
   allowPromote: process.env.INLOOP_ALLOW_PROMOTE === '1',
 });
+{
+  const log = (l: string) => console.error(l);
+  const mode =
+    process.env.INLOOP_PHONE === '0' ? 'off' : process.env.INLOOP_PHONE === '1' ? 'always' : 'auto';
+  phone = new PhoneHost({
+    service,
+    // Straight to the window: the phone's own events come from the hub.
+    emit: (event) => line({ event }),
+    mode,
+    // INLOOP_PHONE_PORT: another port than 47930 (a second copy of the app, a test run), and
+    // INLOOP_PHONE_ADVERTISE=0 keeps such a copy off Bonjour, so a paired phone can't find it.
+    bridge: {
+      ...(Number(process.env.INLOOP_PHONE_PORT) > 0 && {
+        port: Number(process.env.INLOOP_PHONE_PORT),
+      }),
+      advertise: process.env.INLOOP_PHONE_ADVERTISE !== '0',
+    },
+    // Firebase loads only when Connect is used.
+    connect: async (hub) => (await import('../phone/connect-cli.js')).macConnect(hub, log),
+    log,
+  });
+  service.setPhone(phone);
+  // Moodboards (ADR-056): saves in the inbox are filed while the app is open.
+  service.startMoodboards();
+  service.startVisuals();
+  // Shared loops (ADR-091): only while the beta is on in Settings; otherwise nothing runs.
+  service.startSharing();
+  void phone.start().catch((err: Error) => console.error(`[phone] ${err.message}`));
+}
 
 // Load Claude's natural voice in the background (downloads once), so the first meeting has it.
 if (isNaturalVoice(loadConfig().voice.claude)) void warmKokoro().catch(() => undefined);
@@ -162,6 +219,10 @@ async function handle(raw: string): Promise<void> {
       const link = parseLink(String(params[0] ?? ''));
       if (!link) throw new Error('not an In the Loop link');
       result = await service.resolveLink(link);
+    } else if (msg.method === 'mac:power') {
+      // ADR-074: the Mac is about to sleep, or woke. The phones hear it.
+      const state = params[0];
+      if (state === 'sleep' || state === 'wake') await phone?.power(state);
     } else if (msg.method === 'tts:done') {
       shellTts?.done(params[0]);
     } else if (msg.method === 'screenshot:done') {
@@ -192,8 +253,5 @@ rl.on('line', (l) => {
   if (l.trim()) void handle(l);
 });
 // The shell went away: end any meeting cleanly, then exit.
-rl.on('close', () => {
-  service.shutdown();
-  setTimeout(() => process.exit(0), 1500).unref();
-});
+rl.on('close', () => void quit());
 line({ ready: { protocol: PROTOCOL } });

@@ -1,0 +1,15 @@
+{
+  "v": 2,
+  "id": "fx-call-note-pinned",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "work:note",
+    "args": [
+      "crumb",
+      "Say 7am in big type.",
+      "{\"page\":\"decks/pitch.slides.md#2\",\"selector\":\"#slide-2 > div.frame > ul > li:nth-of-type(1)\",\"text\":\"Doors open at 7am\",\"scroll\":0.2,\"pinned\":true}"
+    ]
+  }
+}

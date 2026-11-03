@@ -1,0 +1,15 @@
+{
+  "v": 2,
+  "id": "fx-result-moodboard-save",
+  "ts": 1793379600000,
+  "from": "mac",
+  "body": {
+    "kind": "result",
+    "for": "fx-call-moodboard-save",
+    "ok": true,
+    "result": {
+      "id": "mb_01jbz8k2x9w3q4r5s6t7v8w9xy",
+      "saved": true
+    }
+  }
+}

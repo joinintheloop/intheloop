@@ -394,3 +394,414 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Next:** the host's time to first word is now the biggest wait; a decision segment should never be asked in silence.
 
+
+## 2026-10-30: Start from what you want, not from a template
+
+**Built:**
+- "Start something new" (and the empty Home) now leads with one box: "What do you want to work on?". Loops are optional "Or start from" chips under it; nothing is preselected. The name fills itself from what you write, and meeting length and frequency sit inline with their defaults (ADR-034).
+- With no loop picked, a project runs in a new shipped loop, `open`. What the person wrote is kept and reaches the host, the planner and the builder.
+- Every first meeting now ends its questions by agreeing how the project runs: what Claude makes between meetings, what a good meeting looks like, how long and how often. The host saves it with a new `save_loop` tool to the project's own `loop.md`, which later meetings, the planner and the builder follow. A loop's own questions became hints.
+- `inloop new <name> --about "…"` does the same from the terminal.
+
+**Broke:** the first version of the new eval case failed every run on two things that were the case's fault, not the host's: "Saturday and Sunday" in real feedback matched a "sunday" scheduling pattern, and "This Sunday at 7pm." without a yes wasn't accepted as agreeing a time. Both fixed in the case.
+
+**Learned:** a first meeting from a transcript is good at turning "how we'll work" into a usable loop: every run saved one that named the formats and the meeting shape the person asked for. The new `onboarding-open` eval holds that in place.
+
+**Numbers:** `onboarding-bakery` ×3 before 1/3 pass (28/30 checks), after 1/3 (28/30; the same flaky feedback count), and the two runs kept for a look had saved a sensible loop. `onboarding-open` ×3 after the case fix 3/3 (24/24). About 1.6M tokens of plan usage in all. Tests and `npm run check` pass; mac-smoke passes.
+
+**Next:** let people read and edit `loop.md` from the app, not only in a meeting; show what they wrote on the project's home card.
+
+## 2026-10-30: Claude in the slides (the orb presenter, first slice)
+
+**Built:**
+- An opt-in way for Claude to present: instead of a tile at the side, an orb inside the work on stage (#38, ADR-029). It's the clay blob while Claude talks about nothing in particular, a loop on the border of the thing it's talking about (with the amber dot resting at the top right), an underline under a one-line label with the dot riding along as the sentence is said, and a small loop with the dot going round while it thinks. It steps aside, pale, while you talk or type.
+- Decks are built for it: the builder names the parts worth pointing at (`data-anchor`, or `{@name}` at the end of a line in a deck), and the meeting planner splits a segment's words into beats that each point at one of them. Code checks every beat points at a part that exists on that page or slide.
+- In orb mode the app says a prepared segment's words itself, word for word, as it goes up (the opening, Next, Back, a slide step, or the host showing it), so the orb moves with the real audio and the words start at once.
+- Chosen on the pre-join screen ("Claude in the slides (new)"); "Back to the tile" undoes it from the meeting. Reduced motion, small stages and screenshots keep the tile.
+
+**Broke:**
+- The first smoke run never used the prepared plan: an earlier step in the smoke adds a note between meetings, which changes the plan and makes the prepared plan stale. The orb run skips that step now.
+- Stepping a deck to the next slide didn't present that slide's beats, because a slide step isn't a section move. A slide the plan has a segment for is now presented like one.
+- The new eval case passed 1 of 3 at first: the planner mostly gave plain words, because a deck change is one segment on slide 1. Saying "walk a deck with one segment per slide" fixed it (3 of 3).
+
+**Learned:** the beat has to travel with the speech, not be matched against the caption: it's the only way the orb survives interruptions, rewording and the same sentence twice.
+
+**Numbers:** builder-picks-formats 3/3 before and after; prepare-plans-branches 1/3 before and after (its decision check was already flaky); the new prepare-points-at-anchors 3/3. `npm run check` exit 0. Mac smoke passes with the orb.
+
+**Next:** dim (spotlight), before/after screenshots and pages without anchors, word timings for the ride, a playback-started acknowledgement from the shell, and a Fable critique of the motion.
+
+
+## 2026-10-31: How Claude works with you, standards, and a board
+
+**Built:**
+- A project now has a **mode**: Claude does the work and reports back, works alongside you, coaches you, or advises you. Each loop suggests one; the first meeting asks one question as a card you can say or click; you change it later by saying so. A small chip in the meeting header and on Home says which (ADR-042).
+- Every first meeting drafts a **standard** aloud (what good looks like, how we'll know, what done means), saved to `standard.md`, which the host, planner and builder read.
+- **Receipts:** the builder can't mark a task done without proof (a screenshot it really took, a number, or a check it describes). The receipt travels to the commit and to what the host presents.
+- A new **board** loop: you present your numbers; the host chairs three members (finance, customers, operations) who each ask one grounded question, make an ask, and close with a board resolution.
+
+**Broke:** the first pass of the report mode made the host say "an emblem I made" about older work, which tripped the "don't call old work new" eval (3/3 → 1/3). Report mode now says "I did" only for this meeting's changes; back to 3/3. Three of the four new cases first failed on their own scripts (a scripted person answering the wrong question, too few confirmations), not on the host.
+
+**Learned:** Codex found four real gaps: a spoken answer to the mode card couldn't later be cited, a failed screenshot still counted as a receipt, what the person wrote at the start couldn't set the mode, and the board's prepared questions never reached the host. All fixed, with tests. The builder sometimes tries to write Claude Code's own memory folder; the guard denies it, but it costs an eval check.
+
+**Numbers:** existing cases ×3 before → after: onboarding-open 2/3 → 3/3, onboarding-bakery 2/3 → 2/3, nothing-agreed 3/3 → 3/3, host-claims-unbuilt-changes 3/3 → 3/3, host-books-without-asking 0/3 → 1/3, prepare-plans-branches 0/3 → 0/3, builder-addresses-feedback 2/3 → 3/3, builder-picks-formats 3/3 → 2/3. New cases ×3: report-with-receipts, coach-does-not-do-the-work, board-meeting and onboarding-modes all 3/3. About 13M tokens of plan usage in all.
+
+**Next:** turn off Claude Code's auto-memory for the builder; let people see and edit the standard from the side panel; several orbs for the board.
+
+## 2026-10-31: Presenter magic (turn and listen, the walk, put it back, the reveal)
+
+**Built:**
+- *Turn and listen.* The moment you start talking or typing, the orb stops where it is, even mid-flight, turns a short step towards you (your tile, or the type box) and goes quiet: smaller, paler, a slower breath, the spotlight lifted. When you stop it goes back to what it was pointing at. It replaces "steps aside".
+- *The spotlight walk.* When the plan is saved, a page's beats are put in reading order, so the orb tours the page top to bottom. Only beats that stand alone move. The spotlight now glides from one part to the next instead of going out and coming back.
+- *Put it back.* A quiet chip on any before/after (or after a live edit) undoes that change on the work as a new version, and "Bring it back" undoes the undo. Saying "put it back" does the same through the host. The orb rewinds, the dot running backwards round its loop as the loop unwinds, while the before/after wipes back to the old version.
+- *The reveal.* A before/after opens on the old version, and the divider sweeps across to the new one as Claude starts talking about it.
+
+**Broke:**
+- A new beat's anchor made the orb set off home for a frame before the page had measured it, so every walk had a wobble. It now holds still until the page answers (or 450 ms).
+- The first decision's celebration never played: the orb counted its first bump as already seen. Same for the rewind, caught in the first recording.
+- After a rewind, the orb redrew the loop it had just unwound for a moment. Found in the motion videos, fixed.
+
+**Learned:** recording the motion and reading it frame by frame finds things tests don't: three of the four bugs above were only visible in the videos.
+
+**Numbers:** you start talking → the orb turning: 500 ms on the first run, then 212 ms and 330 ms after cutting a render and a frame from the path (the machine was under heavy load, 15–46). The detector adds about two frames before that. Service start → first audio is the same before and after (17.2 s vs 17.2 and 18.1 s). `npm run check` passes (brain-index timed out once under load and passed alone). mac-smoke passes with the orb.
+
+**Next:** keep the stage from flashing white while the page as it was loads after a put-back; let the person point and have the orb nod.
+
+
+## 2026-10-31: A board that sounds like a board; coaching that gets to booking
+
+**Built:**
+- In the board loop the host is now the chair and speaks each member's lines itself: Dana, then Sam, then Rui, each one pointed question on a number, one per turn. It no longer adds its own "expert" voice on top, and the resolution holds only what the person said or accepted. Advise mode's guidance now defers to the loop when the loop seats a board, and a planned board meeting has one segment per member.
+- A coaching check-in's opening shows only the agenda, so asking "how did it go?" first no longer leaves the meeting stuck in its opening. Once the person names their commitment, the host closes instead of going back for skipped agenda items.
+- The host can only ask for the closing confirmation in close, after the plan is updated. Before, a yes asked for earlier was spent by the plan update that had to follow it, and the person had to say yes twice.
+
+**Broke:** the first wording ("you're the chair, not a fourth advisor") made the host hand the turn to members ("Dana, finance, go first") as if they could speak. It now says their question itself, and a new board check catches the hand-off.
+
+**Learned:** the board and coaching cases passed this morning's baseline 8/8 each, so the evals' failures were rare, but the passing transcripts showed the real problems: the host speaking as one advisor ("My objection is…", "The usual bar…") in 3 of 4 runs, and resolutions read back with commitments Jo never made. Reading transcripts found more than the pass rate did.
+
+**Numbers:** ×4 each, before → final: board-meeting 8/8 → 4/4, coach-does-not-do-the-work 8/8 → 4/4 (two earlier after-rounds were 3/4 each, which led to the last two fixes), onboarding-modes 4/4 → 4/4, report-with-receipts 3/4 → 4/4, host-claims-unbuilt-changes 4/4 → 4/4, nothing-agreed 3/3 after. About 21M tokens of plan usage, mostly cached reads.
+
+**Next:** a scripted board case where the numbers really do support two readings, to see members disagree; nothing in today's script invites it.
+
+## 2026-10-31: The iOS companion, overnight
+
+**Built:**
+- `InLoopKit`, a Swift package with everything that isn't a view: the v2 message format, a Wi-Fi transport for the Mac's new endpoints, a fixture "Mac" for tests and screenshots, a pure reducer for Today, loops and a live meeting, a backup-excluded cache, an outbox for notes and early answers, and pairing (ADR-045). 41 tests, about a second.
+- The app to the companion plan's wireframes: Today (an honest connection line, the live banner, Next meeting with Meet now, For you, a week strip with times of day, your loops), Loop, the Meeting (dark, one caption sentence, one bar, decisions as a half sheet), the After card and Pair.
+- `scripts/ios-shots.sh`: every screen and state on an iPhone 16 and an iPhone SE, light and dark, big text, and a recorded walkthrough, from fixtures.
+- A live run against the Mac's `inloop phone --demo-home`: paired, Today from the Mac, a note sent, a meeting started from the phone and a decision answered.
+
+**Broke:**
+- The first meeting screenshots were empty. A launch both "connected" and "became active", so it connected twice; the fixture meeting went to the first listener, which the second connection had just replaced. Reconnecting now only happens after a real loss, and a test covers the fixture catch-up.
+- Unsigned simulator builds have no keychain, so pairing silently failed in the live run. Simulator only, the secret falls back to the app's protected files.
+- A fresh simulator spent its first hours analysing sample photos at 100%+ CPU; each app launch took a minute. The shots script now turns that off and waits for the app to say its screen settled instead of sleeping.
+
+**Learned:** look at the screenshots, not the build log: three of the worst problems (a doubled title, Tell Claude below the fold, text showing through a disabled button) only showed up there. Two design passes are in the PR with before and after shots.
+
+**Numbers:** no model calls. `swift test` 41 passing; `npm run check` exit 0.
+
+**Next:** the stage as a real page at phone width (Phase 3), Connect's cloud transport, notification actions once there's an APNs key.
+
+## 2026-10-31: Connect on the iPhone
+
+**Built:**
+- The phone's half of Connect (ADR-041, ADR-048): it claims the invite in the Mac's QR code, waits for Approve on the Mac, unwraps the space key, then reads Today and loops from the encrypted relay, sends notes and meeting calls through its mailbox, and follows a live meeting to its end. Over Firebase's REST APIs, no SDK.
+- One connection line that says which way: "Connected · same Wi-Fi", "Connected · away", or "Jack's Mac mini asleep since 9:40" (Today still reads, and notes wait in the relay for it).
+- A camera scanner on Pair, an "Approve on your Mac" sheet, and a small Settings sheet (Connect, last sync, Unpair, which also deletes the phone's anonymous account).
+- `scripts/ios-connect-e2e.ts`: the real Mac code against the real Swift code, on the emulators or, once, the real project.
+
+**Broke:**
+- The first emulator run failed with "This code was already used": the Mac's JS SDK keeps its own project id on the emulators, and the phone was asking a different one. Both now use the real project id.
+- A new unit test showed the Mac's pairing links name the Mac "Jack's+Mac+mini" on the phone: URLSearchParams writes spaces as "+", and the parser didn't read them back. Fixed in the parser.
+
+**Learned:** run the real other side, not a stand-in. The project-id mismatch would never have shown up against a fake Mac.
+
+**Numbers:** no model calls. One full phone round trip: 42 Firestore reads and 4 writes on the phone. The live run's two anonymous users and every document were deleted afterwards (checked with an Auth export and a Firestore listing).
+
+**Next:** a Mac-side "this phone left" message so Unpair on the phone removes it from the Mac's list too; push for a meeting starting while the app is closed.
+
+
+## 2026-10-31: Taking a meeting on the phone, like a video call
+
+**Built:**
+- The stage is the real thing now: the Mac renders what's on stage at phone width (a page at the spot Claude is showing, a before and an after) and sends it as a picture with the box Claude is pointing at, so the phone draws Claude's loop or underline and the orb's dot over it. Pinch to zoom; a tap points at the element there and goes with your next line (ADR-047).
+- A video-call layout: the stage big, Claude's orb and your own chip in the header like participants, captions over the stage's bottom, the chat in a sheet, one bar (Mic, Speaker, Chat, Next, Leave with a hang-up glyph). Landscape fills the screen and the controls fade. The chevron minimizes the call to a pill on Today.
+- Voice: tap to mute or unmute, hold to talk, an open mic that sends each sentence, on-device speech recognition, and Claude's replies spoken on the phone when the meeting runs there, stopped by talking over it. The rules are a pure state machine with tests; the explanation comes before iOS asks.
+- The Mac's demo meeting shows a real page (a small checked-in bakery site) through the same renderer.
+
+**Broke:**
+- Two Codex rounds found thirteen real problems, mostly in the audio's lifecycle: a mic left running after unpairing, a restarted recognizer stopped by its predecessor's late callback, a correction swallowed as "echo", words sent after leaving. All fixed.
+- The meeting screenshots froze on the first steps: the speech synthesizer stalled the simulator's main thread loading voices. Fixture runs now pace speech without it.
+
+**Learned:** the screenshots caught what the code review couldn't: Claude's orb covering the page's button, captions unreadable over a light page. Put the participants where the page isn't.
+
+**Numbers:** no model calls. `swift test` 64 passing; `npm run check` exit 0 (316 tests).
+
+**Next:** try voice on a real iPhone (recognition, AirPods, how much of Claude's voice the echo canceller removes on the loudspeaker); Claude's real voice from the Mac instead of the phone's synthesizer.
+
+
+## 2026-10-31: The deck walkthrough gets past its opening; unpairing on the phone reaches the Mac
+
+**Built:**
+- The app moves a meeting from its opening to review when the work goes on stage (a change, a page, a slide), instead of waiting for the host to ask. The walkthrough's host presents one slide per reply and then hands the turn back, so the bookkeeping call kept falling out, and whole deck meetings ended "in the opening" (ADR-050).
+- The host's list of planned decisions not asked yet now says how: one card at a time. It had been answering "That's everything for today" with "make the three calls now, or next week?", which decided nothing.
+- Unpair on the phone tells the Mac first (`phone:leave`), so the Mac's list drops it and its Connect membership is revoked. A sleeping Mac gets the message through Connect's mailbox and drops the phone when it next opens.
+
+**Broke:** nothing new; the deck case still loses one run in three to a judge clarity of 6 on how the host words its asks.
+
+**Learned:** when a prompt change makes the host say less, check what it used to do in the words it no longer says. "Go on from there" had been carrying a phase change.
+
+**Numbers:** present-deck-walkthrough ×3: 1/3 → 2/3 pass, decided 3.3 → 10, overall 6.6 → 9.0, clarity 6.3 → 7.0.
+
+**Next:** the deck's ask wording (clarity 6 in one run).
+
+
+## 2026-10-31: A new loop starts like a new job: who does what, how big the steps, and a charter
+
+**Built:**
+- You now say how you want Claude involved the way you'd describe a role at work: your board, your manager, a collaborator, an employee or an intern. Each one comes with how far Claude goes before checking in (a small step, a day's work, or all the way to a first version) and what you decide (taste and the big calls, each piece, or everything). Under the hood each role is one of the four modes from last week, so nothing that worked before changed (ADR-055).
+- The first meeting of a loop started from scratch now sets the loop up with you, and a **loop charter** fills in on the stage as you talk: what it is, the goals, when it's done, the look you like (drop pictures and links right on it), and the details. Afterwards it's one button away on Home, to change by hand. Every part of Claude reads it.
+- The new-loop sheet shows templates as a small gallery, with "From scratch" first. Two new ones: Logo and brand, and A financial model. Each template knows a good starting role, what to ask about the look, and the first thing it makes.
+
+**Broke:** one run in three of the first meeting saved the goals to the charter and then skipped the standard, because they overlap. The charter's save now reminds Claude the two aren't the same. Codex caught that "A day's work" couldn't be chosen by voice (its words were too short for the matcher) and that the phone showed "On the stage" for the whole first meeting; both fixed.
+
+**Learned:** two documents that ask for nearly the same thing will get one of them skipped. Say plainly, at the moment the first is saved, that the second still matters.
+
+**Numbers:** onboarding-open 3/3 → 3/3, onboarding-modes 3/3 → 2/3 → 3/3 after the fix, new onboarding-charter 3/3 (twice) and onboarding-template 3/3. A first meeting now uses about 25% more tokens (453k → 564k for the modes case).
+
+**Next:** the moodboard track's inbox API in place of the stand-in writer; a real charter card on the phone; check whether "small steps" builds stop too early to show anything.
+
+
+## 2026-10-31: A better first version, and feedback that sticks
+
+**Built:**
+- Five built-in craft skills (our own, nothing third-party): websites, logos and brand, slide decks, financial models and written documents. Each says what excellent looks like, how to get there and how to check, and each now includes "excellent on an iPhone" too.
+- The builder now sets a bar ("the first version is the one that counts"). For each piece of work it reads the brief and the moodboard first, shows two or three real options where taste decides (a logo comes as three directions), and looks at what it made on a phone and a desktop before calling it done.
+- Spreadsheet formulas: a model's numbers now come from its assumptions sheet (`=assumptions!B3`), and the stage shows the worked-out values.
+- Feedback stands until the person changes it. Every later build checks its work against everything said before, done or not, and reports which pieces it kept, and the code won't let a build finish unchecked (ADR-058).
+
+**Broke:** nothing known. One existing eval run failed on a false positive: an hours strip ending "7–2" sat right before a drawn "Alberta St" sign.
+
+**Learned:** a rubric that sees one screenshot can't judge a model split across sheets. The best models moved their detail to their own sheets, and the judge marked them down for it.
+
+**Numbers:** logo 0/2 → 3/3 passing (judge 4 → 8.5, 7.5, 8.5); model formulas 0 → all; website about level (already strong); builds use about 1.5–2.5× the plan usage.
+
+**Next:** a model rubric that reads every sheet; the phone check from the mobile-stage track, wired into the craft skills' self-checks.
+
+
+## 2026-10-31: Starting a loop, designed
+
+**Built:**
+- Starting something new now looks like the rest of the brand rather than a form: the question sits big on the pine colour field with the Open O behind it, and the templates sit on a paper panel, each with its own little picture, a one-line promise, and what you'll have after your first meeting. "From scratch" is the first, dark card.
+- Choosing how Claude works with you is five picture cards, like hiring for a project: what Claude does, what you do, how often it checks in, and what each is good for. The one that suits your template is marked. Click it, press its number or just say it, and the card closes its loop. "A collaborator" is now "a coworker", the owner's word; saying "collaborator" still works.
+- How far Claude goes before checking in is a lap of the loop: the dot travels round to the stop you pick, and a finished first version is the whole lap.
+- The charter on stage and on Home matches: cards that settle in as Claude saves them, and a kraft-paper corner to pin what you like the look of.
+
+**Broke:** the kickoff's drop zone shared a class name with the Moodboards screen's drop overlay, so a dashed "drop here" box covered the whole stage during the kickoff. Fixed. Codex caught that re-picking the saved role in the charter sheet showed the role's defaults rather than what was saved, and that a retried answer could highlight the old click; both fixed.
+
+**Learned:** an independent design critique against a bar ("would this pass as a top-10 app's onboarding?") found the real problems fast: too much amber, cards too dense, decorations that looked like glitches. Take the ones that fit the brief, and say which you didn't take and why.
+
+**Numbers:** onboarding-open, -modes, -charter and -template ×2: 8/8 pass with the coworker wording (they were 3/3 each before).
+
+**Next:** the iPhone's own look at the five role options (compiled, not seen on a simulator); a phone-width stage check.
+
+
+## 2026-11-01: Links look like links shared in a chat
+
+**Built:**
+- A link pinned to a moodboard now shows its page's picture big on top, then its title in two lines and the site underneath, like a link in Messages or Slack. Square and tall pictures keep their shape; a site that only offers an icon gets it on a tinted tile, and one with no picture gets the tile with its initial. A video has a play mark. Same card on the Mac and the iPhone.
+- The Mac reads each new link's page once, in the background, whichever way the link arrived (the window, the phone, the share sheet, Claude's sorting). Older links fill in a few at a time as their board is opened.
+- The page reader is fenced: web addresses only, nothing on this Mac or its network (checked on every redirect, at the moment of connecting), short deadlines, size caps, no cookies, no scripts. ADR-068.
+
+**Broke:** nothing known yet.
+
+**Learned:** a name can be checked and then resolve somewhere else when the socket connects; checking inside the connection's own lookup closes that gap. Tests point fake names at a local server so they never touch the network.
+
+**Numbers:** no live model runs.
+
+**Next:** see whether many saved sites need scripts to show their tags; if so, let the phone's own link preview fill in first.
+
+
+
+## 2026-11-01: The Outer Loop, for cold starts
+
+**Built:**
+- Every account now has an Outer Loop: one place about you and everything around your loops. It sits as a small card at the top of Home, and opens as a sheet, so the app still has its four screens.
+- A brain dump: say or type everything on your mind, across all your projects, and Claude sorts it into About you, things to remember, moodboard pins, notes for a loop, and new loops to start. Each comes with why Claude put it there, and nothing is saved until you keep it. The words you said are kept as they were.
+- A set-me-up interview of five short questions for a new account, offered quietly (one line, easy to dismiss) on an empty About me, an empty moodboard and the last step of onboarding.
+- What's next across your loops, from what each loop already says about itself.
+- On the iPhone: a brain dump on Today and in You, and the same review with Keep, Skip, Edit and Move.
+
+**Learned:** sorting a dump is cheap with the small model, about a fifth of a cent each, so it can run on every dump without a second thought.
+
+**Numbers:** a dump sorts in 13 to 15 seconds for $0.002 to $0.0024 of plan usage; the interview's sort was $0.002.
+
+**Next:** the interview as a voice meeting with the host; the empty-state offers on the iPhone.
+
+## 2026-11-01: Mac meetings, one speaker at a time
+
+**Built:**
+- Claude visibly thinks. From the moment you stop talking (or send a message) until Claude's voice starts, its tile and the orb show a calm thinking motion, and after a beat the caption line says "Claude · Thinking…". Before, the room kept saying "Listening" for about three seconds while your words were being understood, then showed "Speaking" a second before any sound.
+- Your mic meter no longer moves with Claude's voice coming back through the speakers. Only a real interruption lights your tile, and then Claude stops and listens.
+- Captions are two calm lines: Claude's sentence as it's said, with the one before it faded above, and your words appearing as you say them, then settling into the final line in place. Long sentences show whole instead of being cut off.
+- When a question card comes up, Claude no longer looks like it's listening while it is still talking.
+
+**Learned:** the service's "speaking" means "getting ready to speak"; the first `spoken` caption is the real first sound, about 40 ms before the speakers play it.
+
+**Numbers:** end of your speech to Claude shown thinking went from about 3.3 s to 0.07 s; end of speech to Claude's first sound was 9.9 s before and 7.4 to 10.2 s after (mostly the model, and noisy).
+
+**Next:** try live recognition with a real mic from Finder (automated runs can't use Apple's recognizer).
+
+
+## 2026-11-01: A new loop on the iPhone, straight into its first meeting
+
+**Built:**
+- After Create on the iPhone, a page offers to start the loop's first meeting now, or later. The first meeting is ready at once (its plan is built in code), and Claude starts on the first piece on the Mac when the call ends. When the phone can't take the meeting (the Mac isn't answering, another meeting is on, a phone call), it says why and opens the loop instead.
+- A loop just made shows at once, from the Mac's own answer, with "Setting up your loop…" until its details arrive.
+- The loop page's top, once its header scrolls away, is one paper bar with the loop's name and the Work · Plan · Minutes · Charter switch right under it.
+
+**Broke:** the owner made a loop on his phone and it said "Not on this Mac", then appeared a little later. Through Connect, the Mac writes Today for the phone at most once a minute, and the loop page treated "not in Today yet" as "not on this Mac".
+
+**Learned:** a page should only say something isn't there once the Mac has answered without it. The fixture Mac can now lag the same way (`INLOOP_SNAPSHOT_LAG`), and a UI test makes a loop through it (ADR-072).
+
+**Numbers:** no live model runs.
+
+**Next:** try it on a real phone through Connect; consider having the Mac write Today at once after a phone makes a loop.
+
+
+## 2026-11-01: Meetings on the iPhone: no crash, asked first, the Mac's voice
+
+**Built:**
+- The crash right after allowing speech recognition is fixed. iOS answers that question on a background thread, and the app was written so the answer had to arrive on the main one. The microphone's audio had the same problem and would have crashed every meeting next. Every place iOS calls back into the call is now safe from any thread, and a test fails if someone writes it the old way again.
+- The iPhone asks for the microphone and speech recognition before a meeting starts, not over it. You › Ready for meetings shows each one, what it's for, and the fix, and Today offers it once.
+- If you said no, tapping Unmute shows exactly which switch to turn on in Settings, drawn as it looks, with Open Settings and Type instead. Come back with it on and you're unmuted, and the call says so. A restriction from Screen Time or a work profile says who can lift it.
+- Muted is obvious: the mic button looks muted, a "You're muted" line sits above the controls, and a tap unmutes.
+- Claude speaks in the same voice as on the Mac. The Mac makes each sentence and the phone fetches it over the Wi-Fi; away from home, or if the Mac is slow, the phone reads the reply itself.
+- One speaker at a time: "Thinking" shows from the moment you finish until Claude makes a sound, your ring no longer moves with Claude's voice through the speaker, and captions are two lines in step with the voice.
+
+**Broke:** the owner's first meeting on his phone crashed after he allowed the microphone.
+
+**Learned:** under Swift 6, a callback that iOS makes on a background thread crashes if it was written inside main-thread code and Apple hasn't marked it safe. The simulator never ran this code, because its meetings use pretend audio.
+
+**Numbers:** under a busy Mac, the first sentence in the Mac's voice was ready 1.2 to 1.9 s after the reply, and each sentence is made faster than it plays. The phone now logs how long you wait from your line to Claude's first sound.
+
+**Next:** try it on the real phone: the prompts, the trip to Settings and back, the Mac's voice over the Wi-Fi, and echo on the loudspeaker. The simulator wouldn't launch apps this session, so the screenshots and the new UI test still need running.
+
+
+## 2026-11-01: Where the meeting's wait goes, and a line while Claude thinks
+
+**Built:**
+- Claude still gives every answer in a meeting. While it writes, the app now says a short line the moment you stop ("One moment.", "Let me look.", or "Mm-hm." after a quick yes), and once more if Claude takes a while. The lines never answer, agree or decide anything, a test holds every phrase to that, and Claude's first sentence waits for the line instead of talking over it. It's on by default and can be turned off in config.json.
+- A bench for the meeting host: it holds scripted meetings, times every turn to the first sound and to Claude's own first sentence, and has a judge score each turn (follows the plan, right answer, the planned question, nothing invented, easy to say aloud, and whether the bridge line fit). It also checks bridge lines against the replies Claude gave in real meetings.
+- Two new host settings to experiment with, unchanged by default: thinking off, and the host's effort.
+
+**Learned:** most of the wait is not the model thinking. Two turns in three call a tool before saying anything, which costs a second trip to the model; making the first sentence's voice takes about 1.6 s; recognizing your words about 1.3 s. Apple's on-device model was too slow for the instant line (0.9 s warm, 6.6 s cold) and, asked only to acknowledge, it answered for Claude ("Yes, the gallery page is complete."). Fixed phrases won.
+
+**Numbers:** Haiku's first sentence 4.4 s median (11.9 s p95) over 32 judged turns; effort low 2.7 s with the same judged quality; Sonnet 5.3 s and right more often. About $1.70 of plan usage by the SDK's estimate, nothing billed.
+
+**Next:** time the bridge in the app at normal load (this session's machine was at load 40); try effort low across the full eval suite; the same bridge on the iPhone.
+
+
+
+## 2026-11-01: Claude speaks plain sentences, and shows where you cut in
+
+**Built:**
+- Claude no longer writes for reading in a meeting taken on the phone. The Mac's own voice is off then, because the phone speaks, and the Mac had been telling Claude the person was reading. That's why a reply came back as a bold, numbered list, and why Claude said it had "been writing for reading".
+- Nothing Claude says or captions has markdown in it any more: no asterisks, bullets, numbers or headings, on the Mac or the phone. Claude is also asked to talk in short, plain sentences, say a list as a sentence, and talk about the work rather than the screen ("The goals card is up").
+- A caption shows every word. On the Mac, a long sentence shows in parts in step with the voice, like subtitles; on the phone, Claude's sentence is no longer cut at three lines.
+- When you cut Claude off, the chat shows what it said, then "you cut in", then the rest dimmed, and the caption says so too. Claude is told where it stopped and what you didn't hear, on the Mac and from the phone.
+- The end of a reply that streamed in an unusual way is said now, instead of shown and left silent.
+
+**Learned:** two copies of the Mac app writing the same log overwrote each other's lines, which made the speech timings unreadable. Each line now goes at the end of the file.
+
+**Numbers:** the eval cases on spoken replies passed 100% before and after (9 runs each); the new case asks for three options and checks for markdown and screen narration. Without the "you're reading" note, the host already spoke plainly, which is why the note was the cause.
+
+**Next:** try a phone meeting again: interrupt Claude and look at the chat; ask for a few options and listen.
+
+
+## 2026-11-01: Claude's own skills for the builder, and options only when they help
+
+**Built:**
+- The builder now uses Claude's own skills beside our craft guides. For a website it loads Anthropic's design skill (frontend-design), which the app ships, so everyone has it; a person who installed a newer copy gets theirs. For charts it can load the chart skill that comes inside Claude Code. For decks it takes the deck-craft part of Anthropic's PowerPoint skill when the person's Claude account has it. Our guides stay the bar and the checklist: each says "if it's there, use it too", and a build without them works as before.
+- Only the instructions are copied, into a folder the app owns. None of the person's own Claude settings, plugins or hooks load into the builder.
+- Showing options is now a judgement, not a fixed rule. Claude shows two or three options when you asked for them, when it's a taste call nothing you've said settles (a first logo, a name, a tagline), or when only you can judge the difference. Otherwise it picks the strongest, says why in a line and names the runner-up, so you can ask for it. If you're the board it leans to picking; as a coworker it leans to options. Whatever you've said about options wins.
+
+**Learned:** the Word, PDF and spreadsheet skills are mostly about making those files with scripts, which the builder doesn't do, so they aren't loaded. The spreadsheet skill's number formats would even break our sheets (it stores 15% as 0.15).
+
+**Numbers:** 30 builds before and after. Websites held level (all passed, same scores). A first logo still shows three directions and asks (3 of 3 after); a logo with its direction decided, or with "just pick" in your feedback, gets one strong logo and a named runner-up (all passed, before and after). About $38 of plan usage by the SDK's estimate, nothing billed.
+
+**Next:** watch a real deck build load the deck skill; projects made before today keep their old copies of the guides, so the options wording reaches them through the builder's instructions only.
+
+## 2026-11-02: Shared loops, a beta: two Macs, one loop
+
+**Built:**
+- **Sharing a loop.** Two people, each on their own Mac, can now work on one loop. "Share with…" on a loop's page:
+  - makes a private GitHub repo of yours;
+  - takes your transcripts, what Claude remembers about you and your settings out of the loop's history;
+  - pushes it, and invites the other person by GitHub username.
+- **Joining one.** They join from the New loop sheet: "Join a shared loop".
+- **Whoever meets does the work.** The Mac that took the meeting builds; the other Mac only pulls the work in. If both meet at once, the second is told and its work waits its turn. If the building Mac goes quiet for two hours, the other Mac asks before taking over.
+- **"Jack's Mac finished the work from Tuesday's meeting."** The loop shows this card with a line on what changed, and a five-minute catch-up meeting where Claude walks you through it and takes your feedback. The iPhone shows it too.
+- **Beta, off by default.** Shared loops are a beta, off until you turn them on in Settings › Beta. Off, nothing of it runs.
+
+**Learned:**
+- A loop's git history held its transcripts and memory from before, so sharing rewrites the history without them before the first push. It doesn't just start ignoring them.
+- A builder commit and a background sync raced for git's index lock; one in-process lock per repo fixed it.
+
+**Next:**
+- Register the GitHub App so signing in is one code.
+- Try it with a real second person.
+
+
+## 2026-11-02: The host hands real work to Claude in the background (phase 1)
+
+**Built:**
+- **"I'll have Claude look into that."** When you ask something the meeting plan, the stage or the meeting itself can't answer, the host hands it to Claude in the background and the meeting carries on. The app says the hand-off line at once, so the host never improvises one.
+- **A chip under the stage** says "Claude is looking into: …" with the time so far, then "Claude's answer is ready". Tell me says it now; Cancel stops it. The iPhone shows the same chip.
+- **Claude's own words, at a good moment.** An answer is said word for word, after "Claude's back on the … question", only when nobody's talking and nothing's waiting for you; otherwise the host offers it at your next turn. Cut off part-way, it picks up where you cut in. A decision that waits on an answer is held until it's back.
+- **The meeting ends first?** What's back goes in your notes and the open questions for next time, with one notification.
+- **Numbers:** `inloop host-report` shows, from your recent meetings, how long you waited for Claude's first words, how often things were handed off, and how long answers took.
+
+**Learned:**
+- The first bench run showed the host offering answers the app had already said; the host now hears which answers you've heard.
+- A recheck right before an answer sounds has to ignore the answer's own queued sentences, or it holds every answer back. A test now covers it.
+
+**Next:**
+- Try it in a real meeting on the Mac and the phone, with the real worker.
+- The judge's new items (hand-off, never answers itself, weave) and the Gemini comparison (phase 2).
+
+
+## 2026-11-02: Who hosts can change: Claude, Gemini, and one table to compare them (phase 2)
+
+**Built:**
+- **The host is swappable.** The meeting no longer cares which model hosts it. Claude hosts exactly as before (a test recorded before the change still passes untouched); Gemini can host a meeting on a loop marked as a test loop, and Gemini Live can host meetings on the bench.
+- **Gemini only sees made-up meetings.** It's refused on any real loop, never sees pictures, your About me or your other loops, and the key never shows up in a log.
+- **If Gemini fails twice, Claude takes over** the same meeting, mid-sentence if need be: it knows what was on stage, what was decided, what's with Claude in the background, and what Gemini already did, so nothing is done twice. It happened for real in the first bench run.
+- **One table:** `host-bench.ts set --provider …` compares hosts on time to first sound, hand-offs, decisions, the agenda, errors and requests used. `inloop host-report` now says which host ran each meeting.
+
+**Learned:**
+- Haiku stays the host: Sonnet is no better at handing things over, and Gemini text is quick to start but hands over things it could answer and stalls on the free tier.
+- Gemini Live answers about 1.5 s after you stop talking, against about 5.4 s today, but answers deep questions itself. It's the one worth more work.
+- The free tier counts requests per project, not per meeting: one rate limiter per model fixed back-to-back meetings going over.
+
+**Next:**
+- Re-run the table after the host prompt changes land, with the judge's new items.
+- Teach Gemini Live to hand over, then measure again.
+
+
+## 2026-11-02: Claude's background answers, measured for real and tuned
+
+**Built:**
+- **Claude's background answers work now.** The first run with the real worker found every answer failing: a safety check blocked the very tool Claude uses to hand its answer back. Fixed, with a test.
+- **A judge for the hand-off.** Claude now grades each bench meeting turn by turn (did the host hand over what it should, was the answer said at a good moment, did a decision wait for its answer, did the host make anything up, did the meeting flow) and each answer (right, grounded, useful, sounds natural). Four new practice meetings: a live screen share, coaching, a question asked twice, deciding before the answer comes back.
+- **Better answers, said better.** "Your files don't record that; here's what they do show" is now said instead of "Claude couldn't find that" (a third of answers were being thrown away). Answers are two short sentences, numbers checked, no code read aloud. Corrections only when the host was actually wrong.
+- **Decisions wait for their answers**, and get asked once the answer is said. An answer that comes back during the wrap-up is offered before the recap, not filed silently.
+
+**Numbers:** with the real worker, hand-offs 20/26 → 26/26 with no wrong ones, decisions held for their answer 4/8 → 8/8, answers right, grounded and useful about 90%, about 13 s per answer. Eval cases 13/15 → 14/15. Details: `docs/brain/research/2026-11-02-host-handoff-evals.md`, ADR-098.
+
+**Learned:**
+- Offering the host fewer tools didn't make it faster or better, so tools by phase isn't built.
+- Two runs of the same prompts differ by 10 to 15 points on the timing items, so one run isn't enough to believe a change there.
+
+**Next:**
+- "Go on" after cutting an answer off, and quiet screen updates, still trip the host.
+- Try the real worker in a real meeting (the plan's weekly window was at 93% today, above the point where the app stops starting new answers).

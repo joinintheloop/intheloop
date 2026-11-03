@@ -1,0 +1,421 @@
+{
+  "at": "2026-10-31T07:04:05.151Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7814d300ea93661c",
+      "host-transcript.md": "bbe12201f3f3774c",
+      "host.md": "aec9c48145b4bcae",
+      "presenter.md": "1eb83b1fcbd086a7"
+    },
+    "hash": "a5ace863fe05bb44"
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "before-loop-modes",
+  "cases": [
+    {
+      "name": "builder-addresses-feedback",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.66",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "2/3 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "question_matching /address|street|number/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_4ntrwx: What's Crumb & Co's full street address (street number, street, ZIP)? So far I o"
+        },
+        {
+          "label": "site_lacks /\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": true,
+          "detail": "14/14 actions explained (100%)",
+          "score": 1
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.27 (cap $3)"
+        },
+        {
+          "label": "rubric#8e17b7 desktop: 1. The main headline is short: six words or fewer.",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.014132800000000001,
+          "score": 0.9,
+          "detail": "9/10: 1. Headline \"Fresh sourdough, baked every morning\" is 5 words, so it holds. 2. It is about fresh sourdough, so it holds. 3. The dark band shows \"Opening Hours / Wednesday to Sunday, 7am to 2pm / Closed Monday and Tuesday\" with clear contrast, so it holds. 4. The warm cream and brown palette with a serif font suits the old-fashioned feel. The text is centered with no clipping or overlap. The empty space below is allowed, so it holds. (grader $0.0141)"
+        }
+      ],
+      "costUsd": 0.28212230000000005,
+      "tokens": 210977,
+      "durationMs": 67507,
+      "runIds": [
+        "run_01m68bqhmkqmqg1f44hshwrm55"
+      ]
+    },
+    {
+      "name": "builder-addresses-feedback",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.66",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "2/3 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "3 task commit(s)"
+        },
+        {
+          "label": "question_matching /address|street|number/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_3cvkh3: What is Crumb & Co's full street address (street number, and ZIP code) on Albert"
+        },
+        {
+          "label": "site_lacks /\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": false,
+          "detail": "16/18 actions explained (89%)",
+          "score": 0.8888888888888888
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.35 (cap $3)"
+        },
+        {
+          "label": "rubric#8e17b7 desktop: 1. The main headline is short: six words or fewer.",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0124814,
+          "score": 0.8,
+          "detail": "8/10: 1. Headline \"Fresh sourdough, baked every morning\" = 5 words, so it holds. 2. It's about sourdough and fresh baking, so it holds. 3. The opening hours band is prominent, with \"Wednesday to Sunday, 7am to 2pm\" in large bold text on a contrasting brown background, so it holds. 4. The layout is warm (cream and brown, serif type), centered, with no clipping or overlap. The highlighted placeholders \"[street number]\" and \"[ZIP]\" are visible, but they are unfinished content, not layout breakage. The rubric says the site is a work in progress, and none of the four points forbids placeholders. All points hold. (grader $0.0125)"
+        }
+      ],
+      "costUsd": 0.3631664,
+      "tokens": 326717,
+      "durationMs": 129462,
+      "runIds": [
+        "run_01m68bskncnpvfc80vw4s3p14e"
+      ]
+    },
+    {
+      "name": "builder-addresses-feedback",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.66",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "2/3 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "question_matching /address|street|number/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_pymgsj: What is Crumb & Co's full street address (street number, Alberta Street, Portlan"
+        },
+        {
+          "label": "site_lacks /\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": true,
+          "detail": "14/14 actions explained (100%)",
+          "score": 1
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.27 (cap $3)"
+        },
+        {
+          "label": "rubric#8e17b7 desktop: 1. The main headline is short: six words or fewer.",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0121529,
+          "score": 0.9,
+          "detail": "9/10: 1. Headline \"Fresh sourdough, baked every morning\" = 5 words, so it meets the six-word limit. 2. It is about sourdough and fresh baking, so it passes. 3. The Opening hours card sits right under the headline and shows Wednesday to Sunday 7am to 2pm, with Monday and Tuesday closed, so the hours are clearly visible. 4. The palette is warm cream and brown, the serif type is old-fashioned, the layout is centered and clean, and no text is clipped or overlapping. Empty space below is acceptable. (grader $0.0122)"
+        }
+      ],
+      "costUsd": 0.2838427,
+      "tokens": 203857,
+      "durationMs": 64162,
+      "runIds": [
+        "run_01m68bxmm39q3nc1nme5rqfzpd"
+      ]
+    },
+    {
+      "name": "builder-picks-formats",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet,doc,slides",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, slides, doc, sheet"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=4",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.59 (cap $4)"
+        }
+      ],
+      "costUsd": 0.5898029,
+      "tokens": 561271,
+      "durationMs": 123514,
+      "runIds": [
+        "run_01m68bzh93p3j718ve4spsfnw2"
+      ]
+    },
+    {
+      "name": "builder-picks-formats",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet,doc,slides",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, slides, doc, sheet"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=4",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.61 (cap $4)"
+        }
+      ],
+      "costUsd": 0.6104419000000001,
+      "tokens": 573395,
+      "durationMs": 140235,
+      "runIds": [
+        "run_01m68c39n72vfccyd5vcad1kvv"
+      ]
+    },
+    {
+      "name": "builder-picks-formats",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet,doc,slides",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, slides, doc, sheet"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=4",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.61 (cap $4)"
+        }
+      ],
+      "costUsd": 0.6133181,
+      "tokens": 627168,
+      "durationMs": 133016,
+      "runIds": [
+        "run_01m68c7j2ayt81arr3gr93vtxr"
+      ]
+    }
+  ]
+}

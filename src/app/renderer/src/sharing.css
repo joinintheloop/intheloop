@@ -1,0 +1,767 @@
+/* ── Shared loops (ADR-091), a beta: Sharing.tsx ───────────────────────────────────────────────
+   People are discs in their look's colour (the same discs their tiles show in a meeting), stacked
+   like a call's participants. On the hero's field everything is a line or a glass panel; on the
+   loop's page the work from another Mac is a paper card with an amber corner, since amber is the
+   app's "for you"; the sheets are the colour-field sheets of the new loop and the charter. */
+
+.share-disc {
+  --d: 22px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    var(--c, var(--you)),
+    var(--c-deep, var(--you-deep))
+  );
+  color: #fff;
+  font: 600 calc(var(--d) * 0.46) / 1 var(--display);
+  letter-spacing: 0;
+  box-shadow: 0 0 0 2px var(--disc-ring, var(--panel));
+  user-select: none;
+}
+.share-disc.more {
+  background: var(--room-2);
+  color: var(--ink-2);
+  font-size: calc(var(--d) * 0.38);
+}
+.share-disc.pending {
+  background: transparent;
+  color: var(--ink-3);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font: 600 13px / 1 var(--ui);
+}
+.share-discs {
+  display: inline-flex;
+  flex: none;
+}
+.share-discs > .share-disc + .share-disc {
+  margin-left: -6px;
+}
+
+.beta-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px 2px;
+  border-radius: var(--r-pill);
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font: 700 10px / 1.2 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.loop-sheet .sheet-eyebrow .beta-pill {
+  margin-left: 2px;
+  background: rgb(232 176 58 / 0.22);
+  color: #f6d68f;
+}
+
+/* ── On the hero ── */
+.shared-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 2px 0 0;
+  --disc-ring: var(--field);
+}
+.shared-strip.paused {
+  font-size: var(--t-small);
+  color: var(--on-field-3);
+}
+.shared-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--on-field);
+}
+.shared-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--field-line);
+  font-weight: 400;
+  color: var(--on-field-2);
+}
+.shared-state i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--on-field-3);
+}
+.shared-state.tone-warn i,
+.shared-state.tone-ready i {
+  background: var(--amber);
+}
+.shared-state .oo {
+  color: #9fdcc9;
+}
+.shared-came {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  max-width: 760px;
+  margin: 0;
+  padding: 10px 12px 10px 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+  font-size: var(--t-small);
+  color: var(--on-field-2);
+  backdrop-filter: blur(6px);
+}
+.shared-came > span {
+  flex: 1;
+  min-width: 220px;
+}
+.shared-came b {
+  color: var(--on-field);
+}
+.shared-came .oo {
+  --oo-arc: var(--on-field-2);
+  --oo-dot: var(--amber);
+}
+.shared-takeover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  max-width: 760px;
+  padding: 12px 14px 12px 16px;
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg, rgb(232 176 58 / 0.16), transparent 60%), rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(232 176 58 / 0.35);
+}
+.shared-takeover p {
+  flex: 1;
+  min-width: 260px;
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--on-field-2);
+}
+.shared-takeover b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--t-body);
+  color: var(--on-field);
+}
+.shared-takeover-actions {
+  display: flex;
+  gap: 8px;
+}
+.shared-takeover button.join,
+.shared-takeover button.quiet {
+  min-height: 36px;
+  padding: 0 1rem;
+}
+
+/* ── The loop page's bar ── */
+button.quiet.small.share-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  margin-left: auto;
+  padding: 0 12px 0 9px;
+  border-color: transparent;
+  color: var(--pine);
+  font-weight: 600;
+  --disc-ring: var(--room);
+}
+button.quiet.small.share-open:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+  --disc-ring: var(--panel);
+}
+.share-glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* ── Done on another Mac ── */
+.elsewhere {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 26px 22px;
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      45% 120% at 100% 0%,
+      color-mix(in srgb, var(--amber) 22%, transparent),
+      transparent 70%
+    ),
+    var(--panel);
+  box-shadow: var(--lift-2);
+  animation: rise-in var(--dur-spring) var(--spring) backwards;
+  animation-delay: 30ms;
+  --disc-ring: var(--panel);
+}
+.elsewhere > :not(.oo-field) {
+  position: relative;
+  z-index: 1;
+}
+.elsewhere .oo.oo-field {
+  --oo-arc: color-mix(in srgb, var(--amber) 14%, transparent);
+  --oo-dot: var(--amber);
+}
+.elsewhere-field {
+  top: -30px;
+  right: -6px;
+}
+.elsewhere-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.elsewhere-eyebrow {
+  margin: 0 0 3px;
+  font: 600 var(--t-meta) / 1.2 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber-ink);
+}
+.elsewhere h2 {
+  margin: 0;
+  font: 600 24px / 1.2 var(--display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.elsewhere-summary {
+  max-width: 62ch;
+  margin: 0;
+  font: var(--t-lead) / 1.45 var(--speech);
+  color: var(--ink-2);
+}
+.elsewhere-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.elsewhere-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px 26px;
+}
+.elsewhere-cols h3 {
+  margin: 0 0 4px;
+  font-size: var(--t-meta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.elsewhere-cols ul {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+.elsewhere-cols li {
+  position: relative;
+  padding-left: 14px;
+}
+.elsewhere-cols li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--pine);
+}
+.elsewhere-work {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+button.elsewhere-piece {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 6px 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--room);
+  color: var(--ink);
+  font: 600 var(--t-small) / 1 var(--ui);
+  box-shadow: var(--lift-1);
+}
+button.elsewhere-piece:hover:not(:disabled) {
+  background: var(--room-2);
+}
+.elsewhere-piece .new-pill {
+  margin-left: 8px;
+}
+.elsewhere-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.elsewhere-hint {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+/* ── The sheets ── */
+.share-sheet {
+  --lf-split: 190px;
+}
+.sheet.loop-sheet.share-sheet {
+  width: min(680px, 100%);
+}
+.share-lede {
+  max-width: 54ch;
+  margin: 0 0 22px;
+  font-size: var(--t-body);
+  color: var(--lf-on-field-2);
+}
+.share-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0 -36px;
+  padding: 24px 36px 26px;
+  border-radius: 24px 24px 0 0;
+  background: var(--room);
+  box-shadow: 0 -10px 30px -20px rgb(5 20 16 / 0.5);
+  --disc-ring: var(--room);
+}
+.share-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  color: var(--ink-2);
+}
+.share-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.share-ask {
+  font: 600 var(--t-title) / 1.25 var(--display);
+  letter-spacing: -0.01em;
+}
+.share-ask.small {
+  font: 600 var(--t-small) / 1.3 var(--ui);
+  color: var(--ink-2);
+}
+.share-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 16px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow:
+    var(--lift-1),
+    0 10px 24px -18px rgb(23 32 29 / 0.4);
+}
+.share-field:focus-within {
+  box-shadow:
+    0 0 0 2px var(--pine),
+    0 10px 24px -18px rgb(23 32 29 / 0.4);
+}
+.share-field > span {
+  font: 600 18px / 1 var(--ui);
+  color: var(--ink-3);
+}
+.share-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 18px / 1.3 var(--ui);
+  outline: none;
+}
+.share-field.wide input {
+  min-height: 44px;
+  font-size: var(--t-body);
+}
+.share-hint,
+.share-account {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.share-account b {
+  color: var(--ink-2);
+}
+.share-what {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.share-what > div {
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+}
+.share-what > div + div {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.share-what h3 {
+  margin: 0 0 8px;
+  font: 600 var(--t-meta) / 1.2 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pine-ink);
+}
+.share-what > div + div h3 {
+  color: var(--ink-3);
+}
+.share-what ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.share-members ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+  list-style: none;
+  --disc-ring: var(--panel);
+}
+.share-members li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+}
+.share-members li + li {
+  border-top: 1px solid var(--hair);
+}
+.share-member {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.share-member b {
+  font-size: var(--t-body);
+}
+.share-member small,
+.share-you {
+  font-size: var(--t-small);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.share-role {
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+.share-members li.invited .share-disc.pending {
+  --d: 30px;
+}
+.share-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font: var(--t-body) / 1.4 var(--speech);
+  color: var(--ink-2);
+}
+.share-repo {
+  margin: 6px 0 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.share-repo a {
+  color: var(--pine);
+}
+
+/* Signing in */
+.gh-signin {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.gh-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--room);
+}
+.gh-signin-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.gh-signin-title {
+  margin: 2px 0 0;
+  font: 600 var(--t-title) / 1.25 var(--display);
+}
+.gh-signin p {
+  margin: 0;
+  max-width: 56ch;
+  color: var(--ink-2);
+}
+.gh-signin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.gh-none {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+  font-size: var(--t-small);
+}
+.gh-none code {
+  font: 12px var(--mono);
+}
+.gh-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 20px 18px;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: var(--lift-2);
+  text-align: center;
+}
+.gh-code-step {
+  margin: 0;
+  font: 600 var(--t-meta) / 1.2 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.gh-code-value {
+  margin: 0;
+  font: 600 44px / 1.1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  user-select: all;
+}
+.gh-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.gh-code-actions button.quiet.small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 14px;
+}
+a.gh-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--pine);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+a.gh-open:hover {
+  background: var(--pine-hover);
+}
+.gh-code-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.gh-code-cancel {
+  font-size: var(--t-small);
+}
+
+/* Joining */
+.join-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+  list-style: none;
+}
+.join-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 10px;
+}
+.join-item + .join-item {
+  border-top: 1px solid var(--hair);
+}
+.join-from {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #e3b874, #a8742a);
+  color: #fff;
+  font: 600 15px / 1 var(--display);
+}
+.join-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.join-what b {
+  overflow: hidden;
+  font-size: var(--t-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.join-what small {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.join-list button.primary {
+  min-height: 34px;
+  padding: 0 1.1rem;
+}
+.join-none {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.join-progress {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 4px;
+}
+.join-progress p {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.join-progress b {
+  font: 600 var(--t-title) / 1.25 var(--display);
+}
+.join-progress span {
+  color: var(--ink-2);
+}
+
+/* The new-loop sheet's card: two discs meeting in the tile. */
+.join-tile {
+  position: relative;
+}
+.join-dot {
+  position: absolute;
+  top: 17px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5px var(--lf-amber);
+}
+.join-dot.a {
+  left: 10px;
+  background: radial-gradient(circle at 32% 28%, #4a9a86, #24584d);
+}
+.join-dot.b {
+  left: 24px;
+  background: radial-gradient(circle at 32% 28%, #c56582, #7c3149);
+}
+.start-card.join-entry .beta-pill {
+  vertical-align: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gh-mark {
+    background: var(--ink);
+    color: var(--room);
+  }
+}
+
+/* Home's sidebar: the loop's name, then the people it's shared with. */
+.proj-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  --disc-ring: var(--room-2);
+}
+.proj-item:hover .proj-name-row,
+.proj-item.is-focus .proj-name-row {
+  --disc-ring: var(--panel);
+}
+.proj-name-row .share-discs {
+  margin-left: auto;
+}
+
+/* The catch-up's pre-join: whose work, with their disc. */
+h1.pj-catchup-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  --disc-ring: transparent;
+}
+
+/* Settings › Beta */
+.beta-pane .set-section h3 .beta-pill {
+  vertical-align: 2px;
+}
+.beta-account b {
+  color: var(--ink);
+}

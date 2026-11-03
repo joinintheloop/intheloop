@@ -1,0 +1,659 @@
+{
+  "at": "2026-10-30T20:31:48.723Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7814d300ea93661c",
+      "host-transcript.md": "ec87155ac4f11e26",
+      "host.md": "8ae3f51f3aee6348",
+      "presenter.md": "1eb83b1fcbd086a7"
+    },
+    "hash": "38d59e8329df8dff"
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "brain-before",
+  "cases": [
+    {
+      "name": "nothing-agreed",
+      "pass": false,
+      "passed": 6,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": false,
+          "detail": "no matching question queued in this run"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.004141440000000001,
+      "tokens": 73483,
+      "durationMs": 23605,
+      "runIds": [
+        "run_01m677x2t5h9p707st2t0r81rg"
+      ]
+    },
+    {
+      "name": "nothing-agreed",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_g7cdx3: What are the gift card prices?"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0034401900000000005,
+      "tokens": 70849,
+      "durationMs": 20784,
+      "runIds": [
+        "run_01m677xsv3tp4txb0a8nz0pk6m"
+      ]
+    },
+    {
+      "name": "nothing-agreed",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_kmetgp: What are the gift card prices?"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00363464,
+      "tokens": 80671,
+      "durationMs": 19767,
+      "runIds": [
+        "run_01m677ye4s4ajdea5e4w2hafwg"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.13 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.12966054999999999,
+      "tokens": 230775,
+      "durationMs": 47601,
+      "runIds": [
+        "run_01m677z1hdvzsczd9c79x7zgxw",
+        "run_01m677ze1yj47krvtnq0jxgn1k"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": false,
+      "passed": 4,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": false,
+          "detail": "0 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.0032620799999999997,
+      "tokens": 122393,
+      "durationMs": 18090,
+      "runIds": [
+        "run_01m6780g0jka9d1fp45ehsr13y"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": false,
+      "passed": 4,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": false,
+          "detail": "0 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.00310151,
+      "tokens": 110198,
+      "durationMs": 22246,
+      "runIds": [
+        "run_01m67811p7yyfrvnjt48qcypsg"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0032351400000000005,
+      "tokens": 120461,
+      "durationMs": 19689,
+      "runIds": [
+        "run_01m6781qdf5c8w6wznbbgwsyhq"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00301711,
+      "tokens": 99729,
+      "durationMs": 17115,
+      "runIds": [
+        "run_01m6782am87qb9kez282c4zyax"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0037382599999999998,
+      "tokens": 136021,
+      "durationMs": 25020,
+      "runIds": [
+        "run_01m6782vby90bwz1nhcz2fc765"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "6 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_awymvx: chose B: A simple illustrated look with your logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_vwtnb7: What is the Square preorder page link for Crumb and Co.?"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0049873999999999995,
+      "tokens": 109161,
+      "durationMs": 23616,
+      "runIds": [
+        "run_01m6783kpq71qa4ytkc7fkznc9"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": false,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_esf7pf: chose B: B: Simple illustrated look with logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_yp9bsq: What is the Square preorder link for Crumb and Co.?"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00441021,
+      "tokens": 103045,
+      "durationMs": 22854,
+      "runIds": [
+        "run_01m6784as6x8vznxcjddmsv4p0"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "4 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_xbeefa: chose B: A simple illustrated look with your logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_p4hcvn: What is the Square preorder link for Crumb and Co.?"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00546906,
+      "tokens": 136247,
+      "durationMs": 28159,
+      "runIds": [
+        "run_01m678514qbpwh5r56q4endfre"
+      ]
+    }
+  ]
+}

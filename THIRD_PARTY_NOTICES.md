@@ -13,6 +13,7 @@ In the Loop's own code is MIT licensed (see `LICENSE`). The packaged Mac app als
 | [protobufjs](https://github.com/protobufjs/protobuf.js) and its `@protobufjs/*` helpers | BSD-3-Clause | ONNX model loading |
 | Smaller runtime packages of the above (`@huggingface/jinja`, `flatbuffers`, `long`, `guid-typescript`, `platform`, `tar`, `minipass`, `global-agent` and others) | MIT, ISC, Apache-2.0 or BSD | |
 | Node.js | MIT, plus the licences of its bundled dependencies | runs the service |
+| [Fraunces](https://github.com/undercasetype/Fraunces) and [Figtree](https://github.com/erikdkennedy/figtree) (`templates/work/fonts`, with their `OFL-*.txt`) | SIL Open Font License 1.1 | the type in Claude's decks, documents and sheets (ADR-063) |
 
 Each package's own licence file ships alongside it in the app (`Contents/Resources/service/node_modules`).
 
@@ -28,6 +29,15 @@ Each package's own licence file ships alongside it in the app (`Contents/Resourc
 - **Claude Code** itself: the app runs your own install (ADR-021).
 - **eSpeak NG** (GPL-3.0): `kokoro-js` used it for pronunciation. It was replaced (ADR-020).
 - **libvips** (LGPL-3.0), through `sharp`: the packaged app ships a stub instead, because speech never processes images.
+
+## Fonts
+
+| Font | Licence | Where |
+|---|---|---|
+| [Figtree](https://github.com/erikdkennedy/figtree) by Erik Kennedy | SIL Open Font License 1.1 | the Mac app's interface and titles (`src/app/renderer/src/assets/fonts`), the iPhone's titles (`ios/Resources/Assets.xcassets/Figtree.dataset`, a static SemiBold cut), the headings of Claude's decks and documents, the wordmark's outlines (`brand/`), the website (`web/fonts`) |
+| [Fraunces](https://github.com/undercasetype/Fraunces) by Undercase Type | SIL Open Font License 1.1 | Claude's words in the Mac app and on the iPhone (`ios/Resources/Assets.xcassets/Fraunces.dataset`, a static cut), pull quotes in the paper and night looks of Claude's work, the website |
+
+The licence texts sit next to the fonts in the source (`OFL-Figtree.txt`, `OFL-Fraunces.txt`), and every shipped font file, the iPhone's cuts included, carries its copyright and the licence in its own metadata; the iPhone also shows both licences in full (You › About). The fonts are not sold on their own, and the iPhone's cuts keep the names Figtree and Fraunces (the OFL reserves no font name for either).
 
 ## Artwork
 The voice portraits and AI presence styles were made for this project with OpenAI's Codex, and ship under the project's MIT licence.

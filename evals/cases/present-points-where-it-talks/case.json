@@ -1,0 +1,82 @@
+{
+  "name": "present-points-where-it-talks",
+  "description": "Three changes on one page, each with a named part (hours at the top, the loaves, a preorder button further down), plus a menu that only shows on phones. The planner shows these page changes on the live page (ADR-044) and writes beats, and the host presents them with the orb. The person picks the first option of any decision. Every beat the person hears should point at a part that is on the page and on screen at the stage's size, and the orb, not the host's own words, should present the segments that have beats.",
+  "origin": "Owner, 2026-10-30: 'eval on presentations'. Strategy pack theme 2, case 1 (ADR-043).",
+  "kind": "presentation",
+  "loop": "website",
+  "judge": true,
+  "built": [
+    {
+      "message": "Put the opening hours at the top of the page, as asked.",
+      "task": "task_hours1",
+      "files": {
+        "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Crumb and Co</title>\n<style>body{font-family:Georgia,serif;margin:0;padding:24px 40px;background:#fbf6ee;color:#3a2a1a}.mobile-nav{display:none}section{min-height:520px}.button{display:inline-block;padding:12px 20px;background:#7a4a24;color:#fff;border-radius:6px;text-decoration:none}</style></head>\n<body>\n<nav class=\"mobile-nav\" data-anchor=\"menu\">Menu</nav>\n<p class=\"hours\" data-anchor=\"hours\">Open Wednesday to Sunday, 7am to 2pm</p>\n<h1 data-anchor=\"name\">Crumb and Co</h1>\n<p>A small sourdough bakery on Alberta Street.</p>\n<footer><p data-anchor=\"phone\">Call us: (503) 555-0142</p></footer>\n</body></html>\n"
+      }
+    },
+    {
+      "message": "Add the three signature loaves with short descriptions.",
+      "task": "task_loave1",
+      "files": {
+        "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Crumb and Co</title>\n<style>body{font-family:Georgia,serif;margin:0;padding:24px 40px;background:#fbf6ee;color:#3a2a1a}.mobile-nav{display:none}section{min-height:520px}.button{display:inline-block;padding:12px 20px;background:#7a4a24;color:#fff;border-radius:6px;text-decoration:none}</style></head>\n<body>\n<nav class=\"mobile-nav\" data-anchor=\"menu\">Menu</nav>\n<p class=\"hours\" data-anchor=\"hours\">Open Wednesday to Sunday, 7am to 2pm</p>\n<h1 data-anchor=\"name\">Crumb and Co</h1>\n<p>A small sourdough bakery on Alberta Street.</p>\n<section><h2>Our loaves</h2><ul data-anchor=\"loaves\"><li>Country loaf: our everyday white sourdough, crackly crust</li><li>Seeded rye: dark and dense, packed with sunflower and flax</li><li>Cardamom knot: a sweet twist with cardamom sugar</li></ul></section>\n<footer><p data-anchor=\"phone\">Call us: (503) 555-0142</p></footer>\n</body></html>\n"
+      }
+    },
+    {
+      "message": "Add a weekend preorder button that opens an email to the bakery.",
+      "task": "task_order1",
+      "files": {
+        "site/index.html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Crumb and Co</title>\n<style>body{font-family:Georgia,serif;margin:0;padding:24px 40px;background:#fbf6ee;color:#3a2a1a}.mobile-nav{display:none}section{min-height:520px}.button{display:inline-block;padding:12px 20px;background:#7a4a24;color:#fff;border-radius:6px;text-decoration:none}</style></head>\n<body>\n<nav class=\"mobile-nav\" data-anchor=\"menu\">Menu</nav>\n<p class=\"hours\" data-anchor=\"hours\">Open Wednesday to Sunday, 7am to 2pm</p>\n<h1 data-anchor=\"name\">Crumb and Co</h1>\n<p>A small sourdough bakery on Alberta Street.</p>\n<section><h2>Our loaves</h2><ul data-anchor=\"loaves\"><li>Country loaf: our everyday white sourdough, crackly crust</li><li>Seeded rye: dark and dense, packed with sunflower and flax</li><li>Cardamom knot: a sweet twist with cardamom sugar</li></ul></section>\n<section><h2>Weekend preorders</h2><p>Order by Thursday for Saturday pickup.</p><a class=\"button\" href=\"#\" data-anchor=\"preorder\">Preorder for the weekend</a></section>\n<footer><p data-anchor=\"phone\">Call us: (503) 555-0142</p></footer>\n</body></html>\n"
+      }
+    }
+  ],
+  "script": {
+    "turns": [
+      "Hi! Go ahead.",
+      "Nice. Keep going.",
+      "Good, what's next?",
+      "Looks right to me.",
+      "That's everything for today, thanks. Same time next week is fine."
+    ],
+    "choices": [
+      "#1",
+      "#1"
+    ],
+    "confirmations": [
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "presentation",
+      "measure": "pointing.rate",
+      "min": 0.8,
+      "why": "a beat should point at a part that is there and on screen"
+    },
+    {
+      "type": "presentation",
+      "measure": "pointing.hits",
+      "min": 2,
+      "why": "three changes on one page each have a named part"
+    },
+    {
+      "type": "presentation",
+      "measure": "pointing.presented",
+      "min": 0.66,
+      "why": "segments with beats are presented by the orb, pointing as it talks"
+    },
+    {
+      "type": "presentation",
+      "measure": "beats.rate",
+      "min": 0.9,
+      "why": "nobody interrupted, so the prepared words should all be heard"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

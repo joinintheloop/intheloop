@@ -4,7 +4,7 @@ import { COMMIT_PATHS } from '../src/core/builder/builder-tools.js';
 import type { LivePreview } from '../src/core/preview/live.js';
 import { commit, discardChanges, hasChanges } from '../src/core/project/git.js';
 import { createProject } from '../src/core/project/scaffold.js';
-import { AppChannel } from '../src/service/app-channel.js';
+import { AppChannel, NEXT_LINE } from '../src/service/app-channel.js';
 import { tmp } from './helpers.js';
 
 const fakeTts = () => {
@@ -51,6 +51,37 @@ describe('reading instead of listening', () => {
     expect(events).toContainEqual({ type: 'speaking', on: true });
   });
 
+  it('goes next: cuts Claude off and hands the host "next" as the person’s turn (#36)', async () => {
+    const events: UiEvent[] = [];
+    let aborted = false;
+    const tts = {
+      speak: (_t: string, signal?: AbortSignal) =>
+        new Promise<void>((r) =>
+          signal?.addEventListener('abort', () => {
+            aborted = true;
+            r();
+          }),
+        ),
+    };
+    const ch = new AppChannel((e) => events.push(e), preview, tts, undefined, true);
+    void ch.say('A long explanation of the header.');
+    await new Promise((r) => setTimeout(r, 5));
+    expect(ch.next()).toEqual({ ok: true });
+    expect(aborted).toBe(true);
+    expect(events).toContainEqual({ type: 'you', text: NEXT_LINE });
+    expect((await ch.nextTurn())?.text).toBe(NEXT_LINE);
+    // An open choice hears "next" as the reply, so the host moves on instead of waiting.
+    const choice = ch.choose('Logo?', [
+      { id: 'A', label: 'Instagram logo', detail: '' },
+      { id: 'B', label: 'Drawn emblem', detail: '' },
+    ]);
+    ch.next();
+    expect(await choice).toMatchObject({ ok: false, error: expect.stringContaining(NEXT_LINE) });
+    // ...and every screen closes the skipped choice.
+    const asked = events.findLast((e) => e.type === 'ask') as { ask: { id: string } };
+    expect(events).toContainEqual({ type: 'answered', id: asked.ask.id, text: 'Skipped' });
+  });
+
   it('tags a stage item with the plan segment it came from', async () => {
     const events: UiEvent[] = [];
     const ch = new AppChannel((e) => events.push(e), preview, undefined);
@@ -91,6 +122,25 @@ describe('captions that follow the voice', () => {
     // Presence stays "speaking" between the sentences and changes once, at the end.
     const presence = events.filter((e) => e.type === 'presence').map((e) => e.presence);
     expect(presence).toEqual(['speaking', 'speaking', 'thinking']);
+  });
+
+  it('opens the floor for a card only once Claude has finished saying what came before it', async () => {
+    const events: UiEvent[] = [];
+    const log: string[] = [];
+    const ch = new AppChannel((e) => events.push(e), preview, slowTts(log), undefined, true);
+    // The reply's words are queued, then its question comes up while they still play.
+    const said = ch.say('Got it. Next is the logo.');
+    const asked = ch.choose('Do you have a logo?', [
+      { id: 'yes', label: 'Yes' },
+      { id: 'no', label: 'No' },
+    ]);
+    const presence = () => events.filter((e) => e.type === 'presence').map((e) => e.presence);
+    expect(events.some((e) => e.type === 'ask')).toBe(true);
+    expect(presence()).not.toContain('listening');
+    await said;
+    expect(presence().at(-1)).toBe('listening');
+    ch.leave();
+    await asked;
   });
 
   it('starts speaking while the reply is written, and says only the rest when it is done', async () => {
@@ -134,6 +184,113 @@ describe('captions that follow the voice', () => {
     await ch.say('Do you already have a logo?');
     expect(log.filter((l) => l.startsWith('say'))).toEqual([]);
     expect(events).toContainEqual({ type: 'host', text: 'Do you already have a logo?' });
+  });
+
+  it('marks a line the person cut off: what was said, and what never was (owner, 2026-11-01)', async () => {
+    const log: string[] = [];
+    const events: UiEvent[] = [];
+    const ch = new AppChannel((e) => events.push(e), preview, slowTts(log), undefined, true);
+    const turns: Promise<unknown>[] = [];
+    ch.hostResponse();
+    const said = ch.say('Three meals to try. Scrambled eggs teach low heat. Pasta teaches timing.');
+    await new Promise((r) => setTimeout(r, 1));
+    ch.stopSpeaking();
+    await said;
+    expect(events).toContainEqual({
+      type: 'host-cut',
+      text: 'Three meals to try. Scrambled eggs teach low heat. Pasta teaches timing.',
+      said: 'Three meals to try.',
+      unsaid: 'Scrambled eggs teach low heat. Pasta teaches timing.',
+    });
+    // The host hears where it was cut, and what wasn't heard.
+    ch.userTurn('Wait, which one is quickest?');
+    turns.push(ch.nextTurn());
+    const turn = (await turns[0]) as { cutOff?: { heard?: string; rest?: string } };
+    expect(turn.cutOff).toEqual({
+      heard: 'Three meals to try.',
+      rest: 'Scrambled eggs teach low heat. Pasta teaches timing.',
+    });
+  });
+
+  it('marks a reply cut while it was still being written, once it is shown', async () => {
+    const log: string[] = [];
+    const events: UiEvent[] = [];
+    const ch = new AppChannel((e) => events.push(e), preview, slowTts(log), undefined, true);
+    ch.sayAhead('First.');
+    ch.sayAhead('Second.');
+    await new Promise((r) => setTimeout(r, 1));
+    ch.stopSpeaking();
+    await ch.say('First. Second. Third.', { rest: 'Third.' });
+    expect(events.filter((e) => e.type === 'host' || e.type === 'host-cut')).toEqual([
+      { type: 'host', text: 'First. Second. Third.' },
+      { type: 'host-cut', text: 'First. Second. Third.', said: 'First.', unsaid: 'Second. Third.' },
+    ]);
+    // Text after a tool call in the same response: shown, marked as not said at all.
+    await ch.say('And one more thing.');
+    expect(events.at(-1)).toEqual({
+      type: 'host-cut',
+      text: 'And one more thing.',
+      said: '',
+      unsaid: 'And one more thing.',
+    });
+  });
+
+  it('does not mark a reply that was said to the end', async () => {
+    const events: UiEvent[] = [];
+    const ch = new AppChannel((e) => events.push(e), preview, slowTts([]), undefined, true);
+    await ch.say('All of it. Every word.');
+    ch.stopSpeaking();
+    expect(events.some((e) => e.type === 'host-cut')).toBe(false);
+  });
+
+  it('shows and says plain sentences, never markdown', async () => {
+    const log: string[] = [];
+    const events: UiEvent[] = [];
+    const ch = new AppChannel((e) => events.push(e), preview, slowTts(log), undefined, true);
+    await ch.say('Try these:\n\n1. **Scrambled eggs.** Low heat.\n2. **One-pot pasta.** Timing.');
+    const host = events.find((e) => e.type === 'host');
+    expect(host).toEqual({
+      type: 'host',
+      text: 'Try these:\n\nScrambled eggs. Low heat.\nOne-pot pasta. Timing.',
+    });
+    const spoken = events.flatMap((e) => (e.type === 'spoken' ? [e.text] : []));
+    expect(spoken.join(' ')).not.toMatch(/\*|\d\./);
+    expect(log.filter((l) => l.startsWith('say')).join(' ')).not.toMatch(/\*/);
+  });
+
+  it('never tells the host the person is reading when the phone says the replies (ADR-070)', async () => {
+    const { tts } = fakeTts();
+    // A phone meeting: the Mac's voice is off, the phone speaks.
+    const ch = new AppChannel(() => undefined, preview, tts, undefined, false, 'classic', true);
+    ch.userTurn('Suggest meals');
+    const turn = await ch.nextTurn();
+    expect(turn?.reading).toBeUndefined();
+    // The Mac's own window with the voice off still does.
+    const mac = new AppChannel(() => undefined, preview, tts, undefined, false);
+    mac.userTurn('Suggest meals');
+    expect((await mac.nextTurn())?.reading).toBe(true);
+  });
+
+  it('takes the phone’s word for where it cut Claude off', async () => {
+    const events: UiEvent[] = [];
+    const ch = new AppChannel(
+      (e) => events.push(e),
+      preview,
+      undefined,
+      undefined,
+      false,
+      'classic',
+      true,
+    );
+    ch.cutOnPhone({ text: 'One. Two. Three.', said: 'One.', unsaid: 'Two. Three.' });
+    expect(events).toContainEqual({
+      type: 'host-cut',
+      text: 'One. Two. Three.',
+      said: 'One.',
+      unsaid: 'Two. Three.',
+    });
+    ch.userTurn('Hang on.');
+    expect((await ch.nextTurn())?.cutOff).toEqual({ heard: 'One.', rest: 'Two. Three.' });
   });
 
   it('stays quiet for the rest of a response stopped before any of it was written', async () => {

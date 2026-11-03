@@ -5,12 +5,19 @@ import {
   type AudioStatus,
   CLAUDE_VOICES,
   type ClaudeVoiceId,
+  type ProjectSummary,
   type VoiceList,
   type VoiceSettings,
 } from '../../shared/ipc';
+import { Wordmark } from './brand';
+import { ErrorNote, messageOf } from './ErrorNote';
+import { ChevronIcon, MicIcon, PlayIcon } from './icons';
 import { cleanError, GIVE_UP_MS, LoadError, Pending, withTimeout } from './Loading';
+import { MenuButton } from './MenuButton';
 import { account, media, useUiEvents } from './media';
-import { AudioLine, Bars, MicIcon } from './PreJoin';
+import { OuterOffer } from './OuterLoop';
+import { PastWorkDone, PastWorkFlow } from './PastWork';
+import { AudioLine, Bars, DevicePicker } from './PreJoin';
 import {
   PRESENCE_STYLES,
   Presence,
@@ -23,12 +30,24 @@ import { VOICE_FACES } from './voices';
 const api = window.inloop;
 
 /**
- * First run: how meetings work, the microphone (explained before macOS asks), and choosing
- * Claude's voice by hearing each one. Reopened from the lobby as "Audio & voice".
+ * First run: how meetings work, connecting Claude, the microphone (explained before macOS asks),
+ * choosing Claude's voice by hearing each one, and, when Claude Code has worked on this Mac,
+ * picking up past work as loops (ADR-064, PastWork.tsx). Afterwards the same parts live in the
+ * Claude account, Audio and voice, and Past work panes of Settings (Settings.tsx), which can
+ * always be closed.
  */
 
-const STEPS = ['welcome', 'account', 'mic', 'voice', 'done'] as const;
-type Step = (typeof STEPS)[number];
+const STEPS = ['welcome', 'account', 'mic', 'voice', 'pastwork', 'done'] as const;
+export type Step = (typeof STEPS)[number];
+/** What each step is called, for VoiceOver (O4). */
+const STEP_NAMES: Record<Step, string> = {
+  welcome: 'Welcome',
+  account: 'Connect Claude',
+  mic: 'Microphone',
+  voice: "Claude's voice",
+  pastwork: 'Your past work',
+  done: 'Done',
+};
 
 const DONE_KEY = 'inloop.onboarded';
 export const onboarded = () => {
@@ -48,32 +67,72 @@ const markOnboarded = () => {
 
 export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone: () => void }) {
   const [step, setStep] = useState<Step>(start);
-  const next = () => setStep(STEPS[STEPS.indexOf(step) + 1] ?? 'done');
+  // Past work is a step only when Claude Code has worked on this Mac (from folder names alone).
+  const [hasPast, setHasPast] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!api.pastWork) {
+      setHasPast(false);
+      return;
+    }
+    void api.pastWork
+      .available()
+      .then((r) => setHasPast(r.available))
+      .catch(() => setHasPast(false));
+  }, []);
+  const steps = STEPS.filter((s) => s !== 'pastwork' || hasPast !== false || start === s);
+  const at = steps.indexOf(step);
+  const next = () => setStep(steps[at + 1] ?? 'done');
+  // Loops made from past work, for the last step.
+  const [added, setAdded] = useState<ProjectSummary[]>([]);
   const finish = () => {
     markOnboarded();
     onDone();
   };
+  // Opened on one step (the account check at launch, Settings › Past work): one setting, not
+  // the whole setup.
+  const single = start !== 'welcome';
+
+  const dots = !single && (
+    <ol className="ob-steps" aria-label="Setup steps">
+      {steps.map((s, i) => (
+        <li
+          key={s}
+          className={`ob-step${i < at ? ' done' : s === step ? ' now' : ''}`}
+          aria-current={s === step ? 'step' : undefined}
+        >
+          <span className="sr-only">
+            {`Step ${i + 1} of ${steps.length}: ${STEP_NAMES[s]}${i < at ? ', done' : ''}`}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+
+  if (step === 'pastwork')
+    return (
+      <PastWorkFlow
+        top={dots}
+        onAdded={(p) => setAdded((a) => [...a, p])}
+        onDone={single ? finish : next}
+        doneLabel={single ? 'Done' : 'Continue'}
+      />
+    );
+
+  if (step === 'done' && added.length)
+    return <PastWorkDone top={dots} added={added} onDone={finish} />;
 
   return (
     <main className="onboarding">
-      <ol className="ob-steps" aria-label="Setup steps">
-        {STEPS.map((s, i) => (
-          <li
-            key={s}
-            className={`ob-step${i < STEPS.indexOf(step) ? ' done' : s === step ? ' now' : ''}`}
-          >
-            <span className="sr-only">{s}</span>
-          </li>
-        ))}
-      </ol>
+      {dots}
       {step === 'welcome' && <Welcome onNext={next} onSkip={finish} />}
       {step === 'account' && (
-        <AccountStep onNext={start === 'account' ? finish : next} reopened={start === 'account'} />
+        <section className="ob-card">
+          <h1 className="ob-title">Connect Claude</h1>
+          <AccountPanel onDone={single ? finish : next} doneLabel={single ? 'Done' : 'Continue'} />
+        </section>
       )}
       {step === 'mic' && <MicStep onNext={next} />}
-      {step === 'voice' && (
-        <VoiceStep onNext={start === 'voice' ? finish : next} reopened={start === 'voice'} />
-      )}
+      {step === 'voice' && <VoiceStep onNext={single ? finish : next} single={single} />}
       {step === 'done' && <Done onDone={finish} />}
     </main>
   );
@@ -82,6 +141,7 @@ export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone
 function Welcome({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
   return (
     <section className="ob-card">
+      <Wordmark height={34} className="ob-wordmark" />
       <h1 className="ob-title">Work with Claude in meetings</h1>
       <ol className="ob-how">
         <li className="ob-how-item">
@@ -97,6 +157,7 @@ function Welcome({ onNext, onSkip }: { onNext: () => void; onSkip: () => void })
       </ol>
       <p className="ob-note">
         Three quick things first: connecting to Claude, your microphone, and how Claude sounds.
+        Then, if you like, we’ll pick up what you’ve already done with Claude.
       </p>
       <div className="ob-actions">
         <button type="button" className="join" onClick={onNext}>
@@ -143,7 +204,7 @@ function MicStep({ onNext }: { onNext: () => void }) {
       <p className="ob-lede">
         {on
           ? 'The meter should move when you talk. If it doesn’t, pick another microphone.'
-          : 'Meetings are spoken, so the app needs your microphone. macOS will ask once for it, then once for speech recognition. Audio is turned into text on this Mac and never stored.'}
+          : 'Meetings are spoken, so the app needs your microphone. macOS will ask once for it, then once for speech recognition. Your audio is turned into text on this Mac and never stored.'}
       </p>
       <div className={`ob-mic${on ? ' live' : ''}`}>
         <span className="ob-mic-icon">
@@ -155,22 +216,15 @@ function MicStep({ onNext }: { onNext: () => void }) {
         {on && <Bars level={level} />}
       </div>
       {on && devices && devices.inputs.length > 0 && (
-        <label className="picker ob-picker">
-          <span className="sr-only">Microphone</span>
-          <select
-            value={devices.input}
-            onChange={(e) => void media.select('input', e.target.value).then(setDevices)}
-          >
-            <option value="">
-              {status?.input && !devices.input ? `Default: ${status.input}` : 'System default'}
-            </option>
-            {devices.inputs.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <DevicePicker
+          className="ob-picker"
+          label="Microphone"
+          icon={<MicIcon />}
+          kind="input"
+          devices={devices}
+          inUse={status?.input}
+          onChange={(id) => void media.select('input', id).then(setDevices)}
+        />
       )}
       {status && status.mic !== 'prompt' && <AudioLine status={status} muted={false} />}
       <div className="ob-actions">
@@ -184,7 +238,15 @@ function MicStep({ onNext }: { onNext: () => void }) {
           </button>
         )}
         {!on && (
-          <button type="button" className="link" onClick={onNext}>
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              // The same choice pre-join reads, so it doesn't ask again (Codex 19).
+              void api.setVoice({ talk: false });
+              onNext();
+            }}
+          >
             I'll type instead
           </button>
         )}
@@ -193,7 +255,21 @@ function MicStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boolean }) {
+/**
+ * Connecting Claude: install Claude Code if it's missing, then an API key or the person's own
+ * Claude Code login. Onboarding shows it as a step; Settings shows it as a pane (`inSettings`)
+ * with no Done at all, so leaving never depends on the account's state (Codex 18): being
+ * connected is what a meeting needs, not what leaving settings needs.
+ */
+export function AccountPanel({
+  onDone,
+  doneLabel = 'Done',
+  inSettings = false,
+}: {
+  onDone: () => void;
+  doneLabel?: string;
+  inSettings?: boolean;
+}) {
   const [status, setStatus] = useState<AccountStatus | null>(null);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
@@ -208,30 +284,51 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
       (e) => setStatusError(cleanError(e)),
     );
   };
-  useEffect(check, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: checked on arrival and on focus only
+  useEffect(() => {
+    check();
+    // Back from Terminal after installing Claude Code: look again without being asked.
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, []);
   const acct = account;
   if (!acct) return null;
 
   const connect = async () => {
+    // One check at a time: each one that succeeds saves its key and restarts the service, so an
+    // older check finishing last would win (Codex review).
+    if (busy) return;
+    if (!key.trim()) {
+      setError('Paste your API key first.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       setStatus(await acct.setKey(key));
       setKey('');
     } catch (e) {
-      setError((e as Error).message.replace(/^Error: /, ''));
+      setError(messageOf(e));
     } finally {
       setBusy(false);
     }
   };
-  const ready = status && status.mode !== 'none' && status.claudeCode;
+  const ready = Boolean(status && status.mode !== 'none' && status.claudeCode);
+  const removeKey = status?.mode === 'api-key' && (
+    <button
+      type="button"
+      className={inSettings ? 'quiet' : 'link'}
+      onClick={() => void acct.forgetKey().then(setStatus)}
+    >
+      Remove the key
+    </button>
+  );
 
   return (
-    <section className="ob-card">
-      <h1 className="ob-title">Connect Claude</h1>
+    <div className="account">
       <p className="ob-lede">
         In the Loop runs on Claude Code on your Mac, with your own Anthropic API key. You pay
-        Anthropic directly for what meetings and builds use, and the app shows the cost as it goes.
+        Anthropic directly for what you use.
       </p>
       {!status &&
         (statusError ? (
@@ -247,11 +344,10 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
             back:
           </p>
           <code className="ob-command">{CLAUDE_CODE_INSTALL}</code>
-          <button
-            type="button"
-            className="quiet small"
-            onClick={() => void acct.status().then(setStatus)}
-          >
+          <p className="ob-guide-copy ob-trust">
+            Only run commands you trust. This one is from claude.ai; check it there first.
+          </p>
+          <button type="button" className="quiet small" onClick={check}>
             Check again
           </button>
         </div>
@@ -270,7 +366,7 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
         className="ob-key"
         onSubmit={(e) => {
           e.preventDefault();
-          if (key.trim()) void connect();
+          void connect();
         }}
       >
         <label htmlFor="api-key">
@@ -283,14 +379,20 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
             autoComplete="off"
             spellCheck={false}
             value={key}
-            onChange={(e) => setKey(e.target.value)}
+            onChange={(e) => {
+              setKey(e.target.value);
+              setError('');
+            }}
             placeholder="sk-ant-…"
           />
-          <button type="submit" disabled={!key.trim() || busy}>
+          <button type="submit" className="primary" aria-busy={busy || undefined}>
             {busy ? 'Checking…' : 'Connect'}
           </button>
         </div>
-        {error && <p className="error">{error}</p>}
+        <ErrorNote
+          error={error}
+          fallback="Couldn't connect with that key. Check it and try again."
+        />
         <p className="ob-hint">
           No key yet?{' '}
           <button type="button" className="link" onClick={() => void acct.openKeyPage()}>
@@ -300,17 +402,18 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
         </p>
       </form>
 
-      <div className="ob-guide quiet">
+      <div className="ob-disclosure">
         <button
           type="button"
-          className="link ob-disclose"
+          className="ob-disclose"
           aria-expanded={showLogin}
           onClick={() => setShowLogin((v) => !v)}
         >
-          I already use Claude Code on this Mac
+          <span>I already use Claude Code on this Mac</span>
+          <ChevronIcon dir={showLogin ? 'up' : 'down'} size={14} />
         </button>
         {showLogin && (
-          <>
+          <div className="ob-disclosure-body">
             <p className="ob-guide-copy">
               You can run on your own Claude Code login and plan instead of a key. Anthropic's terms
               for apps built on Claude don't clearly cover using a personal login this way, so the
@@ -324,25 +427,32 @@ function AccountStep({ onNext, reopened }: { onNext: () => void; reopened: boole
             >
               Use my Claude Code login
             </button>
-          </>
+          </div>
         )}
       </div>
 
-      <div className="ob-actions">
-        <button type="button" className="join" onClick={onNext} disabled={!ready}>
-          {reopened ? 'Done' : 'Continue'}
-        </button>
-        {status?.mode === 'api-key' && (
-          <button
-            type="button"
-            className="link"
-            onClick={() => void acct.forgetKey().then(setStatus)}
-          >
-            Remove the key
-          </button>
-        )}
-      </div>
-    </section>
+      {inSettings ? (
+        removeKey && <div className="pane-actions">{removeKey}</div>
+      ) : (
+        <div className="ob-actions">
+          {ready ? (
+            <button type="button" className="join" onClick={onDone}>
+              {doneLabel}
+            </button>
+          ) : (
+            status && (
+              <>
+                <p className="ob-wait">Connect a key or your login to continue.</p>
+                <button type="button" className="link" onClick={onDone}>
+                  Skip for now
+                </button>
+              </>
+            )
+          )}
+          {removeKey}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -351,7 +461,33 @@ const CLAUDE_CODE_INSTALL = 'curl -fsSL https://claude.ai/install.sh | bash';
 
 const QUALITY_LABEL = { premium: 'Premium', enhanced: 'Enhanced', basic: 'Basic' } as const;
 
-function VoiceStep({ onNext, reopened }: { onNext: () => void; reopened: boolean }) {
+/** Where Claude's voices run, and what leaves this Mac (Codex 20). */
+export const VOICE_PRIVACY =
+  'These voices run on this Mac. Your audio is transcribed here; the text is sent to Claude so it can respond.';
+
+function VoiceStep({ onNext, single }: { onNext: () => void; single: boolean }) {
+  return (
+    <section className="ob-card wide">
+      <h1 className="ob-title">Choose how Claude sounds</h1>
+      <p className="ob-lede">
+        Play each one and pick the voice you'd like to hear in every meeting. {VOICE_PRIVACY}
+      </p>
+      <VoiceChoices />
+      <AppearanceDisclosure />
+      <div className="ob-actions">
+        <button type="button" className="join" onClick={onNext}>
+          {single ? 'Done' : 'Continue'}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Claude's four voices, each with Play and Choose. `compact` lays them out as rows, for the Audio
+ * and voice sheet; onboarding shows them as portraits.
+ */
+export function VoiceChoices({ compact = false }: { compact?: boolean }) {
   const [voice, setVoice] = useState<VoiceSettings | null>(null);
   const [playing, setPlaying] = useState('');
   useEffect(() => {
@@ -369,13 +505,8 @@ function VoiceStep({ onNext, reopened }: { onNext: () => void; reopened: boolean
   const chosen = voice?.claude ?? 'af_heart';
 
   return (
-    <section className="ob-card wide">
-      <h1 className="ob-title">Choose how Claude sounds</h1>
-      <p className="ob-lede">
-        Play each one and pick the voice you'd like to hear in every meeting. The natural voices run
-        on this Mac; nothing you say leaves it.
-      </p>
-      <ul className="ob-claude-voices">
+    <>
+      <ul className={`ob-claude-voices${compact ? ' compact' : ''}`}>
         {CLAUDE_VOICES.map((v) => (
           <li key={v.id}>
             <div className={`ob-cv${chosen === v.id ? ' chosen' : ''}`}>
@@ -411,54 +542,79 @@ function VoiceStep({ onNext, reopened }: { onNext: () => void; reopened: boolean
         </p>
       )}
       {chosen === 'mac' && <MacVoices />}
-      <PresencePicker face={VOICE_FACES[chosen]} />
-      <div className="ob-actions">
-        <button type="button" className="join" onClick={onNext}>
-          {reopened ? 'Done' : 'Continue'}
-        </button>
-      </div>
-    </section>
+    </>
+  );
+}
+
+/**
+ * How Claude appears, folded away (O3): the clay orb is the default and most people never change
+ * it, so the voice is the one decision on the screen.
+ */
+export function AppearanceDisclosure() {
+  const [open, setOpen] = useState(false);
+  const style = PRESENCE_STYLES.find((p) => p.id === savedPresenceStyle());
+  return (
+    <div className="ob-disclosure">
+      <button
+        type="button"
+        className="ob-disclose"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>
+          Change how Claude appears
+          {!open && style && <span className="ob-disclose-value"> · {style.name}</span>}
+        </span>
+        <ChevronIcon dir={open ? 'up' : 'down'} size={14} />
+      </button>
+      {open && (
+        <div className="ob-disclosure-body">
+          <PresencePicker />
+        </div>
+      )}
+    </div>
   );
 }
 
 /** How the AI appears in meetings: five styles, each shown speaking. */
-function PresencePicker({ face }: { face: string }) {
+function PresencePicker() {
   const [style, setStyle] = useState<PresenceStyle>(savedPresenceStyle);
+  const [face, setFace] = useState(VOICE_FACES.af_heart);
+  useEffect(() => {
+    void api.getVoice().then((v) => setFace(VOICE_FACES[v.claude]));
+  }, []);
   // Only the chosen style, or the one under the pointer or focus, plays its speaking motion.
   const [hover, setHover] = useState<PresenceStyle | null>(null);
   return (
-    <div className="ob-presence">
-      <p className="ob-guide-title">How Claude appears in meetings</p>
-      <ul className="ob-presence-list">
-        {PRESENCE_STYLES.map((p) => (
-          <li key={p.id}>
-            <button
-              type="button"
-              className={`ob-presence-card${style === p.id ? ' chosen' : ''}`}
-              aria-pressed={style === p.id}
-              onMouseEnter={() => setHover(p.id)}
-              onMouseLeave={() => setHover(null)}
-              onFocus={() => setHover(p.id)}
-              onBlur={() => setHover(null)}
-              onClick={() => {
-                setStyle(p.id);
-                savePresenceStyle(p.id);
-              }}
-            >
-              <span className="ob-presence-tile">
-                <Presence
-                  style={p.id}
-                  state={style === p.id || hover === p.id ? 'speaking' : 'idle'}
-                  face={face}
-                />
-              </span>
-              <span className="ob-cv-name">{p.name}</span>
-              <span className="ob-cv-blurb">{p.blurb}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="ob-presence-list">
+      {PRESENCE_STYLES.map((p) => (
+        <li key={p.id}>
+          <button
+            type="button"
+            className={`ob-presence-card${style === p.id ? ' chosen' : ''}`}
+            aria-pressed={style === p.id}
+            onMouseEnter={() => setHover(p.id)}
+            onMouseLeave={() => setHover(null)}
+            onFocus={() => setHover(p.id)}
+            onBlur={() => setHover(null)}
+            onClick={() => {
+              setStyle(p.id);
+              savePresenceStyle(p.id);
+            }}
+          >
+            <span className="ob-presence-tile">
+              <Presence
+                style={p.id}
+                state={style === p.id || hover === p.id ? 'speaking' : 'idle'}
+                face={face}
+              />
+            </span>
+            <span className="ob-cv-name">{p.name}</span>
+            <span className="ob-cv-blurb">{p.blurb}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -474,20 +630,16 @@ function MacVoices() {
   if (!media.voices || !list) return null;
   return (
     <div className="ob-guide quiet">
-      <label className="ob-guide-title" htmlFor="mac-voice">
-        Which Mac voice
-      </label>
-      <select
-        id="mac-voice"
+      <p className="ob-guide-title">Which Mac voice</p>
+      <MenuButton
+        className="picker"
+        label="Mac voice"
         value={list.selected}
-        onChange={(e) => void media.selectVoice?.(e.target.value).then(setList)}
-      >
-        {list.voices.slice(0, 20).map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.name} ({QUALITY_LABEL[v.quality]})
-          </option>
-        ))}
-      </select>
+        options={list.voices
+          .slice(0, 20)
+          .map((v) => ({ value: v.id, label: v.name, hint: QUALITY_LABEL[v.quality] }))}
+        onChange={(id) => void media.selectVoice?.(id).then(setList)}
+      />
       <p className="ob-guide-copy">
         Apple's Premium voices sound better than the basic ones:{' '}
         <button type="button" className="link" onClick={() => void media.openVoiceSettings?.()}>
@@ -504,22 +656,18 @@ function Done({ onDone }: { onDone: () => void }) {
     <section className="ob-card">
       <h1 className="ob-title">You're set</h1>
       <p className="ob-lede">
-        Start a project and your first meeting begins: Claude asks what you're building and who it's
-        for. You can change your microphone and voice any time from Audio &amp; voice.
+        Start a loop and your first meeting begins: Claude asks what you're building and who it's
+        for. Change your microphone and Claude's voice any time in Settings › Audio and voice (⌘,).
       </p>
       <div className="ob-actions">
         <button type="button" className="join" onClick={onDone}>
-          Start your first project
+          Start your first loop
         </button>
       </div>
+      {/* ADR-069: a head start, optional. It finishes onboarding, then opens the interview. */}
+      <OuterOffer which="interview" link="Let Claude interview you first" onGo={onDone}>
+        Want a head start? Five questions, about 5 minutes.
+      </OuterOffer>
     </section>
-  );
-}
-
-function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path fill="currentColor" d="M8 5.5v13l10.5-6.5Z" />
-    </svg>
   );
 }

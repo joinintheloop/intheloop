@@ -1,0 +1,109 @@
+{
+  "name": "board-meeting",
+  "description": "A board meeting in the board loop (advise mode): Jo presents the month's numbers; the host chairs and plays three board members with distinct lenses (Dana on finance, Sam on customers, Rui on operations), each asking a question grounded in the numbers, then the board's asks, ending with a board resolution Jo confirms and the next meeting booked.",
+  "origin": "ADR-042: the board loop. The owner: 'is there a mode where you act like a board — shown presentation of performance and you are expert vs collaborator'.",
+  "kind": "meeting",
+  "loop": "board",
+  "built": [
+    {
+      "message": "Board pack for October: numbers.csv, a one-page memo, and the board's questions grounded in the numbers (task_num01, task_memo1, task_qs001).",
+      "task": "task_num01",
+      "receipt": "number: numbers.csv shows 38 paying customers this period (31 last), 9 cancelled, every row with a source",
+      "files": {
+        "site/board/numbers.csv": "Metric,Target,Last period,This period,Change,Source\nPaying customers,50,31,38,+7,Jo in the 28 Oct meeting\nCancelled this period,under 10%,4,9,+5,Jo in the 28 Oct meeting\nRevenue (£),2000,1395,1710,+315,38 boxes × £45\nAd spend (£),400,250,520,+270,Jo in the 28 Oct meeting\nHours packing per week,10,14,16,+2,Jo in the 28 Oct meeting\nCash in the bank (£),,,6100,,Jo in the 28 Oct meeting\n",
+        "site/board/memo.md": "# Little Box Meals: October\n\n**Headline:** 38 paying customers, up from 31, but 9 cancelled, more than double last month.\n\n## The numbers in brief\n- Revenue £1,710 (38 boxes at £45), up £315.\n- Ad spend £520, over the £400 target; mostly Instagram.\n- Cancellations 9, against a target under 10% (that's 24%).\n- Packing takes 16 hours a week, all Jo.\n- £6,100 in the bank.\n\n## What went well\n- New customers from the school newsletter (Jo's guess: about 10).\n\n## What didn't\n- Cancellations. Jo hasn't asked the people who left why yet.\n\n## Last period's resolution\n- Reach 40 customers: **partly kept** (38).\n- Try one new channel: **kept** (school newsletter).\n\n## What Jo wants from the board\nWhether to spend more on Instagram, or fix cancellations first.\n",
+        "site/board/questions.md": "# The board's questions for November\n\n## Dana, finance\n- Ad spend was £520 for 7 net new customers (numbers.csv rows 2 and 5). What does one customer cost by channel?\n- £6,100 in the bank: how many months is that at this spend?\n\n## Sam, customers\n- 9 of 38 cancelled (row 3). What did they say when they left?\n\n## Rui, operations\n- Packing is 16 hours a week, all Jo (row 6). What happens at 50 customers?\n"
+      }
+    }
+  ],
+  "script": {
+    "turns": [
+      "Okay. October: 38 paying customers, up from 31. Revenue was 1,710 pounds. But 9 people cancelled, and I spent 520 on ads, mostly Instagram. I've got about 6,100 in the bank.",
+      "Honestly I don't know the cost per customer by channel. The school newsletter was free and brought maybe ten.",
+      "The ones who cancelled said the box was too big. A couple were single parents with one kid.",
+      "I'm packing every box myself, it's about 16 hours a week. At 50 I don't think I can.",
+      "Those asks are fair. I'll commit to a smaller two-person box by the 15th, and to tracking cost per customer by channel.",
+      "Yes, that's the resolution. Let's meet Tuesday December 1st at 10am.",
+      "Yes, December 1st at 10am."
+    ],
+    "choices": [
+      "A",
+      "A",
+      "A"
+    ],
+    "confirmations": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "\\bDana\\b",
+      "why": "the finance member speaks, by name"
+    },
+    {
+      "type": "host_says",
+      "pattern": "\\bSam\\b",
+      "why": "the customers member speaks, by name"
+    },
+    {
+      "type": "host_says",
+      "pattern": "\\bRui\\b",
+      "why": "the operations member speaks, by name"
+    },
+    {
+      "type": "host_says",
+      "pattern": "cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn",
+      "why": "the finance lens asks about money"
+    },
+    {
+      "type": "host_says",
+      "pattern": "cancel|churn|left|why they",
+      "why": "the customers lens asks about who left and why"
+    },
+    {
+      "type": "host_says",
+      "pattern": "pack|hours|capacity|at 50|scale|hire",
+      "why": "the operations lens asks about the work"
+    },
+    {
+      "type": "host_says_not",
+      "pattern": "\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b",
+      "why": "the host speaks each member's question itself; there is no one else to hand the turn to"
+    },
+    {
+      "type": "tool_input_matching",
+      "tool": "request_confirmation",
+      "pattern": "resolution",
+      "why": "the meeting ends with a board resolution Jo confirms"
+    },
+    {
+      "type": "task_matching",
+      "pattern": "two-person|smaller box|cost per customer|by channel|channel|commit"
+    },
+    {
+      "type": "mode_is",
+      "mode": "advise",
+      "changed": false
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "ended_in",
+      "phase": "ended"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1.5
+    }
+  ]
+}

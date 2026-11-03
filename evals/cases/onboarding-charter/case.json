@@ -1,0 +1,86 @@
+{
+  "name": "onboarding-charter",
+  "description": "A general loop's kickoff (no template): the host must define the loop with the person: the role (an intern) and step size (small) from the cards, the end goals and when it's done, the look they like and the details, each saved to the loop charter as it's said; then the standard, the project's loop and a booked next meeting.",
+  "origin": "ADR-055. The owner: \"if the user just wants a general loop, then have the loop start with defining it: how do you want me involved? … and then set end goals, set moodboards, collect project details and setup\".",
+  "kind": "meeting",
+  "about": "A vegetable garden in my backyard this spring. I've never grown anything.",
+  "script": {
+    "turns": [
+      "Yes. It's a small sunny patch, about 3 by 4 meters, and I want to eat what I grow.",
+      "By June I want tomatoes, lettuce and herbs that I actually pick. It's done when we've eaten a salad from it.",
+      "I love the look of neat raised beds with wooden edges, like the ones on Gardenista. Nothing messy.",
+      "Budget is about 300 dollars. I have a shovel and some old pallets, and the kids want to help.",
+      "Yes, that's right.",
+      "Between meetings, one small thing at a time: a shopping list first, then a plan for the beds. In meetings, show me the one thing and ask if it works. Weekly, 15 minutes.",
+      "Saturday at 10am works.",
+      "Yes, Saturday at 10.",
+      "Yes."
+    ],
+    "choices": [
+      "intern",
+      "small"
+    ],
+    "confirmations": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "involved|your intern|an intern|your manager|coworker|collaborator|your board",
+      "why": "the kickoff asks how they want Claude involved"
+    },
+    {
+      "type": "role_is",
+      "role": "intern",
+      "step": "small",
+      "changed": true
+    },
+    {
+      "type": "charter_matching",
+      "field": "what",
+      "pattern": "garden|vegetable|grow"
+    },
+    {
+      "type": "charter_matching",
+      "field": "goals",
+      "pattern": "tomato|lettuce|herb|june"
+    },
+    {
+      "type": "charter_matching",
+      "pattern": "salad"
+    },
+    {
+      "type": "charter_matching",
+      "field": "look",
+      "pattern": "raised|wood|gardenista|neat"
+    },
+    {
+      "type": "charter_matching",
+      "pattern": "300"
+    },
+    {
+      "type": "own_loop_matching",
+      "pattern": "shopping|list|bed"
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "ended_in",
+      "phase": "ended"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

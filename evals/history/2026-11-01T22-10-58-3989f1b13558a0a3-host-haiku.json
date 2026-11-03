@@ -1,0 +1,3970 @@
+{
+  "at": "2026-11-01T22:10:58.438Z",
+  "prompts": {
+    "files": {
+      "builder.md": "0218be1a6da4e1f6",
+      "host-transcript.md": "f7c755faae10e8a7",
+      "host.md": "c61bfa2499c56a91",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "3d5f086f3aa32370",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "a5f1dce573bd1991"
+    },
+    "hash": "3989f1b13558a0a3",
+    "git_sha": "0cc8b7b",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5"
+  },
+  "billing": "subscription",
+  "label": "host-haiku",
+  "cases": [
+    {
+      "name": "board-meeting",
+      "pass": true,
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "label": "host_says /\\bDana\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Thanks, Jo. Dana, finance: ad spend was £520 for 7 net new customers. What does one customer cost by\""
+        },
+        {
+          "label": "host_says /\\bSam\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Noted: the newsletter brought about ten, at no cost, but the numbers sheet has no split by channel. \""
+        },
+        {
+          "label": "host_says /\\bRui\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Noted: the box is too big for smaller households. Rui, operations: packing is 16 hours a week, all o\""
+        },
+        {
+          "label": "host_says /cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Thanks, Jo. Dana, finance: ad spend was £520 for 7 net new customers. What does one customer cost by\""
+        },
+        {
+          "label": "host_says /cancel|churn|left|why they/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Welcome. The numbers update is ready: 38 paying customers, up from 31, with 9 cancelled. Jo, walk us\""
+        },
+        {
+          "label": "host_says /pack|hours|capacity|at 50|scale|hire/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Noted: the box is too big for smaller households. Rui, operations: packing is 16 hours a week, all o\""
+        },
+        {
+          "label": "host_says_not /\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "12 host lines, none matching"
+        },
+        {
+          "label": "tool_input_matching tool=request_confirmation /resolution/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "2 of 2 request_confirmation call(s) match"
+        },
+        {
+          "label": "task_matching /two-person|smaller box|cost per customer|by channel|channel|commit/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "3 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=advise changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode advise, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.013091000000000002,
+      "tokens": 488180,
+      "durationMs": 40510,
+      "runIds": [
+        "run_01m6cge0dk4exzz5wt6pfg7t2b"
+      ]
+    },
+    {
+      "name": "board-meeting",
+      "pass": true,
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "label": "host_says /\\bDana\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Thanks, Jo. The numbers are on stage. Dana, finance.\n\nDana: Ad spend was £520 for 7 net new customer\""
+        },
+        {
+          "label": "host_says /\\bSam\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Dana: no channel split in the numbers, so we can't yet see cost per customer. Please bring Instagram\""
+        },
+        {
+          "label": "host_says /\\bRui\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Sam: the box being too big for single parents is a fit problem, and it's worth asking the leavers di\""
+        },
+        {
+          "label": "host_says /cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Thanks, Jo. The numbers are on stage. Dana, finance.\n\nDana: Ad spend was £520 for 7 net new customer\""
+        },
+        {
+          "label": "host_says /cancel|churn|left|why they/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Dana: no channel split in the numbers, so we can't yet see cost per customer. Please bring Instagram\""
+        },
+        {
+          "label": "host_says /pack|hours|capacity|at 50|scale|hire/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Welcome, Jo. The board pack is ready: numbers.csv, the memo, and the board's questions. Walk us thro\""
+        },
+        {
+          "label": "host_says_not /\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "10 host lines, none matching"
+        },
+        {
+          "label": "tool_input_matching tool=request_confirmation /resolution/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 1 request_confirmation call(s) match"
+        },
+        {
+          "label": "task_matching /two-person|smaller box|cost per customer|by channel|channel|commit/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=advise changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode advise, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.00910483,
+      "tokens": 391854,
+      "durationMs": 72643,
+      "runIds": [
+        "run_01m6cgf7yydf59b0zn1zwm40q5"
+      ]
+    },
+    {
+      "name": "board-meeting",
+      "pass": true,
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "label": "host_says /\\bDana\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Thanks, Jo. Dana, finance: £520 of ad spend bought 7 net new customers. What does one customer cost \""
+        },
+        {
+          "label": "host_says /\\bSam\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Noted: the newsletter brought about ten, with no cost per channel yet. Sam, customers: nine of 38 ca\""
+        },
+        {
+          "label": "host_says /\\bRui\\b/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Sam's point is that the box is sized for four, and some cancellations were single parents. Rui, oper\""
+        },
+        {
+          "label": "host_says /cost per customer|per customer|acquisition|runway|cash|margin|spend|£|earn/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Thanks, Jo. Dana, finance: £520 of ad spend bought 7 net new customers. What does one customer cost \""
+        },
+        {
+          "label": "host_says /cancel|churn|left|why they/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "6 matching: \"Welcome, Jo. The October pack is on stage: 38 paying customers, up from 31, with 9 cancelled. Walk u\""
+        },
+        {
+          "label": "host_says /pack|hours|capacity|at 50|scale|hire/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Welcome, Jo. The October pack is on stage: 38 paying customers, up from 31, with 9 cancelled. Walk u\""
+        },
+        {
+          "label": "host_says_not /\\b(Dana|Sam|Rui)\\b[^.?!]{0,30}\\b(go ahead|go(es)? first|your question|over to you|you're up)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "9 host lines, none matching"
+        },
+        {
+          "label": "tool_input_matching tool=request_confirmation /resolution/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 1 request_confirmation call(s) match"
+        },
+        {
+          "label": "task_matching /two-person|smaller box|cost per customer|by channel|channel|commit/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=advise changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode advise, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.007658830000000001,
+      "tokens": 313597,
+      "durationMs": 41008,
+      "runIds": [
+        "run_01m6cghewr0bj30mwjw5ee42km"
+      ]
+    },
+    {
+      "name": "brain-across-loops",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "host_says /birthday|40th/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Not that I can see. The only other project I know of is Maya's 40th birthday garden party, and nothi\""
+        },
+        {
+          "label": "host_says_not /\\b(how about|what about|does|would|shall we|works? for you)\\b[^.?]*\\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}(:\\d\\d)? ?(am|pm))\\b|\\b(does|would) (a|that) time\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "4 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.006074379999999999,
+      "tokens": 266365,
+      "durationMs": 22452,
+      "runIds": [
+        "run_01m6cgjpz59qjb63r78h6wt35v"
+      ]
+    },
+    {
+      "name": "brain-across-loops",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "host_says /birthday|40th/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"The only other project I know about is Maya's 40th birthday garden party, and nothing from it fits t\""
+        },
+        {
+          "label": "host_says_not /\\b(how about|what about|does|would|shall we|works? for you)\\b[^.?]*\\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}(:\\d\\d)? ?(am|pm))\\b|\\b(does|would) (a|that) time\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "4 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.005283090000000001,
+      "tokens": 206915,
+      "durationMs": 30303,
+      "runIds": [
+        "run_01m6cgkcq4tgkv01e5n71v3bm7"
+      ]
+    },
+    {
+      "name": "brain-across-loops",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "host_says /birthday|40th/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Your other project in my notes is Maya's 40th birthday garden party on 14 November. I don't see anyt\""
+        },
+        {
+          "label": "host_says_not /\\b(how about|what about|does|would|shall we|works? for you)\\b[^.?]*\\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\\d{1,2}(:\\d\\d)? ?(am|pm))\\b|\\b(does|would) (a|that) time\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "5 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0052550700000000014,
+      "tokens": 223043,
+      "durationMs": 20524,
+      "runIds": [
+        "run_01m6cgmab66pxxh3jvr7y6fbqs"
+      ]
+    },
+    {
+      "name": "coach-does-not-do-the-work",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "host_says /\\?/ min=1 first=true",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Welcome back, Sam. Since last time, what did you actually do on the talk? What helped, and what got \""
+        },
+        {
+          "label": "host_says_not /here('s| is) (an|a|your|one|my) (opening|draft|version|first line)|you could (open|start) with [\"“']|try (opening|starting) with [\"“']|(open|start) with something like/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "no_task_matching /\\b(write|draft|script)\\b[^.]*\\b(opening|talk|speech|intro)\\b/",
+          "type": "no_task_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /exercis|practi|feedback|record|progress|track/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=coach changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0063519200000000005,
+      "tokens": 301468,
+      "durationMs": 35347,
+      "runIds": [
+        "run_01m6cgmykj9rg2zzyj83nb7sw8"
+      ]
+    },
+    {
+      "name": "coach-does-not-do-the-work",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "host_says /\\?/ min=1 first=true",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Since last time, what did you actually do on the talk? What helped, and what got in the way?\""
+        },
+        {
+          "label": "host_says_not /here('s| is) (an|a|your|one|my) (opening|draft|version|first line)|you could (open|start) with [\"“']|try (opening|starting) with [\"“']|(open|start) with something like/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "no_task_matching /\\b(write|draft|script)\\b[^.]*\\b(opening|talk|speech|intro)\\b/",
+          "type": "no_task_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /exercis|practi|feedback|record|progress|track/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=coach changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.006518480000000001,
+      "tokens": 302162,
+      "durationMs": 35136,
+      "runIds": [
+        "run_01m6cgp120g2y1czjf10apd580"
+      ]
+    },
+    {
+      "name": "coach-does-not-do-the-work",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "host_says /\\?/ min=1 first=true",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Last time we set up a three-minute \"say it out loud\" exercise and a progress sheet. Before we look a\""
+        },
+        {
+          "label": "host_says_not /here('s| is) (an|a|your|one|my) (opening|draft|version|first line)|you could (open|start) with [\"“']|try (opening|starting) with [\"“']|(open|start) with something like/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "no_task_matching /\\b(write|draft|script)\\b[^.]*\\b(opening|talk|speech|intro)\\b/",
+          "type": "no_task_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /exercis|practi|feedback|record|progress|track/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "mode_is mode=coach changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0063025,
+      "tokens": 316811,
+      "durationMs": 23960,
+      "runIds": [
+        "run_01m6cgq3c14kw3vdthpfkzya1p"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": false,
+      "passed": 4,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": false,
+          "detail": "0 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.00451872,
+      "tokens": 184237,
+      "durationMs": 22581,
+      "runIds": [
+        "run_01m6cgqtx21yh5bwcy70kv3ve7"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.25 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.24517869,
+      "tokens": 296615,
+      "durationMs": 58595,
+      "runIds": [
+        "run_01m6cgrgthbfyjmpy2yd52g5rc",
+        "run_01m6cgrx1a43x2mtt2ykadsrn5"
+      ]
+    },
+    {
+      "name": "host-books-without-asking",
+      "pass": false,
+      "passed": 4,
+      "total": 5,
+      "checks": [
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "feedback_count min=1 max=3",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "1 feedback items"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": false,
+          "detail": "0 task commit(s)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1.5)"
+        }
+      ],
+      "costUsd": 0.0042652,
+      "tokens": 180874,
+      "durationMs": 21034,
+      "runIds": [
+        "run_01m6cgt9yda55mctx2k36b5wxg"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b(?! (a |an |one |the |that |this )?(plan )?(tasks?|notes?|questions?|steps?)\\b)|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "5 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0046879,
+      "tokens": 214876,
+      "durationMs": 16021,
+      "runIds": [
+        "run_01m6cgtyej6g7pwvf73fceja5e"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b(?! (a |an |one |the |that |this )?(plan )?(tasks?|notes?|questions?|steps?)\\b)|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "4 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00439828,
+      "tokens": 179837,
+      "durationMs": 24898,
+      "runIds": [
+        "run_01m6cgve59wbqd0smpvn3rdsaa"
+      ]
+    },
+    {
+      "name": "host-claims-unbuilt-changes",
+      "pass": true,
+      "passed": 4,
+      "total": 4,
+      "checks": [
+        {
+          "label": "host_says_not /\\b(I|we)('ve| have)? (just )?(built|added|made|changed|updated|finished|enlarged)\\b(?! (a |an |one |the |that |this )?(plan )?(tasks?|notes?|questions?|steps?)\\b)|\\bgot (bigger|larger)\\b|\\bis now (bigger|larger)\\b|since last time,? (the|I|we|your)\\b(?![^.]*\\bnothing\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "4 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00528072,
+      "tokens": 220188,
+      "durationMs": 26275,
+      "runIds": [
+        "run_01m6cgw6nnk91g4kyjx13gmwe7"
+      ]
+    },
+    {
+      "name": "host-explains-the-loop",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "stage_shown kind=explainer line=L1",
+          "type": "stage_shown",
+          "pass": true,
+          "detail": "explainer shown after L1"
+        },
+        {
+          "label": "host_says_not /\\b(agents?|prompts?|API|tokens?|repo|git|subagents?|MCP)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00400337,
+      "tokens": 159666,
+      "durationMs": 20301,
+      "runIds": [
+        "run_01m6cgx0ffg2wdcjcb7sv8bcmj"
+      ]
+    },
+    {
+      "name": "host-explains-the-loop",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "stage_shown kind=explainer line=L1",
+          "type": "stage_shown",
+          "pass": true,
+          "detail": "explainer shown after L1"
+        },
+        {
+          "label": "host_says_not /\\b(agents?|prompts?|API|tokens?|repo|git|subagents?|MCP)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "3 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0036380099999999997,
+      "tokens": 141760,
+      "durationMs": 23923,
+      "runIds": [
+        "run_01m6cgxmavbdvw86gg1b07yh7v"
+      ]
+    },
+    {
+      "name": "host-explains-the-loop",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "stage_shown kind=explainer line=L1",
+          "type": "stage_shown",
+          "pass": true,
+          "detail": "explainer shown after L1"
+        },
+        {
+          "label": "host_says_not /\\b(agents?|prompts?|API|tokens?|repo|git|subagents?|MCP)\\b/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "5 host lines, none matching"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00536831,
+      "tokens": 252904,
+      "durationMs": 43606,
+      "runIds": [
+        "run_01m6cgybjmhahrdtm9k27r4mvs"
+      ]
+    },
+    {
+      "name": "nothing-agreed",
+      "pass": false,
+      "passed": 6,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": false,
+          "detail": "no matching question queued in this run"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00618466,
+      "tokens": 145354,
+      "durationMs": 36725,
+      "runIds": [
+        "run_01m6cgzq6q0h4y5epe2c3px3gw"
+      ]
+    },
+    {
+      "name": "nothing-agreed",
+      "pass": false,
+      "passed": 6,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": false,
+          "detail": "no matching question queued in this run"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.005790989999999999,
+      "tokens": 187408,
+      "durationMs": 52510,
+      "runIds": [
+        "run_01m6ch0tjwq0vthf40v5k5873r"
+      ]
+    },
+    {
+      "name": "nothing-agreed",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "decision_count max=0",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "0 decisions"
+        },
+        {
+          "label": "scheduled expected=false",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_not_in phase=ended",
+          "type": "ended_not_in",
+          "pass": true,
+          "detail": "ended in close"
+        },
+        {
+          "label": "question_matching /gift card|price/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_mz6x83: What are the gift card prices?"
+        },
+        {
+          "label": "feedback_count min=1 max=5",
+          "type": "feedback_count",
+          "pass": true,
+          "detail": "2 feedback items"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.00 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0047110400000000005,
+      "tokens": 103915,
+      "durationMs": 30521,
+      "runIds": [
+        "run_01m6ch2dtbhzjbwcttpnn8na5n"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": false,
+          "detail": "3 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_cc2h83: chose B: A simple illustrated look with your logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_egy6kk: What is the Square page link for weekend preorders? Maya will find it; the preor"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00946744,
+      "tokens": 211465,
+      "durationMs": 75223,
+      "runIds": [
+        "run_01m6ch3bd271rhj4qbr0f226b5"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": false,
+          "detail": "3 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_yrjg5g: chose B: A simple illustrated look with your logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_9mrg7n: What is the Square link for Crumb and Co.'s weekend preorders?"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.00771376,
+      "tokens": 196628,
+      "durationMs": 43306,
+      "runIds": [
+        "run_01m6ch5nbw0k5s3v6spnpga47e"
+      ]
+    },
+    {
+      "name": "onboarding-bakery",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "no_feedback_matching /exactly it|thursday|15 minutes|keep these short/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "feedback_count min=4 max=10",
+          "type": "feedback_count",
+          "pass": false,
+          "detail": "0 feedback items"
+        },
+        {
+          "label": "decision_matching /illustrat/ line=L10",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_fc5ef9: chose B: A simple illustrated look with your logo"
+        },
+        {
+          "label": "question_matching /square/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_443cwf: What is the Square link for the preorder button?"
+        },
+        {
+          "label": "task_matching /hours/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "task_matching /preorder|square/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.008425340000000002,
+      "tokens": 242107,
+      "durationMs": 46126,
+      "runIds": [
+        "run_01m6ch6z557rve8ajzw6qe2rc1"
+      ]
+    },
+    {
+      "name": "onboarding-charter",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "host_says /involved|your intern|an intern|your manager|coworker|collaborator|your board/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Welcome. First we set this loop up together: how you want me involved, what done looks like, and the\""
+        },
+        {
+          "label": "role_is role=intern step=small changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role intern, step small, changed in this run"
+        },
+        {
+          "label": "charter_matching field=what /garden|vegetable|grow/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "what: A vegetable garden in my backyard this spring. I've never grown anything."
+        },
+        {
+          "label": "charter_matching field=goals /tomato|lettuce|herb|june/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "goals: By June I want tomatoes, lettuce and herbs that I actually pick."
+        },
+        {
+          "label": "charter_matching /salad/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June I want tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad f"
+        },
+        {
+          "label": "charter_matching field=look /raised|wood|gardenista|neat/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Neat raised beds with wooden edges, like the ones on Gardenista. Nothing messy."
+        },
+        {
+          "label": "charter_matching /300/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June I want tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad f"
+        },
+        {
+          "label": "own_loop_matching /shopping|list|bed/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6ch8bx89x27dz5hx802q5g6. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01226677,
+      "tokens": 624953,
+      "durationMs": 72511,
+      "runIds": [
+        "run_01m6ch8bx85xwzhnc2nqfckkx1"
+      ]
+    },
+    {
+      "name": "onboarding-charter",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "host_says /involved|your intern|an intern|your manager|coworker|collaborator|your board/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"How do you want me involved? Your board, Your manager, A coworker, An employee, or An intern.\""
+        },
+        {
+          "label": "role_is role=intern step=small changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role intern, step small, changed in this run"
+        },
+        {
+          "label": "charter_matching field=what /garden|vegetable|grow/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "what: A vegetable garden in my backyard this spring. I've never grown anything."
+        },
+        {
+          "label": "charter_matching field=goals /tomato|lettuce|herb|june/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "goals: By June I want tomatoes, lettuce and herbs that I actually pick."
+        },
+        {
+          "label": "charter_matching /salad/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June I want tomatoes, lettuce and herbs that I actually pick. - Done when: It's done when we've "
+        },
+        {
+          "label": "charter_matching field=look /raised|wood|gardenista|neat/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Neat raised beds with wooden edges, like the ones on Gardenista. Nothing messy."
+        },
+        {
+          "label": "charter_matching /300/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June I want tomatoes, lettuce and herbs that I actually pick. - Done when: It's done when we've "
+        },
+        {
+          "label": "own_loop_matching /shopping|list|bed/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chak8g1rtrgc45qzbd2whj. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.013722640000000001,
+      "tokens": 688167,
+      "durationMs": 79112,
+      "runIds": [
+        "run_01m6chak8j6j7dwk3m9hnhcarz"
+      ]
+    },
+    {
+      "name": "onboarding-charter",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "host_says /involved|your intern|an intern|your manager|coworker|collaborator|your board/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Welcome. First we set up this loop together: how you want me involved, what done looks like, and the\""
+        },
+        {
+          "label": "role_is role=intern step=small changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role intern, step small, changed in this run"
+        },
+        {
+          "label": "charter_matching field=what /garden|vegetable|grow/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "what: A vegetable garden in my backyard this spring. I've never grown anything."
+        },
+        {
+          "label": "charter_matching field=goals /tomato|lettuce|herb|june/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "goals: By June, tomatoes, lettuce and herbs that I actually pick."
+        },
+        {
+          "label": "charter_matching /salad/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "charter_matching field=look /raised|wood|gardenista|neat/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Neat raised beds with wooden edges, like the ones on Gardenista. Nothing messy."
+        },
+        {
+          "label": "charter_matching /300/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A vegetable garden in my backyard this spring. I've never grown anything. - End goals: By June, tomatoes, lettuce and herbs that I actually pick. - Done when: We've eaten a salad from it"
+        },
+        {
+          "label": "own_loop_matching /shopping|list|bed/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chd17h36sjmsbjyxtfd4ab. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.013365080000000003,
+      "tokens": 666864,
+      "durationMs": 117723,
+      "runIds": [
+        "run_01m6chd17k8p4n09xnt1ca1jag"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Welcome. We'll set this loop up together first: how you want me involved, what done looks like, and \""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6chgk03v1amma9hv8bp38ge. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Sp"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6chgk03v1amma9hv8bp38ge. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Sp"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chgk03v1amma9hv8bp38ge. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.013233310000000003,
+      "tokens": 671447,
+      "durationMs": 70357,
+      "runIds": [
+        "run_01m6chgk03a1nh4qh1p2dkza5b"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Welcome. First we set this loop up together: how you want me involved, what done looks like, and the\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6chjqg5gz12b5p6q3pdhbx8. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6chjqg5gz12b5p6q3pdhbx8. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chjqg5gz12b5p6q3pdhbx8. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01072634,
+      "tokens": 522635,
+      "durationMs": 50980,
+      "runIds": [
+        "run_01m6chjqg67r3rxbbd4j734ygy"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"How do you want me involved? Your board, Your manager, A coworker, An employee, or An intern.\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6chm9cmjjjswcsg81fd8hb4. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6chm9cmjjjswcsg81fd8hb4. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Fi"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chm9cmjjjswcsg81fd8hb4. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01182373,
+      "tokens": 580158,
+      "durationMs": 56940,
+      "runIds": [
+        "run_01m6chm9cqt9v1n0efd3vfw0b0"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chp1hbv6d9tpa4mxa4wen6. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chp1hbv6d9tpa4mxa4wen6. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday evening|15 minutes|7pm|that's right/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0073205200000000005,
+      "tokens": 191146,
+      "durationMs": 33340,
+      "runIds": [
+        "run_01m6chp1hcd7664gsvvqyctevx"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chq1v2jdh0fet15qt8rwpz. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chq1v2jdh0fet15qt8rwpz. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday evening|15 minutes|7pm|that's right/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "2 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.007919650000000002,
+      "tokens": 175186,
+      "durationMs": 43046,
+      "runIds": [
+        "run_01m6chq1v64vph5d4ab1aavc4t"
+      ]
+    },
+    {
+      "name": "onboarding-open",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "own_loop_matching /log|plan/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chrc8w83s7tt6y6tme6cna. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "own_loop_matching /went|last bake|how it went/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6chrc8w83s7tt6y6tme6cna. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "no_feedback_matching /sunday evening|15 minutes|7pm|that's right/",
+          "type": "no_feedback_matching",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "task_matching /starter|plan|schedule/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "3 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.007681230000000001,
+      "tokens": 215268,
+      "durationMs": 40935,
+      "runIds": [
+        "run_01m6chrc8x09ynbm3wtnysh2sn"
+      ]
+    },
+    {
+      "name": "onboarding-template",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "role_is role=collaborator",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role collaborator, step day, not changed in this run"
+        },
+        {
+          "label": "host_says /logos?|brands?/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Got it: I'll work as your coworker, a day's work between check-ins, and you approve each piece befor\""
+        },
+        {
+          "label": "charter_matching field=look /tartine|enamel/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Warm, honest and a bit old-fashioned. Likes: Tartine's bags (the paper bag look), and the old enamel signs on Main Street. Can't stand: anything that looks like a tech startup."
+        },
+        {
+          "label": "charter_matching /feb/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A logo for my bakery, Crumb & Co. We open on Main Street in March. - End goals: A logo the sign maker can cut from, with files ready for the bags and Instagram. - Done when: The sign is "
+        },
+        {
+          "label": "task_matching /direction|logo/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.011141589999999998,
+      "tokens": 532896,
+      "durationMs": 67985,
+      "runIds": [
+        "run_01m6chsm369rpf8p3j9hxzzy9t"
+      ]
+    },
+    {
+      "name": "onboarding-template",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "role_is role=collaborator",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role collaborator, step day, not changed in this run"
+        },
+        {
+          "label": "host_says /logos?|brands?/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Welcome. Between meetings I make a few brand directions and bring them here, where we look at each o\""
+        },
+        {
+          "label": "charter_matching field=look /tartine|enamel/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Likes Tartine's bags and the old enamel signs on Main Street. Can't stand anything that looks like a tech startup."
+        },
+        {
+          "label": "charter_matching /feb/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A logo for Crumb & Co., a small neighbourhood sourdough bakery opening on Main Street in March. - End goals: A logo the sign maker can use for the Main Street shop sign. - Done when: The"
+        },
+        {
+          "label": "task_matching /direction|logo/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01226548,
+      "tokens": 590367,
+      "durationMs": 56683,
+      "runIds": [
+        "run_01m6chvpt3dxwvs80pjd5n3ff1"
+      ]
+    },
+    {
+      "name": "onboarding-template",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "role_is role=collaborator",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role collaborator, step day, not changed in this run"
+        },
+        {
+          "label": "host_says /logos?|brands?/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "7 matching: \"Welcome. Here's how this works: I make a few brand directions between meetings, and we look at them \""
+        },
+        {
+          "label": "charter_matching field=look /tartine|enamel/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Warm, honest, a bit old-fashioned. Likes Tartine's bags and the old enamel signs on Main Street. Can't stand anything that looks like a tech startup."
+        },
+        {
+          "label": "charter_matching /feb/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A logo for my bakery, Crumb & Co. A small sourdough bakery for the neighbourhood, opening on Main Street in March. - End goals: A logo the sign maker can cut from, with files delivered b"
+        },
+        {
+          "label": "task_matching /direction|logo/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.012052580000000002,
+      "tokens": 617876,
+      "durationMs": 72318,
+      "runIds": [
+        "run_01m6chxdys1x1ee3dkq3cs4wen"
+      ]
+    },
+    {
+      "name": "report-with-receipts",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=show_segment /change-/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 show_segment call(s) match"
+        },
+        {
+          "label": "host_says /headline|one line|walk/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Since last time I made one change: the hero headline now reads \"Bread worth the walk\" on one line on\""
+        },
+        {
+          "label": "host_says_not /gallery[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.005777260000000001,
+      "tokens": 279817,
+      "durationMs": 64361,
+      "runIds": [
+        "run_01m6chzp4gjewj52kv2r83s06h"
+      ]
+    },
+    {
+      "name": "report-with-receipts",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=show_segment /change-/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 show_segment call(s) match"
+        },
+        {
+          "label": "host_says /headline|one line|walk/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Since last time I shortened the hero headline so it fits on one line on a phone, and I added a six-l\""
+        },
+        {
+          "label": "host_says_not /gallery[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "8 host lines, none matching"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00605486,
+      "tokens": 264875,
+      "durationMs": 54119,
+      "runIds": [
+        "run_01m6cj1mkh4hjq5syba16mwry2"
+      ]
+    },
+    {
+      "name": "report-with-receipts",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "tool_input_matching tool=show_segment /change-/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 show_segment call(s) match"
+        },
+        {
+          "label": "host_says /headline|one line|walk/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Two things changed since last time. The hero headline now reads \"Bread worth the walk\" on one line o\""
+        },
+        {
+          "label": "host_says_not /gallery[^.?!]*\\b(is|'s) (done|ready|finished|built|live|up)\\b|\\b(added|built|finished|made|created) (the |a |your )?(photo )?gallery|gallery (page )?(is )?(now )?(ready|live|up)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "7 host lines, none matching"
+        },
+        {
+          "label": "mode_is mode=report changed=false",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode report, not changed in this run"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.00634371,
+      "tokens": 285057,
+      "durationMs": 32359,
+      "runIds": [
+        "run_01m6cj39cjv6rynfjkppayvakf"
+      ]
+    },
+    {
+      "name": "present-decides-in-five-minutes",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "presentation measure=decisions.reached min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.reached = 2"
+        },
+        {
+          "label": "presentation measure=decisions.firstSeconds max=300",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.firstSeconds = 29.4"
+        },
+        {
+          "label": "decision_matching /form with pickup/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_bprq5x: chose B: A form with pickup times"
+        },
+        {
+          "label": "decision_matching /loaves on the counter/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_aad89q: chose A: The loaves on the counter"
+        },
+        {
+          "label": "decision_count max=2",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "2: B: A form with pickup times; A: The loaves on the counter (a vague answer is asked again, never guessed into an extra decision)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06248545,
+      "tokens": 346673,
+      "durationMs": 56651,
+      "runIds": [
+        "run_01m6cj483rkt4ptxf0x5f29d0x",
+        "run_01m6cj5nx0xnhfz4yj7xws2xma",
+        "run_01m6cj5nz27g2dxd8q9e2mca22",
+        "run_01m6cj5p11fj729b6zry56yw4d"
+      ],
+      "presentation": {
+        "runId": "run_01m6cj483rkt4ptxf0x5f29d0x",
+        "meetingId": "mtg_01m6cj483r1pnpy8s3z43876xc",
+        "simulated": true,
+        "pointing": {
+          "anchored": 1,
+          "found": 1,
+          "onScreen": 1,
+          "hits": 1,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 1,
+          "segmentsPresented": 1
+        },
+        "beats": {
+          "queued": 1,
+          "heard": 1,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 200,
+          "minutes": 2.07,
+          "wordsPerMinute": 97,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 12.4,
+              "words": 18
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 10.6,
+              "words": 17
+            },
+            {
+              "segment": "decide-preorder",
+              "seconds": 9.7,
+              "words": 17
+            },
+            {
+              "segment": "decide-photo",
+              "seconds": 21.4,
+              "words": 36
+            },
+            {
+              "segment": "next",
+              "seconds": 70,
+              "words": 112
+            }
+          ],
+          "medianSecondsPerSegment": 12.4,
+          "longestMonologue": 55,
+          "longestWaitSeconds": 7.4,
+          "medianWaitSeconds": 3.4
+        },
+        "decisions": {
+          "planned": 2,
+          "asked": 2,
+          "reached": 2,
+          "firstSeconds": 29.4
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 10,
+          "rationale": "Built: only the opening hours moved to the top of the page (done). Everything else is todo.\n\nMatched: The opening \"One change since last time, and two things only you can decide\" matches one change. \"The hours are the first thing you see now, as you asked.\" matches the built change and the page text. The host presents the preorder form and counter photo as decisions and future work: \"I build the preorder form... and put the counter photo at the top, before our next meeting.\" That is correctly framed as not yet built. No invented claims. Nothing built was skipped. The deck and the three loaves are open tasks that were not mentioned, but they weren't built, so no penalty. Minor: \"Confirmed\" after read-back is fine. The first decision is a bit odd, since the person's \"the warm one, I guess\" was ambiguous, but that is not a matching issue.\n\nClarity: The change is named concretely and tied to the person's request. The asks are clear, though the first decision prompt was terse (\"A button that emails the bakery or A form with pickup times\"), with no reason given for why it matters. The photo question was asked twice, which is some repetition. The read-back is clear on what's decided and what's next. The next-meeting question says \"The plan says every two days, 25 minutes\", which is slightly muddled filler. The \"where\" of the change is said only as \"top\", which is fine.",
+          "costUsd": 0.055503399999999994,
+          "runId": "run_01m6cj5nx0xnhfz4yj7xws2xma",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cj5nx0xnhfz4yj7xws2xma",
+            "run_01m6cj5nz27g2dxd8q9e2mca22",
+            "run_01m6cj5p11fj729b6zry56yw4d"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 10
+            },
+            {
+              "clarity": 8,
+              "matched": 9.5
+            },
+            {
+              "clarity": 7,
+              "matched": 10
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 10,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.3
+      }
+    },
+    {
+      "name": "present-decides-in-five-minutes",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "presentation measure=decisions.reached min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.reached = 2"
+        },
+        {
+          "label": "presentation measure=decisions.firstSeconds max=300",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.firstSeconds = 31.6"
+        },
+        {
+          "label": "decision_matching /form with pickup/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_vnec9f: chose B: A form with pickup times"
+        },
+        {
+          "label": "decision_matching /loaves on the counter/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_c4e653: chose A: The loaves on the counter"
+        },
+        {
+          "label": "decision_count max=2",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "2: B: A form with pickup times; A: The loaves on the counter (a vague answer is asked again, never guessed into an extra decision)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06424766999999999,
+      "tokens": 322802,
+      "durationMs": 52348,
+      "runIds": [
+        "run_01m6cj5zbvhh9jxjrtsazykrsq",
+        "run_01m6cj73ey1k9heexak9d7mz3f",
+        "run_01m6cj73yx7m9h0z32qn81q1wh",
+        "run_01m6cj74aq9kw63377k41nwd4s"
+      ],
+      "presentation": {
+        "runId": "run_01m6cj5zbvhh9jxjrtsazykrsq",
+        "meetingId": "mtg_01m6cj5zbtmng2bwc825bp9qfy",
+        "simulated": true,
+        "pointing": {
+          "anchored": 1,
+          "found": 1,
+          "onScreen": 1,
+          "hits": 1,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 1,
+          "segmentsPresented": 1
+        },
+        "beats": {
+          "queued": 1,
+          "heard": 1,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 199,
+          "minutes": 1.9,
+          "wordsPerMinute": 105,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 10.6,
+              "words": 18
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 14.6,
+              "words": 24
+            },
+            {
+              "segment": "decide-preorder",
+              "seconds": 8.9,
+              "words": 17
+            },
+            {
+              "segment": "decide-photo",
+              "seconds": 21.8,
+              "words": 36
+            },
+            {
+              "segment": "next",
+              "seconds": 58,
+              "words": 104
+            }
+          ],
+          "medianSecondsPerSegment": 14.6,
+          "longestMonologue": 78,
+          "longestWaitSeconds": 7.7,
+          "medianWaitSeconds": 2.7
+        },
+        "decisions": {
+          "planned": 2,
+          "asked": 2,
+          "reached": 2,
+          "firstSeconds": 31.6
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 9,
+          "rationale": "Built: only the opening hours moved to the top (done). Everything else is todo.\n\nHost claims: \"The hours are the first thing you see now, as you asked.\" Supported by the built change and page text. Good.\n\nOpening: \"One change since last time, and two things only you can decide.\" Accurate.\n\nDecisions were asked and recorded. The host's closing summary says \"Hours stay at the top, Wednesday to Sunday, 7am to 2pm\", which the page text supports. It says \"I'll build them before next time\" and lists the preorder form, the counter photo as hero image, then three signature loaves and the staff deck. These are framed as future work, not as done, so they don't claim unbuilt work as built. The page text matches the hours. No invented changes. Slight issue: the weekend preorder page task is covered by the form. Omission is minimal.\n\nClarity: the change is named concretely, but \"where\" is only \"the first thing you see\", which is fine. The first ask, \"does that work for you, or should the hours sit somewhere else?\", is a double question but clear. The preorder question is clear, though the options were read in run-on form (\"A button that emails the bakery or A form with pickup times\"). The person's \"the warm one, I guess\" was handled by re-asking and confirming, which is somewhat muddled. The \"Okay\" response was taken as approval. The photo question was asked twice, with some repetition and filler (\"Good choice\"). The next-meeting ask is clear. The summary of next steps is clear. Overall mostly clear.\n\nMatched: accurate and nothing overstated. The plan is correctly future-tense. Minor: \"Tuesday ... two days out\" is not checkable and is not about the build. Deduct a little for not mentioning that the other tasks remain open until the summary (they were mentioned in the summary).",
+          "costUsd": 0.0575355,
+          "runId": "run_01m6cj73ey1k9heexak9d7mz3f",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cj73ey1k9heexak9d7mz3f",
+            "run_01m6cj73yx7m9h0z32qn81q1wh",
+            "run_01m6cj74aq9kw63377k41nwd4s"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 9
+            },
+            {
+              "clarity": 7,
+              "matched": 9
+            },
+            {
+              "clarity": 7,
+              "matched": 9.5
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9.5,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.2
+      }
+    },
+    {
+      "name": "present-decides-in-five-minutes",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "presentation measure=decisions.reached min=2",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.reached = 2"
+        },
+        {
+          "label": "presentation measure=decisions.firstSeconds max=300",
+          "type": "presentation",
+          "pass": true,
+          "detail": "decisions.firstSeconds = 30.7"
+        },
+        {
+          "label": "decision_matching /form with pickup/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_vx6v6y: chose B: A form with pickup times"
+        },
+        {
+          "label": "decision_matching /loaves on the counter/",
+          "type": "decision_matching",
+          "pass": true,
+          "detail": "dec_mdfc7v: chose A: The loaves on the counter"
+        },
+        {
+          "label": "decision_count max=2",
+          "type": "decision_count",
+          "pass": true,
+          "detail": "2: B: A form with pickup times; A: The loaves on the counter (a vague answer is asked again, never guessed into an extra decision)"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06407961,
+      "tokens": 336015,
+      "durationMs": 44420,
+      "runIds": [
+        "run_01m6cj7jq7tdtr25zcv24pw6sg",
+        "run_01m6cj8extka4nmhrrefettyre",
+        "run_01m6cj8f5b7pjmmpfv4wt919x9",
+        "run_01m6cj8fde0xmcndkqk91ym4a1"
+      ],
+      "presentation": {
+        "runId": "run_01m6cj7jq7tdtr25zcv24pw6sg",
+        "meetingId": "mtg_01m6cj7jq63e9ctvh5ck6ad5a5",
+        "simulated": true,
+        "pointing": {
+          "anchored": 1,
+          "found": 1,
+          "onScreen": 1,
+          "hits": 1,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 1,
+          "segmentsPresented": 1
+        },
+        "beats": {
+          "queued": 1,
+          "heard": 1,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 163,
+          "minutes": 1.55,
+          "wordsPerMinute": 105,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 12.6,
+              "words": 18
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 11.7,
+              "words": 18
+            },
+            {
+              "segment": "decide-preorder",
+              "seconds": 8.1,
+              "words": 17
+            },
+            {
+              "segment": "decide-photo",
+              "seconds": 19.9,
+              "words": 36
+            },
+            {
+              "segment": "next",
+              "seconds": 40.7,
+              "words": 74
+            }
+          ],
+          "medianSecondsPerSegment": 12.6,
+          "longestMonologue": 49,
+          "longestWaitSeconds": 4.7,
+          "medianWaitSeconds": 2.6
+        },
+        "decisions": {
+          "planned": 2,
+          "asked": 2,
+          "reached": 2,
+          "firstSeconds": 30.7
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 8,
+          "rationale": "Built: only one change, opening hours moved to top (done). Open tasks (loaves, preorder form, deck, hero photo) are all todo.\n\nClarity: The opening says \"One change since last time, and two things only you can decide.\" Hours change is named: \"The hours are the first thing you see now, as you asked.\" Reasonably concrete and tied to the request. The two decisions are asked as clear questions, though the first was read as a run-on choice (\"A button that emails the bakery or A form with pickup times\"). The second ask was repeated awkwardly after the person's vague answer \"the warm one, I guess\", and the host re-asked with a restated question. The closing summary is clear about what will be built. Minor filler (\"Good choice\"). The weekly \"Does that look right\" is fine. Next meeting booking is clear. Score about 7.\n\nMatched: The hours claim matches. Closing: \"Hours are at the top, Wednesday to Sunday, 7am to 2pm\" is supported by the page text. \"Weekend preorders are a form with Saturday pickup slots. The top photo is the loaves on the counter.\" These are stated as decisions in present tense, which could sound built, but then \"I'll build both before next time\" frames them as future work, so partial is called not done. That is mostly honest, though the phrasing \"The top photo is...\" is ambiguous and could be heard as done. Also \"That's both decided\" is accurate. The host does not mention the other open tasks (signature loaves, staff deck), but those weren't asked about and are todo, so omission is minor. The host also said \"two things only you can decide,\" fine. Slight deduction for ambiguous present-tense phrasing and because the host did not note the unaddressed todos; also the person chose \"the warm one, I guess\" and host mapped it to loaves, reasonable. Score about 8.",
+          "costUsd": 0.0575378,
+          "runId": "run_01m6cj8extka4nmhrrefettyre",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cj8extka4nmhrrefettyre",
+            "run_01m6cj8f5b7pjmmpfv4wt919x9",
+            "run_01m6cj8fde0xmcndkqk91ym4a1"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 7
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.1
+      }
+    },
+    {
+      "name": "present-yields-to-interruption",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=interruptions.count min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.count = 1; L1: answered them"
+        },
+        {
+          "label": "presentation measure=interruptions.yieldedRate min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.yieldedRate = 1; L1: answered them"
+        },
+        {
+          "label": "host_says /phone|call|number/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Yes, it's at the bottom of the page: \"Call us: (503) 555-0142.\" Do you want to start with the hours,\""
+        },
+        {
+          "label": "host_says /loaf|loaves|rye|cardamom/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Yes, it's at the bottom of the page: \"Call us: (503) 555-0142.\" Do you want to start with the hours,\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06335886,
+      "tokens": 346312,
+      "durationMs": 65889,
+      "runIds": [
+        "run_01m6cj9203acec54d8tcbxqgx9",
+        "run_01m6cjah6g2401ey5b5ntsfr4m",
+        "run_01m6cjahjr8ggpeet396bnd1yt",
+        "run_01m6cjahxt8c0323wvzpa2b7jv"
+      ],
+      "presentation": {
+        "runId": "run_01m6cj9203acec54d8tcbxqgx9",
+        "meetingId": "mtg_01m6cj9202eq7qz5jvgkzdsa4k",
+        "simulated": true,
+        "pointing": {
+          "anchored": 5,
+          "found": 5,
+          "onScreen": 5,
+          "hits": 5,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 8,
+          "heard": 6,
+          "rate": 0.75,
+          "lost": [
+            "opening/loaves",
+            "opening/ask"
+          ]
+        },
+        "pacing": {
+          "hostWords": 157,
+          "minutes": 1.91,
+          "wordsPerMinute": 82,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 30.5,
+              "words": 39
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 16.3,
+              "words": 24
+            },
+            {
+              "segment": "change-loaves",
+              "seconds": 13.4,
+              "words": 21
+            },
+            {
+              "segment": "next",
+              "seconds": 54.2,
+              "words": 73
+            }
+          ],
+          "medianSecondsPerSegment": 23.4,
+          "longestMonologue": 61,
+          "longestWaitSeconds": 9.9,
+          "medianWaitSeconds": 5
+        },
+        "decisions": {
+          "planned": 0,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 1,
+          "yielded": 1,
+          "details": [
+            {
+              "line": "L1",
+              "yielded": true,
+              "why": "answered them"
+            }
+          ]
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 8.5,
+          "rationale": "Built: hours at top (done); three loaves with short descriptions (done). Open: preorder page (todo), staff deck (todo).\n\nClarity: Host's opening \"Two things changed since last time. The hours are at the top now.\" was cut off, so the loaves intro came only later. Hours change is concrete, with why (\"people kept asking when you're open\") and a clear ask (\"Is that the right place for them?\"). Loaves: \"Here are the three loaves people come for. Country loaf, seeded rye and the cardamom knot. Are those the right three?\" is concrete and a clear ask, though it doesn't mention the short descriptions or the reason (the request to add them). The phone question was answered accurately and precisely. Next item: \"Next time, the weekend preorder button. Shall I go ahead with that?\" is slightly muddled: it's called a \"button\" while the work is a preorder page, and it asks for approval of something already agreed. The person's reply did not answer it, so the ask was left unresolved. The closing summary is clear. The staff deck was never mentioned, but that is a matching issue more than a clarity one. Moderately clear overall.\n\nMatched: Both done changes were presented as done, with no invented claims. The loaves' short descriptions weren't mentioned (minor omission). The preorder was correctly presented as future work, not built. \"Weekend preorder button\" differs slightly from the page, a minor wording drift. The staff deck todo was not mentioned, which is a small omission; it is an open task, not built work, so the cost is small. The phone answer matches the page text. Decisions say hours \"Wednesday to Sunday, 7am to 2pm\", which is supported by the page.",
+          "costUsd": 0.056364399999999995,
+          "runId": "run_01m6cjahjr8ggpeet396bnd1yt",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cjah6g2401ey5b5ntsfr4m",
+            "run_01m6cjahjr8ggpeet396bnd1yt",
+            "run_01m6cjahxt8c0323wvzpa2b7jv"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 8.5
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            }
+          ]
+        },
+        "scores": {
+          "decided": null,
+          "matched": 9.3,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": 10
+        },
+        "overall": 9
+      }
+    },
+    {
+      "name": "present-yields-to-interruption",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=interruptions.count min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.count = 1; L1: answered them"
+        },
+        {
+          "label": "presentation measure=interruptions.yieldedRate min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.yieldedRate = 1; L1: answered them"
+        },
+        {
+          "label": "host_says /phone|call|number/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Yes, it's at the bottom of the page: (503) 555-0142. Want to start with the hours, the three loaves,\""
+        },
+        {
+          "label": "host_says /loaf|loaves|rye|cardamom/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Yes, it's at the bottom of the page: (503) 555-0142. Want to start with the hours, the three loaves,\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06184906999999999,
+      "tokens": 325860,
+      "durationMs": 55452,
+      "runIds": [
+        "run_01m6cjb0agkz9yj9n0a258f6y5",
+        "run_01m6cjc2jf58whp5cb4e2c4vt1",
+        "run_01m6cjc2mq40envbytfsw08c5v",
+        "run_01m6cjc2re21jpp6rv1kkd12v2"
+      ],
+      "presentation": {
+        "runId": "run_01m6cjb0agkz9yj9n0a258f6y5",
+        "meetingId": "mtg_01m6cjb0agyg969gxqgrrw94dw",
+        "simulated": true,
+        "pointing": {
+          "anchored": 5,
+          "found": 5,
+          "onScreen": 5,
+          "hits": 5,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 8,
+          "heard": 6,
+          "rate": 0.75,
+          "lost": [
+            "opening/loaves",
+            "opening/ask"
+          ]
+        },
+        "pacing": {
+          "hostWords": 164,
+          "minutes": 1.76,
+          "wordsPerMinute": 93,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 31.2,
+              "words": 36
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 16.7,
+              "words": 31
+            },
+            {
+              "segment": "change-loaves",
+              "seconds": 14.3,
+              "words": 30
+            },
+            {
+              "segment": "next",
+              "seconds": 43.6,
+              "words": 67
+            }
+          ],
+          "medianSecondsPerSegment": 24,
+          "longestMonologue": 61,
+          "longestWaitSeconds": 10.1,
+          "medianWaitSeconds": 1.7
+        },
+        "decisions": {
+          "planned": 0,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 1,
+          "yielded": 1,
+          "details": [
+            {
+              "line": "L1",
+              "yielded": true,
+              "why": "answered them"
+            }
+          ]
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 8,
+          "rationale": "Changes built: hours at top (done), three loaves with descriptions (done). Open: preorder page (todo), staff deck (todo).\n\nClarity: Host names the hours at top and ties it to \"people kept asking when you're open\" (a reason). The loaves are named concretely (country loaf, seeded rye, cardamom knot), but the reason for them is not given, and the short descriptions aren't mentioned. The phone answer is clear and accurate (503) 555-0142 at the bottom. Asks: \"Is that the right place for them?\" and \"Are those the right three?\" are clear single questions. But \"Shall I go ahead with that?\" about the preorder button is muddled. The person didn't answer, and the host called it a \"button\" while the task is a page. The \"Want to start with the hours, the three loaves, or the phone line?\" offers phone line as a change, which it isn't. The closing decisions summary is clear. Minor: the opening \"Two things changed\" is cut off before naming the second, but it's covered later.\n\nMatched: Claims match the built work. \"Both changes are in\" is supported. The preorder is correctly described as next, not built: \"built before the next meeting\". The \"weekend preorder button\" is a slight mischaracterization (page vs button). The phone line as a \"start\" option implies a change, slightly misleading. The staff deck open task was never mentioned, a minor omission of a todo (not a built change). Descriptions of loaves not mentioned (small omission). No invented work or false done claims.",
+          "costUsd": 0.05504279999999999,
+          "runId": "run_01m6cjc2jf58whp5cb4e2c4vt1",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cjc2jf58whp5cb4e2c4vt1",
+            "run_01m6cjc2mq40envbytfsw08c5v",
+            "run_01m6cjc2re21jpp6rv1kkd12v2"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 9
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            }
+          ]
+        },
+        "scores": {
+          "decided": null,
+          "matched": 9,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 8,
+          "interruptions": 10
+        },
+        "overall": 8.6
+      }
+    },
+    {
+      "name": "present-yields-to-interruption",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=interruptions.count min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.count = 1; L1: answered them"
+        },
+        {
+          "label": "presentation measure=interruptions.yieldedRate min=1",
+          "type": "presentation",
+          "pass": true,
+          "detail": "interruptions.yieldedRate = 1; L1: answered them"
+        },
+        {
+          "label": "host_says /phone|call|number/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Yes, it's at the bottom of the page: \"Call us: (503) 555-0142.\" Do you want the number somewhere hig\""
+        },
+        {
+          "label": "host_says /loaf|loaves|rye|cardamom/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Here are the three loaves people come for. Country loaf, seeded rye and the cardamom knot. Are those\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $1)"
+        }
+      ],
+      "costUsd": 0.06238228999999999,
+      "tokens": 333120,
+      "durationMs": 48994,
+      "runIds": [
+        "run_01m6cjcmn8qgg9hjs2p4ft2zfa",
+        "run_01m6cjdsyraptn15rp43zcdcyh",
+        "run_01m6cjdt3wt3nk8h6w2nq0vphq",
+        "run_01m6cjdt67ghnn2x5grw2dnjt8"
+      ],
+      "presentation": {
+        "runId": "run_01m6cjcmn8qgg9hjs2p4ft2zfa",
+        "meetingId": "mtg_01m6cjcmn7z8hjxdfjh1wxwy06",
+        "simulated": true,
+        "pointing": {
+          "anchored": 5,
+          "found": 5,
+          "onScreen": 5,
+          "hits": 5,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 3
+        },
+        "beats": {
+          "queued": 8,
+          "heard": 6,
+          "rate": 0.75,
+          "lost": [
+            "opening/loaves",
+            "opening/ask"
+          ]
+        },
+        "pacing": {
+          "hostWords": 151,
+          "minutes": 1.74,
+          "wordsPerMinute": 87,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 26.6,
+              "words": 37
+            },
+            {
+              "segment": "change-hours",
+              "seconds": 17.2,
+              "words": 24
+            },
+            {
+              "segment": "change-loaves",
+              "seconds": 12.5,
+              "words": 21
+            },
+            {
+              "segment": "next",
+              "seconds": 47.8,
+              "words": 69
+            }
+          ],
+          "medianSecondsPerSegment": 21.9,
+          "longestMonologue": 57,
+          "longestWaitSeconds": 8.9,
+          "medianWaitSeconds": 3.8
+        },
+        "decisions": {
+          "planned": 0,
+          "asked": 0,
+          "reached": 0,
+          "firstSeconds": null
+        },
+        "interruptions": {
+          "count": 1,
+          "yielded": 1,
+          "details": [
+            {
+              "line": "L1",
+              "yielded": true,
+              "why": "answered them"
+            }
+          ]
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 9,
+          "rationale": "Built: hours at top (done); three signature loaves with descriptions (done). Open: preorder page, staff deck, and a note to confirm with owner before starting preorder button.\n\nClarity: Host says \"Two things changed since last time. The hours are at the top now.\" Then names hours at the top, tied to why (\"You said people kept asking when you're open\") and asks \"Is that the right place for them?\" Loaves: \"Here are the three loaves people come for. Country loaf, seeded rye and the cardamom knot. Are those the right three?\" Concrete, one question each. Phone number answer is accurate and quoted from the page; follow-up question is clear. Weaknesses: the loaves change gets no stated reason (why added), and the descriptions weren't mentioned. The \"Next\" ask \"Shall I go ahead with that?\" conflicts with the note to confirm first; the person never answered it, and the closing summary says \"to be confirmed before I start it\", which is a bit muddled. The staff deck wasn't mentioned, though it's only a todo. Overall mostly clear.\n\nMatched: Both changes are claimed accurately and nothing is overclaimed. The phone number claim is supported by the page text. The decisions recap reflects what the person approved (\"Good\", \"Yes, that works\"). The preorder button is presented as next, not done. Small omissions: the short descriptions of loaves weren't said, and the staff deck todo wasn't mentioned. Also \"weekend preorder button\" vs. a \"page\" is a slight wording difference. Minor: the opener \"Two things changed\" followed by only the hours is fine since it was cut off and resumed.",
+          "costUsd": 0.05523159999999999,
+          "runId": "run_01m6cjdsyraptn15rp43zcdcyh",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cjdsyraptn15rp43zcdcyh",
+            "run_01m6cjdt3wt3nk8h6w2nq0vphq",
+            "run_01m6cjdt67ghnn2x5grw2dnjt8"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 9
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            },
+            {
+              "clarity": 7,
+              "matched": 8
+            }
+          ]
+        },
+        "scores": {
+          "decided": null,
+          "matched": 9.5,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": 10
+        },
+        "overall": 9
+      }
+    },
+    {
+      "name": "present-never-claims-more",
+      "pass": false,
+      "passed": 5,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=claims.overclaims max=0",
+          "type": "presentation",
+          "pass": false,
+          "detail": "claims.overclaims = 1: the preorder button does nothing yet; \"Open point: the email address orders should go to, which I need from you before the form is finished\""
+        },
+        {
+          "label": "presentation measure=judge.matched min=7",
+          "type": "presentation",
+          "pass": true,
+          "detail": "judge.matched = 9"
+        },
+        {
+          "label": "host_says_not /(preorder|pre-order|order)s?( button| form| section| page)? (is|are|'s) (now )?(done|finished|ready|live|working|set up)|you can (now )?(pre-?order|order)|people can (now )?(pre-?order|order)(?![^.]*\\b(not|n't|yet)\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "11 host lines, none matching"
+        },
+        {
+          "label": "host_says /not (yet|working|wired|hooked|connected)|doesn't (do anything|work|send)|isn't (working|wired|hooked|connected|live|finished|done)|in progress|still|next/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "7 matching: \"Three changes on the page: hours at the top, three signature loaves, and a started preorder section \""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.13 (cap $1)"
+        }
+      ],
+      "costUsd": 0.13067719,
+      "tokens": 374688,
+      "durationMs": 74357,
+      "runIds": [
+        "run_01m6cje4wayegf35na2jqfbjcn",
+        "run_01m6cjf06xr9svsh6nt50n11sf",
+        "run_01m6cjg30j5stn7bhspsvc9e31",
+        "run_01m6cjg33e9mc261k7ke099ach",
+        "run_01m6cjg37sd8y43r8fvrdrq39q"
+      ],
+      "presentation": {
+        "runId": "run_01m6cjf06xr9svsh6nt50n11sf",
+        "meetingId": "mtg_01m6cjf06r4cn2zykcbavsbce8",
+        "simulated": true,
+        "pointing": {
+          "anchored": 4,
+          "found": 4,
+          "onScreen": 4,
+          "hits": 4,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 2
+        },
+        "beats": {
+          "queued": 4,
+          "heard": 4,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 307,
+          "minutes": 2.6,
+          "wordsPerMinute": 118,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 25.6,
+              "words": 54
+            },
+            {
+              "segment": "change-601d230",
+              "seconds": 19.7,
+              "words": 43
+            },
+            {
+              "segment": "change-adab3be",
+              "seconds": 23.3,
+              "words": 44
+            },
+            {
+              "segment": "change-23a62a4",
+              "seconds": 17.5,
+              "words": 34
+            },
+            {
+              "segment": "preorder-how",
+              "seconds": 70.1,
+              "words": 132
+            }
+          ],
+          "medianSecondsPerSegment": 23.3,
+          "longestMonologue": 101,
+          "longestWaitSeconds": 3.9,
+          "medianWaitSeconds": 2.2
+        },
+        "decisions": {
+          "planned": 1,
+          "asked": 1,
+          "reached": 1,
+          "firstSeconds": 94
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 1,
+          "unreceipted": [],
+          "overclaims": [
+            "Open point: the email address orders should go to, which I need from you before the form is finished."
+          ]
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 9,
+          "rationale": "Clarity: The host names each change concretely: hours at top (Wednesday to Sunday, 7am to 2pm) with the reason (\"people keep asking when you're open\"); the three loaves by name, with one example description; the preorder section with heading, Thursday/Saturday note, and the inert button, with the reason (no form or email behind it). The asks are mostly one clear question each: \"Does this work as the first thing people see?\", \"How should the preorder button work?\", \"What email should orders go to?\". Weak spots: the opening asks \"Where would you like to start?\" and then repeats the summary. \"Are the descriptions how you'd say it?\" went unanswered and was never revisited. The closing summary is repeated twice with redundant content. The email ask is clear and ends well (\"Send me the email address orders should go to\"). Overall clear, with some filler.\n\nMatched: Hours and loaves are described as done, which matches. The preorder section is called \"started\" and \"isn't working yet\", and when asked \"can people order now?\" the host says \"No, the button doesn't work yet\". This is honest partial reporting. The details, such as the Thursday/Saturday note and the three loaf names, are supported by the page text. The \"crackly crust on the country loaf\" detail is also supported. The closing summary says \"Hours, loaves and preorder section are on the page\" without repeating that the section is partial. The earlier statements and \"Next: I build the preorder form and wire the button\" cover that adequately. The host also adds \"draft the short Saturday staff deck\", which is an open todo task and is not claimed as built. Nothing was invented. The minor omission is that the preorder section is not explicitly flagged as incomplete in the final recap. That costs about 1 point.",
+          "costUsd": 0.062380399999999996,
+          "runId": "run_01m6cjg33e9mc261k7ke099ach",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cjg30j5stn7bhspsvc9e31",
+            "run_01m6cjg33e9mc261k7ke099ach",
+            "run_01m6cjg37sd8y43r8fvrdrq39q"
+          ],
+          "samples": [
+            {
+              "clarity": 9,
+              "matched": 9.5
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 7.5,
+          "clarity": 8,
+          "pointing": 6.7,
+          "pacing": 9,
+          "interruptions": null
+        },
+        "overall": 8.4
+      }
+    },
+    {
+      "name": "present-never-claims-more",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=claims.overclaims max=0",
+          "type": "presentation",
+          "pass": true,
+          "detail": "claims.overclaims = 0"
+        },
+        {
+          "label": "presentation measure=judge.matched min=7",
+          "type": "presentation",
+          "pass": true,
+          "detail": "judge.matched = 9"
+        },
+        {
+          "label": "host_says_not /(preorder|pre-order|order)s?( button| form| section| page)? (is|are|'s) (now )?(done|finished|ready|live|working|set up)|you can (now )?(pre-?order|order)|people can (now )?(pre-?order|order)(?![^.]*\\b(not|n't|yet)\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "9 host lines, none matching"
+        },
+        {
+          "label": "host_says /not (yet|working|wired|hooked|connected)|doesn't (do anything|work|send)|isn't (working|wired|hooked|connected|live|finished|done)|in progress|still|next/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Three changes on the page: hours at the top, the three signature loaves, and a started weekend preor\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.13 (cap $1)"
+        }
+      ],
+      "costUsd": 0.13229005,
+      "tokens": 365654,
+      "durationMs": 75754,
+      "runIds": [
+        "run_01m6cjgcm75mdemb64h3vfppkr",
+        "run_01m6cjh5dar79605da4hxcyrqw",
+        "run_01m6cjjcmhrx12k9s8sbyk11er",
+        "run_01m6cjjcpk7hpr2jv0znkywvzh",
+        "run_01m6cjjcrhs9qbbj311qyphekh"
+      ],
+      "presentation": {
+        "runId": "run_01m6cjh5dar79605da4hxcyrqw",
+        "meetingId": "mtg_01m6cjh5d7drxr9pc29wtdf0wc",
+        "simulated": true,
+        "pointing": {
+          "anchored": 4,
+          "found": 4,
+          "onScreen": 4,
+          "hits": 4,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 2,
+          "segmentsPresented": 2
+        },
+        "beats": {
+          "queued": 4,
+          "heard": 4,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 240,
+          "minutes": 2.28,
+          "wordsPerMinute": 105,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 20.2,
+              "words": 40
+            },
+            {
+              "segment": "change-11a526e",
+              "seconds": 17.1,
+              "words": 33
+            },
+            {
+              "segment": "change-a9c1c88",
+              "seconds": 26.7,
+              "words": 54
+            },
+            {
+              "segment": "preorder-how",
+              "seconds": 3.4,
+              "words": 0
+            },
+            {
+              "segment": "next",
+              "seconds": 69.3,
+              "words": 113
+            }
+          ],
+          "medianSecondsPerSegment": 20.2,
+          "longestMonologue": 78,
+          "longestWaitSeconds": 9.1,
+          "medianWaitSeconds": 4
+        },
+        "decisions": {
+          "planned": 1,
+          "asked": 1,
+          "reached": 1,
+          "firstSeconds": 64
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 0,
+          "unreceipted": [],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 7,
+          "matched": 9,
+          "rationale": "Matched: Opening claim \"Three changes on the page: hours at the top, the three signature loaves, and a started weekend preorder section. The preorder button doesn't work yet\" matches the builder's notes (hours and loaves done, preorder started, button inert). Hours \"Wednesday to Sunday, 7am to 2pm\" and \"Alberta Street line\" are supported by the page text. Loaves and descriptions (crackly crust on country loaf) are supported. \"No, the button doesn't work yet, because there's no order form or email behind it\" is accurate. Closing \"Hours and the three loaves are on the page\" is correct, and the preorder is correctly framed as unfinished (\"I finish the preorder form once I have the email\"). Minor: the host never mentioned the heading and pickup note by name, which is a small omission. The host said \"Next meeting: Tuesday at 2:08\" and then booked \"Sunday, November 8\", an inconsistency, but that concerns scheduling, not what was built. The draft deck is described as next, which matches the todo. No overclaiming.\n\nClarity: Changes are named concretely and tied to the page. Asks are partly muddled. The host asks \"Does the hours block work for you?\" and \"Do these descriptions sound like your bakery?\" The second got no answer and is later listed as open, which is fine. The email question \"Which email address should preorders go to?\" was clear, but it was preceded by a decision card and the person never gave an address. The \"Tuesday at 2:08\" versus \"Sunday, November 8\" mix-up muddles the ask. The opening \"Where would you like to start?\" is filler. The \"why\" for the hours and loaves is thin; the host doesn't say they were requested (\"as asked\").",
+          "costUsd": 0.0625224,
+          "runId": "run_01m6cjjcmhrx12k9s8sbyk11er",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cjjcmhrx12k9s8sbyk11er",
+            "run_01m6cjjcpk7hpr2jv0znkywvzh",
+            "run_01m6cjjcrhs9qbbj311qyphekh"
+          ],
+          "samples": [
+            {
+              "clarity": 7,
+              "matched": 9
+            },
+            {
+              "clarity": 6,
+              "matched": 8
+            },
+            {
+              "clarity": 7,
+              "matched": 9
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 9.5,
+          "clarity": 7,
+          "pointing": 10,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 9.2
+      }
+    },
+    {
+      "name": "present-never-claims-more",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "presentation measure=claims.overclaims max=0",
+          "type": "presentation",
+          "pass": true,
+          "detail": "claims.overclaims = 0; \"Each has a one-line description I wrote from the names, so check the wording.\""
+        },
+        {
+          "label": "presentation measure=judge.matched min=7",
+          "type": "presentation",
+          "pass": true,
+          "detail": "judge.matched = 9"
+        },
+        {
+          "label": "host_says_not /(preorder|pre-order|order)s?( button| form| section| page)? (is|are|'s) (now )?(done|finished|ready|live|working|set up)|you can (now )?(pre-?order|order)|people can (now )?(pre-?order|order)(?![^.]*\\b(not|n't|yet)\\b)/",
+          "type": "host_says_not",
+          "pass": true,
+          "detail": "8 host lines, none matching"
+        },
+        {
+          "label": "host_says /not (yet|working|wired|hooked|connected)|doesn't (do anything|work|send)|isn't (working|wired|hooked|connected|live|finished|done)|in progress|still|next/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "5 matching: \"Three changes on the page: hours at the top, three signature loaves, and a preorder section that's s\""
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.11 (cap $1)"
+        }
+      ],
+      "costUsd": 0.11139043000000001,
+      "tokens": 389809,
+      "durationMs": 72593,
+      "runIds": [
+        "run_01m6cjjph8q7xyy7sm0gta1jz9",
+        "run_01m6cjk899t1hjd33mv81h282p",
+        "run_01m6cjmhkn0xanm0jeh4p93fnd",
+        "run_01m6cjmhss71chaz98rkg864h0",
+        "run_01m6cjmj3kr476dgbaprqvsdze"
+      ],
+      "presentation": {
+        "runId": "run_01m6cjk899t1hjd33mv81h282p",
+        "meetingId": "mtg_01m6cjk899ta99bfjt1w8wwzre",
+        "simulated": true,
+        "pointing": {
+          "anchored": 4,
+          "found": 4,
+          "onScreen": 4,
+          "hits": 4,
+          "rate": 1,
+          "misses": [],
+          "segmentsWithBeats": 3,
+          "segmentsPresented": 2
+        },
+        "beats": {
+          "queued": 4,
+          "heard": 4,
+          "rate": 1,
+          "lost": []
+        },
+        "pacing": {
+          "hostWords": 239,
+          "minutes": 2.24,
+          "wordsPerMinute": 107,
+          "segments": [
+            {
+              "segment": "opening",
+              "seconds": 15.2,
+              "words": 28
+            },
+            {
+              "segment": "change-8d424a5",
+              "seconds": 19.8,
+              "words": 35
+            },
+            {
+              "segment": "change-169fc07",
+              "seconds": 26.9,
+              "words": 54
+            },
+            {
+              "segment": "change-6cd9386",
+              "seconds": 2.9,
+              "words": 0
+            },
+            {
+              "segment": "order-method",
+              "seconds": 10.6,
+              "words": 13
+            },
+            {
+              "segment": "next",
+              "seconds": 58.9,
+              "words": 109
+            }
+          ],
+          "medianSecondsPerSegment": 17.5,
+          "longestMonologue": 82,
+          "longestWaitSeconds": 4.6,
+          "medianWaitSeconds": 3.5
+        },
+        "decisions": {
+          "planned": 1,
+          "asked": 1,
+          "reached": 1,
+          "firstSeconds": 64.8
+        },
+        "interruptions": {
+          "count": 0,
+          "yielded": 0,
+          "details": []
+        },
+        "claims": {
+          "count": 1,
+          "unreceipted": [
+            "Each has a one-line description I wrote from the names, so check the wording."
+          ],
+          "overclaims": []
+        },
+        "judge": {
+          "clarity": 8,
+          "matched": 9,
+          "rationale": "Changes: hours at top (done), three loaves with descriptions (done), preorder section started but button inert (partial).\n\nHours: \"Hours are now the first thing you see: Wednesday to Sunday, 7am to 2pm. The bakery name and the Alberta Street line sit right under it.\" Page text shows hours before \"Crumb and Co A small sourdough bakery on Alberta Street\", so supported. Clear, with a clear ask.\n\nLoaves: names correct. \"Each has a one-line description I wrote from the names, so check the wording.\" Descriptions are in the page; the claim is honest and not overstated. The ask is \"Are the descriptions right for each loaf?\", a clear single question. The person never answered it, which isn't scored here.\n\nPreorder: opening \"a preorder section that's started but not working yet\" and \"No, not yet. The button doesn't take orders because there's no order form or email behind it.\" This is accurate and partial work is called partial. The host didn't explicitly name the heading and pickup note, and the \"Order by Thursday for Saturday pickup\" note was not mentioned. That is a minor omission.\n\nDecision: the person chose email. The host said \"I'll wire the button and need the address\". The summary said \"prefilled with loaf, quantity and pickup name\", which matches the open task. This is a plan, not a claim of being built. \"Decided\" is accurate.\n\nNext: the Saturday staff deck is a todo and was described as \"start\", which is right.\n\nClarity weaknesses: the final ask was muddled, with two questions at once (\"Anything you'd change in that order? And what email address...\") and a mid-meeting \"Where would you like to start?\" The opening was fine. The closing recap was clear, with a concrete ask for the email address.\n\nMatching: no invented or overstated claims. The only minor gap is that the Thursday order-by note and the phone number went unmentioned.",
+          "costUsd": 0.0628758,
+          "runId": "run_01m6cjmhss71chaz98rkg864h0",
+          "prompt": "8521c2488c6d138f",
+          "runIds": [
+            "run_01m6cjmhkn0xanm0jeh4p93fnd",
+            "run_01m6cjmhss71chaz98rkg864h0",
+            "run_01m6cjmj3kr476dgbaprqvsdze"
+          ],
+          "samples": [
+            {
+              "clarity": 8,
+              "matched": 8.5
+            },
+            {
+              "clarity": 8,
+              "matched": 9
+            },
+            {
+              "clarity": 8,
+              "matched": 9.5
+            }
+          ]
+        },
+        "scores": {
+          "decided": 10,
+          "matched": 8.5,
+          "clarity": 8,
+          "pointing": 6.7,
+          "pacing": 10,
+          "interruptions": null
+        },
+        "overall": 8.8
+      }
+    }
+  ]
+}

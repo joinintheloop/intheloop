@@ -2,13 +2,18 @@ import type { Server, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { watch } from 'chokidar';
 import { serveSite } from '../builder/screenshot.js';
+import { ORB_CLIENT } from './orb.js';
+import { RING_CLIENT, YOU_TEAL } from './ring.js';
+import { SELECTOR_FOR } from './selector.js';
 
 /**
  * The stage's live preview: the same contained site server the screenshots use, plus
  * - live reload: the page reloads whenever site/ changes (builder edits, live edits);
- * - point mode: click any element to point at it while you talk. The page posts the element's
- *   CSS selector and text to the app window, which attaches it to your next turn;
- * - highlight: the host can point at an element (`show_on_stage` with a selector).
+ * - point mode (on by default in a meeting, #20): a click drops your ring on an element and posts
+ *   its selector and text to the app window, which attaches it to your next turn. Cmd-click uses
+ *   the page, and a click on a choice (`data-inloop="select"`) selects it;
+ * - highlight: the host can point at an element (`show_on_stage` with a selector), drawn as
+ *   Claude's ring (ring.ts).
  */
 export class LivePreview {
   origin = '';
@@ -27,7 +32,7 @@ export class LivePreview {
         handle: (path, _req, res) => {
           if (path === '/__inloop/client.js') {
             res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
-            res.end(CLIENT);
+            res.end(STAGE_CLIENT);
             return true;
           }
           if (path === '/__inloop/events') {
@@ -71,48 +76,228 @@ export class LivePreview {
   }
 }
 
-/** Runs inside the previewed page. Plain JS, no dependencies. */
-const CLIENT = `(() => {
+/**
+ * The loop cursor: a clear circle in the person's colour (their look, #23), with a white halo for
+ * dark pages.
+ */
+export const loopCursorSvg = (color: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="4"/><circle cx="12" cy="12" r="9" fill="${color}" fill-opacity=".08" stroke="${color}" stroke-width="2"/></svg>`;
+export const LOOP_CURSOR_SVG = loopCursorSvg(YOU_TEAL);
+
+/** Things that are themselves interactive, where ⌘-click means "use it". */
+const INTERACTIVE =
+  'a[href],button,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[role=checkbox],[contenteditable=""],[contenteditable=true],[onclick]';
+/** Things meant to be chosen: a click selects them, with no ring (#20). `data-select` is #38's. */
+const SELECT = '[data-inloop="select"],[data-select]';
+
+/**
+ * Runs inside the previewed page. Plain JS, no dependencies. The ring itself is ring.ts.
+ * In point mode a click points (your ring lands, and the app hears what you pointed at); ⌘-click
+ * uses the page; a click on a choice selects it. Hover previews where a point would land.
+ */
+export const STAGE_CLIENT = `${RING_CLIENT}
+${ORB_CLIENT}
+(() => {
+  const R = window.__inloopRing;
+  // Your ring moved: the orb steps beside what you're pointing at (#38).
+  const orbRefresh = () => window.__inloopOrb && window.__inloopOrb.refresh();
+  const embedded = parent !== window;
+  const post = (m) => { if (embedded) parent.postMessage(m, '*'); };
   const es = new EventSource('/__inloop/events');
-  es.addEventListener('reload', () => location.reload());
-  let pointing = false, hovered = null;
+  // In the app, the app reloads the page in a fresh frame and keeps this one up until that has
+  // painted (no blank flash), at the same page, slide and scroll; anywhere else the page reloads
+  // itself.
+  let appReloads = false;
+  es.addEventListener('reload', () => {
+    if (appReloads && embedded)
+      post({ type: 'inloop:reload', x: scrollX, y: scrollY, href: location.pathname + location.search + location.hash });
+    else location.reload();
+  });
+  let pointing = false, meta = false, hints = { first: false, cmd: false }, pinned = null;
+  // The cursor and the ring are in the person's colour, which the window sends with the mode.
+  let you = '${YOU_TEAL}';
+  const cursorSvg = ${JSON.stringify(loopCursorSvg('{c}'))};
+  const cursorFor = (c) => 'url("data:image/svg+xml,' + encodeURIComponent(cursorSvg.split('{c}').join(c)).replace(/'/g, '%27') + '") 12 12, crosshair';
   const style = document.createElement('style');
-  style.textContent = '.__inloop-hover{outline:2px dashed #e0a422!important;outline-offset:2px;cursor:crosshair!important}.__inloop-mark{outline:3px solid #e0a422!important;outline-offset:4px;transition:outline-color .3s}.__inloop-pin{outline:3px solid #e0a422!important;outline-offset:3px;box-shadow:0 0 0 9px rgba(224,164,34,.22)!important}';
-  document.head.appendChild(style);
-  function selectorFor(el) {
-    if (el.id) return '#' + CSS.escape(el.id);
-    const parts = [];
-    while (el && el.nodeType === 1 && el !== document.body && parts.length < 4) {
-      let part = el.tagName.toLowerCase();
-      const cls = [...el.classList].filter(c => !c.startsWith('__inloop')).slice(0, 2);
-      if (cls.length) part += '.' + cls.map(c => CSS.escape(c)).join('.');
-      else if (el.parentElement) {
-        const same = [...el.parentElement.children].filter(c => c.tagName === el.tagName);
-        if (same.length > 1) part += ':nth-of-type(' + (same.indexOf(el) + 1) + ')';
-      }
-      parts.unshift(part);
-      if (el.id) break;
-      el = el.parentElement;
-    }
-    return parts.join(' > ');
-  }
-  document.addEventListener('mouseover', e => {
-    if (!pointing) return;
-    hovered && hovered.classList.remove('__inloop-hover');
-    hovered = e.target; hovered.classList.add('__inloop-hover');
-  }, true);
-  const page = () => (location.pathname.slice(1) || 'index.html') + (/.slides.md$/.test(location.pathname) && /^#d{1,3}$/.test(location.hash) ? location.hash : '');
+  const css = () => 'html.__inloop-point,html.__inloop-point *{cursor:' + cursorFor(you) + '!important}'
+    + 'html.__inloop-point :is(${SELECT}),html.__inloop-point :is(${SELECT}) *{cursor:pointer!important}'
+    + 'html.__inloop-embedded :is(${SELECT}){transition:translate .15s ease,filter .15s ease}'
+    + 'html.__inloop-embedded :is(${SELECT}):hover{translate:0 -1px;filter:drop-shadow(0 6px 10px rgb(0 0 0 / .18))}';
+  style.textContent = css();
+  (document.head || document.documentElement).appendChild(style);
+  const setColor = (c) => {
+    if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c) || c === you) return;
+    you = c;
+    style.textContent = css();
+    R.color(c);
+  };
+  if (embedded) document.documentElement.classList.add('__inloop-embedded');
+  const INTERACTIVE = '${INTERACTIVE}';
+  const SELECT = '${SELECT}';
+  ${SELECTOR_FOR}
+  const query = (s) => { try { return s ? document.querySelector(s) : null; } catch { return null; } };
+  const elOf = (t) => t && t.nodeType === 1 ? t : t && t.parentElement;
+  const page = () => (location.pathname.slice(1) || 'index.html') + (/.slides.md$/.test(location.pathname) && /^#\\d{1,3}$/.test(location.hash) ? location.hash : '');
   const depth = () => { const h = document.documentElement.scrollHeight - innerHeight; return h > 0 ? Math.min(1, scrollY / h) : 0; };
   const label = el => (el.innerText || el.alt || el.getAttribute('aria-label') || '').trim().slice(0, 120);
-  let pinned = null;
-  document.addEventListener('click', e => {
-    if (!pointing) return;
-    e.preventDefault(); e.stopPropagation();
-    const el = e.target;
-    el.classList.remove('__inloop-hover');
-    pinned && pinned.classList.remove('__inloop-pin');
-    pinned = el; el.classList.add('__inloop-pin');
-    parent.postMessage({ type: 'inloop:pointed', selector: selectorFor(el), text: label(el), page: page(), scroll: depth() }, '*');
+  const isMedia = (el) => /^(CANVAS|VIDEO|EMBED|OBJECT|IFRAME)$/.test(el.tagName);
+  /** What a click on t points at: the link or button it's in, else its block (not a word in it). */
+  const pick = (t) => {
+    let el = elOf(t);
+    if (!el) return null;
+    const use = el.closest(INTERACTIVE);
+    if (use) return use;
+    while (el.parentElement && el !== document.body && !isMedia(el) && !/^(IMG|svg)$/.test(el.tagName) && getComputedStyle(el).display === 'inline') el = el.parentElement;
+    return el;
+  };
+  /**
+   * The page itself, a wrapper filling most of it, or a page-wide wrapper of other blocks (a
+   * section's outer div): nothing in particular, so no ring, and a click there clears yours.
+   */
+  const isEmpty = (el) => {
+    if (el === document.body || el === document.documentElement) return true;
+    if (isMedia(el) || el.tagName === 'IMG' || el.matches(INTERACTIVE)) return false;
+    const b = el.getBoundingClientRect();
+    if (b.width * b.height >= 0.8 * innerWidth * innerHeight) return true;
+    return b.width >= innerWidth * 0.95 && [...el.children].some((c) => getComputedStyle(c).display !== 'inline');
+  };
+  /** A link drawn as a button (a filled or bordered box) is pressed, not opened. */
+  const looksLikeButton = (el) => {
+    const s = getComputedStyle(el);
+    const clear = s.backgroundColor === 'transparent' || s.backgroundColor === 'rgba(0, 0, 0, 0)';
+    return !clear || parseFloat(s.borderTopWidth) > 0;
+  };
+  // Where your ring landed, told once per point (not while scrolling), so the captions pick a
+  // side when it lands and hold it until it clears.
+  const reportLow = () => {
+    const r = R.rect('you');
+    post({ type: 'inloop:ring-at', low: Boolean(r) && r.top + r.height / 2 > innerHeight * 2 / 3 });
+  };
+  const unpoint = (tell) => {
+    R.clear('you');
+    pinned = null;
+    if (tell) post({ type: 'inloop:unpointed' });
+    reportLow();
+    orbRefresh();
+  };
+  const point = (el, at) => {
+    R.clear('preview');
+    pinned = el;
+    R.place('you', el, at);
+    post({ type: 'inloop:pointed', selector: selectorFor(el), text: label(el), page: page(), scroll: depth(), ...(at && { at }) });
+    if (hints.first) { hints.first = false; R.hint('Talk about it, or \\u2318-click to use', 7000); }
+    else if (hints.cmd && el.matches(INTERACTIVE)) R.hint(el.matches('a[href]') && !looksLikeButton(el) ? '\\u2318-click to open it' : '\\u2318-click to press it');
+    reportLow();
+    orbRefresh();
+  };
+  let previewTimer = 0;
+  const sync = () => {
+    document.documentElement.classList.toggle('__inloop-point', pointing && !meta);
+    if (!pointing || meta) { clearTimeout(previewTimer); R.clear('preview'); }
+  };
+  const setMeta = (v) => { if (v !== meta) { meta = v; sync(); } };
+  // Pointing swallows the press too, so a click on a field or a drag handle doesn't reach the page.
+  const swallow = (e) => {
+    if (!pointing || e.metaKey || e.button !== 0) return;
+    const t = elOf(e.target);
+    if (!t || t.closest(SELECT)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((type) => addEventListener(type, swallow, true));
+  addEventListener('click', (e) => {
+    const t = elOf(e.target);
+    if (!t) return;
+    const choice = t.closest(SELECT);
+    if (choice) {
+      // The page's own handler selects it; the app tells Claude which one.
+      post({ type: 'inloop:selected', selector: selectorFor(choice), text: label(choice), page: page() });
+      return;
+    }
+    if (e.metaKey) {
+      if (pointing && t.closest(INTERACTIVE)) post({ type: 'inloop:used' });
+      // ⌘-click would open a new tab, which the stage doesn't have: open it here instead.
+      const a = t.closest('a[href]');
+      if (embedded && a) {
+        const u = new URL(a.href, location.href);
+        if (u.origin === location.origin) { e.preventDefault(); location.assign(u.href); }
+      }
+      return;
+    }
+    if (!pointing || e.button !== 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const el = pick(t);
+    if (!el || isEmpty(el)) { if (pinned) unpoint(true); return; }
+    let at;
+    if (isMedia(el)) {
+      const b = el.getBoundingClientRect();
+      at = { x: Math.round(((e.clientX - b.left) / b.width) * 1000) / 1000, y: Math.round(((e.clientY - b.top) / b.height) * 1000) / 1000 };
+    } else if (el === pinned) { unpoint(true); return; }
+    point(el, at);
+  }, true);
+  // Hover: a faint ring previews what a click would point at.
+  addEventListener('mouseover', (e) => {
+    if (!pointing || meta) return;
+    clearTimeout(previewTimer);
+    const t = elOf(e.target);
+    previewTimer = setTimeout(() => {
+      if (!pointing || meta || !t) return;
+      const el = t.closest(SELECT) ? null : pick(t);
+      if (!el || isEmpty(el) || isMedia(el) || el === pinned) R.clear('preview');
+      else if (R.target('preview') !== el) R.place('preview', el);
+    }, 120);
+  }, true);
+  document.documentElement.addEventListener('mouseleave', () => { clearTimeout(previewTimer); R.clear('preview'); });
+  // The meeting's keys (src/app/shared/keys.ts): in a meeting the window owns next and back, the
+  // mic and camera shortcuts, and push-to-talk, so they work the same with focus in here. The
+  // page keeps its own fields and controls: a key in a text field, or Space on a button, is its.
+  let hostKeys = { on: false, ptt: false };
+  const deck = /\\.slides\\.md$/.test(location.pathname);
+  const editing = () => { const a = document.activeElement; return Boolean(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
+  const onControl = () => { const a = document.activeElement; return Boolean(a) && a !== document.body && Boolean(a.closest(INTERACTIVE)); };
+  /** Whether the meeting takes this key; it's forwarded either way when it might be one of its. */
+  // Space held for push-to-talk: its key-up is the meeting's too (a button's Space stays its own).
+  let spaceHeld = false;
+  const claims = (e, phase) => {
+    const c = e.code, m = e.metaKey, other = e.ctrlKey || e.altKey;
+    if (phase === 'up') { const was = c === 'Space' && spaceHeld; if (c === 'Space') spaceHeld = false; return was; }
+    if (c === 'PageUp' || c === 'PageDown') return !m && !other && !e.shiftKey;
+    if (c === 'ArrowLeft' || c === 'ArrowRight') return !other && !e.shiftKey && !editing() && (m || deck);
+    if (c === 'Space') return (spaceHeld = hostKeys.ptt && !m && !other && !editing() && !onControl());
+    if (c === 'KeyD' || c === 'KeyE') return m && !other;
+    if (c === 'KeyC') return m && e.altKey && !e.ctrlKey;
+    return false;
+  };
+  const forward = (e, phase) => {
+    if (!hostKeys.on || e.isComposing) return false;
+    const esc = e.key === 'Escape' && phase === 'down';
+    const take = claims(e, phase);
+    if (!take && !esc) return false;
+    post({ type: 'inloop:key', phase, key: String(e.key).slice(0, 20), code: e.code, metaKey: e.metaKey, ctrlKey: e.ctrlKey, altKey: e.altKey, shiftKey: e.shiftKey, repeat: e.repeat, composing: e.isComposing, editing: editing(), control: onControl(), deck });
+    // Esc still reaches the page (it may close its own menu); the rest are the meeting's alone.
+    if (take) { e.preventDefault(); e.stopImmediatePropagation(); }
+    return true;
+  };
+  // Losing focus mid-hold (the app switched away) lets go of push-to-talk.
+  const letGo = () => { if (hostKeys.on) post({ type: 'inloop:key', phase: 'up', key: ' ', code: 'Space' }); };
+  addEventListener('blur', () => { setMeta(false); letGo(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+  addEventListener('keyup', (e) => { if (e.key === 'Meta') setMeta(false); forward(e, 'up'); }, true);
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Meta') { setMeta(true); return; }
+    if (forward(e, 'down')) return;
+    if (e.key === 'Escape') { post({ type: 'inloop:escape' }); return; }
+    if (e.key !== 'Enter' || e.isComposing || !pointing) return;
+    const a = document.activeElement;
+    if (!a || a === document.body || a.closest(SELECT) || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable) return;
+    if (e.metaKey) {
+      if (a.matches('a[href]') && new URL(a.href, location.href).origin === location.origin) { e.preventDefault(); location.assign(a.href); }
+      return;
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (a === pinned) unpoint(true); else point(a);
   }, true);
   // What the person is looking at, even without a pin: the element under the pointer and how
   // far down the page. Throttled; sent only when it changes.
@@ -123,22 +308,63 @@ const CLIENT = `(() => {
       const el = target && target.nodeType === 1 ? target : null;
       const msg = { type: 'inloop:looking', page: page(), scroll: Math.round(depth() * 20) / 20, ...(el && el !== document.body ? { selector: selectorFor(el), text: label(el).slice(0, 80) } : {}) };
       const key = JSON.stringify(msg);
-      if (key !== lastLook) { lastLook = key; parent.postMessage(msg, '*'); }
+      if (key !== lastLook) { lastLook = key; post(msg); }
     }, 350);
   };
-  document.addEventListener('mousemove', e => look(e.target), { passive: true });
-  addEventListener('scroll', () => look(document.elementFromPoint(innerWidth / 2, innerHeight / 2)), { passive: true });
-  window.addEventListener('message', e => {
+  // The person is moving, scrolling or typing in the page: at most once a second, so the app's
+  // control bar (which never sees the frame's own events) doesn't fade while they're busy here.
+  // "looking" can't stand in for it: it waits for the pointer to stop and skips repeats.
+  let lastActive = 0;
+  const active = () => {
+    const t = Date.now();
+    if (t - lastActive < 1000) return;
+    lastActive = t;
+    post({ type: 'inloop:active' });
+  };
+  addEventListener('mousemove', (e) => { setMeta(e.metaKey); look(e.target); active(); }, { capture: true, passive: true });
+  addEventListener('scroll', () => { look(document.elementFromPoint(innerWidth / 2, innerHeight / 2)); active(); }, { passive: true });
+  addEventListener('keydown', active, { capture: true, passive: true });
+  // Which page this is, so the app restores your point only on the page it was made on (the
+  // frame can follow a link the app doesn't see).
+  post({ type: 'inloop:ready', page: page() });
+  // A navigation inside the page (an anchor, history back, a route change) is told too, so the
+  // app's bar and history and what goes with the next turn follow the page you're on.
+  let lastPage = page();
+  const navigated = () => { const p = page(); if (p !== lastPage) { lastPage = p; post({ type: 'inloop:navigated', page: p }); } };
+  addEventListener('hashchange', navigated);
+  addEventListener('popstate', navigated);
+  const pushState = history.pushState;
+  history.pushState = function (...args) { const r = pushState.apply(this, args); navigated(); return r; };
+  // Painted at least once: the app can let the page before go (no blank frame between them).
+  const painted = () => requestAnimationFrame(() => requestAnimationFrame(() => post({ type: 'inloop:painted' })));
+  if (document.readyState === 'complete') painted();
+  else addEventListener('load', painted, { once: true });
+  addEventListener('message', (e) => {
+    if (e.source !== parent) return;
     const m = e.data || {};
-    if (m.type === 'inloop:clear-pin') { pinned && pinned.classList.remove('__inloop-pin'); pinned = null; }
-    if (m.type === 'inloop:point-mode') {
-      pointing = !!m.on;
-      if (!pointing && hovered) hovered.classList.remove('__inloop-hover');
+    if (m.type === 'inloop:host-keys') hostKeys = { on: Boolean(m.on), ptt: Boolean(m.ptt) };
+    if (m.type === 'inloop:clear-pin') unpoint(false);
+    if (m.type === 'inloop:pin') {
+      const el = query(m.selector);
+      const at = m.at && typeof m.at.x === 'number' && typeof m.at.y === 'number' ? { x: m.at.x, y: m.at.y } : undefined;
+      if (el) { pinned = el; R.place('you', el, at); reportLow(); orbRefresh(); }
     }
+    if (m.type === 'inloop:point-mode') {
+      setColor(m.color);
+      pointing = Boolean(m.on);
+      hints = { first: Boolean(m.hints && m.hints.first), cmd: Boolean(m.hints && m.hints.cmd) };
+      sync();
+    }
+    if (m.type === 'inloop:meta') setMeta(Boolean(m.on));
+    if (m.type === 'inloop:hold-reloads') appReloads = true;
+    if (m.type === 'inloop:scroll' && Number.isFinite(m.x) && Number.isFinite(m.y))
+      scrollTo({ left: m.x, top: m.y, behavior: 'instant' });
+    // The orb presenter's state (#38): validated inside, drawn in its own layer.
+    if (m.type === 'inloop:orb' && window.__inloopOrb) window.__inloopOrb.set(m.state);
     if (m.type === 'inloop:highlight') {
-      document.querySelectorAll('.__inloop-mark').forEach(x => x.classList.remove('__inloop-mark'));
-      const el = m.selector && document.querySelector(m.selector);
-      if (el) { el.classList.add('__inloop-mark'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      const el = query(m.selector);
+      if (el) { R.place('claude', el); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      else R.clear('claude');
     }
   });
 })();`;

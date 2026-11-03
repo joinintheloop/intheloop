@@ -115,11 +115,15 @@ describe('loops as folders (ADR-024)', () => {
     folderLoop(personal, 'event', { 'builder.md': 'My own event loop.' });
     const loops = listLoops({ personal });
     expect(loops.map((l) => l.id)).toEqual([
+      'open',
+      'brand',
       'website',
-      'event',
+      'financial-model',
       'business',
-      'hobby',
+      'event',
       'coaching',
+      'board',
+      'hobby',
       'thesis',
     ]);
     expect(loops.find((l) => l.id === 'event')?.builder).toBe('My own event loop.');
@@ -135,7 +139,7 @@ describe('loops as folders (ADR-024)', () => {
       personal,
       onProblem: (p, e) => problems.push(`${p}: ${e.message}`),
     });
-    expect(loops.length).toBe(5);
+    expect(loops.length).toBe(9);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('broken.json');
   });

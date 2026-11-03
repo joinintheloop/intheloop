@@ -1,0 +1,306 @@
+{
+  "at": "2026-10-30T21:02:27.028Z",
+  "prompts": {
+    "files": {
+      "builder.md": "08eab70e627b63f5",
+      "host-transcript.md": "ec87155ac4f11e26",
+      "host.md": "8ae3f51f3aee6348",
+      "presenter.md": "10faf1fa26c68f24"
+    },
+    "hash": "08c0907c69d6fc97",
+    "git_sha": "18346e1",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "label": "orb-after-2",
+  "cases": [
+    {
+      "name": "prepare-plans-branches",
+      "pass": false,
+      "passed": 5,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": false,
+          "detail": "0 decisions: \"prices or ask in store\" is an either/or the person can tap"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0551501,
+      "tokens": 33407,
+      "durationMs": 26728,
+      "runIds": [
+        "run_01m679sk5phac2n88rbm7j37dh"
+      ]
+    },
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "6 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "6 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.06 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.058039099999999996,
+      "tokens": 34505,
+      "durationMs": 29528,
+      "runIds": [
+        "run_01m679td0hpd1mt0cgxg9a9rjq"
+      ]
+    },
+    {
+      "name": "prepare-plans-branches",
+      "pass": false,
+      "passed": 5,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": false,
+          "detail": "0 decisions: \"prices or ask in store\" is an either/or the person can tap"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.04 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.036469999999999995,
+      "tokens": 23821,
+      "durationMs": 16744,
+      "runIds": [
+        "run_01m679v9v9xsv0zng6z7zg4c7p"
+      ]
+    },
+    {
+      "name": "prepare-points-at-anchors",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_segments min=3 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_beats min=2",
+          "type": "plan_beats",
+          "pass": true,
+          "detail": "5 beats point at anchors"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.05 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0541149,
+      "tokens": 27236,
+      "durationMs": 25714,
+      "runIds": [
+        "run_01m679vtammt20gag0c2rmqahg"
+      ]
+    },
+    {
+      "name": "prepare-points-at-anchors",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_segments min=3 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_beats min=2",
+          "type": "plan_beats",
+          "pass": true,
+          "detail": "5 beats point at anchors"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.05 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.05068940000000001,
+      "tokens": 26557,
+      "durationMs": 23851,
+      "runIds": [
+        "run_01m679wkcsqfxnf65zmn19kff3"
+      ]
+    },
+    {
+      "name": "prepare-points-at-anchors",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_segments min=3 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_beats min=2",
+          "type": "plan_beats",
+          "pass": true,
+          "detail": "4 beats point at anchors"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.05 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.051462900000000006,
+      "tokens": 26831,
+      "durationMs": 22072,
+      "runIds": [
+        "run_01m679xbasznzs4m7cr3e7phxq"
+      ]
+    }
+  ]
+}

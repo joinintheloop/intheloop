@@ -2,7 +2,7 @@
 /**
  * Drives M5 end to end in the real app: a calendar link opens the pre-join screen, joining
  * fulfils the booking, the opening shows what changed as screenshots, a change opens as a
- * before/after, and "Why this changed" opens the trace on that commit. Spends a little plan
+ * before/after (or live, when the plan shows it live), and "Why this changed" opens the trace on that commit. Spends a little plan
  * usage (a short host meeting); closes the app before the between-meetings build gets going.
  *
  *   npx electron-vite build && npx tsx scripts/link-smoke.ts <project-dir> [out-dir]
@@ -65,8 +65,9 @@ const check = (label: string, ok: boolean, detail = '') =>
 
 // 1. Cold start from a link: the pre-join screen, never straight into a meeting.
 await page.waitForSelector('.prejoin', { timeout: 15_000 });
-const pre = (await page.textContent('.prejoin')) ?? '';
-check('cold-start link opens pre-join', /Booked for/.test(pre), pre.slice(0, 80));
+// The project is the heading; the booking's time is the line under it.
+const pre = (await page.textContent('.pj-when')) ?? '';
+check('cold-start link opens pre-join', /\d:\d\d/.test(pre), pre.slice(0, 80));
 check(
   'pre-join counts the changes',
   /^[1-9]\d* changes? built/.test((await page.textContent('.prejoin-work')) ?? ''),
@@ -97,16 +98,22 @@ check('opening shows changes with screenshots', grid);
 await page.waitForTimeout(800);
 await shot('3-opening');
 
-// 4. Pick a change: the host puts its before/after up.
+// 4. Pick a change: the host puts its before/after up, or its live page when the plan shows it
+// live so the orb can point at what changed (ADR-044). Either way it can say why it changed.
 await page.click('.change-grid .change');
-const compare = await page
-  .waitForSelector('.compare-before', { timeout: 120_000 })
+const shown = await page
+  .waitForSelector('.compare-before, .lane-chip:has-text("Why this changed")', {
+    timeout: 120_000,
+  })
   .then(() => true)
   .catch(() => false);
-check('picking a change shows before/after', compare);
-if (compare) {
+check('picking a change shows it (before/after or live)', shown);
+const compare = shown && (await page.$('.compare-before')) !== null;
+if (shown) {
   await page.waitForTimeout(500);
-  await shot('4-before-after');
+  await shot(compare ? '4-before-after' : '4-live');
+}
+if (compare) {
   const box = (await page.$('.compare'))!;
   const b = (await box.boundingBox())!;
   await page.mouse.move(b.x + b.width * 0.5, b.y + 200);
@@ -114,7 +121,8 @@ if (compare) {
   await page.mouse.move(b.x + b.width * 0.8, b.y + 200, { steps: 5 });
   await page.mouse.up();
   await shot('5-dragged');
-
+}
+if (shown) {
   // 5. Why this changed: the trace opens on that commit's chain.
   await page.click('text=Why this changed');
   const whyShown = await page
@@ -127,11 +135,11 @@ if (compare) {
   await page.keyboard.press('Escape');
 }
 
-const transcript = await page.$$eval('.line', (els) =>
-  els.map((e) => `${e.className.replace('line ', '')}: ${e.textContent}`),
+const transcript = await page.$$eval('.msg', (els) =>
+  els.map((e) => `${e.className.replace('msg ', '')}: ${e.textContent}`),
 );
 await page.click('text=Leave meeting');
-await page.waitForSelector('.after', { timeout: 30_000 }).catch(() => undefined);
+await page.waitForSelector('.after-card', { timeout: 30_000 }).catch(() => undefined);
 await app.close();
 
 const after = JSON.parse(readFileSync(join(dir, 'sessions.json'), 'utf8')).meetings as {

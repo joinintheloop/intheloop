@@ -1,0 +1,11 @@
+{
+  "v": 2,
+  "id": "fx-call-leave",
+  "ts": 1793379600000,
+  "from": "phone",
+  "body": {
+    "kind": "call",
+    "method": "phone:leave",
+    "args": []
+  }
+}

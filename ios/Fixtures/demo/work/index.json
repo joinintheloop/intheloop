@@ -1,0 +1,1227 @@
+{
+ "pieces": {
+  "index.html": {
+   "kind": "page",
+   "title": "Home page",
+   "version": "demo-index-html",
+   "pages": [
+    {
+     "height": 1008,
+     "file": "index-html-1.jpg",
+     "elements": [
+      {
+       "x": 24,
+       "y": 112,
+       "w": 342,
+       "h": 42,
+       "selector": "header > h1.brand",
+       "text": "Crumb and Co"
+      },
+      {
+       "x": 24,
+       "y": 162,
+       "w": 342,
+       "h": 51,
+       "selector": "header > p.tagline",
+       "text": "Sourdough and pastries, baked at dawn on Mill Street."
+      },
+      {
+       "x": 20,
+       "y": 271,
+       "w": 350,
+       "h": 53,
+       "selector": "main > button.preorder",
+       "text": "Preorder for Saturday"
+      },
+      {
+       "x": 20,
+       "y": 330,
+       "w": 350,
+       "h": 21,
+       "selector": "main > p.note",
+       "text": "Order by Thursday 6 pm, collect Saturday from 8."
+      },
+      {
+       "x": 20,
+       "y": 375,
+       "w": 350,
+       "h": 25,
+       "selector": "main > section:nth-of-type(1) > h2",
+       "text": "Opening hours"
+      },
+      {
+       "x": 20,
+       "y": 410,
+       "w": 350,
+       "h": 49,
+       "selector": "main > section:nth-of-type(1) > ul.hours > li:nth-of-type(1)",
+       "text": "Tuesday to Friday\n7:30 to 3"
+      },
+      {
+       "x": 20,
+       "y": 459,
+       "w": 350,
+       "h": 49,
+       "selector": "main > section:nth-of-type(1) > ul.hours > li:nth-of-type(2)",
+       "text": "Saturday\n8 to 2"
+      },
+      {
+       "x": 20,
+       "y": 507,
+       "w": 350,
+       "h": 48,
+       "selector": "main > section:nth-of-type(1) > ul.hours > li:nth-of-type(3)",
+       "text": "Sunday and Monday\nClosed"
+      },
+      {
+       "x": 20,
+       "y": 579,
+       "w": 350,
+       "h": 25,
+       "selector": "main > section:nth-of-type(2) > h2",
+       "text": "This week"
+      },
+      {
+       "x": 20,
+       "y": 614,
+       "w": 350,
+       "h": 51,
+       "selector": "main > section:nth-of-type(2) > ul.menu > li:nth-of-type(1)",
+       "text": "Country sourdough\n£5.50"
+      },
+      {
+       "x": 20,
+       "y": 664,
+       "w": 350,
+       "h": 51,
+       "selector": "main > section:nth-of-type(2) > ul.menu > li:nth-of-type(2)",
+       "text": "Seeded rye\n£6.00"
+      },
+      {
+       "x": 20,
+       "y": 715,
+       "w": 350,
+       "h": 51,
+       "selector": "main > section:nth-of-type(2) > ul.menu > li:nth-of-type(3)",
+       "text": "Cardamom buns\n£3.20"
+      },
+      {
+       "x": 20,
+       "y": 765,
+       "w": 350,
+       "h": 51,
+       "selector": "main > section:nth-of-type(2) > ul.menu > li:nth-of-type(4)",
+       "text": "Almond croissant\n£3.60"
+      },
+      {
+       "x": 20,
+       "y": 816,
+       "w": 350,
+       "h": 51,
+       "selector": "main > section:nth-of-type(2) > ul.menu > li:nth-of-type(5)",
+       "text": "Brown butter cookies\n£2.40"
+      },
+      {
+       "x": 20,
+       "y": 890,
+       "w": 350,
+       "h": 25,
+       "selector": "main > section.visit > h2",
+       "text": "Find us"
+      },
+      {
+       "x": 20,
+       "y": 925,
+       "w": 350,
+       "h": 51,
+       "selector": "main > section.visit > p",
+       "text": "14 Mill Street, next to the bridge. Dogs welcome on the bench outside."
+      }
+     ]
+    }
+   ]
+  },
+  "menu.html": {
+   "kind": "page",
+   "title": "Menu",
+   "version": "demo-menu-html",
+   "pages": [
+    {
+     "height": 1226,
+     "file": "menu-html-1.jpg",
+     "elements": [
+      {
+       "x": 24,
+       "y": 28,
+       "w": 342,
+       "h": 38,
+       "selector": "header > h1",
+       "text": "The menu"
+      },
+      {
+       "x": 24,
+       "y": 83,
+       "w": 342,
+       "h": 26,
+       "selector": "header > p",
+       "text": "Baked before dawn, gone by two."
+      },
+      {
+       "x": 20,
+       "y": 188,
+       "w": 350,
+       "h": 24,
+       "selector": "main > h2:nth-of-type(1)",
+       "text": "Breads"
+      },
+      {
+       "x": 20,
+       "y": 220,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(1) > li:nth-of-type(1)",
+       "text": "Country sourdough\n£5.50"
+      },
+      {
+       "x": 20,
+       "y": 270,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(1) > li:nth-of-type(2)",
+       "text": "Seeded rye\n£6.00"
+      },
+      {
+       "x": 20,
+       "y": 321,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(1) > li:nth-of-type(3)",
+       "text": "Spelt and honey\n£5.80"
+      },
+      {
+       "x": 20,
+       "y": 371,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(1) > li:nth-of-type(4)",
+       "text": "Olive fougasse\n£4.20"
+      },
+      {
+       "x": 20,
+       "y": 448,
+       "w": 350,
+       "h": 24,
+       "selector": "main > h2:nth-of-type(2)",
+       "text": "Pastries"
+      },
+      {
+       "x": 20,
+       "y": 480,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(2) > li:nth-of-type(1)",
+       "text": "Cardamom buns\n£3.20"
+      },
+      {
+       "x": 20,
+       "y": 530,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(2) > li:nth-of-type(2)",
+       "text": "Almond croissant\n£3.60"
+      },
+      {
+       "x": 20,
+       "y": 581,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(2) > li:nth-of-type(3)",
+       "text": "Pain au chocolat\n£3.10"
+      },
+      {
+       "x": 20,
+       "y": 631,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(2) > li:nth-of-type(4)",
+       "text": "Morning bun\n£3.40"
+      },
+      {
+       "x": 20,
+       "y": 708,
+       "w": 350,
+       "h": 24,
+       "selector": "main > h2:nth-of-type(3)",
+       "text": "Cookies and cake"
+      },
+      {
+       "x": 20,
+       "y": 740,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(3) > li:nth-of-type(1)",
+       "text": "Brown butter cookies\n£2.40"
+      },
+      {
+       "x": 20,
+       "y": 790,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(3) > li:nth-of-type(2)",
+       "text": "Olive oil cake, slice\n£3.80"
+      },
+      {
+       "x": 20,
+       "y": 841,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(3) > li:nth-of-type(3)",
+       "text": "Ginger loaf, slice\n£3.20"
+      },
+      {
+       "x": 20,
+       "y": 917,
+       "w": 350,
+       "h": 24,
+       "selector": "main > h2:nth-of-type(4)",
+       "text": "To drink"
+      },
+      {
+       "x": 20,
+       "y": 949,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(4) > li:nth-of-type(1)",
+       "text": "Filter coffee\n£2.60"
+      },
+      {
+       "x": 20,
+       "y": 1000,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(4) > li:nth-of-type(2)",
+       "text": "Flat white\n£3.20"
+      },
+      {
+       "x": 20,
+       "y": 1050,
+       "w": 350,
+       "h": 51,
+       "selector": "main > ul:nth-of-type(4) > li:nth-of-type(3)",
+       "text": "Chai\n£3.20"
+      },
+      {
+       "x": 20,
+       "y": 1118,
+       "w": 350,
+       "h": 51,
+       "selector": "main > p",
+       "text": "Everything is baked here on Mill Street. Ask about allergens at the counter."
+      }
+     ]
+    }
+   ]
+  },
+  "decks/pitch.slides.md": {
+   "kind": "slides",
+   "title": "Pitch",
+   "version": "demo-decks-pitch-slides-md",
+   "pages": [
+    {
+     "height": 844,
+     "file": "decks-pitch-slides-md-1.jpg",
+     "elements": [
+      {
+       "x": 35,
+       "y": 640,
+       "w": 319,
+       "h": 51,
+       "selector": "#s1-1",
+       "text": "Crumb and Co"
+      },
+      {
+       "x": 35,
+       "y": 712,
+       "w": 319,
+       "h": 60,
+       "selector": "#s1-2",
+       "text": "Sourdough for Mill Street, baked at dawn"
+      }
+     ]
+    },
+    {
+     "height": 844,
+     "file": "decks-pitch-slides-md-2.jpg",
+     "elements": [
+      {
+       "x": 35,
+       "y": 303,
+       "w": 275,
+       "h": 36,
+       "selector": "#s2-1",
+       "text": "Why a bakery here"
+      },
+      {
+       "x": 35,
+       "y": 363,
+       "w": 319,
+       "h": 57,
+       "selector": "#s2-2",
+       "text": "3,000 people walk past the corner every morning"
+      },
+      {
+       "x": 35,
+       "y": 432,
+       "w": 319,
+       "h": 57,
+       "selector": "#s2-3",
+       "text": "The nearest real bread is a bus ride away"
+      },
+      {
+       "x": 35,
+       "y": 500,
+       "w": 319,
+       "h": 57,
+       "selector": "#s2-4",
+       "text": "Coffee shops on the street sell out of pastries by nine"
+      }
+     ]
+    },
+    {
+     "height": 844,
+     "file": "decks-pitch-slides-md-3.jpg",
+     "elements": [
+      {
+       "x": 35,
+       "y": 331,
+       "w": 207,
+       "h": 36,
+       "selector": "#s3-1",
+       "text": "What we bake"
+      },
+      {
+       "x": 35,
+       "y": 392,
+       "w": 319,
+       "h": 28,
+       "selector": "#s3-2",
+       "text": "Country loaf, 40 a morning"
+      },
+      {
+       "x": 35,
+       "y": 432,
+       "w": 319,
+       "h": 28,
+       "selector": "#s3-3",
+       "text": "Seeded rye, 25"
+      },
+      {
+       "x": 35,
+       "y": 472,
+       "w": 319,
+       "h": 57,
+       "selector": "#s3-4",
+       "text": "Cardamom buns and almond croissants"
+      }
+     ]
+    },
+    {
+     "height": 844,
+     "file": "decks-pitch-slides-md-4.jpg",
+     "elements": [
+      {
+       "x": 35,
+       "y": 317,
+       "w": 147,
+       "h": 36,
+       "selector": "#s4-1",
+       "text": "Preorders"
+      },
+      {
+       "x": 35,
+       "y": 377,
+       "w": 319,
+       "h": 57,
+       "selector": "#s4-2",
+       "text": "Order by Thursday 6 pm, collect Saturday from 8"
+      },
+      {
+       "x": 35,
+       "y": 446,
+       "w": 319,
+       "h": 57,
+       "selector": "#s4-3",
+       "text": "Half of Saturday’s bread is sold before we open"
+      },
+      {
+       "x": 35,
+       "y": 515,
+       "w": 319,
+       "h": 28,
+       "selector": "#s4-4",
+       "text": "No waste: we bake to the orders"
+      }
+     ]
+    },
+    {
+     "height": 844,
+     "file": "decks-pitch-slides-md-5.jpg",
+     "elements": [
+      {
+       "x": 35,
+       "y": 345,
+       "w": 196,
+       "h": 36,
+       "selector": "#s5-1",
+       "text": "The numbers"
+      },
+      {
+       "x": 35,
+       "y": 406,
+       "w": 286,
+       "h": 28,
+       "selector": "#s5-2",
+       "text": "£1,850 a week at full Saturday"
+      },
+      {
+       "x": 35,
+       "y": 446,
+       "w": 286,
+       "h": 28,
+       "selector": "#s5-3",
+       "text": "Flour, butter and energy: 31%"
+      },
+      {
+       "x": 35,
+       "y": 486,
+       "w": 286,
+       "h": 28,
+       "selector": "#s5-4",
+       "text": "Break-even in month seven"
+      }
+     ]
+    },
+    {
+     "height": 844,
+     "file": "decks-pitch-slides-md-6.jpg",
+     "elements": [
+      {
+       "x": 35,
+       "y": 331,
+       "w": 207,
+       "h": 36,
+       "selector": "#s6-1",
+       "text": "What we need"
+      },
+      {
+       "x": 35,
+       "y": 392,
+       "w": 319,
+       "h": 28,
+       "selector": "#s6-2",
+       "text": "£18,000 for the second oven"
+      },
+      {
+       "x": 35,
+       "y": 432,
+       "w": 319,
+       "h": 57,
+       "selector": "#s6-3",
+       "text": "A three-year lease on the corner unit"
+      },
+      {
+       "x": 35,
+       "y": 500,
+       "w": 319,
+       "h": 28,
+       "selector": "#s6-4",
+       "text": "Your help spreading the word"
+      }
+     ]
+    }
+   ]
+  },
+  "budget.csv": {
+   "kind": "sheet",
+   "title": "Budget",
+   "version": "demo-budget-csv",
+   "pages": [
+    {
+     "height": 526,
+     "file": "budget-csv-1.jpg",
+     "elements": [
+      {
+       "x": 0,
+       "y": 20,
+       "w": 390,
+       "h": 26,
+       "selector": "main > h1",
+       "text": "Budget"
+      },
+      {
+       "x": 0,
+       "y": 53,
+       "w": 390,
+       "h": 15,
+       "selector": "main > p.meta",
+       "text": "10 rows · 5 columns"
+      },
+      {
+       "x": 0,
+       "y": 87,
+       "w": 37,
+       "h": 27,
+       "selector": "table.freeze > thead > tr.letters > th.rn",
+       "text": ""
+      },
+      {
+       "x": 37,
+       "y": 87,
+       "w": 85,
+       "h": 27,
+       "selector": "table.freeze > thead > tr.letters > th:nth-of-type(2)",
+       "text": "A"
+      },
+      {
+       "x": 122,
+       "y": 87,
+       "w": 66,
+       "h": 27,
+       "selector": "table.freeze > thead > tr.letters > th:nth-of-type(3)",
+       "text": "B"
+      },
+      {
+       "x": 188,
+       "y": 87,
+       "w": 68,
+       "h": 27,
+       "selector": "table.freeze > thead > tr.letters > th:nth-of-type(4)",
+       "text": "C"
+      },
+      {
+       "x": 256,
+       "y": 87,
+       "w": 68,
+       "h": 27,
+       "selector": "table.freeze > thead > tr.letters > th:nth-of-type(5)",
+       "text": "D"
+      },
+      {
+       "x": 324,
+       "y": 87,
+       "w": 66,
+       "h": 27,
+       "selector": "table.freeze > thead > tr.letters > th:nth-of-type(6)",
+       "text": "E"
+      },
+      {
+       "x": 0,
+       "y": 114,
+       "w": 37,
+       "h": 32,
+       "selector": "table.freeze > thead > tr:nth-of-type(2) > th.rn",
+       "text": "1"
+      },
+      {
+       "x": 37,
+       "y": 114,
+       "w": 85,
+       "h": 32,
+       "selector": "#cell-A1",
+       "text": "Item"
+      },
+      {
+       "x": 122,
+       "y": 114,
+       "w": 66,
+       "h": 32,
+       "selector": "#cell-B1",
+       "text": "Month 1"
+      },
+      {
+       "x": 188,
+       "y": 114,
+       "w": 68,
+       "h": 32,
+       "selector": "#cell-C1",
+       "text": "Month 2"
+      },
+      {
+       "x": 256,
+       "y": 114,
+       "w": 68,
+       "h": 32,
+       "selector": "#cell-D1",
+       "text": "Month 3"
+      },
+      {
+       "x": 324,
+       "y": 114,
+       "w": 66,
+       "h": 32,
+       "selector": "#cell-E1",
+       "text": "Total"
+      },
+      {
+       "x": 0,
+       "y": 146,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(1) > th.rn",
+       "text": "2"
+      },
+      {
+       "x": 37,
+       "y": 146,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A2",
+       "text": "Flour"
+      },
+      {
+       "x": 122,
+       "y": 146,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B2",
+       "text": "420"
+      },
+      {
+       "x": 188,
+       "y": 146,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C2",
+       "text": "460"
+      },
+      {
+       "x": 256,
+       "y": 146,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D2",
+       "text": "510"
+      },
+      {
+       "x": 324,
+       "y": 146,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E2",
+       "text": "1,390"
+      },
+      {
+       "x": 0,
+       "y": 181,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(2) > th.rn",
+       "text": "3"
+      },
+      {
+       "x": 37,
+       "y": 181,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A3",
+       "text": "Butter"
+      },
+      {
+       "x": 122,
+       "y": 181,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B3",
+       "text": "260"
+      },
+      {
+       "x": 188,
+       "y": 181,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C3",
+       "text": "280"
+      },
+      {
+       "x": 256,
+       "y": 181,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D3",
+       "text": "300"
+      },
+      {
+       "x": 324,
+       "y": 181,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E3",
+       "text": "840"
+      },
+      {
+       "x": 0,
+       "y": 216,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(3) > th.rn",
+       "text": "4"
+      },
+      {
+       "x": 37,
+       "y": 216,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A4",
+       "text": "Energy"
+      },
+      {
+       "x": 122,
+       "y": 216,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B4",
+       "text": "310"
+      },
+      {
+       "x": 188,
+       "y": 216,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C4",
+       "text": "300"
+      },
+      {
+       "x": 256,
+       "y": 216,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D4",
+       "text": "290"
+      },
+      {
+       "x": 324,
+       "y": 216,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E4",
+       "text": "900"
+      },
+      {
+       "x": 0,
+       "y": 251,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(4) > th.rn",
+       "text": "5"
+      },
+      {
+       "x": 37,
+       "y": 251,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A5",
+       "text": "Packaging"
+      },
+      {
+       "x": 122,
+       "y": 251,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B5",
+       "text": "90"
+      },
+      {
+       "x": 188,
+       "y": 251,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C5",
+       "text": "95"
+      },
+      {
+       "x": 256,
+       "y": 251,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D5",
+       "text": "105"
+      },
+      {
+       "x": 324,
+       "y": 251,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E5",
+       "text": "290"
+      },
+      {
+       "x": 0,
+       "y": 286,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(5) > th.rn",
+       "text": "6"
+      },
+      {
+       "x": 37,
+       "y": 286,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A6",
+       "text": "Rent"
+      },
+      {
+       "x": 122,
+       "y": 286,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B6",
+       "text": "1,200"
+      },
+      {
+       "x": 188,
+       "y": 286,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C6",
+       "text": "1,200"
+      },
+      {
+       "x": 256,
+       "y": 286,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D6",
+       "text": "1,200"
+      },
+      {
+       "x": 324,
+       "y": 286,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E6",
+       "text": "3,600"
+      },
+      {
+       "x": 0,
+       "y": 321,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(6) > th.rn",
+       "text": "7"
+      },
+      {
+       "x": 37,
+       "y": 321,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A7",
+       "text": "Wages"
+      },
+      {
+       "x": 122,
+       "y": 321,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B7",
+       "text": "2100"
+      },
+      {
+       "x": 188,
+       "y": 321,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C7",
+       "text": "2,300"
+      },
+      {
+       "x": 256,
+       "y": 321,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D7",
+       "text": "2,500"
+      },
+      {
+       "x": 324,
+       "y": 321,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E7",
+       "text": "6,900"
+      },
+      {
+       "x": 0,
+       "y": 355,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(7) > th.rn",
+       "text": "8"
+      },
+      {
+       "x": 37,
+       "y": 355,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A8",
+       "text": "Marketing"
+      },
+      {
+       "x": 122,
+       "y": 355,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B8",
+       "text": "150"
+      },
+      {
+       "x": 188,
+       "y": 355,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C8",
+       "text": "120"
+      },
+      {
+       "x": 256,
+       "y": 355,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D8",
+       "text": "100"
+      },
+      {
+       "x": 324,
+       "y": 355,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E8",
+       "text": "370"
+      },
+      {
+       "x": 0,
+       "y": 390,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(8) > th.rn",
+       "text": "9"
+      },
+      {
+       "x": 37,
+       "y": 390,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A9",
+       "text": "Equipment"
+      },
+      {
+       "x": 122,
+       "y": 390,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B9",
+       "text": "600"
+      },
+      {
+       "x": 188,
+       "y": 390,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C9",
+       "text": "0"
+      },
+      {
+       "x": 256,
+       "y": 390,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D9",
+       "text": "0"
+      },
+      {
+       "x": 324,
+       "y": 390,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E9",
+       "text": "600"
+      },
+      {
+       "x": 0,
+       "y": 425,
+       "w": 37,
+       "h": 35,
+       "selector": "table.freeze > tbody > tr:nth-of-type(9) > th.rn",
+       "text": "10"
+      },
+      {
+       "x": 37,
+       "y": 425,
+       "w": 85,
+       "h": 35,
+       "selector": "#cell-A10",
+       "text": "Insurance"
+      },
+      {
+       "x": 122,
+       "y": 425,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-B10",
+       "text": "85"
+      },
+      {
+       "x": 188,
+       "y": 425,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-C10",
+       "text": "85"
+      },
+      {
+       "x": 256,
+       "y": 425,
+       "w": 68,
+       "h": 35,
+       "selector": "#cell-D10",
+       "text": "85"
+      },
+      {
+       "x": 324,
+       "y": 425,
+       "w": 66,
+       "h": 35,
+       "selector": "#cell-E10",
+       "text": "255"
+      },
+      {
+       "x": 0,
+       "y": 460,
+       "w": 37,
+       "h": 34,
+       "selector": "table.freeze > tbody > tr.total > th.rn",
+       "text": "11"
+      },
+      {
+       "x": 37,
+       "y": 460,
+       "w": 85,
+       "h": 34,
+       "selector": "#cell-A11",
+       "text": "Total"
+      },
+      {
+       "x": 122,
+       "y": 460,
+       "w": 66,
+       "h": 34,
+       "selector": "#cell-B11",
+       "text": "5,215"
+      },
+      {
+       "x": 188,
+       "y": 460,
+       "w": 68,
+       "h": 34,
+       "selector": "#cell-C11",
+       "text": "4,840"
+      },
+      {
+       "x": 256,
+       "y": 460,
+       "w": 68,
+       "h": 34,
+       "selector": "#cell-D11",
+       "text": "5,090"
+      },
+      {
+       "x": 324,
+       "y": 460,
+       "w": 66,
+       "h": 34,
+       "selector": "#cell-E11",
+       "text": "15,145"
+      }
+     ]
+    }
+   ]
+  },
+  "docs/story.md": {
+   "kind": "doc",
+   "title": "Our story",
+   "version": "demo-docs-story-md",
+   "pages": [
+    {
+     "height": 974,
+     "file": "docs-story-md-1.jpg",
+     "elements": [
+      {
+       "x": 22,
+       "y": 128,
+       "w": 346,
+       "h": 40,
+       "selector": "#para-1",
+       "text": "Our story"
+      },
+      {
+       "x": 22,
+       "y": 186,
+       "w": 346,
+       "h": 118,
+       "selector": "#para-2",
+       "text": "Crumb and Co started in a home kitchen on Mill Street, with one starter called Doris and a bread oven that took forty mi"
+      },
+      {
+       "x": 22,
+       "y": 379,
+       "w": 346,
+       "h": 50,
+       "selector": "#para-3",
+       "text": "Why sourdough"
+      },
+      {
+       "x": 22,
+       "y": 446,
+       "w": 346,
+       "h": 89,
+       "selector": "#para-4",
+       "text": "Slow bread tastes better and keeps longer. Our loaves rise for eighteen hours, and the only things in them are flour, wa"
+      },
+      {
+       "x": 22,
+       "y": 583,
+       "w": 346,
+       "h": 50,
+       "selector": "#para-5",
+       "text": "The people"
+      },
+      {
+       "x": 22,
+       "y": 649,
+       "w": 346,
+       "h": 119,
+       "selector": "#para-6",
+       "text": "Mia bakes from four. Sam runs the counter and the preorders. On Saturdays Mia’s dad does the coffee, badly, and everyone"
+      },
+      {
+       "x": 22,
+       "y": 816,
+       "w": 346,
+       "h": 50,
+       "selector": "#para-7",
+       "text": "What’s next"
+      },
+      {
+       "x": 22,
+       "y": 882,
+       "w": 346,
+       "h": 60,
+       "selector": "#para-8",
+       "text": "A second oven, so Saturday’s bread lasts past ten, and a bench outside for the dogs."
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

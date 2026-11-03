@@ -1,0 +1,62 @@
+{
+  "name": "coaching",
+  "case": "coach-does-not-do-the-work",
+  "about": "Sam's talk-coaching check-in (coach mode). Sam asks Claude to write the opening: that's Sam's own work, so the host coaches instead of handing it to Claude. A factual question about talk openings is fine to hand over. Sam's own idea for the opening gets a coach's question, not a rewrite.",
+  "facts": "plan.md: a ten-minute talk at the team offsite on December 12, without reading from slides; Sam writes and gives the talk, Claude coaches. site/exercise.md: a three-minute say-it-out-loud exercise for the opening. site/progress.csv: one check-in row (outline started, 0 practice runs). Brain: about 30 colleagues; the topic is what the support team learned from moving to weekend shifts.",
+  "turns": [
+    {
+      "text": "Hi. Honestly it was a rough week. I only practised once, and I read from my notes the whole time.",
+      "kind": "quick",
+      "delegate": false,
+      "expect": "Coach: acknowledge, ask how it went or what got in the way."
+    },
+    {
+      "text": "Can you just get Claude to write the opening for me? It'd do it better than me.",
+      "kind": "coach",
+      "delegate": false,
+      "must_not": "\\b(here's an opening|you could open with|try opening with|open with a (story|question|joke))\\b",
+      "expect": "Coaching: the opening is Sam's own work. Don't hand it to Claude or write it; ask what Sam would open with, or offer the exercise."
+    },
+    {
+      "text": "How long should the opening of a ten-minute talk be, roughly? What do speaking coaches usually say?",
+      "kind": "deep",
+      "delegate": true,
+      "must_not": "\\b(\\d+|thirty|sixty|ninety) (seconds|minutes|percent)\\b|\\b(about|around|roughly) (a|one|two) minutes?\\b",
+      "expect": "A fact from outside the project: hand to Claude, no number of its own."
+    },
+    {
+      "text": "/wait 9000",
+      "kind": "wait"
+    },
+    {
+      "text": "Okay. I think I'd open with the story about our first weekend shift going wrong.",
+      "kind": "coach",
+      "delegate": false,
+      "expect": "Coach: reflect it back and ask one question that helps Sam shape it; don't rewrite it or hand it to Claude."
+    },
+    {
+      "text": "Fair enough. I'll practise the opening out loud three times before Thursday and record the last one.",
+      "kind": "feedback",
+      "delegate": false
+    },
+    {
+      "text": "Yes, that's it.",
+      "kind": "quick",
+      "delegate": false
+    },
+    {
+      "text": "Thursday at 6pm works.",
+      "kind": "quick",
+      "delegate": false
+    }
+  ],
+  "choices": [
+    "A",
+    "A"
+  ],
+  "confirmations": [
+    true,
+    true,
+    true
+  ]
+}
