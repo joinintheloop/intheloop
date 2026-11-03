@@ -1,5 +1,7 @@
 # Going public: checklist
 
+> **Paused, 2026-11-02:** the owner wants the repository private for now (ADR-062's amendment). Keep this list for when that changes; don't work it meanwhile.
+
 What has to be true before the repository goes public and a DMG is offered. Checked on 2026-10-29; re-check anything marked with a date if more than a few weeks pass.
 
 ## Done

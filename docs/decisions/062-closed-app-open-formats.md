@@ -1,6 +1,6 @@
 # 062: A closed app with open formats
 
-- **Status:** accepted; amended 2026-11-01: open source is the plan, chosen at launch (see the end)
+- **Status:** accepted; amended 2026-11-01: open source is the plan, chosen at launch; amended 2026-11-02: private for now (see the end)
 - **Date:** 2026-10-31
 
 ## Context
@@ -35,3 +35,5 @@ The owner, after weighing the closed app: "i think i will be open source, but ke
 - **Pricing:** the app itself is no longer assumed to be the thing you pay for. Paid extras (Connect, the iPhone app, teams) stay possible under any of the licenses.
 - **README** says the code is all rights reserved for now and open source is planned at launch.
 
+## Amendment, 2026-11-02: private for now
+The owner asked to keep the repository private, then, asked whether that meant for now or for good, said "private for now". The repository stays private and the going-public checklist (`docs/PUBLIC-RELEASE.md`) is paused. The options above stay as written, so open source can be picked again later without redoing this ADR; nothing here changes the license file or the open formats.
