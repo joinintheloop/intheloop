@@ -106,6 +106,12 @@ const SERVICE_METHODS = [
   'projects:create',
   'voice:get',
   'voice:set',
+  // More hosts (ADR-101): Settings › Who hosts.
+  'hosts:get',
+  'hosts:set',
+  'hosts:use',
+  'hosts:key',
+  'hosts:test',
   'meeting:start',
   'meeting:say',
   'meeting:audio',

@@ -2761,6 +2761,9 @@ function mockBridge(args: {
       // The orb is the default (#38); most shots keep the tile so they compare with earlier runs.
       presenter: scenario.startsWith('meeting-orb') ? 'orb' : 'classic',
       host: 'claude-haiku-5-5',
+      ...(scenario === 'hosts-in-use' && {
+        otherHost: { kind: 'gemini', name: 'Gemini', model: 'gemini-3.5-flash-lite' },
+      }),
     }),
     previewClaudeVoice: ok,
     setVoice: async () => ({ listening: 'always', speak: true, talk: true, sttReady: true }),
@@ -2918,6 +2921,37 @@ function mockBridge(args: {
       forgetKey: ok,
       openKeyPage: ok,
     },
+    // More hosts (ADR-101): Gemini set up and hosting in `hosts-in-use`; nothing set up otherwise.
+    hosts: (() => {
+      const inUse = scenario === 'hosts-in-use';
+      const view = {
+        use: inUse ? 'gemini' : 'claude',
+        claudeModel: 'claude-haiku-5-5',
+        gemini: {
+          kind: 'gemini',
+          model: 'gemini-3.5-flash-lite',
+          ready: inUse,
+          needsKey: true,
+          ...(inUse && { keyHint: '…x9Qe', consentAt: '2026-11-03T10:00:00.000Z' }),
+        },
+        openai: {
+          kind: 'openai-compatible',
+          baseUrl: 'https://api.groq.com/openai/v1',
+          preset: 'groq',
+          model: 'llama-3.3-70b-versatile',
+          ready: true,
+          needsKey: true,
+          keyHint: '…7Kd2',
+        },
+      };
+      return {
+        get: async () => view,
+        set: async () => view,
+        use: async () => view,
+        key: async () => view,
+        test: async () => ({ ok: true, firstWordsMs: 640, totalMs: 900, reply: 'Hello there!' }),
+      };
+    })(),
     app: {
       checks: async () => ({ git: true }),
       installTools: ok,
@@ -3495,6 +3529,34 @@ const STEPS: Step[] = [
   // A failed read is not an empty profile: nothing to save over it (Codex 10).
   { name: 'about-me-failed', scenario: 'about-failed', go: [SETTINGS] },
   { name: 'account-sheet', scenario: 'home-ready', go: [SETTINGS, '[data-pane="account"]'] },
+  // More hosts (ADR-101): collapsed under Who hosts, Gemini open with no key, an
+  // OpenAI-compatible server (Groq) open and tested, and Gemini hosting.
+  {
+    name: 'hosts-gemini',
+    scenario: 'home-ready',
+    go: [SETTINGS, '[data-pane="account"]', '.more-hosts > .ob-disclose'],
+    scroll: '.settings-body',
+  },
+  {
+    name: 'hosts-openai',
+    scenario: 'home-ready',
+    go: [
+      SETTINGS,
+      '[data-pane="account"]',
+      '.more-hosts > .ob-disclose',
+      '.host-card:first-child .host-card-head',
+      '.host-card:last-child .host-card-head',
+      '.host-card:last-child .host-actions button.quiet',
+    ],
+    scroll: '.settings-body',
+    dark: true,
+  },
+  {
+    name: 'hosts-in-use',
+    scenario: 'hosts-in-use',
+    go: [SETTINGS, '[data-pane="account"]', '.more-hosts > .ob-disclose'],
+    scroll: '.settings-body',
+  },
   {
     name: 'about-me-edit',
     scenario: 'home-ready',

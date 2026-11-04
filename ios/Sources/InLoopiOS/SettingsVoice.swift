@@ -104,7 +104,9 @@ struct VoiceSettingsView: View {
 
 /// You › Who hosts (ADR-076): which Claude hosts meetings, Haiku (fast, the default) or Sonnet
 /// (slower, sharper), as `voice:set`'s `host`. The Mac reads it when a meeting starts, on the Mac
-/// or on this iPhone, so a change applies from the next meeting.
+/// or on this iPhone, so a change applies from the next meeting. Another host set up on the Mac
+/// (ADR-101: Gemini, an OpenAI-compatible server) comes as one more choice in `hosts`; keys and
+/// setting one up stay on the Mac.
 struct HostSettingsView: View {
     @Environment(AppModel.self) private var model
 
@@ -126,7 +128,7 @@ struct HostSettingsView: View {
                 } header: {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("The Claude that runs your meetings, on this iPhone and on \(model.macName). It applies from your next meeting.")
+                            Text("Who runs your meetings, on this iPhone and on \(model.macName). It applies from your next meeting. Other hosts are set up in Settings on \(model.macName).")
                                 .font(.subheadline).foregroundStyle(Theme.ink2).textCase(nil)
                                 .fixedSize(horizontal: false, vertical: true)
                             if model.edits.pending(PhoneMethod.voiceSet) { WaitingMark(label: false) }

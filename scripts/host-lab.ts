@@ -6,7 +6,8 @@
  *       Opus writes scenarios (persona, goals, beats that probe known failure modes) over the
  *       eval cases, into evals/host-lab/scenarios/ (synthetic, committed; a third of them holdout).
  *   npx tsx scripts/host-lab.ts run --name <label> [--provider claude-haiku|claude-sonnet|
- *       claude-opus|gemini-text[:<model>]] [--prompt <file>|--prompt-hash <h>|--champion]
+ *       claude-opus|gemini-text[:<model>]|openai:<model>] [--prompt <file>|--prompt-hash <h>|
+ *       --champion]
  *       [--split train|holdout|all] [--repeat 1] [--jobs 4] [--worker real|fake:4000] [scenario ...]
  *       Runs every scenario (each meeting in its own process), judges each, saves the run.
  *   npx tsx scripts/host-lab.ts compare [run ...]          the table (default: the last 8 runs)

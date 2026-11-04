@@ -54,6 +54,13 @@ const api: InLoopApi = {
   getVoice: () => ipcRenderer.invoke('voice:get'),
   setVoice: (v) => ipcRenderer.invoke('voice:set', v),
   previewClaudeVoice: (id) => ipcRenderer.invoke('voice:preview', id),
+  hosts: {
+    get: () => ipcRenderer.invoke('hosts:get'),
+    set: (change) => ipcRenderer.invoke('hosts:set', change),
+    use: (choice) => ipcRenderer.invoke('hosts:use', choice),
+    key: (change) => ipcRenderer.invoke('hosts:key', change),
+    test: (what) => ipcRenderer.invoke('hosts:test', what),
+  },
   startMeeting: (project, bookingId, talk, opts) =>
     opts
       ? ipcRenderer.invoke('meeting:start', project, bookingId, talk, opts)

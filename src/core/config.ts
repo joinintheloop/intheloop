@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { DEFAULT_APPEARANCE, toAppearance } from './appearance.js';
 import { DEFAULT_HOST_MODEL } from './host-model.js';
+import { HOST_KINDS } from './hosts.js';
 
 const EffortSchema = z.enum(['low', 'medium', 'high', 'xhigh', 'max']);
 
@@ -133,6 +134,35 @@ export const ConfigSchema = z.object({
       worker: z.string().default('claude-sonnet-5-5'),
     })
     .prefault({}),
+  /**
+   * Who hosts meetings when it isn't Claude (ADR-101): Gemini or an OpenAI-compatible server, on
+   * the person's own key (kept in the Keychain, never here). `use` is Claude unless they turned
+   * another one on in Settings › Who hosts › More hosts and agreed to what leaves the Mac; the
+   * agreement is `consentFor`, which names the notice's version and where the words go, so a
+   * new server or a new notice asks again. Absent: Claude, as before.
+   */
+  hosts: z
+    .object({
+      use: z.enum(HOST_KINDS).default('claude'),
+      gemini: z
+        .object({
+          model: z.string().max(100).optional(),
+          consentAt: z.string().max(40).optional(),
+          consentFor: z.string().max(400).optional(),
+        })
+        .prefault({}),
+      openai: z
+        .object({
+          baseUrl: z.string().max(300).optional(),
+          model: z.string().max(100).optional(),
+          consentAt: z.string().max(40).optional(),
+          consentFor: z.string().max(400).optional(),
+        })
+        .prefault({}),
+    })
+    .prefault({})
+    // A hand-edited block that doesn't parse is Claude, not a broken app.
+    .catch({ use: 'claude', gemini: {}, openai: {} }),
   effort: z
     .object({
       builder: EffortSchema.default('high'),

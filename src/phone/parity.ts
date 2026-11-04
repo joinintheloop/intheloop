@@ -584,9 +584,19 @@ export class PhoneParity {
         naturalReady: voice.naturalReady,
         voices: CLAUDE_VOICES.map((v) => ({ id: v.id, name: v.name, blurb: v.blurb })),
         // ADR-076: which model hosts, and the choices. A phone shows the choice only when
-        // `hosts` is here, so it never sends `host` to a Mac that doesn't know it.
-        host: clip(voice.host, 40),
-        hosts: HOST_MODELS.map((m) => ({ id: m.id, name: m.name, blurb: m.blurb })),
+        // `hosts` is here, so it never sends `host` to a Mac that doesn't know it. Another host
+        // set up and agreed to on the Mac (ADR-101) is one more choice, in use or not: an older phone
+        // shows it as it shows any choice, and picking a Claude goes back to Claude. Keys and
+        // setting one up stay on the Mac.
+        host: voice.otherHost ? voice.otherHost.kind : clip(voice.host, 40),
+        hosts: [
+          ...HOST_MODELS.map((m) => ({ id: m.id, name: m.name, blurb: m.blurb })),
+          ...(voice.otherHosts ?? []).map((h) => ({
+            id: h.kind,
+            name: clip(h.name, 40),
+            blurb: clip(`${h.model}, on your own key. Set up on the Mac.`, 80),
+          })),
+        ],
       },
       // The list only: pairing codes and approvals stay on the Mac.
       phones: (phones?.phones ?? []).slice(0, 20).map(
@@ -1066,7 +1076,12 @@ const VoicePatch = z
     speak: z.boolean().optional(),
     talk: z.boolean().optional(),
     claude: z.enum(CLAUDE_VOICES.map((v) => v.id) as [string, ...string[]]).optional(),
-    host: z.enum(HOST_MODELS.map((m) => m.id) as [string, ...string[]]).optional(),
+    host: z
+      .enum(['gemini', 'openai-compatible', ...HOST_MODELS.map((m) => m.id)] as [
+        string,
+        ...string[],
+      ])
+      .optional(),
   })
   .strict();
 

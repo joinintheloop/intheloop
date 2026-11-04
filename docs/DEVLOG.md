@@ -832,3 +832,21 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** Haiku 5.13, Sonnet 5.31, Gemini Flash-Lite 4.50 overall (train split, one meeting each; `docs/brain/research/2026-11-03-host-lab-first-night.md`). Two prompt rounds, both rejected. About 14% of the week's plan window; Google Cloud $0.00.
 
 **Next:** run `improve` with three repeats at two meetings a time; compare Sonnet and Haiku the same way before touching the default host.
+
+## 2026-11-03: More hosts, on your own key
+
+**Built:**
+- Claude (Haiku) stays the host that needs nothing set up. Under Settings › Account › Who hosts, a collapsed More hosts area now offers Gemini or any OpenAI-compatible server (OpenAI, OpenRouter, Groq, Mistral, Ollama, LM Studio) on the person's own key (ADR-101).
+- One new host adapter for every OpenAI-compatible server: streamed Chat Completions with tool calls, plain fetch, no new library.
+- Each choice says what leaves the Mac before it can be turned on; the agreement is recorded with the server it was for, and checked at every meeting. Keys live only in the Keychain. A Test button times the first words.
+- The iPhone shows the Mac's other host as one more choice; keys stay on the Mac.
+
+**Broke:**
+- The free Gemini key's `gemini-3.5-flash` allows 20 requests a day (the 429 names `GenerateRequestsPerDayPerProjectPerModel-FreeTier=20`); a meeting needs more, so Settings now suggests flash-lite first.
+- The one live lab meeting through Gemini's OpenAI endpoint (`run_01m6jnnzxmvhzbty89x92sxhxb`): the first request worked (200 in 2.7 s), then the free tier's 429s, shared with another lab run on the same key, handed it to Claude after two failures, as designed.
+
+**Learned:** Google's OpenAI endpoint answers a bad key with a 400, not a 401; the adapter now reads the message too (`plainError`, tested).
+
+**Numbers:** one lab meeting, about $1 of plan; Google Cloud $0.00.
+
+**Next:** a clean bench of the OpenAI-compatible host when the free tier isn't shared with a running lab.

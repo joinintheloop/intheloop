@@ -1,5 +1,6 @@
 import type { SDKMessage, SdkMcpToolDefinition } from '@anthropic-ai/claude-agent-sdk';
 import type { Config } from '../config.js';
+import { DEFAULT_GEMINI_MODEL, HOST_NOTICE_VERSION, hostOrigin, isLocalUrl } from '../hosts.js';
 import type { ProjectStore } from '../project/store.js';
 import type { RunMeta, RunOutcome } from '../runtime/claude.js';
 import type { TraceWriter } from '../trace/writer.js';
@@ -14,14 +15,21 @@ import type { InboxItem, InboxReader } from './inbox.js';
  *
  * - `claude` is the Claude Agent SDK host the app has always had, unchanged; it runs its tools as
  *   an in-process MCP server behind the PreToolUse guard.
- * - `gemini-text` (test loops only) and `gemini-live` (the bench only) run the same tools through
- *   `ToolDispatcher`, which calls the same guard and writes the same trace events.
+ * - `gemini-text` and `openai-compatible` (ADR-101) run on a test loop, or on any loop the person
+ *   set them up for in Settings with their own key; `gemini-live` is the bench only. They run the
+ *   same tools through `ToolDispatcher`, which calls the same guard and writes the same trace
+ *   events.
  *
  * A third-party provider that fails twice in a meeting hands the rest of it to Claude, which picks
  * up the same meeting: the state never left the session, so nothing has to be rebuilt.
  */
 
-export const HOST_PROVIDERS = ['claude', 'gemini-text', 'gemini-live'] as const;
+export const HOST_PROVIDERS = [
+  'claude',
+  'gemini-text',
+  'gemini-live',
+  'openai-compatible',
+] as const;
 export type HostProviderId = (typeof HOST_PROVIDERS)[number];
 
 /** Gemini's text model for hosting (research 2026-11-02-host-comparison): what its free tier sustains. */
@@ -135,6 +143,11 @@ export interface HostRunRequest {
   takeover?: { from: HostProviderId; inputs: string[] };
   /** The loop is a test loop: synthetic, so a third-party host may see it. */
   testLoop: boolean;
+  /**
+   * The person set this host up in Settings with their own key and agreed to what leaves the
+   * Mac (ADR-101), so it may host a real loop.
+   */
+  consented?: boolean;
   onHandle?: (h: HostSessionHandle) => void;
   /** The Claude provider only: every raw SDK message (the bench's old hook). */
   onSdkMessage?: (m: SDKMessage) => void;
@@ -149,7 +162,7 @@ export interface HostRunResult {
 export interface HostProvider {
   readonly id: HostProviderId;
   readonly model: string;
-  /** Not Claude: only ever sees synthetic or test loops (ADR-097). */
+  /** Not Claude: sees only this loop, and only a test loop or one the person agreed to (ADR-101). */
   readonly thirdParty: boolean;
   run(req: HostRunRequest): Promise<HostRunResult>;
 }
@@ -253,23 +266,78 @@ export interface ProviderChoice {
   model?: string;
   /** Asked for a third-party host but not allowed it here: why (it's Claude instead). */
   refused?: string;
-  /** Where the request came from. */
-  from: 'default' | 'env' | 'loop' | 'caller';
+  /** An OpenAI-compatible server's base URL. */
+  baseUrl?: string;
+  /** Where the request came from: `settings` is the person's own choice (ADR-101). */
+  from: 'default' | 'env' | 'loop' | 'caller' | 'settings';
+  /** Chosen from Settings, with the person's agreement on record. */
+  consented?: boolean;
 }
 
 /**
- * Which host a meeting gets. Claude unless a third-party host is asked for, by the loop's
- * developer setting (`project.json` `dev.hostProvider`) or `INLOOP_HOST_PROVIDER` for bench and
- * smoke runs, AND the loop is marked a test loop (`dev.testLoop`): the Gemini key is on the free
- * tier, where Google may use what it's sent, so it only ever sees synthetic meetings (ADR-097).
+ * What the person agreed to, as a string to compare (ADR-101): the notice's version and where
+ * the words go. A new server, or a new notice, needs a new agreement; a new model on the same
+ * server doesn't.
+ */
+export function consentKey(kind: 'gemini' | 'openai-compatible', baseUrl?: string): string {
+  if (kind === 'gemini') return `v${HOST_NOTICE_VERSION}:gemini`;
+  return `v${HOST_NOTICE_VERSION}:openai-compatible:${isLocalUrl(baseUrl) ? 'local:' : ''}${hostOrigin(baseUrl) ?? ''}`;
+}
+
+/**
+ * The host the person turned on in Settings, if it's usable: their agreement is on record for
+ * these settings. Undefined means Claude. Why not, when it's turned on but can't be used.
+ */
+export function settingsHost(
+  config: Pick<Config, 'hosts'>,
+):
+  | { id: 'gemini-text' | 'openai-compatible'; model: string; baseUrl?: string }
+  | { problem: string }
+  | undefined {
+  const h = config.hosts;
+  if (!h || h.use === 'claude') return undefined;
+  if (h.use === 'gemini') {
+    if (h.gemini.consentFor !== consentKey('gemini'))
+      return { problem: 'Gemini is turned on, but what leaves the Mac needs agreeing to again' };
+    return { id: 'gemini-text', model: h.gemini.model || DEFAULT_GEMINI_MODEL };
+  }
+  const baseUrl = h.openai.baseUrl;
+  if (!baseUrl || !h.openai.model)
+    return { problem: 'the OpenAI-compatible host has no address or model' };
+  if (h.openai.consentFor !== consentKey('openai-compatible', baseUrl))
+    return {
+      problem: 'the OpenAI-compatible host changed: what leaves the Mac needs agreeing to again',
+    };
+  return { id: 'openai-compatible', model: h.openai.model, baseUrl };
+}
+
+/**
+ * Which host a meeting gets. Claude unless another host is asked for:
+ * - by the loop's developer setting (`project.json` `dev.hostProvider`) or `INLOOP_HOST_PROVIDER`
+ *   for bench and smoke runs, AND the loop is marked a test loop (`dev.testLoop`): the bench's
+ *   Gemini key is on the free tier, where Google may use what it's sent, so it only ever sees
+ *   synthetic meetings (ADR-097);
+ * - or by the person in Settings › Who hosts › More hosts, on their own key, with their agreement
+ *   to what leaves the Mac on record (ADR-101). That host may see any loop of theirs that isn't
+ *   shared, and still only that loop's files.
  * Gemini Live is never chosen here: it's a bench experiment until its numbers earn a place.
  */
 export function chooseHostProvider(
   store: Pick<ProjectStore, 'dev'>,
   env: NodeJS.ProcessEnv = process.env,
-  opts: { shared?: boolean; requested?: HostProviderId } = {},
+  opts: { shared?: boolean; requested?: HostProviderId; config?: Pick<Config, 'hosts'> } = {},
 ): ProviderChoice {
   const dev = store.dev();
+  // The person's own choice, when nothing for the bench asks for another.
+  if (!opts.requested && !env.INLOOP_HOST_PROVIDER?.trim() && !dev.hostProvider && opts.config) {
+    const s = settingsHost(opts.config);
+    if (s && 'problem' in s) return { id: 'claude', refused: s.problem, from: 'settings' };
+    if (s) {
+      if (opts.shared)
+        return { id: 'claude', refused: 'a shared loop has other people in it', from: 'settings' };
+      return { ...s, from: 'settings', consented: true };
+    }
+  }
   const raw = opts.requested ?? env.INLOOP_HOST_PROVIDER?.trim() ?? dev.hostProvider;
   const from: ProviderChoice['from'] = opts.requested
     ? 'caller'
@@ -285,7 +353,9 @@ export function chooseHostProvider(
         ? 'gemini-text'
         : raw === 'gemini-live'
           ? 'gemini-live'
-          : undefined;
+          : raw === 'openai' || raw === 'openai-compatible'
+            ? 'openai-compatible'
+            : undefined;
   if (!id) return { id: 'claude', refused: `no host provider "${raw}"`, from };
   if (id === 'claude') return { id, from };
   if (id === 'gemini-live' && from !== 'caller')
@@ -300,8 +370,23 @@ export function chooseHostProvider(
   const model =
     env.INLOOP_HOST_MODEL?.trim() ||
     dev.hostModel ||
-    (id === 'gemini-live' ? DEFAULT_GEMINI_LIVE_MODEL : DEFAULT_GEMINI_TEXT_MODEL);
-  return { id, model, from };
+    (id === 'gemini-live'
+      ? DEFAULT_GEMINI_LIVE_MODEL
+      : id === 'openai-compatible'
+        ? (opts.config?.hosts?.openai.model ?? '')
+        : DEFAULT_GEMINI_TEXT_MODEL);
+  const baseUrl =
+    id === 'openai-compatible'
+      ? env.INLOOP_OPENAI_BASE_URL?.trim() || opts.config?.hosts?.openai.baseUrl
+      : undefined;
+  // A provider the caller made has its own; one made here needs both.
+  if (id === 'openai-compatible' && from !== 'caller' && (!model || !baseUrl))
+    return {
+      id: 'claude',
+      refused: 'an OpenAI-compatible host needs a base URL and a model',
+      from,
+    };
+  return { id, model, ...(baseUrl && { baseUrl }), from };
 }
 
 // ── the slimmed tools a third-party host gets ────────────────────────────────────────────────

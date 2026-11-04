@@ -8,7 +8,8 @@
  *   npx tsx scripts/host-bench.ts compare scratch/host-bench/a.json scratch/host-bench/b.json ...
  *   npx tsx scripts/host-bench.ts set --name after [--worker fake:3000|fake:fail|real|none]
  *       [--prompt-file <host.md>] [--set evals/host-bench/set] [--repeat 1] [meeting ...]
- *       [--provider claude-haiku|claude-sonnet|gemini-text|gemini-live] [--gemini-model <m>]
+ *       [--provider claude-haiku|claude-sonnet|gemini-text|gemini-live|openai:<model>]
+ *       [--gemini-model <m>]
  *       [--live-model <m>] [--live-input audio|text] [--rpm 15]
  *   npx tsx scripts/host-bench.ts set-compare scratch/host-bench/a.json b.json ...
  *   npx tsx scripts/host-bench.ts set-judge scratch/host-bench/a.json   (judge a saved run again)

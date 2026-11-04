@@ -108,6 +108,13 @@ let bridgeScript = """
     getVoice: () => call('voice:get'),
     setVoice: (v) => call('voice:set', v),
     previewClaudeVoice: (id) => call('voice:preview', id),
+    hosts: {
+      get: () => call('hosts:get'),
+      set: (change) => call('hosts:set', change),
+      use: (choice) => call('hosts:use', choice),
+      key: (change) => call('hosts:key', change),
+      test: (what) => call('hosts:test', what),
+    },
     startMeeting: (p, b, talk, opts) =>
       opts ? call('meeting:start', p, b, talk, opts) : call('meeting:start', p, b, talk),
     sharing: {

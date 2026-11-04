@@ -1,3 +1,4 @@
+import type { HostTestResult } from '../../hosts.js';
 import { promptManifest } from '../../trace/prompt-version.js';
 import { APP_VERSION } from '../../version.js';
 import {
@@ -25,6 +26,7 @@ import {
   THIRD_PARTY_NOTE_HASH,
   thirdPartyText,
 } from './gemini.js';
+import { probe } from './openai-compat.js';
 import { ToolDispatcher } from './tool-dispatch.js';
 
 export interface GeminiPart {
@@ -82,8 +84,9 @@ const BAD_FINISH = new Set([
  * tools run through `ToolDispatcher`, the words streamed to the meeting as they come, so the
  * channel, stage, captions, plain speech and background jobs work as they do for Claude.
  *
- * Test loops only (the session refuses any other, and so does this). A request with no words and
- * no tool call within `noOutputMs`, an HTTP error, or a broken turn is a failure; the first is
+ * A test loop, or any loop once the person set Gemini up in Settings with their own key and agreed
+ * to what leaves the Mac (ADR-101; the session checks, and so does this). A request with no words
+ * and no tool call within `noOutputMs`, an HTTP error, or a broken turn is a failure; the first is
  * tried once more, the second hands the meeting to Claude.
  */
 export class GeminiTextProvider implements HostProvider {
@@ -157,10 +160,10 @@ export class GeminiTextProvider implements HostProvider {
       failover: { reason, failures: this.failures, unanswered },
     });
 
-    // The synthetic-only rule, again here: the session already refuses, this can't be skipped.
-    if (!req.testLoop) {
+    // The session already refuses; this can't be skipped: a test loop, or the person's agreement.
+    if (!req.testLoop && !req.consented) {
       this.failures = MAX_FAILURES;
-      return failover('not a test loop', []);
+      return failover('not a test loop, and not set up in Settings', []);
     }
     let key: string;
     try {
@@ -457,4 +460,47 @@ export function trimHistory(contents: GeminiContent[], maxChars: number): Gemini
   const tail = contents.slice(start);
   // Two user messages in a row become one.
   return [{ role: 'user', parts: [...first.parts, ...tail[0]!.parts] }, ...tail.slice(1)];
+}
+
+/**
+ * Settings' Test for Gemini (ADR-101): one short streamed exchange with nothing of the person's
+ * in it, timed to its first words. Errors come back in plain words, the key scrubbed.
+ */
+export async function probeGemini(o: {
+  model: string;
+  key: string;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}): Promise<HostTestResult> {
+  return probe('Gemini', false, o.model, o.key, async (onFirst) => {
+    const started = Date.now();
+    const res = await (o.fetch ?? fetch)(
+      `${GEMINI_API}/models/${encodeURIComponent(o.model)}:streamGenerateContent?alt=sse`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': o.key },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: 'You are checking a connection. Answer in five words or fewer.' }],
+          },
+          contents: [{ role: 'user', parts: [{ text: 'Say hello.' }] }],
+          generationConfig: { maxOutputTokens: 200 },
+        }),
+        signal: AbortSignal.timeout(o.timeoutMs ?? 20_000),
+      },
+    );
+    if (!res.ok || !res.body) throw httpError(res.status, await res.text().catch(() => ''), o.key);
+    let reply = '';
+    for await (const raw of sseJson(res.body as unknown as AsyncIterable<Uint8Array>)) {
+      const parts =
+        (raw as { candidates?: { content?: { parts?: GeminiPart[] } }[] }).candidates?.[0]?.content
+          ?.parts ?? [];
+      for (const p of parts)
+        if (p.text && !p.thought) {
+          if (!reply) onFirst(Date.now() - started);
+          reply += p.text;
+        }
+    }
+    return reply;
+  });
 }

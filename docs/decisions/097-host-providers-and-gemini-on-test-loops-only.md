@@ -1,6 +1,6 @@
 # 097: The host behind a provider seam, and Gemini only on test loops
 
-- **Status:** accepted
+- **Status:** accepted; the test-loop rule is lifted by ADR-101 for a person who sets up their own key and agrees to what leaves the Mac
 - **Date:** 2026-11-02
 - **Builds:** phase 2 of `docs/design/host-and-worker.md` (§3 providers, §5 evals); works with ADR-003 (guards), ADR-049 (nothing said twice), ADR-093 to ADR-096
 

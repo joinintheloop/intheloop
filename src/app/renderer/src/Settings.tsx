@@ -28,6 +28,7 @@ import { PaneGlyph } from './glyphs';
 import { ABOUT_ME_HINT, ABOUT_ME_MAX, aboutMeBody, aboutMeFile } from './home-logic';
 import { CheckIcon, CloseIcon, FolderIcon } from './icons';
 import { LoadError, Pending, Skeleton, useLoad } from './Loading';
+import { MoreHosts, useHostsView } from './MoreHosts';
 import { media, useUiEvents } from './media';
 import { AccountPanel, AppearanceDisclosure, VOICE_PRIVACY, VoiceChoices } from './Onboarding';
 import { OuterOffer } from './OuterLoop';
@@ -57,10 +58,18 @@ function AccountSettings() {
 
 /**
  * Which Claude hosts meetings (ADR-076): Haiku, fast and the default, or Sonnet, slower and
- * sharper. Read when a meeting starts, so a change applies from the next one.
+ * sharper. Read when a meeting starts, so a change applies from the next one. Under it, collapsed,
+ * More hosts (ADR-101): another model on the person's own key; choosing Haiku or Sonnet again is
+ * going back to Claude.
  */
 function HostChoice() {
   const [voice, setVoice] = useState<VoiceSettings | null>(null);
+  const [hosts, setHosts, reloadHosts] = useHostsView();
+  const reload = useCallback(() => {
+    void api()
+      .getVoice()
+      .then((v) => setVoice(v));
+  }, []);
   useEffect(() => {
     let alive = true;
     void api()
@@ -70,8 +79,14 @@ function HostChoice() {
       alive = false;
     };
   }, []);
-  const choose = async (host: HostModelId) => setVoice(await api().setVoice({ host }));
-  const custom = voice && !isHostModel(voice.host) ? voice.host : '';
+  const choose = async (host: HostModelId) => {
+    const wasOther = Boolean(voice?.otherHost);
+    setVoice(await api().setVoice({ host }));
+    // More hosts shows who hosts too.
+    if (wasOther) reloadHosts();
+  };
+  const other = voice?.otherHost;
+  const custom = voice && !other && !isHostModel(voice.host) ? voice.host : '';
   return (
     <section className="set-section host-choice" aria-labelledby="set-host">
       <h3 id="set-host">Who hosts your meetings</h3>
@@ -80,7 +95,7 @@ function HostChoice() {
           <button
             key={m.id}
             type="button"
-            aria-pressed={voice?.host === m.id}
+            aria-pressed={!other && voice?.host === m.id}
             disabled={!voice}
             onClick={() => void choose(m.id)}
           >
@@ -88,12 +103,20 @@ function HostChoice() {
           </button>
         ))}
       </fieldset>
-      <p className="set-note">{HOST_HELP}</p>
+      {other ? (
+        <p className="set-note host-other-note" role="status">
+          <strong>{other.name}</strong> hosts your meetings ({other.model}), on your own key. Choose
+          Haiku or Sonnet to go back to Claude.
+        </p>
+      ) : (
+        <p className="set-note">{HOST_HELP}</p>
+      )}
       {custom && (
         <p className="set-note warn" role="status">
           Your config.json names another model, {custom}. Choosing one here replaces it.
         </p>
       )}
+      <MoreHosts view={hosts} setView={setHosts} onChange={reload} />
     </section>
   );
 }
@@ -832,7 +855,7 @@ const PANES: { id: SettingsPane; label: string; hint: string; group: string }[] 
   {
     id: 'account',
     label: 'Account',
-    hint: 'How In the Loop reaches Claude, and which Claude hosts your meetings',
+    hint: 'How In the Loop reaches Claude, and who hosts your meetings',
     group: 'Claude',
   },
   {

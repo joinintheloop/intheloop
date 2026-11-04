@@ -1,19 +1,24 @@
 /**
  * The host providers on the labelled bench (ADR-097, design §5): which host runs each meeting of
- * `host-bench.ts set --provider claude-haiku|claude-sonnet|gemini-text|gemini-live`, what's
- * measured beyond the set's own numbers, and the one comparison table
+ * `host-bench.ts set --provider claude-haiku|claude-sonnet|gemini-text[:<model>]|gemini-live|
+ * openai:<model>`, what's measured beyond the set's own numbers, and the one comparison table
  * (`host-bench.ts compare-providers a.json b.json …`).
  *
- * Gemini only ever runs the committed synthetic set (evals/host-bench/set over evals/cases), on
- * the free-tier key: a run against any other folder refuses to start.
+ * Gemini, and any OpenAI-compatible server (`openai:<model>`, ADR-101; its address in
+ * `INLOOP_OPENAI_BASE_URL`, default Gemini's own OpenAI endpoint on the same free key), only ever
+ * run the committed synthetic set (evals/host-bench/set over evals/cases): a run against any
+ * other folder refuses to start.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { hostKey } from '../src/core/host-keys.js';
 import type { HostProvider } from '../src/core/meeting/host-provider.js';
+import { geminiKey } from '../src/core/meeting/providers/gemini.js';
 import { GeminiLiveProvider } from '../src/core/meeting/providers/gemini-live.js';
 import { GeminiTextProvider } from '../src/core/meeting/providers/gemini-text.js';
+import { OpenAICompatProvider } from '../src/core/meeting/providers/openai-compat.js';
 import type { TraceEvent } from '../src/core/trace/events.js';
 
 export const PROVIDER_NAMES = [
@@ -36,6 +41,9 @@ export const FREE_TIER: Record<string, { rpm?: number; rpd?: number; note: strin
   // The 429 names it: GenerateRequestsPerMinutePerProjectPerModel-FreeTier=15. One under, since
   // the API's minute and ours don't line up exactly.
   'gemini-3.5-flash-lite': { rpm: 14, note: '15 a minute (the 429 says so); no daily limit hit' },
+  // The 429 on 2026-11-03: GenerateRequestsPerDayPerProjectPerModel-FreeTier=20. A meeting is
+  // 15 to 40 requests, so a bench or lab meeting on this model needs a paid key or flash-lite.
+  'gemini-3.5-flash': { rpm: 10, rpd: 20, note: '20 a day on the free tier (the 429 says so)' },
   'gemini-3.8-live': { note: 'sessions; no limit reached' },
 };
 
@@ -47,10 +55,50 @@ export interface ProviderSetup {
   make?: () => HostProvider;
 }
 
+/**
+ * Gemini's own OpenAI-compatible endpoint (ADR-101): the free way to run the `openai-compatible`
+ * host, on the bench's free-tier key.
+ */
+export const GEMINI_OPENAI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
+
 export function providerSetup(
   name: string | undefined,
-  o: { geminiModel?: string; liveModel?: string; liveInput?: 'audio' | 'text'; rpm?: number },
+  o: {
+    geminiModel?: string;
+    liveModel?: string;
+    liveInput?: 'audio' | 'text';
+    rpm?: number;
+    /** `openai:<model>`'s server; default `INLOOP_OPENAI_BASE_URL`, then Gemini's endpoint. */
+    baseUrl?: string;
+  },
 ): ProviderSetup {
+  // `gemini-text:<model>` and `openai:<model>` name the model in the provider (ADR-101).
+  const [base, ...rest] = (name ?? 'claude').split(':');
+  const model = rest.join(':') || undefined;
+  if (base === 'gemini-text' && model)
+    return providerSetup('gemini-text', { ...o, geminiModel: model });
+  if (base === 'openai') {
+    if (!model) throw new Error('--provider openai:<model>, e.g. openai:gemini-3.5-flash');
+    const baseUrl = o.baseUrl ?? process.env.INLOOP_OPENAI_BASE_URL?.trim() ?? GEMINI_OPENAI_URL;
+    const google = new URL(baseUrl).hostname === 'generativelanguage.googleapis.com';
+    // Paced to the free tier's minute on Google's endpoint, as gemini-text is.
+    const rpm = o.rpm ?? (google ? (FREE_TIER[model]?.rpm ?? 10) : undefined);
+    return {
+      label: `openai-compatible (${model} @ ${new URL(baseUrl).hostname})`,
+      thirdParty: true,
+      make: () =>
+        new OpenAICompatProvider({
+          baseUrl,
+          model,
+          // Google's endpoint takes the Gemini key; any other server its own.
+          key: async () =>
+            google && !process.env.INLOOP_OPENAI_API_KEY
+              ? geminiKey()
+              : hostKey('openai-compatible', baseUrl),
+          ...(rpm && { rpm }),
+        }),
+    };
+  }
   switch (name ?? 'claude') {
     case 'claude':
       return { label: 'claude', thirdParty: false };

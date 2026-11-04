@@ -283,6 +283,42 @@ describe('the phone’s new reads and writes, on a scratch home (ADR-067)', () =
     expect(hosted.voice.host).toBe('claude-sonnet-5-5');
     expect(loadConfig().models.host).toBe('claude-sonnet-5-5');
     expect(resultOf(await hub.handle(call('voice:set', [{ host: 'gpt-9' }]))).ok).toBe(false);
+    // More hosts (ADR-101): one not set up on the Mac can't be picked from the phone.
+    expect(resultOf(await hub.handle(call('voice:set', [{ host: 'gemini' }]))).ok).toBe(false);
+    // Set up on the Mac and agreed to there: the phone sees it as the current host, one more
+    // choice, and a Claude takes it back to Claude.
+    const file = join(process.env.INLOOP_HOME!, 'config.json');
+    const before = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...before,
+        hosts: {
+          use: 'gemini',
+          gemini: { model: 'gemini-3.5-flash', consentFor: 'v1:gemini', consentAt: '2026-11-03' },
+        },
+      }),
+    );
+    const other = SettingsSnapshot.parse(
+      resultOf(await hub.handle(call('phone:settings', []))).result,
+    );
+    expect(other.voice.host).toBe('gemini');
+    expect(other.voice.hosts?.map((h) => h.name)).toEqual(['Haiku', 'Sonnet', 'Gemini']);
+    expect(resultOf(await hub.handle(call('voice:set', [{ host: 'claude-haiku-5-5' }]))).ok).toBe(
+      true,
+    );
+    expect(loadConfig().hosts.use).toBe('claude');
+    // Still a choice after going back to Claude, so it can be picked again.
+    const back = SettingsSnapshot.parse(
+      resultOf(await hub.handle(call('phone:settings', []))).result,
+    );
+    expect(back.voice.host).toBe('claude-haiku-5-5');
+    expect(back.voice.hosts?.map((h) => h.id)).toContain('gemini');
+    expect(resultOf(await hub.handle(call('voice:set', [{ host: 'gemini' }]))).ok).toBe(true);
+    expect(loadConfig().hosts.use).toBe('gemini');
+    // Keys and setting one up stay on the Mac.
+    for (const m of ['hosts:get', 'hosts:key', 'hosts:use', 'hosts:test'])
+      expect(resultOf(await hub.handle(call(m, []))).ok).toBe(false);
   });
 
   it('keeps what stays on the Mac off the phone', async () => {

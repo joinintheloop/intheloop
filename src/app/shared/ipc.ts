@@ -4,6 +4,7 @@
  * events back.
  */
 import type { Appearance } from '../../core/appearance.js';
+import type { HostKind, HostsView, HostTestResult, OtherHostKind } from '../../core/hosts.js';
 import type { JobView } from '../../core/meeting/job-view.js';
 import type { PutBackChange, PutBackResult } from '../../core/meeting/put-back.js';
 import type { BeatMove, StageItem } from '../../core/meeting/stage.js';
@@ -527,6 +528,34 @@ export interface VoiceSettings {
    * by hand. Applies from the next meeting.
    */
   host: string;
+  /**
+   * Another host set up in Settings › Who hosts › More hosts that runs the next meeting instead
+   * of Claude (ADR-101). Absent: Claude hosts, as `host` says.
+   */
+  otherHost?: { kind: OtherHostKind; name: string; model: string };
+  /** Every other host set up and agreed to (in use or not), for the phone's choices. */
+  otherHosts?: { kind: OtherHostKind; name: string; model: string }[];
+}
+
+/** Settings › Who hosts › More hosts (ADR-101). On the Mac only: keys are never typed on a phone. */
+export interface HostsApi {
+  get(): Promise<HostsView>;
+  /** Saves a host's model, or an OpenAI-compatible server's address. */
+  set(change: { kind: OtherHostKind; model?: string; baseUrl?: string }): Promise<HostsView>;
+  /**
+   * Who hosts from the next meeting. Another host needs `consent: true`: the person agreed to
+   * what leaves the Mac, as Settings showed it. Model and address, when given, are saved first.
+   */
+  use(choice: {
+    kind: HostKind;
+    consent?: boolean;
+    model?: string;
+    baseUrl?: string;
+  }): Promise<HostsView>;
+  /** Saves a key in the Keychain for the host's current server, or forgets it (null). */
+  key(change: { kind: OtherHostKind; key: string | null }): Promise<HostsView>;
+  /** One short exchange, nothing of theirs in it: ok and time to first words, or why not. */
+  test(what: { kind: OtherHostKind; model?: string; baseUrl?: string }): Promise<HostTestResult>;
 }
 
 export type PresenterStyle = 'classic' | 'orb';
@@ -1208,6 +1237,7 @@ export interface InLoopApi {
   media?: MediaApi;
   /** Present in the native app: how it reaches Claude (ADR-002). */
   account?: AccountApi;
+  hosts?: HostsApi;
   /** Present in the native app: what this Mac still needs (git comes with Apple's tools). */
   app?: {
     checks(): Promise<{ git: boolean }>;

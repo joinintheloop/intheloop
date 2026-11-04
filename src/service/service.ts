@@ -26,7 +26,7 @@ import { runBuilder } from '../core/builder/builder.js';
 import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
 import { closeBrowser, screenshotSite } from '../core/builder/screenshot.js';
 import { inviteFor } from '../core/calendar/invite.js';
-import { inloopHome, loadConfig } from '../core/config.js';
+import { ConfigSchema, inloopHome, loadConfig } from '../core/config.js';
 import {
   type ExportRecord,
   exportToGoogle,
@@ -38,11 +38,22 @@ import {
 import { type Connectors, connectorLabel, openConnectors } from '../core/connectors/session.js';
 import { promote, rateRun } from '../core/evals/candidates.js';
 import { fakeJobs } from '../core/evals/fake-jobs.js';
+import { type KeyStore, keychain } from '../core/host-keys.js';
 import { isHostModel } from '../core/host-model.js';
+import { hostName, isOtherHostKind } from '../core/hosts.js';
+import {
+  applyHostsChange,
+  applyHostUse,
+  hostsView,
+  parseHostsChange,
+  setHostKey,
+  testHost,
+} from '../core/hosts-settings.js';
 import { timeId } from '../core/ids.js';
 import type { InLoopLink } from '../core/links.js';
 import { parseAnchor } from '../core/meeting/anchor.js';
 import { changesSince, stageShots } from '../core/meeting/changes.js';
+import { settingsHost } from '../core/meeting/host-provider.js';
 import {
   type JobEvent,
   type JobSupervisor,
@@ -191,6 +202,10 @@ export interface ServiceOptions {
    * token store and Claude's merge. The app uses the real ones.
    */
   sharing?: { github?: GitHubPort; tokens?: TokenStore; merge?: MergeModel; intervalMs?: number };
+  /** Keys for other hosts (ADR-101). Default: the macOS Keychain; tests pass one in memory. */
+  hostKeys?: KeyStore;
+  /** For tests: the network, for Settings' Test of another host. */
+  hostFetch?: typeof fetch;
 }
 
 /**
@@ -898,8 +913,39 @@ export class InLoopService {
           ...(claude && { claude }),
           ...(p.presenter === 'classic' || p.presenter === 'orb' ? { presenter: p.presenter } : {}),
           ...(isHostModel(p.host) && { host: p.host }),
+          // The phone may pick the host already set up on the Mac (ADR-101), never a new one.
+          ...(isOtherHostKind(p.host) && { otherHost: p.host }),
         });
       }
+      // ── More hosts (ADR-101): Settings › Who hosts, on the Mac only (never the phone) ──────
+      case 'hosts:get':
+        return hostsView(loadConfig(), this.hostKeys);
+      case 'hosts:set': {
+        const change = parseHostsChange(a);
+        this.writeConfig((raw) => applyHostsChange(raw, change));
+        queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
+        return hostsView(loadConfig(), this.hostKeys);
+      }
+      case 'hosts:use': {
+        const p = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>;
+        const kind = p.kind === 'claude' || isOtherHostKind(p.kind) ? p.kind : undefined;
+        if (!kind) throw new Error('not a host');
+        const change = kind === 'claude' ? undefined : parseHostsChange(a);
+        this.writeConfig((raw) => {
+          if (change) applyHostsChange(raw, change);
+          applyHostUse(raw, kind, p.consent === true);
+        });
+        queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
+        return hostsView(loadConfig(), this.hostKeys);
+      }
+      case 'hosts:key':
+        await setHostKey(this.hostKeys, loadConfig(), a);
+        queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
+        return hostsView(loadConfig(), this.hostKeys);
+      case 'hosts:test':
+        return testHost(this.hostKeys, loadConfig(), a, {
+          ...(this.opts.hostFetch && { fetch: this.opts.hostFetch }),
+        });
       case 'voice:preview': {
         const id = CLAUDE_VOICES.find((v) => v.id === a)?.id;
         if (!id) throw new Error('not a voice');
@@ -1640,6 +1686,29 @@ export class InLoopService {
       naturalReady: kokoroReady(),
       presenter: loadConfig().meeting.presenter,
       host: loadConfig().models.host,
+      ...this.otherHostNow(),
+    };
+  }
+
+  private get hostKeys(): KeyStore {
+    return this.opts.hostKeys ?? keychain;
+  }
+
+  /** The host set up in Settings › More hosts that runs the next meeting, if any (ADR-101). */
+  private otherHostNow(): Pick<VoiceSettings, 'otherHost' | 'otherHosts'> {
+    const config = loadConfig();
+    // Every host set up and agreed to, whether or not it's the one in use: the phone can pick
+    // one again after going back to Claude (Codex on #118).
+    const ready = (['gemini', 'openai-compatible'] as const).flatMap((kind) => {
+      const s = settingsHost({ hosts: { ...config.hosts, use: kind } });
+      return s && !('problem' in s)
+        ? [{ kind, name: hostName(kind, s.baseUrl), model: s.model }]
+        : [];
+    });
+    const current = ready.find((h) => h.kind === config.hosts.use);
+    return {
+      ...(current && { otherHost: current }),
+      ...(ready.length && { otherHosts: ready }),
     };
   }
 
@@ -1652,14 +1721,29 @@ export class InLoopService {
 
   private saveVoice(
     patch: Partial<
-      Pick<VoiceSettings, 'listening' | 'speak' | 'claude' | 'talk' | 'presenter' | 'host'>
+      Pick<VoiceSettings, 'listening' | 'speak' | 'claude' | 'talk' | 'presenter' | 'host'> & {
+        otherHost: 'gemini' | 'openai-compatible';
+      }
     >,
   ): VoiceSettings {
     this.writeConfig((raw) => {
-      const { presenter, host, ...voice } = patch;
+      const { presenter, host, otherHost, ...voice } = patch;
       raw.voice = { ...(raw.voice ?? {}), ...voice };
       // Which model hosts: read when a meeting starts, so it applies from the next one (ADR-076).
-      if (host) raw.models = { ...(raw.models ?? {}), host };
+      // Choosing a Claude is choosing Claude to host, over any other host (ADR-101).
+      if (host) {
+        raw.models = { ...(raw.models ?? {}), host };
+        applyHostUse(raw, 'claude', false);
+      }
+      // Back to the other host already set up and agreed to: nothing new is agreed here.
+      if (otherHost) {
+        const hosts = { ...((raw.hosts as Record<string, unknown> | undefined) ?? {}) };
+        hosts.use = otherHost;
+        const next = { ...raw, hosts };
+        const ok = settingsHost(ConfigSchema.parse(next));
+        if (!ok || 'problem' in ok) throw new Error('Set that host up on the Mac first.');
+        raw.hosts = hosts;
+      }
       if (presenter) {
         // A meeting's style, not the voice's; it applies to a meeting in progress at once.
         raw.meeting = { ...(raw.meeting ?? {}), presenter };

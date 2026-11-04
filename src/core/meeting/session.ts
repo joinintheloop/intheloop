@@ -5,6 +5,7 @@ import { runBuilder } from '../builder/builder.js';
 import { screenshotSite } from '../builder/screenshot.js';
 import { type Config, inloopHome } from '../config.js';
 import { canonicalize } from '../guards/paths.js';
+import { hostKey } from '../host-keys.js';
 import { timeId } from '../ids.js';
 import { brainDigest } from '../project/brain.js';
 import { charterForPrompt } from '../project/charter.js';
@@ -15,6 +16,7 @@ import { ROLE_INFO, ROLE_QUESTION, roleGuidance } from '../project/roles.js';
 import { parentOf } from '../project/scaffold.js';
 import { dueBooking, type ProjectStore } from '../project/store.js';
 import type { RunOutcome } from '../runtime/claude.js';
+import { isSharedLoop } from '../sharing/identity.js';
 import type { TraceEvent } from '../trace/events.js';
 import { loadPrompt } from '../trace/prompt-version.js';
 import { TraceWriter } from '../trace/writer.js';
@@ -53,6 +55,7 @@ import { MeetingPosition } from './position.js';
 import { prepareMeeting } from './prepare.js';
 import { ClaudeHostProvider } from './providers/claude.js';
 import { GeminiTextProvider } from './providers/gemini-text.js';
+import { OpenAICompatProvider } from './providers/openai-compat.js';
 import type { PutBackChange, PutBackResult } from './put-back.js';
 import { putBack } from './put-back-git.js';
 import { followPlan } from './put-back-tasks.js';
@@ -145,6 +148,8 @@ export interface MeetingOptions {
    * loop; anywhere else the meeting gets Claude. Default: Claude, or the loop's developer setting.
    */
   hostProvider?: HostProvider;
+  /** For tests: where a Settings host's key comes from (default: the env, then the Keychain). */
+  hostKey?: (kind: 'gemini' | 'openai-compatible', baseUrl?: string) => Promise<string | undefined>;
   /** Called with every host event (words, tool calls, a voice model's audio), e.g. for timing. */
   onHostEvent?: (e: HostEvent) => void;
   /** How long a host may go with no words and no tool call (default 12 s, ADR-097). */
@@ -262,15 +267,31 @@ export async function runMeeting(
     minute: '2-digit',
   });
   const inbox = new Inbox(trace);
-  // ── the host provider (ADR-097): Claude, or a third-party host on a test loop ──────────────
+  // ── the host provider (ADR-097): Claude, or a third-party host on a test loop, or the one the
+  // person set up in Settings on their own key (ADR-101) ──────────────────────────────────────
   const choice = chooseHostProvider(store, opts.hostProvider ? {} : process.env, {
-    shared: Boolean(opts.sharedNotes?.length),
+    // From the loop's own files, not the notes: a pull that failed leaves no notes, and the loop
+    // is still shared (Codex on #118).
+    shared: Boolean(opts.sharedNotes?.length) || isSharedLoop(baseStore.dir),
     ...(opts.hostProvider && { requested: opts.hostProvider.id }),
+    config,
   });
   let current: HostProvider =
     choice.id === 'claude'
       ? new ClaudeHostProvider(config.models.host)
-      : (opts.hostProvider ?? new GeminiTextProvider({ model: choice.model }));
+      : (opts.hostProvider ??
+        (choice.id === 'openai-compatible'
+          ? new OpenAICompatProvider({
+              baseUrl: choice.baseUrl ?? '',
+              model: choice.model ?? '',
+              key: () => (opts.hostKey ?? hostKey)('openai-compatible', choice.baseUrl),
+            })
+          : new GeminiTextProvider({
+              ...(choice.model && { model: choice.model }),
+              ...(opts.hostKey && {
+                key: async () => (await opts.hostKey?.('gemini', undefined)) ?? '',
+              }),
+            })));
   /** A third-party host sees only this loop: nothing from the person's other loops or brain. */
   const thirdParty = () => current.thirdParty;
   const transcript: string[] = [];
@@ -1018,6 +1039,7 @@ export async function runMeeting(
       noOutputMs: opts.noOutputMs ?? NO_OUTPUT_MS,
       ledger,
       testLoop: store.dev().testLoop,
+      ...(choice.consented && { consented: true }),
       ...(takeover && { takeover }),
       ...(opts.onMessage && { onSdkMessage: opts.onMessage }),
     });
@@ -1081,7 +1103,7 @@ export async function runMeeting(
         opts.hostProvider?.id ??
         process.env.INLOOP_HOST_PROVIDER ??
         store.dev().hostProvider ??
-        'unknown',
+        (choice.from === 'settings' ? config.hosts.use : 'unknown'),
       reason: choice.refused,
       from: choice.from,
     });
