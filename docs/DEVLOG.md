@@ -850,3 +850,18 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** one lab meeting, about $1 of plan; Google Cloud $0.00.
 
 **Next:** a clean bench of the OpenAI-compatible host when the free tier isn't shared with a running lab.
+
+## 2026-11-04: More hosts, and measuring how fast the host feels
+
+**Built:**
+- Bring-your-own-key hosts: Gemini or any OpenAI-compatible server, in a collapsed "More hosts" section with a consent step; Claude stays the default ([#118](https://github.com/jackinthesandbox/intheloop/pull/118), ADR-101).
+- The host lab now scores speed: when you first hear something, when the answer starts, slow and silent turns ([#117](https://github.com/jackinthesandbox/intheloop/pull/117)).
+- `advance_phase` walks through the phases in between instead of refusing an out-of-order request ([#119](https://github.com/jackinthesandbox/intheloop/pull/119)).
+
+**Broke:** Six more rounds of the self-improving prompt loop were all rejected (paired −0.31 to −0.60, more severe failures). Apple's on-device model invented answers, then failed under memory pressure (ModelManager error 1013). The free Gemini key allows 20 Flash requests a day, so a live Gemini-hosted meeting fell back to Claude after the first reply. The voice-exit test failed twice on GitHub's runner because a cold timing probe overestimated; it now warms up first.
+
+**Learned:** Most of the host's wait is tool calls before it speaks (2.2 s with none, 13 s with four or more), and a quarter of `advance_phase` calls were refused for order. Fixing the app beat tuning the prompt. Lives in ADR-099's amendments.
+
+**Numbers:** Side by side on 32 meetings (`run_01m6jn398es77tn6k8n7ea8xn3-ab-main` vs `run_01m6jn1m2mr06x4ag81rafbjmq-ab-phase-walk`): slowest 10% of answers 11.0 s → 9.0 s, first sound p95 14.0 s → 11.0 s, pairwise judge 16–16. Host comparison: Sonnet 5.31, Haiku 5.23, Gemini Flash and Flash-Lite 4.50. All on the plan, no API spend.
+
+**Next:** Say the first words before tool calls; a shorter, adaptive end-of-turn wait; transcription and voice settings once keys exist.
