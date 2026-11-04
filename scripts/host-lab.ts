@@ -6,7 +6,7 @@
  *       Opus writes scenarios (persona, goals, beats that probe known failure modes) over the
  *       eval cases, into evals/host-lab/scenarios/ (synthetic, committed; a third of them holdout).
  *   npx tsx scripts/host-lab.ts run --name <label> [--provider claude-haiku|claude-sonnet|
- *       claude-opus|gemini-text] [--prompt <file>|--prompt-hash <h>|--champion]
+ *       claude-opus|gemini-text[:<model>]] [--prompt <file>|--prompt-hash <h>|--champion]
  *       [--split train|holdout|all] [--repeat 1] [--jobs 4] [--worker real|fake:4000] [scenario ...]
  *       Runs every scenario (each meeting in its own process), judges each, saves the run.
  *   npx tsx scripts/host-lab.ts compare [run ...]          the table (default: the last 8 runs)
@@ -39,6 +39,7 @@ import { fakeJobs } from '../src/core/evals/fake-jobs.js';
 import { judgeTranscript, projectFiles } from '../src/core/evals/host-judge.js';
 import { askModel } from '../src/core/evals/lab/ask.js';
 import { judgeMeeting, judgePair } from '../src/core/evals/lab/judge.js';
+import { LAB_SPEED, responsiveness } from '../src/core/evals/lab/responsiveness.js';
 import { SimPerson } from '../src/core/evals/lab/sim-person.js';
 import { pairedDelta } from '../src/core/evals/lab/stats.js';
 import {
@@ -104,8 +105,8 @@ const judgeModel = () => opt('--judge-model') ?? OPUS;
  * End of speech → first sound adds to the host's first words: Apple's recognizer settling (about
  * 1.1 s, voice-timing.ts) and the voice starting its first sentence (about 0.6 s with Kokoro warm).
  */
-const RECOGNITION_MS = 1100;
-const VOICE_START_MS = 600;
+const RECOGNITION_MS = LAB_SPEED.recognitionMs;
+const VOICE_START_MS = LAB_SPEED.voiceStartMs;
 
 function labConfig(hostModel?: string): Config {
   const loaded = loadConfig();
@@ -282,6 +283,9 @@ function providerFor(name: string) {
     return { label: 'claude-opus', hostModel: OPUS, thirdParty: false } as ReturnType<
       typeof providerSetup
     >;
+  // `gemini-text:<model>` picks the Gemini model (the free tier reaches the Flash models).
+  const [base, geminiModel] = name.split(':');
+  if (base === 'gemini-text' && geminiModel) return providerSetup(base, { geminiModel });
   return providerSetup(name, {});
 }
 
@@ -500,6 +504,7 @@ function summarize(meetings: LabMeeting[]): LabRunSummary {
     ...(fw.length && { firstWordsP50: pct(fw, 50), firstWordsP95: pct(fw, 95) }),
     ...(fs.length && { firstSoundP50: pct(fs, 50), firstSoundP95: pct(fs, 95) }),
     delegated: meetings.reduce((a, m) => a + m.turns.filter((t) => t.delegated).length, 0),
+    responsive: responsiveness(meetings),
     usage: {
       hostUsd: sum('hostUsd'),
       personUsd: sum('personUsd'),
@@ -673,6 +678,12 @@ function printTable(runs: { meta: LabRun['meta']; summary: LabRunSummary }[]) {
     'never',
     'sound p50',
     'p95',
+    'speed',
+    'heard',
+    'answer p50',
+    'p90',
+    'slow',
+    'silent',
   ];
   console.log(head.join('\t'));
   for (const r of runs) {
@@ -690,9 +701,30 @@ function printTable(runs: { meta: LabRun['meta']; summary: LabRunSummary }[]) {
         x.broke,
         s(x.firstSoundP50),
         s(x.firstSoundP95),
+        ...speedCells(r),
       ].join('\t'),
     );
   }
+}
+
+/** The responsiveness columns; worked out from the saved meetings for runs made before it. */
+function speedCells(r: { meta: LabRun['meta']; summary: LabRunSummary }): string[] {
+  let x = r.summary.responsive;
+  if (!x) {
+    try {
+      x = responsiveness(loadRun(r.meta.id).meetings);
+    } catch {
+      return ['', '', '', '', '', ''];
+    }
+  }
+  return [
+    x.score.toFixed(1),
+    s(x.heardP50),
+    s(x.answerP50),
+    s(x.answerP90),
+    `${x.slow}/${x.turns}`,
+    String(x.silent),
+  ];
 }
 
 // ── pair: blind pairwise on matching scenarios ────────────────────────────────────────────

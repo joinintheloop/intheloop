@@ -67,13 +67,21 @@ async function load(): Promise<Engine> {
     });
     return (out.Y!.data as Float32Array).slice(0, 4);
   };
-  // Matrix products grow with n³, so time one run at a small size and scale from it.
-  const probe = 160;
-  const t0 = performance.now();
-  await run(probe);
-  const probeMs = Math.max(performance.now() - t0, 0.5);
+  // Matrix products grow with n³, so time a run and scale from it. The first runs carry the
+  // session's start-up cost, which made one small probe look slow and every sentence too short
+  // on GitHub's runner; so grow the probe until a run takes long enough to time warm.
+  let probe = 128;
+  let probeMs = 0;
+  for (;;) {
+    const t0 = performance.now();
+    await run(probe);
+    probeMs = performance.now() - t0;
+    if (probeMs >= 40 || probe >= 2048) break;
+    probe = Math.round(probe * 1.6);
+  }
+  probeMs = Math.max(probeMs, 0.5);
   const sizeFor = (ms: number) =>
-    Math.max(probe, Math.round(probe * Math.cbrt(Math.max(ms, 1) / probeMs)));
+    Math.max(64, Math.round(probe * Math.cbrt(Math.max(ms, 1) / probeMs)));
   const warmMs = Number(process.env.INLOOP_TEST_WARM_MS);
   await run(warmMs > 0 ? sizeFor(warmMs) : 64);
   return {

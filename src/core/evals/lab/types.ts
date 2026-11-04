@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Responsiveness } from './responsiveness.js';
 
 /**
  * The host lab's data (ADR-099). Scenarios are synthetic and committed (`evals/host-lab/
@@ -183,6 +184,8 @@ export interface LabRunSummary {
   firstSoundP50?: number;
   firstSoundP95?: number;
   delegated: number;
+  /** How quick it felt, with the bridge modelled (responsiveness.ts); older runs lack it. */
+  responsive?: Responsiveness;
   usage: { hostUsd: number; personUsd: number; workerUsd: number; judgeUsd: number };
 }
 
