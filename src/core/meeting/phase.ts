@@ -98,6 +98,59 @@ export function canTransition(from: Phase, to: Phase, facts: MeetingFacts): Tran
 }
 
 /**
+ * The way from `from` to `to` that `advance_phase` takes: the direct step when it's allowed,
+ * else the shortest walk through the phases between, each step checked as if asked for on its
+ * own. Hosts ask for where the meeting is going ("close" from the opening, "ended" from close),
+ * and a one-step-only answer cost a model round trip before they spoke: 81 of 266 requests in a
+ * lab run were refused, most of them for order alone, and turns with one took 11 s to the first
+ * words against 3.4 s. Nothing a step requires is skipped. When no walk works, the answer is the
+ * first step that's missing something, so the host learns what to do rather than the graph.
+ */
+export function pathTo(
+  from: Phase,
+  to: Phase,
+  facts: MeetingFacts,
+): { ok: true; path: Phase[] } | { ok: false; missing: string[] } {
+  const direct = canTransition(from, to, facts);
+  if (direct.ok) return { ok: true, path: [to] };
+  if (from === to || NEXT[from].includes(to)) return direct;
+  const walk = (open: (p: Phase) => boolean): Phase[] | undefined => {
+    const prev = new Map<Phase, Phase>([[from, from]]);
+    const queue: Phase[] = [from];
+    while (queue.length) {
+      const at = queue.shift()!;
+      for (const next of NEXT[at]) {
+        if (prev.has(next) || !open(next)) continue;
+        prev.set(next, at);
+        if (next === to) {
+          const path: Phase[] = [to];
+          for (let p = at; p !== from; p = prev.get(p)!) path.unshift(p);
+          return path;
+        }
+        queue.push(next);
+      }
+    }
+    return undefined;
+  };
+  const ready = walk((p) => requirements(p, facts).length === 0);
+  if (ready) return { ok: true, path: ready };
+  const any = walk(() => true);
+  if (!any) return direct;
+  let at = from;
+  for (const step of any) {
+    const r = canTransition(at, step, facts);
+    if (!r.ok)
+      return {
+        ok: false,
+        missing:
+          step === to ? r.missing : [`to reach ${to}, first ${step}: ${r.missing.join('; ')}`],
+      };
+    at = step;
+  }
+  return direct;
+}
+
+/**
  * Why the host can't ask for the close's confirmation yet, if it can't. Only in `close`, where the
  * plan already holds what was agreed: a yes asked for earlier is spent by the plan update that has
  * to follow it, and asking a person for the same yes twice costs them a turn (board and coaching

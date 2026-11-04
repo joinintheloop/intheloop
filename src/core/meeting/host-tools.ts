@@ -31,6 +31,7 @@ import {
   type MeetingFacts,
   PHASES,
   type Phase,
+  pathTo,
 } from './phase.js';
 import { type MeetingPosition, pageOfItem } from './position.js';
 import type { PutBackChange, PutBackResult } from './put-back.js';
@@ -1187,23 +1188,41 @@ export function hostTools(ctx: HostContext) {
 
     tool(
       'advance_phase',
-      `Move the meeting to another phase (${PHASES.join(', ')}). The app checks the conditions and tells you what's missing.`,
+      `Move the meeting to another phase (${PHASES.join(', ')}). Ask for where you're going: the app goes through the phases between when it can, checks the conditions and tells you what's missing.`,
       { to: z.enum(PHASES), reason },
       async (args) => {
         syncRevision();
         const from = state.phase;
-        const r = canTransition(from, args.to, state.facts);
-        trace.emit('phase.transition', {
-          from,
-          to: args.to,
-          accepted: r.ok,
-          missing: r.ok ? [] : r.missing,
-          reason: args.reason,
-        });
-        if (!r.ok) return fail(`Still in ${from}. Before ${args.to}: ${r.missing.join('; ')}.`);
+        const r = pathTo(from, args.to, state.facts);
+        if (!r.ok) {
+          trace.emit('phase.transition', {
+            from,
+            to: args.to,
+            accepted: false,
+            missing: r.missing,
+            reason: args.reason,
+          });
+          return fail(`Still in ${from}. Before ${args.to}: ${r.missing.join('; ')}.`);
+        }
+        // One event per step, so the trace reads as it always has.
+        let at = from;
+        for (const step of r.path) {
+          trace.emit('phase.transition', {
+            from: at,
+            to: step,
+            accepted: true,
+            missing: [],
+            reason: args.reason,
+            ...(r.path.length > 1 && { via: true }),
+          });
+          at = step;
+        }
         state.phase = args.to;
+        const through = r.path.length > 1 ? ` (through ${r.path.slice(0, -1).join(', ')})` : '';
         return ok(
-          args.to === 'ended' ? 'Meeting ended. Say a short goodbye.' : `Now in ${args.to}.`,
+          args.to === 'ended'
+            ? `Meeting ended${through}. Say a short goodbye.`
+            : `Now in ${args.to}${through}.`,
         );
       },
     ),

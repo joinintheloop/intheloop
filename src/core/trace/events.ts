@@ -142,6 +142,8 @@ export const EVENT_DATA = {
     missing: z.array(z.string()),
     reason: z.string(),
     forced: z.boolean().optional(),
+    /** A step `advance_phase` took on the way to the phase asked for. */
+    via: z.boolean().optional(),
   }),
   /**
    * How one run of a prepared segment's beats went, once it's over (#38, ADR-043): which beats

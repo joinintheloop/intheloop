@@ -410,7 +410,7 @@ Layered, and every layer is one the SDK always runs:
 | schedule | a confirmation for the *current* plan revision |
 | ended | the next meeting is booked, or explicitly declined |
 
-The host requests transitions with `advance_phase`; a rejection lists what's missing. The app moves the opening to review itself when the work goes on stage (a change, a page or a slide, shown by the host or by the person's Next; `startReview`, ADR-050), and can force `close` when the cost meter runs out. Nothing ends on a timer.
+The host requests transitions with `advance_phase` and names where it's going; the app walks the phases in between when their conditions already hold (`pathTo` in `phase.ts`), records one `phase.transition` per step (`via: true` on a multi-step walk), and a rejection names the first step that's blocked and what's missing. Why: in the host lab 81 of 266 `advance_phase` calls were refused for order, and each refusal cost a round trip before the host spoke; walking cut the slowest 10% of answers from 11.0 s to 9.0 s with no change in quality (16–16 side by side, ADR-099 amendment). The app moves the opening to review itself when the work goes on stage (a change, a page or a slide, shown by the host or by the person's Next; `startReview`, ADR-050), and can force `close` when the cost meter runs out. Nothing ends on a timer.
 
 ## Interaction model (building blocks for later phases)
 - **`Channel`** (`meeting/channels.ts`): `nextTurn`, `say`, `show`, `choose`, `confirm`, `rate`, `note`. Implementations: `RecordedTranscript` and `TerminalChannel`. Voice comes in M3; email and Slack check-ins later.

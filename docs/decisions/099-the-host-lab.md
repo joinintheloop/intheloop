@@ -37,6 +37,10 @@ Adaptive people test listening and recovery, which is most of what makes a host 
 - **The scoped on-device reaction is an experiment** (`scripts/host-lab-react.ts`, `scripts/fm-react.swift`, `src/core/evals/lab/react.ts`). The owner asked whether a fast model could react first and Claude pick up after. Apple's on-device model fills a form (look / think / heard, and up to four of the person's own words) with guided generation, and code builds the line ("Pricing page, let me look."), falling back to the fixed phrase whenever it can't vouch for it. Opus judges each line against what Claude then said. Not in the app until it shows no claims and is preferred.
 - **Gemini's model is a choice** (`--provider gemini-text:<model>`): the free-tier key reaches 3.5 Flash as well as Flash-Lite; Pro and newer models need billing.
 
+## Amendment, phase walk (2026-11-04)
+
+Three in four host turns call a tool before speaking, and turns with `advance_phase` took 11.3 s against 3.4 s, partly because 81 of 266 calls were refused for asking out of order. `advance_phase` now walks the phases in between when their conditions hold. Side by side on the train split, twice each, run at the same time (`run_01m6jn398es77tn6k8n7ea8xn3-ab-main` against `run_01m6jn1m2mr06x4ag81rafbjmq-ab-phase-walk`): answer p90 11.0 s → 9.0 s, first sound p95 14.0 s → 11.0 s, slow turns 100 → 96, pairwise judge 16–16, overall 4.81 → 4.69 (inside the A/A spread).
+
 ## Consequences
 - Each meeting is about $1 of plan usage at API prices (the person's turns dominate), so a 24-scenario run is about $20 equivalent, and an improve round with its holdout check about $40. `improve --stop-at-week` stops the loop when the week's plan window passes a share (0.45 by default).
 - Timing in the lab is the host's first real words plus measured recognition and voice start; the app's bridge line covers the first second. Runs made side by side share the machine's load, so compare hosts within a night, not across nights, and confirm a timing change with `scripts/voice-timing.ts`.
