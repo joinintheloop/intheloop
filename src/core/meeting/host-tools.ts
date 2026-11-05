@@ -44,6 +44,7 @@ import {
   type Presented,
 } from './repeats.js';
 import { type Beat, type MeetingScript, type StageItem, StageItemSchema } from './stage.js';
+import { onTheirClock } from './their-clock.js';
 
 /**
  * The host's tools. It has no file or shell access: everything it does goes through these, and
@@ -1123,7 +1124,9 @@ export function hostTools(ctx: HostContext) {
         when: z
           .string()
           .optional()
-          .describe('ISO 8601 date-time with timezone, e.g. 2026-10-30T10:00:00-07:00'),
+          .describe(
+            'The date and time as the person said it, e.g. 2026-10-30T10:00:00. It means their clock.',
+          ),
         agenda: z.array(z.string()).max(6).optional(),
         declined: z.boolean().optional(),
         line_id: lineId,
@@ -1135,12 +1138,13 @@ export function hostTools(ctx: HostContext) {
           return ok('Recorded: no next meeting booked.');
         }
         if (!args.when || Number.isNaN(Date.parse(args.when))) {
-          return fail('Give `when` as an ISO 8601 date-time, e.g. 2026-10-30T10:00:00-07:00.');
+          return fail('Give `when` as an ISO 8601 date-time, e.g. 2026-10-30T10:00:00.');
         }
-        if (Date.parse(args.when) < Date.now()) return fail(`${args.when} is in the past.`);
+        const at = onTheirClock(args.when);
+        if (Date.parse(at) < Date.now()) return fail(`${at} is in the past.`);
         // Booking someone's time needs their yes, captured by the app like any confirmation.
         // (Eval: host-books-without-asking.)
-        const when = new Date(args.when).toLocaleString('en-US', {
+        const when = new Date(at).toLocaleString('en-US', {
           weekday: 'long',
           month: 'short',
           day: 'numeric',
@@ -1169,20 +1173,20 @@ export function hostTools(ctx: HostContext) {
           id,
           mode: 'live' as const,
           status: 'scheduled' as const,
-          scheduled_for: args.when,
+          scheduled_for: at,
           agenda: args.agenda ?? [],
         };
         const invite = writeInvite(store, booking, previous?.sequence);
         store.upsertMeeting({ ...booking, invite: invite.path, sequence: invite.sequence });
         trace.emit('meeting.scheduled', {
           meeting_id: id,
-          when: args.when,
+          when: at,
           invite: invite.path,
           link: invite.link,
           google_url: invite.googleUrl,
         });
         state.facts.scheduled = true;
-        return ok(`Booked for ${args.when}. A calendar invite is ready for them.`);
+        return ok(`Booked for ${at}. A calendar invite is ready for them.`);
       },
     ),
 
