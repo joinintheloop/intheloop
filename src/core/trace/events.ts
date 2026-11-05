@@ -98,7 +98,7 @@ export const EVENT_DATA = {
     sentences: z.array(
       z.object({
         text: z.string(),
-        why: z.enum(['repeat', 'second_ask', 'after_words', 'cut_words']),
+        why: z.enum(['repeat', 'second_ask', 'after_words', 'cut_words', 'after_asking']),
       }),
     ),
   }),

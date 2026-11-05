@@ -16,6 +16,7 @@ import {
   beatsWithPrompt,
   deckGoesOn,
   endsWithQuestion,
+  Floor,
   keepNew,
   type Presented,
   responseWhys,
@@ -571,5 +572,49 @@ describe('the host reads what is on stage (ADR-049)', () => {
     symlinkSync(join(root, 'site-private', 'secret.txt'), join(site, 'link.txt'));
     expect(pageText(site, '../site-private/secret.txt')).toBeUndefined();
     expect(pageText(site, 'link.txt')).toBeUndefined();
+  });
+});
+
+describe('the floor after the host has asked', () => {
+  it('is the person’s once a question is out and only quiet tools ran', () => {
+    const f = new Floor();
+    f.spoke('Welcome back. How did the week go?');
+    expect(f.theirs).toBe(false);
+    f.tool('mcp__host__show_segment', { segment_id: 'opening' });
+    f.tool('advance_phase', { to: 'review' });
+    expect(f.theirs).toBe(true);
+  });
+
+  it('stays the host’s after a statement', () => {
+    const f = new Floor();
+    f.spoke('The recording one it is.');
+    f.tool('update_plan', {});
+    expect(f.theirs).toBe(false);
+  });
+
+  it('comes back when a tool refuses or has news', () => {
+    const refused = new Floor();
+    refused.spoke('Shall we close?');
+    refused.tool('advance_phase', { to: 'close' });
+    refused.refused();
+    expect(refused.theirs).toBe(false);
+
+    const news = new Floor();
+    news.spoke('Does Tuesday work?');
+    news.tool('schedule_meeting', {});
+    expect(news.theirs).toBe(false);
+
+    const goodbye = new Floor();
+    goodbye.spoke('Anything else?');
+    goodbye.tool('advance_phase', { to: 'ended' });
+    expect(goodbye.theirs).toBe(false);
+  });
+
+  it('clears for the next response', () => {
+    const f = new Floor();
+    f.spoke('Ready?');
+    f.tool('save_note', {});
+    f.open();
+    expect(f.theirs).toBe(false);
   });
 });

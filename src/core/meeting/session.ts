@@ -62,6 +62,7 @@ import { followPlan } from './put-back-tasks.js';
 import {
   deckGoesOn,
   endsWithQuestion,
+  Floor,
   isQuestion,
   responseWhys,
   type UnsaidWhy,
@@ -886,17 +887,17 @@ export async function runMeeting(
 
   /** The sentences of the message being written, as they were handed over. */
   let aheadSentences: string[] = [];
+  const floor = new Floor();
+  const whysFor = (sentences: string[]): (UnsaidWhy | undefined)[] =>
+    floor.theirs
+      ? sentences.map(() => 'after_asking')
+      : responseWhys(sentences, state.turn.presented, state.turn.said ?? '', state.turn.cut);
   const ahead = new SentenceStream((sentence) => {
     // After words the app said for the host, only one handing-back question is said, and nothing
     // the host already said in this response is said again (ADR-049). The finished message
     // records what was dropped (below).
     aheadSentences.push(sentence);
-    if (
-      responseWhys(aheadSentences, state.turn.presented, state.turn.said ?? '', state.turn.cut).at(
-        -1,
-      )
-    )
-      return;
+    if (whysFor(aheadSentences).at(-1)) return;
     voice.spoke(sentence);
     timing.words();
     recordingChannel.sayAhead?.(sentence);
@@ -925,7 +926,7 @@ export async function runMeeting(
     let unsaid: { text: string; why: UnsaidWhy }[] = [];
     // Decided over the whole message, as the streamed sentences were.
     const sentences = speechSentences(full);
-    const whys = responseWhys(sentences, presented, state.turn.said ?? '', state.turn.cut);
+    const whys = whysFor(sentences);
     if (presented || whys.some(Boolean)) {
       const said = (i: number) => !whys[i];
       text = sentences.filter((_, i) => said(i)).join(' ');
@@ -936,6 +937,7 @@ export async function runMeeting(
       if (presented && sentences.some((s, i) => said(i) && isQuestion(s))) presented.asks = true;
     }
     if (text) state.turn.said = `${state.turn.said ?? ''} ${text}`.trim();
+    floor.spoke(text);
     aheadSentences = [];
     ahead.endMessage();
     // Recorded before the message's own `assistant.text`, so readers take these out of it.
@@ -964,9 +966,12 @@ export async function runMeeting(
       case 'activity':
       case 'audio':
       case 'input-end':
-      case 'tool-result':
       case 'error':
         markBusy();
+        return;
+      case 'tool-result':
+        markBusy();
+        if (e.isError) floor.refused();
         return;
       case 'response-activity':
         markBusy();
@@ -990,9 +995,11 @@ export async function runMeeting(
       case 'tool-call':
         markBusy();
         responseStarts();
+        floor.tool(e.name, e.args);
         return;
       case 'response-end': {
         responding = false;
+        floor.open();
         // The next response starts clean. Cleared here, at the end, not as the next one starts:
         // a tool can run before its message reaches us.
         state.turn = {};
@@ -1067,6 +1074,7 @@ export async function runMeeting(
       events.interrupt();
       const alreadySaid = [state.turn.said, ...aheadSentences].filter(Boolean).join(' ').trim();
       responding = false;
+      floor.open();
       aheadSentences = [];
       ahead.reset();
       state.turn = {};

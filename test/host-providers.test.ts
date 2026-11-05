@@ -209,6 +209,28 @@ describe('host events', () => {
     expect((got[0] as { block: string }).block).toBe('resp_1:b1');
   });
 
+  it('passes on whether a Claude tool refused, and not a subagent’s', () => {
+    const got: HostEvent[] = [];
+    const m = new ClaudeEventMapper(new HostEvents((e) => got.push(e)));
+    const msg = (x: unknown) => m.map(x as SDKMessage);
+    const result = (is_error: boolean, parent: string | null = null) =>
+      msg({
+        type: 'user',
+        parent_tool_use_id: parent,
+        message: {
+          content: [{ type: 'tool_result', tool_use_id: 'tu_1', content: 'x', is_error }],
+        },
+      });
+    result(true);
+    result(false);
+    result(true, 'tu_sub');
+    expect(got.map((e) => (e.type === 'tool-result' ? e.isError : e.type))).toEqual([
+      true,
+      false,
+      'activity',
+    ]);
+  });
+
   it('maps Agent SDK messages as the session read them before the seam', () => {
     const got: HostEvent[] = [];
     const m = new ClaudeEventMapper(new HostEvents((e) => got.push(e)));

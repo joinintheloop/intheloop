@@ -26,7 +26,7 @@ export interface Presented {
   goesOn?: boolean;
 }
 
-export type UnsaidWhy = 'repeat' | 'second_ask' | 'after_words' | 'cut_words';
+export type UnsaidWhy = 'repeat' | 'second_ask' | 'after_words' | 'cut_words' | 'after_asking';
 
 const STOP = new Set(
   (
@@ -167,6 +167,68 @@ export function responseWhys(
     said = `${said} ${s}`;
     return undefined;
   });
+}
+
+/** Tools that only record or show something: what they return gives the host nothing to say. */
+const QUIET_TOOLS = new Set([
+  'advance_phase',
+  'answer_question',
+  'capture_feedback',
+  'forget',
+  'queue_question',
+  'remember',
+  'save_charter',
+  'save_loop',
+  'save_note',
+  'save_standard',
+  'show_on_stage',
+  'show_segment',
+  'update_plan',
+]);
+
+function isQuiet(tool: string, args: unknown): boolean {
+  const name = tool.replace(/^mcp__host__/, '');
+  // Ending the meeting asks for a goodbye.
+  return QUIET_TOOLS.has(name) && (args as { to?: string } | undefined)?.to !== 'ended';
+}
+
+/**
+ * Whether the person has the floor in this response. The host speaks before its tools; after
+ * them a fast model feels it must say something, so a question it has already asked was followed
+ * by "The agenda is up." (the owner's line against narrating the screen). The prompt asked it not
+ * to and it did anyway. Once its words end on a question and only quiet tools have run, what it
+ * writes next isn't said. A tool that refused, or one with news, gives it the floor back.
+ */
+export class Floor {
+  private asked = false;
+  private closed = false;
+
+  /** The host finished a message whose said words were `text`. */
+  spoke(text: string): void {
+    if (!text.trim()) return;
+    this.asked = endsWithQuestion(text);
+    if (!this.asked) this.closed = false;
+  }
+
+  tool(name: string, args: unknown): void {
+    if (!isQuiet(name, args)) this.open();
+    else if (this.asked) this.closed = true;
+  }
+
+  /** A tool refused: the host has something to tell them. */
+  refused(): void {
+    this.open();
+  }
+
+  open(): void {
+    this.asked = false;
+    this.closed = false;
+  }
+
+  /** What the host writes now isn't said. */
+  get theirs(): boolean {
+    return this.closed;
+  }
 }
 
 /** A reply's text without the sentences that shouldn't be said, and those sentences. */

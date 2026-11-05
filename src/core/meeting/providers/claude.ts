@@ -146,6 +146,16 @@ export class ClaudeEventMapper {
           r.emit({ type: 'tool-call', call: b.id, name: b.name, args: b.input });
       return;
     }
+    // What the session needs of a tool's result: a refusal gives the host the floor back.
+    if (m.type === 'user' && m.parent_tool_use_id === null && Array.isArray(m.message.content)) {
+      const results = m.message.content.flatMap((b) => (b.type === 'tool_result' ? [b] : []));
+      if (results.length) {
+        const r = this.current();
+        for (const b of results)
+          r.emit({ type: 'tool-result', call: b.tool_use_id, isError: b.is_error === true });
+        return;
+      }
+    }
     if (m.type === 'result') {
       this.current().emit({ type: 'response-end', costUsd: m.total_cost_usd });
       this.response = undefined;
