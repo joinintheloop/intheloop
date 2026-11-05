@@ -865,3 +865,17 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** Side by side on 32 meetings (`run_01m6jn398es77tn6k8n7ea8xn3-ab-main` vs `run_01m6jn1m2mr06x4ag81rafbjmq-ab-phase-walk`): slowest 10% of answers 11.0 s → 9.0 s, first sound p95 14.0 s → 11.0 s, pairwise judge 16–16. Host comparison: Sonnet 5.31, Haiku 5.23, Gemini Flash and Flash-Lite 4.50. All on the plan, no API spend.
 
 **Next:** Say the first words before tool calls; a shorter, adaptive end-of-turn wait; transcription and voice settings once keys exist.
+
+## 2026-11-05: The host speaks before its tools
+
+**Built:**
+- The host says its words first and calls its tools after them, so people stop waiting in silence ([#122](https://github.com/jackinthesandbox/intheloop/pull/122), ADR-099 amendment).
+- A booked time now means the person's clock, so a guessed time zone can't turn 8 AM into 8 PM ([#121](https://github.com/jackinthesandbox/intheloop/pull/121)).
+
+**Broke:** The first test was faster, but the judge preferred the old host 20–12. Two causes. A booking bug that was already there: all 31 bookings with a wrong offset were refused, and 89 of the other 90 went through. And narration: telling the prompt not to say "The agenda is up" made the eval fail 3 of 3 instead of 2 of 3. Codex then found that a refused tool never reached the new rule with Claude as host.
+
+**Learned:** When a model keeps saying something after being told not to, the fix belongs in the app. Once the host has asked its question and only quiet tools have run, what it writes next isn't said (`Floor`, in code and tests). Read why the judge prefers a side before tuning anything: the booking bug showed up in its reasons, not the scores.
+
+**Numbers:** 32 meetings each, booking fix on both sides: overall 4.50 → 5.06, paired +0.56 (s.e. 0.24), severe failures 51 → 35, judge 18–14, answer p50 4.8 s → 4.5 s, p90 7.7 s → 6.9 s. Merged code, 16 meetings (`run_01m6nctkqvejrhgr2ah32gmeha-ab-speak3`): 4.62 against 4.25, p50 4.2 s, p90 6.6 s. All on the plan.
+
+**Next:** A real spoken meeting in the Mac app to feel the change; a shorter end-of-turn wait; window sharing in meetings.
