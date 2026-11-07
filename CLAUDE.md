@@ -1,3 +1,5 @@
+test: `npm run check`
+
 # In the Loop: developing this repo
 
 This file is for agents (and people) working **on** In the Loop. It is not the prompt the product's own agents get; those live in `prompts/` and `templates/project/CLAUDE.md`.
@@ -38,7 +40,7 @@ A Mac app where you work with Claude in scheduled meetings instead of chat. `SPE
 - **End of a work session:** append to `docs/DEVLOG.md` with the `devlog` skill. Plain language, since parts get published.
 - **When several agents or sessions build in parallel, the coordinator assigns each its ADR number (or a range) up front.** Parallel branches each picked "the next free number" and collided four times on 2026-10-31 (040–046 had to be renumbered as PRs landed). <!-- crutch: opus-5.5, 2026-10, parallel branches picked the same ADR number -->
 - **Branch + small PR per slice, squash-merged.** The squash message explains *why*. Never commit to `main`.
-- **Every PR is reviewed and checked on GitHub before it merges.** CI (`.github/workflows/check.yml`) runs `npm run check` on each PR that changes code, not docs-only ones; wait for it with `gh pr checks <n> --watch`. Code changes get a Codex review, and its findings go on the PR with `gh pr review <n> --comment --body-file …`, with what was fixed or pushed back on. Why: reviews that only came back to the session left no record, and the repo's plan can't require checks, so this is the gate.
+- **Every PR is reviewed and checked on GitHub before it merges.** The Mac mini is the CI: run `local-status run` (it runs `npm run check`), push, then `local-status post`, so the PR shows `local/tests`, and don't merge until it's `success` on the head commit. `.github/workflows/check.yml` is a manual clean-machine run. Code changes get a Codex review, and its findings go on the PR with `gh pr review <n> --comment --body-file …`, with what was fixed or pushed back on. Why: reviews that only came back to the session left no record, and the repo's plan can't require checks, so this is the gate.
 - **UI changes follow `docs/brain/ui-principles.md`:** four screens, one control bar, one side panel, and say it before you click it. The PR says where the change lives and what it replaced. Why: the owner approved many features at once and asked that the app stay as simple as a video call.
 - **Several sessions share this checkout.** Stage files by name and never `git commit -a` or `git add -A`: a docs commit once swept another terminal's uncommitted Swift and renderer work into main (#7). Read `git status` before every commit and leave anything you didn't change alone. <!-- crutch: fable-5.1, 2026-10, swept another session's work into a PR with commit -a -->
 - **Read the SDK, not memory.** The installed `.d.ts` at `node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts` is the source of truth for Agent SDK options. Several spec assumptions turned out wrong (see ADR-003).

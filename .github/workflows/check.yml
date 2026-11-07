@@ -1,13 +1,10 @@
-# Every pull request that changes code runs the same gate as `npm run check`:
-# typecheck, lint and tests. Merge only when it's green (CLAUDE.md). No run on
-# push to main or on docs-only PRs: the account's Actions minutes are shared, and
-# a squash merge re-testing what its PR just passed spent them for nothing.
+# The Mac mini is the CI: `local-status run` runs `npm run check` (typecheck, lint and
+# tests) and posts `local/tests` on the commit. Actions minutes are shared across the
+# account, and this used 377 of ~1,900 in the first 6 days of November 2026. Run this
+# by hand when a clean machine matters.
 name: check
 on:
-  pull_request:
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
+  workflow_dispatch:
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
