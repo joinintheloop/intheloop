@@ -1,10 +1,13 @@
-# Every pull request and every push to main runs the same gate as `npm run check`:
-# typecheck, lint and tests. Merge only when it's green (CLAUDE.md).
+# Every pull request that changes code runs the same gate as `npm run check`:
+# typecheck, lint and tests. Merge only when it's green (CLAUDE.md). No run on
+# push to main or on docs-only PRs: the account's Actions minutes are shared, and
+# a squash merge re-testing what its PR just passed spent them for nothing.
 name: check
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
