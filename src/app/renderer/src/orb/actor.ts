@@ -96,6 +96,8 @@ const HALO = 5;
 const BREAK = breakLength(DOT / 2, STROKE, 3.5 / STROKE);
 /** Closed (a decision): the arc sweeps shut round the dot, leaving a hairline each side. */
 const BREAK_CLOSED = breakLength(DOT / 2, STROKE, 1.2 / STROKE);
+/** Point by turning into a dot that draws round the part (ADR-029), instead of perching beside it. */
+const POINT_BY_DRAWING = false;
 const isBlob = (s: Shape) => s === 'home' || s === 'aside' || s === 'perch';
 
 /** Home, kept clear of your self-view and the captions. */
@@ -240,7 +242,10 @@ export class OrbActor {
 
   /** Where it goes for something to point at. */
   private onTarget(target: OrbTarget, u: OrbUpdate, size: number): Drawn {
-    if (target.shape === 'near') {
+    // The ball stays a ball (the owner, Nov 7: "the clay blob becomes border outline"): it perches
+    // beside the part while the spotlight shows which one. POINT_BY_DRAWING brings back the dot
+    // that draws a loop round it or rides a line (ADR-029).
+    if (target.shape === 'near' || !POINT_BY_DRAWING) {
       const s = size * 0.8;
       // Beside it, never on it, and never under your self-view or the captions.
       const p = clearSpot(
@@ -968,13 +973,16 @@ export class OrbActor {
     if (!on) return;
     this.breathPace = pace;
     const fast = pace === 'fast';
-    const amp = fast ? [1.045, 0.965] : pace === 'listen' ? [1.018, 0.99] : [1.025, 0.985];
+    // Big enough to read as alive from across the room (the owner found 2% looked still), with a
+    // small rise on the in-breath; still calm next to a hop or a flight.
+    const amp = fast ? [1.06, 0.955] : pace === 'listen' ? [1.035, 0.978] : [1.045, 0.97];
+    const rise = fast ? 2.5 : pace === 'listen' ? 2 : 3;
     this.breath = this.clay.animate(
       [
-        { transform: 'scale(1)' },
-        { transform: `scale(${amp[0]},${amp[1]})`, offset: 0.4 },
-        { transform: `scale(${amp[1]},${amp[0]})`, offset: 0.75 },
-        { transform: 'scale(1)' },
+        { transform: 'translateY(0) scale(1)' },
+        { transform: `translateY(-${rise}%) scale(${amp[0]},${amp[1]})`, offset: 0.4 },
+        { transform: `translateY(${rise / 3}%) scale(${amp[1]},${amp[0]})`, offset: 0.75 },
+        { transform: 'translateY(0) scale(1)' },
       ],
       {
         duration: fast

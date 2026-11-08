@@ -60,3 +60,9 @@ The owner: "Focus on the flow of a new loop. And picking board / coworker / etc.
 6. **Kraft paper and tape for the drop zone,** per the brand board, with paper-white tape so amber stays rare (the critique asked for a dashed box). B: a dashed pine box. C: the Moodboards screen's cork.
 
 Also fixed: the kickoff's drop zone shared the `.mood-drop` class with the Moodboards screen's full-stage drop overlay, which drew a dashed overlay over the whole stage; it's `.charter-drop` now. A decided card says "Decided: A coworker" rather than "Decided: collaborator, A coworker". On the iPhone a worded option shows its number, not its id, and the suggestion is tagged.
+
+## Addendum, 2026-11-07: "What is *your* role?"
+
+The owner, after his first real kickoff: "Change it to 'What is YOUR Role?' (Not all caps but emphasis on your). As in - I want to be the board. Claude does everything. Left align for least amount of work. Have a border of suggestion if there is one. And have it scrolling to fit more. Make it clear it scrolls by showing part of next one. Fix so it actually fits - less text, clear, and don't force every answer on screen."
+
+The card now asks "What is *your* role?" and names the person's side of each role (`RoleInfo.you`): the board (`ceo`: Claude does everything and reports back), the client (`employee`), the supervisor (`intern`), a partner (`collaborator`), the presenter (`board`, the advisory panel), the doer (`manager`). It runs from the least work for the person to the most (`effort`), not suggestion first, and the suggestion has a ring and its badge. Each card is just the name, one line and the check-in rhythm, in one row that scrolls sideways with the next card showing in part. Stored ids, chips, guidance and the charter keep Claude's side ("Your intern"). Bare "board" now means the person; the panel is "the presenter", "advisory panel" or "board of directors", and when two options' words match, the longer phrase wins (`matchOption`).

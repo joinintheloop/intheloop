@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   type Appearance,
   colorOf,
@@ -7,6 +7,8 @@ import {
   toAppearance,
 } from '../../../core/appearance';
 import type { Me } from '../../shared/ipc';
+import { NOISE, smoothLevel } from '../../shared/self-level';
+import { reducedMotion } from './motion';
 
 /**
  * The person's own tile when the camera is off: their look (#23), by default their initial on a
@@ -112,10 +114,11 @@ export function MyAvatar({
   const { name, appearance } = useMe();
   const look = style ?? appearance.style;
   const initial = initialOf(name);
+  const ref = useSmoothedLevel(level);
   return (
     <span
+      ref={ref}
       className={`my-avatar look-${look} ${className}${hearing ? ' hearing' : ''}`}
-      style={{ '--lvl': Math.min(level, 1) } as React.CSSProperties}
       role="img"
       aria-label={name ? `${name}, camera off` : 'You, camera off'}
     >
@@ -130,6 +133,33 @@ export function MyAvatar({
       )}
     </span>
   );
+}
+
+function useSmoothedLevel(level: number) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const target = useRef(level);
+  const cur = useRef(0);
+  const frame = useRef(0);
+  target.current = level;
+  useEffect(() => {
+    let last = performance.now();
+    const step = (now: number) => {
+      const goal = Math.min(target.current, 1);
+      cur.current = reducedMotion()
+        ? goal < NOISE
+          ? 0
+          : goal
+        : smoothLevel(cur.current, goal, Math.min(now - last, 100));
+      last = now;
+      ref.current?.style.setProperty('--lvl', cur.current.toFixed(3));
+      frame.current = requestAnimationFrame(step);
+    };
+    frame.current = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame.current);
+    };
+  }, []);
+  return ref;
 }
 
 function PersonGlyph() {

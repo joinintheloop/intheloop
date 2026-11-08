@@ -3,6 +3,7 @@ import { homedir, hostname } from 'node:os';
 import type { CharterView, ProjectSummary, UiEvent } from '../app/shared/ipc.js';
 import { inloopHome } from '../core/config.js';
 import { readFiled } from '../core/moodboard/filing.js';
+import { isRole, ROLE_INFO } from '../core/project/role-info.js';
 import { openProject } from '../core/project/scaffold.js';
 import type { ProjectStore } from '../core/project/store.js';
 import { isNaturalVoice } from '../core/voice/kokoro.js';
@@ -986,9 +987,12 @@ export function charterAsText(
       const p = view.parts.find((x) => x.field === f);
       if (p) lines.push(`${p.heading}: ${p.text || 'not yet'}`);
     }
-    const role = view.choices.roles.find((r) => r.id === view.role)?.label;
+    // The person's side of the role ("The supervisor"), as the kickoff card named it (Nov 7).
+    const role = isRole(view.role)
+      ? ROLE_INFO[view.role].you.title
+      : view.choices.roles.find((r) => r.id === view.role)?.label;
     const step = view.choices.steps.find((x) => x.id === view.step)?.label;
-    if (role && step) lines.push(`How Claude works with you: ${role}, ${step.toLowerCase()}`);
+    if (role && step) lines.push(`Your role: ${role}, ${step.toLowerCase()}`);
     for (const p of view.parts)
       if (p.text && !focused.includes(p.field)) lines.push(`${p.heading}: ${p.text}`);
   }

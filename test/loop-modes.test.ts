@@ -124,7 +124,7 @@ describe('modes', () => {
     const script = onboardingScript('mtg_1', loop, { role: resolveRole({}, loop.defaults) });
     const role = script.segments.find((s) => s.id === 'role')!;
     expect(role.say).toContain(ROLE_QUESTION);
-    expect(role.say).toContain('your manager'); // the loop's suggestion
+    expect(role.say).toContain('the doer'); // the loop's suggestion
     expect(role.stage.kind).toBe('decision');
     if (role.stage.kind === 'decision')
       expect(role.stage.options.map((o) => o.id).sort()).toEqual([...ROLES].sort());

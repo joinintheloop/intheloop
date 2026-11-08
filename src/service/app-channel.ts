@@ -1704,13 +1704,6 @@ export const decidedText = (o: Pick<DecisionOptionT, 'id' | 'label'>): string =>
 /** "B", "option b", "b please", or the option's label ("the illustrated one"). */
 export function matchOption(said: string, options: DecisionOptionT[]): DecisionOptionT | undefined {
   const s = said.toLowerCase();
-  const byId = options.find(
-    (o) =>
-      new RegExp(`(^|\\b(option|choice|go with|pick|letter)\\s+)${o.id.toLowerCase()}\\b`).test(
-        s,
-      ) || s.trim().replace(/[.!]/g, '') === o.id.toLowerCase(),
-  );
-  if (byId) return byId;
   // The label said as shown ("a day's work"), whatever its words' lengths: short words alone
   // are too common to count, but the whole phrase is the person reading the card (Codex review).
   const phrase = (t: string) =>
@@ -1720,14 +1713,37 @@ export function matchOption(said: string, options: DecisionOptionT[]): DecisionO
       .replace(/[^a-z0-9]+/g, ' ')
       .replace(/^ *(a|an|the|your) /, '')
       .trim()} `;
-  const heard = phrase(said);
-  // An option's other words count as its label ("collaborator" picks "A coworker").
-  const byPhrase = options.filter((o) =>
-    [o.label, ...(o.say ?? [])].some(
-      (t) => phrase(t).trim().length >= 3 && heard.includes(phrase(t)),
-    ),
+  const words = (o: DecisionOptionT) => [o.label, ...(o.say ?? [])].map(phrase);
+  const byId = options.find(
+    (o) =>
+      new RegExp(`(^|\\b(option|choice|go with|pick|letter)\\s+)${o.id.toLowerCase()}\\b`).test(
+        s,
+      ) || s.trim().replace(/[.!]/g, '') === o.id.toLowerCase(),
   );
+  if (byId) {
+    // A stored id that's now another card's word ("board" is the person's card, not the panel's
+    // id; Nov 7) goes to the card that shows or says it.
+    const owner = options.filter((o) => o !== byId && words(o).includes(phrase(byId.id)));
+    return owner.length === 1 ? owner[0] : byId;
+  }
+  const heard = phrase(said);
+  // An option's other words count as its label ("collaborator" picks "A partner").
+  const matched = (o: DecisionOptionT) =>
+    words(o).filter((t) => t.trim().length >= 3 && heard.includes(t));
+  const byPhrase = options.filter((o) => matched(o).length > 0);
   if (byPhrase.length === 1) return byPhrase[0];
+  // Two match only because one's phrase sits inside the other's ("board" in "board of
+  // directors"): the longer one is what was said. Two separate options named stay unresolved.
+  if (byPhrase.length > 1) {
+    const inside = byPhrase.filter((o) =>
+      byPhrase.every(
+        (other) =>
+          other === o ||
+          matched(other).every((t) => matched(o).some((mine) => mine !== t && mine.includes(t))),
+      ),
+    );
+    if (inside.length === 1) return inside[0];
+  }
   const byLabel = options.filter((o) =>
     o.label
       .toLowerCase()

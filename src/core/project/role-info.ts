@@ -56,6 +56,14 @@ export interface RoleInfo {
     /** One example: "a pitch you want torn apart". */
     goodFor: string;
   };
+  /**
+   * The person's side of it, for the kickoff's "What is your role?" cards (the owner, Nov 7: "As
+   * in - I want to be the board. Claude does everything"): their role in a word or two, and one
+   * plain line.
+   */
+  you: { title: string; line: string };
+  /** How much of the work is the person's, 1 (least) to 6: the cards run from least to most. */
+  effort: 1 | 2 | 3 | 4 | 5 | 6;
   /** How often it checks in, 1 (rarely) to 5 (before every step): the card's dots. */
   rhythm: 1 | 2 | 3 | 4 | 5;
   /** Other words a person may say for it ("collaborator" for the coworker). */
@@ -77,6 +85,8 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
       checks: 'When a big piece is done',
       goodFor: 'a project you want off your plate',
     },
+    you: { title: 'The board', line: 'Claude does everything and reports back.' },
+    effort: 1,
     rhythm: 1,
     // The label already covers "you're the board". Not "the board": a leading "the" is dropped
     // when matching, which would leave "board", the panel's word.
@@ -105,16 +115,18 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
       checks: 'When you present',
       goodFor: 'a pitch you want torn apart',
     },
+    you: { title: 'The presenter', line: 'You do it and present; Claude asks the hard questions.' },
+    effort: 5,
     rhythm: 1,
     // "Board" alone still picks it; "the board" or "I'm the board" is the person now (`ceo`,
     // ADR-077), and wins because the ceo card's own label says "board".
+    // Bare "board" is the person's card now ("The board", Nov 7), so it's not one of these.
     say: [
-      'board',
       'advisory panel',
       'panel',
       'advisory board',
       'board of directors',
-      'my board',
+      'presenter',
       'advisor',
       'adviser',
     ],
@@ -133,6 +145,8 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
       checks: 'After every small step',
       goodFor: 'a goal you keep putting off',
     },
+    you: { title: 'The doer', line: 'You do the work; Claude coaches and keeps you on track.' },
+    effort: 6,
     rhythm: 4,
     say: ['manager', 'boss', 'coach'],
     mode: 'coach',
@@ -150,6 +164,8 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
       checks: 'As each piece takes shape',
       goodFor: 'a logo you want to shape together',
     },
+    you: { title: 'A partner', line: 'You make it together, side by side.' },
+    effort: 4,
     rhythm: 3,
     say: ['coworker', 'co-worker', 'collaborator', 'partner', 'side by side', 'together'],
     mode: 'pair',
@@ -167,6 +183,8 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
       checks: 'After a good chunk of work',
       goodFor: 'a website you want built for you',
     },
+    you: { title: 'The client', line: 'Claude does the work; you make the big calls.' },
+    effort: 2,
     rhythm: 2,
     say: ['employee', 'do it for me', 'just do it'],
     mode: 'report',
@@ -184,6 +202,8 @@ export const ROLE_INFO: Record<Role, RoleInfo> = {
       checks: 'Before every step',
       goodFor: 'trying something new, carefully',
     },
+    you: { title: 'The supervisor', line: 'Claude takes small steps; you OK each one.' },
+    effort: 3,
     rhythm: 5,
     say: ['intern', 'assistant', 'small steps'],
     mode: 'report',
@@ -233,21 +253,24 @@ export const roleForMode = (mode: Mode): Role => ROLE_FOR_MODE[mode];
 
 /** The kickoff's question, word for word. */
 export const ROLE_QUESTION =
-  'How do you want me involved: you’re the board and I take big chunks and report back, or an advisory panel, your manager, a coworker, an employee, or an intern?';
+  'What’s your role here: the board, where I do everything and report back; the client; the supervisor; a partner; the presenter; or the doer?';
+/** The card's title; the picker sets "your" in italics. */
+export const ROLE_CARD_QUESTION = 'What is your role?';
 export const STEP_QUESTION = 'How far should I go before checking in with you?';
 
 /**
- * The decision cards the kickoff shows, built from the tables above so they can't drift. The
- * suggestion goes first, so "the first one" is the suggested one, and it's marked, so the card
- * can say so. `say` carries the other words for each, so "collaborator" still picks the coworker.
+ * The decision cards the kickoff shows, built from the tables above so they can't drift. Each is
+ * the person's role ("The board"), from the least work for them to the most (the owner, Nov 7:
+ * "Left align for least amount of work"); the suggestion is marked, so the card can ring it.
+ * `say` carries the other words for each, so "collaborator" still picks the partner.
  */
 export const roleOptions = (suggested?: Role) =>
   [...ROLES]
-    .sort((a, b) => Number(b === suggested) - Number(a === suggested))
+    .sort((a, b) => ROLE_INFO[a].effort - ROLE_INFO[b].effort)
     .map((r) => ({
       id: r,
-      label: ROLE_INFO[r].label,
-      detail: ROLE_INFO[r].line,
+      label: ROLE_INFO[r].you.title,
+      detail: ROLE_INFO[r].you.line,
       say: ROLE_INFO[r].say,
       ...(r === suggested && { recommended: true }),
     }));

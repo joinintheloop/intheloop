@@ -9,7 +9,7 @@ import {
 } from '../../../core/project/role-info';
 import type { Ask } from '../../shared/ipc';
 import { OpenO } from './brand';
-import { Glyph, Rhythm, StepLoop } from './glyphs';
+import { Rhythm, StepLoop } from './glyphs';
 
 /**
  * The kickoff's two big choices, drawn as what they are (ADR-055, Oct 31 addendum): who Claude
@@ -41,6 +41,24 @@ interface PickerProps {
   foot: React.ReactNode;
 }
 
+/** "What is your role?" with "your" set in italics (the owner: not all caps, but the emphasis). */
+function withYour(q: string): React.ReactNode {
+  const m = /\byour\b/i.exec(q);
+  if (!m) return q;
+  return (
+    <>
+      {q.slice(0, m.index)}
+      <em className="pick-your">{m[0]}</em>
+      {q.slice(m.index + m[0].length)}
+    </>
+  );
+}
+
+/**
+ * Your role, as one row from the least work for you to the most, that scrolls sideways: the next
+ * card shows in part so it's plain there's more (the owner, Nov 7). The suggestion is ringed. Each
+ * card is the role's name, one line and how often Claude checks in; nothing else, so it fits.
+ */
 export function RolePicker({ ask, chosen, answering, onPick, foot }: PickerProps) {
   const options = ask.options as Option[];
   return (
@@ -49,60 +67,44 @@ export function RolePicker({ ask, chosen, answering, onPick, foot }: PickerProps
         <p className="pick-eyebrow">
           <OpenO size={18} state="rest" /> Your first meeting
         </p>
-        <h2 className="pick-q">{ask.question}</h2>
-        <p className="pick-sub">
-          Like hiring for a project: pick who Claude is to you. You can change it any time.
-        </p>
+        <h2 className="pick-q">{withYour(ask.question)}</h2>
       </header>
-      <div className="role-cards">
-        {options.map((o, i) => {
-          if (!isRole(o.id)) return null;
-          const r = ROLE_INFO[o.id as Role];
-          const on = chosen === o.id;
-          return (
-            <button
-              key={o.id}
-              type="button"
-              className={`role-card${o.recommended ? ' recommended' : ''}${on ? ' picked' : ''}${chosen && !on ? ' other' : ''}`}
-              aria-keyshortcuts={String(i + 1)}
-              aria-pressed={on || undefined}
-              aria-busy={(answering && on) || undefined}
-              aria-label={`${i + 1}: ${o.label}${o.recommended ? ', suggested' : ''}. Claude: ${r.card.claude} You: ${r.card.you} Checks in: ${r.card.checks}. Good for ${r.card.goodFor}.`}
-              disabled={answering}
-              style={{ '--i': i } as React.CSSProperties}
-              onClick={() => onPick(o.id)}
-            >
-              <span className="role-art">
-                <Glyph kind="role" id={o.id} size="var(--role-glyph, 76px)" />
-                <span className="role-key" aria-hidden="true">
-                  {i + 1}
-                </span>
-                {o.recommended && <span className="role-badge">Suggested</span>}
-                {on && <OpenO className="role-done" size={36} state="close" play={o.id} />}
-              </span>
-              <span className="role-name">{r.name}</span>
-              <span className="role-facts">
-                <span className="role-fact">
-                  <span className="role-dt">Claude</span>
-                  {r.card.claude}
-                </span>
-                <span className="role-fact">
-                  <span className="role-dt">You</span>
-                  {r.card.you}
-                </span>
-                <span className="role-fact">
-                  <span className="role-dt">
-                    Checks in <Rhythm n={r.rhythm} />
+      <div className="role-row">
+        {/* Tabbing through the cards scrolls the row to each one. */}
+        <section className="role-cards" aria-label="Roles, from least work for you to most">
+          {options.map((o, i) => {
+            if (!isRole(o.id)) return null;
+            const r = ROLE_INFO[o.id as Role];
+            const on = chosen === o.id;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                className={`role-card${o.recommended ? ' recommended' : ''}${on ? ' picked' : ''}${chosen && !on ? ' other' : ''}`}
+                aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
+                aria-pressed={on || undefined}
+                aria-busy={(answering && on) || undefined}
+                aria-label={`${i + 1}: ${o.label}${o.recommended ? ', suggested' : ''}. ${o.detail ?? r.you.line} Checks in: ${r.card.checks}.`}
+                disabled={answering}
+                style={{ '--i': i } as React.CSSProperties}
+                onClick={() => onPick(o.id)}
+              >
+                <span className="role-top">
+                  <span className="role-key" aria-hidden="true">
+                    {i + 1}
                   </span>
-                  {r.card.checks}
+                  {o.recommended && <span className="role-badge">Suggested</span>}
+                  {on && <OpenO className="role-done" size={28} state="close" play={o.id} />}
                 </span>
-              </span>
-              <span className="role-good">
-                Good for <em>{r.card.goodFor}</em>
-              </span>
-            </button>
-          );
-        })}
+                <span className="role-name">{o.label}</span>
+                <span className="role-line">{o.detail ?? r.you.line}</span>
+                <span className="role-checks">
+                  <Rhythm n={r.rhythm} /> {r.card.checks}
+                </span>
+              </button>
+            );
+          })}
+        </section>
       </div>
       {foot}
     </div>

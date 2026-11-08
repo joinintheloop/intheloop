@@ -27,6 +27,7 @@ import { extname, join, resolve } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { LOOP_CURSOR_SVG, loopCursorSvg, STAGE_CLIENT } from '../src/core/preview/live.js';
 import { listLoops } from '../src/core/project/loops.js';
+import { ROLE_CARD_QUESTION, roleOptions } from '../src/core/project/role-info.js';
 import { featuredCards, reviewFeatured, reviewFolder } from '../src/core/starting/review.js';
 import { renderWork } from '../src/core/work/render.js';
 
@@ -120,6 +121,8 @@ const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 /** Runs in the page before the app: a fake `window.inloop` that plays one scenario. */
 function mockBridge(args: {
   scenario: string;
+  /** The kickoff's role card, as the core builds it. */
+  roleAsk: { question: string; options: unknown[] };
   site: string;
   cards: Record<string, { promise?: string; after?: string }>;
   /** Starting points (ADR-065), reviewed for real by the core before the run. */
@@ -843,23 +846,16 @@ function mockBridge(args: {
         });
         emit({ type: 'host', text: words });
         if (!reading) emit({ type: 'spoken', text: words });
-        // The role card (ADR-055), as roleOptions('collaborator') makes it: the suggestion
-        // first and marked. "-pick" picks one, for the close-the-loop gesture (and a recording).
+        // The role card (ADR-055), as roleOptions('collaborator') makes it: your role, least
+        // work first, the suggestion ringed. "-pick" picks one, for the close-the-loop gesture.
         if (scenario === 'meeting-kickoff-role' || scenario === 'meeting-kickoff-pick')
           emit({
             type: 'ask',
             ask: {
               kind: 'choice',
               id: 'ask-role',
-              question: 'How do you want me involved?',
-              options: [...charterView.choices.roles]
-                .sort((a, b) => Number(b.id === 'collaborator') - Number(a.id === 'collaborator'))
-                .map((r) => ({
-                  id: r.id,
-                  label: r.label,
-                  detail: r.line,
-                  ...(r.id === 'collaborator' && { recommended: true }),
-                })),
+              question: args.roleAsk.question,
+              options: args.roleAsk.options,
             },
           });
         // The step card, after the role: the stops round the loop, the role's step suggested.
@@ -3272,6 +3268,13 @@ const STEPS: Step[] = [
   ...SHARED_STEPS,
   // Each loop's picture (ADR-080): the hero's picture opens its sheet; picking another idea.
   { name: 'picture-sheet', scenario: 'home-ready', go: ['.nextup-pic'], min: true },
+  {
+    name: 'picture-sheet-scrolled',
+    scenario: 'home-ready',
+    go: ['.nextup-pic'],
+    scroll: '.picture-sheet .sheet-body',
+    min: true,
+  },
   { name: 'picture-drawing', scenario: 'picture-drawing', go: ['.nextup-pic'] },
   { name: 'picture-picked', scenario: 'home-ready', go: ['.nextup-pic', '.pic-variant >> nth=1'] },
   { name: 'mood-board', scenario: 'mood-few', go: ['.nextup .mood-open'], min: true },
@@ -3742,15 +3745,15 @@ const STEPS: Step[] = [
   // The kickoff (ADR-055): the charter on stage, empty, half filled, and the role card over it.
   { name: 'meeting-kickoff-start', scenario: 'meeting-kickoff-start', go: JOIN },
   { name: 'meeting-kickoff', scenario: 'meeting-kickoff', go: JOIN },
-  { name: 'meeting-kickoff-role', scenario: 'meeting-kickoff-role', go: JOIN },
+  { name: 'meeting-kickoff-role', scenario: 'meeting-kickoff-role', go: JOIN, min: true },
   // With the side panel open, the role card stays on stage, in the bottom row (ADR-102).
   {
     name: 'meeting-kickoff-role-chat',
     scenario: 'meeting-kickoff-role',
     go: [...JOIN, '.callbar-right .icon-btn'],
   },
-  { name: 'meeting-kickoff-step', scenario: 'meeting-kickoff-step', go: JOIN },
-  { name: 'meeting-kickoff-learn', scenario: 'meeting-kickoff-learn', go: JOIN },
+  { name: 'meeting-kickoff-step', scenario: 'meeting-kickoff-step', go: JOIN, min: true },
+  { name: 'meeting-kickoff-learn', scenario: 'meeting-kickoff-learn', go: JOIN, min: true },
   // Picking a role: the card closes its loop and the others step back (shot mid-gesture).
   {
     name: 'meeting-kickoff-pick',
@@ -4549,6 +4552,7 @@ for (const size of SIZES.filter(
     await page.addInitScript({ content: 'window.__name = (f) => f;' });
     await page.addInitScript(mockBridge, {
       scenario: step.scenario,
+      roleAsk: { question: ROLE_CARD_QUESTION, options: roleOptions('collaborator') },
       site: `${siteOrigin}/`,
       cards: CARDS,
       sp: SP,

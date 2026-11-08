@@ -584,21 +584,47 @@ button.start-card.scratch.on {
 .pick .ask-later {
   color: var(--lf-on-field);
 }
+/* Your role: one row, least work for you on the left, scrolling sideways. Cards are a fixed width
+   so the next one always shows in part (the owner, Nov 7: "make it clear it scrolls by showing
+   part of next one"), and the row fades at its right edge while there's more. */
+.pick-your {
+  font-style: italic;
+  font-family: var(--speech);
+  font-weight: 500;
+  color: #fff;
+}
+.role-row {
+  position: relative;
+  margin: 0 -26px;
+}
 .role-cards {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
   gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 26px;
+  padding: 10px 26px 14px;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+  mask-image: linear-gradient(to right, black calc(100% - 56px), transparent);
+}
+.role-cards:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--lf-dot);
+  border-radius: 12px;
 }
 .role-card {
   position: relative;
+  flex: 0 0 clamp(190px, 23%, 240px);
+  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
-  padding: 0 0 14px;
+  padding: 12px 16px 14px;
   border: 0;
-  border-radius: 18px;
-  overflow: hidden;
+  border-radius: 16px;
   background: var(--lf-paper);
   color: var(--ink);
   text-align: left;
@@ -608,18 +634,13 @@ button.start-card.scratch.on {
 .role-card:disabled {
   opacity: 1;
 }
-.role-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 88px;
-  background: var(--lf-mist);
-  --role-glyph: 66px;
+.role-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
 }
 .role-key {
-  position: absolute;
-  top: 10px;
-  left: 10px;
   display: grid;
   place-items: center;
   min-width: 22px;
@@ -634,63 +655,44 @@ button.start-card.scratch.on {
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
-.role-art .role-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-}
 .role-done {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
+  margin-left: auto;
 }
 .role-name {
-  padding: 2px 16px 0;
   font: 600 21px / 1.1 var(--display);
   letter-spacing: -0.012em;
 }
-.role-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 0 16px;
+.role-line {
   color: var(--ink-2);
 }
-.role-fact {
-  display: block;
-}
-.role-dt {
-  display: block;
-  margin-bottom: 1px;
-  font: 700 10.5px / 1.3 var(--ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--pine);
-}
-.role-good {
-  margin: auto 16px 0;
-  padding-top: 10px;
+.role-checks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
   border-top: 1px dashed var(--line);
+  font-size: 12px;
   color: var(--ink-3);
 }
-.role-good em {
-  font: italic 400 14px / 1.35 var(--speech);
-  color: var(--ink);
-}
+/* The suggestion: a ring in the loop's dot colour, and its badge. */
 .role-card.recommended {
   box-shadow:
-    0 0 0 2px #cfe8df,
+    0 0 0 3px var(--lf-dot),
     0 14px 30px -16px rgb(0 0 0 / 0.6);
 }
 .role-card.picked {
   box-shadow:
-    0 0 0 3px var(--lf-dot),
+    0 0 0 3px #fff,
     0 22px 40px -16px rgb(0 0 0 / 0.7);
 }
 .role-card.other {
   opacity: 0.42;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .role-cards {
+    scroll-behavior: smooth;
+  }
   .role-card {
     transition:
       transform 300ms var(--lf-spring),
@@ -700,48 +702,15 @@ button.start-card.scratch.on {
     animation-delay: calc(120ms + var(--i, 0) * 55ms);
   }
   .role-card:hover:not(:disabled) {
-    transform: translateY(-5px);
-  }
-  .role-card .glyph {
-    transition: transform 360ms var(--lf-spring);
-  }
-  .role-card:hover:not(:disabled) .glyph {
-    transform: scale(1.08);
+    transform: translateY(-4px);
   }
   .role-card.picked {
-    transform: translateY(-8px);
-  }
-  .role-card.other {
-    transform: scale(0.97);
+    transform: translateY(-6px);
   }
 }
-/* A short stage (the 1180 window): the same five cards, tighter. */
 @container (max-width: 1080px) {
-  .role-art {
-    height: 84px;
-  }
-  .role-art {
-    height: 76px;
-    --role-glyph: 56px;
-  }
-  .role-name {
-    font-size: 21px;
-  }
-  .role-facts {
-    gap: 6px;
-    font-size: 12.5px;
-  }
-  .role-card {
-    gap: 8px;
-  }
   .pick-q {
     font-size: 30px;
-  }
-  .pick-sub {
-    margin-bottom: 14px;
-  }
-  .role-good em {
-    font-size: 13px;
   }
 }
 @media (max-height: 820px) {
@@ -751,23 +720,19 @@ button.start-card.scratch.on {
   .pick {
     padding: 18px 20px 14px;
   }
-  .pick-sub {
-    display: none;
+  .role-row {
+    margin: 0 -20px;
+  }
+  .role-cards {
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
   }
   .pick-q {
-    margin-bottom: 14px;
-  }
-}
-/* Narrow: the cards go two by two, then one by one, and the card scrolls. */
-@container (max-width: 760px) {
-  .role-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 4px;
+    font-size: 28px;
   }
 }
 @container (max-width: 460px) {
-  .role-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .pick-step {
     grid-template-columns: minmax(0, 1fr);
   }

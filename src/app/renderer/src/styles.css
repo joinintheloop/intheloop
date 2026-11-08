@@ -2714,7 +2714,6 @@ button.small {
   line-height: 1;
   letter-spacing: -0.01em;
   user-select: none;
-  transition: box-shadow 80ms linear;
 }
 /* Outline: lighter, an initial in a ring of your colour; the ring glows with your voice. */
 .my-avatar.look-outline {
@@ -2733,6 +2732,13 @@ button.small {
 .bloom {
   position: absolute;
   inset: 0;
+  /* A slow turn, so it's alive while you're quiet; your voice opens the petals (me.tsx eases it). */
+  animation: bloom-turn 28s linear infinite;
+}
+@keyframes bloom-turn {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .bloom i {
   position: absolute;
@@ -2747,7 +2753,6 @@ button.small {
   opacity: 0.82;
   mix-blend-mode: screen;
   transform: rotate(var(--a)) translateY(calc(-26% - var(--lvl, 0) * 16%));
-  transition: transform 90ms linear;
 }
 .bloom i:nth-child(1) {
   --a: 0deg;
@@ -2759,9 +2764,8 @@ button.small {
   --a: 240deg;
 }
 @media (prefers-reduced-motion: reduce) {
-  .my-avatar,
-  .bloom i {
-    transition: none;
+  .bloom {
+    animation: none;
   }
 }
 .tile-mic {

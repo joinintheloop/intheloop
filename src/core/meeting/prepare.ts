@@ -14,6 +14,7 @@ import {
 import { MODE_INFO, type Mode } from '../project/modes.js';
 import { allTasks, findTask } from '../project/plan.js';
 import {
+  ROLE_CARD_QUESTION,
   ROLE_INFO,
   ROLE_QUESTION,
   type RoleSetting,
@@ -397,14 +398,14 @@ export function onboardingScript(
         : [
             {
               id: 'role',
-              title: 'How you want me involved',
-              say: `Ask the one question, in these words: "${ROLE_QUESTION}"${suggested ? ` If they don't mind, suggest ${ROLE_INFO[suggested].label.toLowerCase()}, which suits this kind of loop.` : ''} Their pick on the card sets the role; if they answer in words, set_role with their words. Then say in one line what that means: how far you'll go before checking in and what they'll decide. Skip the card only if what they wrote already says how they want you involved, and still set_role with those words.`,
+              title: 'Your role',
+              say: `Ask the one question, in these words: "${ROLE_QUESTION}"${suggested ? ` If they don't mind, suggest ${ROLE_INFO[suggested].you.title.toLowerCase()}, which suits this kind of loop.` : ''} Their pick on the card sets the role; if they answer in words, set_role with their words. Then say in one line what that means: how far you'll go before checking in and what they'll decide. Skip the card only if what they wrote already says how they want you involved, and still set_role with those words.`,
               stage: {
                 kind: 'decision' as const,
-                question: 'How do you want me involved?',
+                question: ROLE_CARD_QUESTION,
                 options: roleOptions(suggested),
               },
-              prompt: 'How do you want me involved?',
+              prompt: ROLE_CARD_QUESTION,
             },
           ]),
       ...(general && !(roleChosen && stepChosen)

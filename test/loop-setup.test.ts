@@ -48,12 +48,15 @@ describe('roles', () => {
     for (const r of ROLES) {
       const info = ROLE_INFO[r];
       expect(info.line.length, r).toBeGreaterThan(30);
-      // The question says each role as the card shows it ("a coworker" for the collaborator).
-      expect(ROLE_QUESTION.toLowerCase()).toContain(info.label.toLowerCase());
+      // The question says each role as the card shows it: the person's side ("the board").
+      expect(ROLE_QUESTION.toLowerCase()).toContain(info.you.title.toLowerCase());
+      expect(info.you.line.length, r).toBeLessThanOrEqual(64);
       // The card's four lines, short enough to read at a glance.
       for (const line of [info.card.claude, info.card.you, info.card.checks, info.card.goodFor])
         expect(line.length, `${r}: ${line}`).toBeLessThanOrEqual(64);
-      expect(info.say, r).toContain(r === 'collaborator' ? 'collaborator' : r);
+      expect(info.say, r).toContain(
+        r === 'collaborator' ? 'collaborator' : r === 'board' ? 'advisory panel' : r,
+      );
       // Every role, step and involvement has its own guidance in prompts/roles.md.
       const g = roleGuidance({ role: r, step: info.step, involve: info.involve });
       expect(g).toContain(`Role: ${info.label}`);
@@ -119,15 +122,16 @@ describe('roles', () => {
     });
   });
 
-  it('puts the suggestion first on the cards', () => {
+  it('runs the cards from the least work for the person to the most', () => {
     expect(roleOptions('intern').map((o) => o.id)).toEqual([
-      'intern',
       'ceo',
+      'employee',
+      'intern',
+      'collaborator',
       'board',
       'manager',
-      'collaborator',
-      'employee',
     ]);
+    expect(roleOptions()[0]?.label).toBe('The board');
     expect(stepOptions('v1')[0]?.id).toBe('v1');
     expect(roleOptions().length).toBe(6);
     // Only the suggestion is marked, so the card can say "Suggested"; and it survives the schema.
@@ -143,10 +147,12 @@ describe('roles', () => {
       options: roleOptions('collaborator'),
     });
     expect(parsed.kind === 'decision' && parsed.options[0]).toMatchObject({
-      id: 'collaborator',
-      label: 'A coworker',
-      recommended: true,
+      id: 'ceo',
+      label: 'The board',
     });
+    expect(
+      parsed.kind === 'decision' && parsed.options.find((o) => o.id === 'collaborator'),
+    ).toMatchObject({ label: 'A partner', recommended: true });
     // The decision card can hold all five.
     expect(() =>
       StageItemSchema.parse({ kind: 'decision', question: 'q', options: roleOptions() }),
@@ -326,8 +332,10 @@ describe('templates and the kickoff', () => {
     const ids = script.segments.map((s) => s.id);
     expect(ids).not.toContain('step');
     const role = script.segments.find((s) => s.id === 'role')!;
-    expect(role.say).toMatch(/suggest a coworker/);
-    expect(role.stage.kind === 'decision' && role.stage.options[0]?.id).toBe('collaborator');
+    expect(role.say).toMatch(/suggest a partner/);
+    expect(
+      role.stage.kind === 'decision' && role.stage.options.find((o) => o.recommended)?.id,
+    ).toBe('collaborator');
     expect(script.segments.find((s) => s.id === 'goals')?.say).toMatch(/a day’s work steps/);
     expect(script.segments.find((s) => s.id === 'look')?.say).toMatch(/logos or brands they love/);
     expect(script.segments.find((s) => s.id === 'plan')?.say).toMatch(/three distinct logo/);
@@ -358,7 +366,7 @@ describe('templates and the kickoff', () => {
     const script = await prepareMeeting(store, 'mtg_1');
     expect(script.kind).toBe('onboarding');
     const role = script.segments.find((s) => s.id === 'role')!;
-    expect(role.say).toMatch(/suggest an employee/);
+    expect(role.say).toMatch(/suggest the client/);
   });
 
   // The owner, Nov 1: chose "A coworker" in the phone's New loop flow, then the kickoff asked
@@ -582,7 +590,24 @@ describe('the kickoff by voice and on the phone', () => {
     expect(matchOption("I'll be the board", roleOptions())?.id).toBe('ceo');
     expect(matchOption('I am the board', roleOptions())?.id).toBe('ceo');
     expect(matchOption('I will be the board', roleOptions())?.id).toBe('ceo');
-    expect(matchOption('your board', roleOptions())?.id).toBe('board');
+    // "The board" is the person's card (Nov 7), so a bare board is them too.
+    expect(matchOption('your board', roleOptions())?.id).toBe('ceo');
+    expect(matchOption('the board', roleOptions())?.id).toBe('ceo');
+    expect(matchOption('the client', roleOptions())?.id).toBe('employee');
+    expect(matchOption('the doer', roleOptions())?.id).toBe('manager');
+    expect(matchOption('a partner', roleOptions())?.id).toBe('collaborator');
+    expect(matchOption('the presenter', roleOptions())?.id).toBe('board');
+    // Bare "board" is the person's card, even though the panel's stored id is "board".
+    expect(matchOption('board', roleOptions())?.id).toBe('ceo');
+    expect(matchOption('board please', roleOptions())?.id).toBe('ceo');
+    expect(matchOption('pick board', roleOptions())?.id).toBe('ceo');
+    // Two separate options named: nothing is picked.
+    const two = [
+      { id: 'f', label: 'Forest' },
+      { id: 'm', label: 'Mountain' },
+    ];
+    expect(matchOption('I’m deciding between Forest and Mountain', two)).toBeUndefined();
+    expect(matchOption('Forest, not Mountain', two)).toBeUndefined();
     // "Coworker" is what the card says; "collaborator" (its id, and the old word) still works.
     expect(matchOption('as a coworker', roleOptions())?.id).toBe('collaborator');
     expect(matchOption('a co-worker I think', roleOptions())?.id).toBe('collaborator');
@@ -604,7 +629,8 @@ describe('the kickoff by voice and on the phone', () => {
         { field: 'goals', heading: 'End goals', hint: '', group: '', text: '' },
       ],
       choices: {
-        roles: roleOptions().map((o) => ({ ...o, line: '' })),
+        // As the service builds them: Claude's side of each role.
+        roles: ROLES.map((id) => ({ id, label: ROLE_INFO[id].label, line: '' })),
         steps: stepOptions().map((o) => ({ ...o, line: '' })),
         involves: [],
       },
@@ -620,7 +646,7 @@ describe('the kickoff by voice and on the phone', () => {
       item: {
         kind: 'text',
         title: 'Loop charter · What it is',
-        body: 'What it is: A garden\nHow Claude works with you: An intern, a small step',
+        body: 'What it is: A garden\nYour role: The supervisor, a small step',
       },
       segment: 'opening',
       gen: 3,
@@ -645,7 +671,7 @@ describe('the kickoff by voice and on the phone', () => {
     expect(at('goals', 'goals')).toEqual({
       kind: 'text',
       title: 'Loop charter · Goals, and when it’s done',
-      body: 'End goals: not yet\nDone when: not yet\nHow Claude works with you: An intern, a small step\nWhat it is: A garden\nLook and feel: Pinterest',
+      body: 'End goals: not yet\nDone when: not yet\nYour role: The supervisor, a small step\nWhat it is: A garden\nLook and feel: Pinterest',
     });
     expect(at('look', 'look').title).toBe('Loop charter · What you like the look of');
     expect(at('look', 'look').body.split('\n')[0]).toBe('Look and feel: Pinterest');
@@ -699,7 +725,7 @@ describe('the kickoff walks itself (ADR-102)', () => {
     const saved = await call('save_charter', { what: 'Learn to use Claude well' });
     // The opening's "what" is answered: the role card goes up, a decision to ask.
     expect(at()).toBe('role');
-    expect(saved).toMatch(/moved the meeting on to "How you want me involved"/);
+    expect(saved).toMatch(/moved the meeting on to "Your role"/);
     expect(saved).toContain('call ask_decision with segment_id "role"');
     expect(shows().at(-1)?.data.reason).toMatch(/moved the kickoff on: "Welcome" was answered/);
     // The pick on the role card answers it: the step card follows.

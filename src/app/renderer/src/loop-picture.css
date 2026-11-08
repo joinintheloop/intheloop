@@ -74,9 +74,16 @@ button.nextup-pic:focus-visible {
    picture sits on paper, a section gap below the edge, not flush against it. */
 .picture-sheet .sheet-body {
   padding-top: 46px;
+  /* The sheet has no footer, so the body keeps its own room at the bottom to scroll into. */
+  padding-bottom: 32px;
   display: flex;
   flex-direction: column;
   gap: 22px;
+}
+/* Sections keep their height and the body scrolls; shrinking them to fit a short window clipped
+   the last ones with no way to reach them. */
+.picture-sheet .sheet-body > * {
+  flex: none;
 }
 .pic-now {
   display: flex;
