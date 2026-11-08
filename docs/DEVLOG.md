@@ -906,3 +906,18 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Learned:** Read the shell log next to the trace. The trace showed a host that wrote a welcome; the log showed nothing played until the play button was pressed two minutes later.
 
 **Next:** Feel it in a real spoken kickoff on the Mac.
+
+## 2026-11-08: A smoother room, and "What is *your* role?"
+
+**Built:**
+- Your self-view's Bloom look no longer jitters. It used to follow the raw mic level, which comes in bursts and drops to zero whenever Claude talks. Now it opens quickly with your voice and settles slowly ([#126](https://github.com/jackinthesandbox/intheloop/pull/126)).
+- Claude's clay ball stays a ball. When it points at something, it sits beside it with the spotlight on that part, instead of turning into an outline. It breathes visibly, and in its tile it moves while it speaks. Before, it sat still there, because the tile only got your mic's level.
+- The first meeting's role card now asks "What is *your* role?", from the least work for you (the board: Claude does everything) to the most. The suggestion is ringed, and the cards sit in one row that scrolls, with the next card peeking in.
+- The loop picture sheet scrolls instead of cutting off its last sections on a short window.
+- Starting a new loop is now one question, a box and a short row of common starts, with everything else behind "More ways to start" ([#127](https://github.com/jackinthesandbox/intheloop/pull/127), ADR-104).
+
+**Broke:** Four agents running test suites at once pushed the Mac mini's load to about 35. The git- and browser-heavy tests (sharing, presentation, voice exit) timed out, then passed when run alone.
+
+**Learned:** A card's suggestion used to go first so "the first one" meant it. Ordering by how much work is yours reads better, and the ring does the suggesting. Spoken answers needed one more rule: when two options' words overlap ("board" and "board of directors"), the longer phrase wins.
+
+**Next:** A real spoken first meeting in the rebuilt Mac app.
