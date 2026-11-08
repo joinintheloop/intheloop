@@ -1896,3 +1896,67 @@ button.join.caution:hover:not(:disabled) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── The new loop's first screen (ADR-104): the box, a short row, and one quiet way to more ── */
+.start-quick {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.start-quick-label {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.start-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button.start-quick-pick {
+  min-height: 40px;
+  padding: 0 14px 0 8px;
+  gap: 8px;
+  background: var(--lf-paper);
+  color: var(--ink);
+  font-size: var(--t-body);
+}
+button.start-quick-pick:hover:not(:disabled) {
+  background: var(--lf-paper);
+}
+button.start-quick-pick .glyph {
+  flex: none;
+}
+button.start-more-link {
+  align-self: flex-start;
+  min-height: 0;
+  height: auto;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  text-decoration: underline;
+  text-decoration-color: var(--hair);
+  text-underline-offset: 3px;
+}
+button.start-more-link:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.start-more-all {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 16px;
+}
+.sheet .start-paper:has(.start-quick) {
+  padding-bottom: 22px;
+}
+/* The pasted-link offer pushes the paper down; keep the field behind its rounded top. */
+.start-sheet:has(.sp-pasted) {
+  --lf-split: 360px;
+}

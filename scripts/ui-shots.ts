@@ -3115,11 +3115,13 @@ const DESCRIBE: Action = {
   text: 'A 40th birthday for Mia in March: a garden party for about 40 people, on a budget.',
 };
 /** The start sheet's states (ADR-034); the dark size pass covers dark. */
+/** The new-loop sheet's one quiet way past the short row (ADR-104). */
+const MORE = '.start-more-link';
 const PASTE: Action = { fill: '#new-about', text: 'https://github.com/maya-cooks/bake-sale-page' };
 const START_STEPS: Step[] = [
-  { name: 'start-sheet', scenario: 'home-ready', go: ['.side-new'] },
+  { name: 'start-sheet', scenario: 'home-ready', go: ['.side-new'], min: true },
   // Starting points (ADR-065): the gallery, a pasted link, checking, and the review cards.
-  { name: 'sp-gallery', scenario: 'home-ready', go: ['.side-new', '.sp-entry'] },
+  { name: 'sp-gallery', scenario: 'home-ready', go: ['.side-new', MORE, '.sp-entry'], min: true },
   { name: 'sp-pasted', scenario: 'home-ready', go: ['.side-new', PASTE] },
   {
     name: 'sp-checking',
@@ -3129,7 +3131,7 @@ const START_STEPS: Step[] = [
   {
     name: 'sp-review-featured',
     scenario: 'home-ready',
-    go: ['.side-new', '.sp-entry', '.sp-card >> nth=0'],
+    go: ['.side-new', MORE, '.sp-entry', '.sp-card >> nth=0'],
   },
   {
     name: 'sp-review-warnings',
@@ -3148,6 +3150,7 @@ const START_STEPS: Step[] = [
     scenario: 'sp-created',
     go: [
       '.side-new',
+      MORE,
       '.sp-entry',
       '.sp-card >> nth=0',
       'button:has-text("Start my loop from this")',
@@ -3158,27 +3161,36 @@ const START_STEPS: Step[] = [
     scenario: 'sp-created',
     go: ['.nextup button:has-text("Loop charter")'],
   },
-  { name: 'start-typed', scenario: 'home-ready', go: ['.side-new', DESCRIBE] },
+  { name: 'start-typed', scenario: 'home-ready', go: ['.side-new', DESCRIBE], min: true },
+  // Past the short row: every template, a starting point, the name, the rhythm (ADR-104).
+  { name: 'start-more', scenario: 'home-ready', go: ['.side-new', DESCRIBE, MORE], min: true },
+  {
+    name: 'start-more-end',
+    scenario: 'home-ready',
+    go: ['.side-new', DESCRIBE, MORE],
+    scroll: '.start-sheet .sheet-body',
+    min: true,
+  },
   {
     name: 'start-picked',
     scenario: 'home-ready',
-    go: ['.side-new', DESCRIBE, 'button.start-card:has-text("Plan an event")'],
+    go: ['.side-new', DESCRIBE, 'button.start-quick-pick:has-text("An event")'],
   },
   {
     name: 'start-options',
     scenario: 'home-ready',
-    go: ['.side-new', DESCRIBE, '.start-more summary'],
+    go: ['.side-new', DESCRIBE, MORE, '.start-more summary'],
   },
   // The rhythm and parent pickers are menu buttons; open, their lists stay inside the sheet.
   {
     name: 'start-menu',
     scenario: 'home-ready',
-    go: ['.side-new', DESCRIBE, '.start-setup .mb-trigger >> nth=1'],
+    go: ['.side-new', DESCRIBE, MORE, '.start-setup .mb-trigger >> nth=1'],
   },
   {
     name: 'start-parent-menu',
     scenario: 'home-ready',
-    go: ['.side-new', DESCRIBE, '.start-more summary', '.start-more .mb-trigger'],
+    go: ['.side-new', DESCRIBE, MORE, '.start-more summary', '.start-more .mb-trigger'],
   },
 ];
 /** With the beta off (every ordinary shot), nothing about sharing may show (ADR-091). */
@@ -3243,14 +3255,14 @@ const SHARED_STEPS: Step[] = [
   {
     name: 'shared-start-sheet',
     scenario: 'shared-home',
-    go: ['.side-new'],
+    go: ['.side-new', MORE],
     scroll: '.start-sheet .sheet-body',
   },
-  { name: 'shared-join', scenario: 'shared-home', go: ['.side-new', '.join-entry'] },
+  { name: 'shared-join', scenario: 'shared-home', go: ['.side-new', MORE, '.join-entry'] },
   {
     name: 'shared-join-progress',
     scenario: 'shared-home',
-    go: ['.side-new', '.join-entry', '.join-item button >> nth=0'],
+    go: ['.side-new', MORE, '.join-entry', '.join-item button >> nth=0'],
   },
   {
     name: 'shared-settings-beta',

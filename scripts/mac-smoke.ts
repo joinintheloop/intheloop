@@ -178,9 +178,9 @@ try {
   // The new-loop sheet in WebKit (ADR-055, Oct 31): the gallery's glyphs drawn, then closed.
   await js(`document.querySelector('.side-new')?.click(); return true;`);
   check(
-    'the new-loop sheet shows the gallery with its glyphs',
+    'the new-loop sheet shows the short row with its glyphs',
     await waitFor(
-      `document.querySelectorAll('.start-card .glyph path, .start-card .glyph circle').length > 20`,
+      `document.querySelectorAll('.start-quick-pick .glyph path, .start-quick-pick .glyph circle').length > 10`,
       10_000,
     ),
   );

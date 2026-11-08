@@ -604,9 +604,10 @@ function NextUp({
 // ── Starting something ───────────────────────────────────────────────────────────────────────
 
 /**
- * Start something new (ADR-034): say what you want to work on, in your words, and start. Loops
- * are optional suggestions below the box; the meeting rhythm and the name are filled in and can
- * be changed. The first meeting works out the rest with Claude.
+ * Start something new (ADR-034, ADR-104): say what you want to work on, in your words, and start.
+ * The first screen is only the question, the box and a short row of common starting points; every
+ * template, a starting point or shared loop, the name, the rhythm and the parent wait behind one
+ * quiet "More ways to start". The first meeting works out the rest with Claude.
  */
 function StartProject({
   projects,
@@ -633,6 +634,8 @@ function StartProject({
   const [length, setLength] = useState<number>();
   const [frequency, setFrequency] = useState<string>();
   const [parent, setParent] = useState('');
+  // Everything past the short row: the whole gallery and the options (ADR-104).
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const formId = useId();
@@ -649,6 +652,8 @@ function StartProject({
   const open = starters.find((x) => x.id === 'open');
   const suggestions = starters.filter((x) => x.id !== 'open');
   const picked = suggestions.find((x) => x.id === loop);
+  // The short row: the common starts, in a fixed order, when they're installed.
+  const quick = QUICK.flatMap((id) => suggestions.filter((x) => x.id === id));
   const base = picked ?? open;
   const shownLength = length ?? base?.lengthMinutes ?? 25;
   const shownFrequency = frequency ?? base?.frequency ?? 'every 2 days';
@@ -706,7 +711,7 @@ function StartProject({
               void create();
             }
           }}
-          placeholder="A website for my bakery, Mia’s 40th birthday, learning sourdough, finishing my thesis… a sentence is plenty."
+          placeholder="A website for my bakery, Mia’s 40th birthday, learning sourdough… a sentence is plenty."
         />
         {onStartingPoint && looksLikeRepo(description) && (
           <p className="sp-pasted" aria-live="polite">
@@ -723,137 +728,175 @@ function StartProject({
         )}
       </div>
       <div className="start-paper">
-        {suggestions.length > 0 && (
-          <fieldset className="start-gallery">
-            <legend className="start-gallery-label">Start from</legend>
-            <div className="start-cards">
-              <button
-                type="button"
-                className={`start-card scratch${loop ? '' : ' on'}`}
-                aria-pressed={!loop}
-                onClick={() => setLoop(undefined)}
-              >
-                <span className="start-tile">
-                  <Glyph kind="template" id="open" size="100%" />
-                </span>
-                <span className="start-card-text">
-                  <span className="start-card-title">From scratch</span>
-                  <span className="start-card-promise">
-                    Anything at all. You set it up together in your first meeting.
-                  </span>
-                  <span className="start-card-after">
-                    After it: a charter, and Claude working the way you chose
-                  </span>
-                </span>
-                {!loop && <OpenO className="start-check" size={22} state="close" />}
-              </button>
-              {suggestions.map((x, i) => (
+        {!more && quick.length > 0 && (
+          <fieldset className="start-quick">
+            <legend className="start-quick-label">Or start from</legend>
+            <div className="start-quick-row">
+              {quick.map((x) => (
                 <button
                   key={x.id}
                   type="button"
-                  className={`start-card${x.id === loop ? ' on' : ''}`}
+                  className={`chip-pick start-quick-pick${x.id === loop ? ' on' : ''}`}
                   aria-pressed={x.id === loop}
-                  style={{ '--i': i } as React.CSSProperties}
                   onClick={() => setLoop(x.id === loop ? undefined : x.id)}
-                  title={x.blurb}
+                  title={x.promise ?? x.blurb}
                 >
-                  <span className={`start-tile tone-${TILE_TONE[x.id] ?? 'mist'}`}>
-                    <Glyph
-                      kind="template"
-                      id={x.source === 'personal' ? 'page' : x.id}
-                      size="100%"
-                    />
-                  </span>
-                  <span className="start-card-text">
-                    <span className="start-card-title">
-                      {x.label}
-                      {x.source === 'personal' && <span className="chip-pick-by"> · yours</span>}
-                    </span>
-                    <span className="start-card-promise">{x.promise ?? x.blurb}</span>
-                    {(x.after ?? x.deliverable) && (
-                      <span className="start-card-after">
-                        After it: {lower(x.after ?? x.deliverable!)}
-                      </span>
-                    )}
-                  </span>
-                  {x.id === loop && (
-                    <OpenO className="start-check" size={22} state="close" play={x.id} />
-                  )}
+                  <Glyph kind="template" id={x.source === 'personal' ? 'page' : x.id} size={24} />
+                  {QUICK_LABEL[x.id] ?? x.label}
                 </button>
               ))}
-              {onStartingPoint && (
-                <button
-                  type="button"
-                  className="start-card sp-entry"
-                  style={{ '--i': suggestions.length } as React.CSSProperties}
-                  onClick={() => onStartingPoint()}
-                >
-                  <span className="start-tile tone-kraft">
-                    <Glyph kind="template" id="starting-point" size="100%" />
-                  </span>
-                  <span className="start-card-text">
-                    <span className="start-card-title">A starting point</span>
-                    <span className="start-card-promise">
-                      Copy someone’s loop: a grocery list, an event finder…
-                    </span>
-                    <span className="start-card-after">Checked before anything is copied</span>
-                  </span>
-                </button>
-              )}
-              {onJoinShared && <JoinCard onJoin={onJoinShared} index={suggestions.length + 1} />}
             </div>
           </fieldset>
         )}
-        <StartPicked picked={picked} />
-        <div className="start-setup">
-          <label className="start-field start-name">
-            <span>Called</span>
-            <input
-              value={shownName}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Named from what you write"
-            />
-          </label>
-          <div className="start-field">
-            <span aria-hidden="true">Meet for</span>
-            <MenuButton
-              label="Meet for"
-              value={String(shownLength)}
-              options={withCurrent(LENGTHS, shownLength).map((m) => ({
-                value: String(m),
-                label: `${m} min`,
-              }))}
-              onChange={(v) => setLength(Number(v))}
-            />
-            <MenuButton
-              label="How often"
-              value={shownFrequency}
-              options={withCurrent(FREQUENCIES, shownFrequency).map((f) => ({
-                value: f,
-                label: f,
-              }))}
-              onChange={setFrequency}
-            />
-          </div>
-        </div>
-        {parents.length > 0 && (
-          <details className="start-more">
-            <summary>Part of another loop</summary>
-            <div className="start-more-body">
-              <MenuButton
-                label="Part of another loop"
-                value={parent}
-                options={[
-                  { value: '', label: 'It stands alone' },
-                  ...parents.map((p) => ({ value: p.name, label: `Part of ${p.title}` })),
-                ]}
-                onChange={setParent}
-              />
-              <span className="start-hint">
-                A part shares that loop’s notes and sits under it on Home.
-              </span>
+        {!more && (
+          <button
+            type="button"
+            className="start-more-link"
+            aria-expanded={false}
+            onClick={() => setMore(true)}
+          >
+            More ways to start
+          </button>
+        )}
+        {more && (
+          <div className="start-more-all">
+            {suggestions.length > 0 && (
+              <fieldset className="start-gallery">
+                <legend className="start-gallery-label">Start from</legend>
+                <div className="start-cards">
+                  <button
+                    type="button"
+                    className={`start-card scratch${loop ? '' : ' on'}`}
+                    aria-pressed={!loop}
+                    onClick={() => setLoop(undefined)}
+                  >
+                    <span className="start-tile">
+                      <Glyph kind="template" id="open" size="100%" />
+                    </span>
+                    <span className="start-card-text">
+                      <span className="start-card-title">From scratch</span>
+                      <span className="start-card-promise">
+                        Anything at all. You set it up together in your first meeting.
+                      </span>
+                      <span className="start-card-after">
+                        After it: a charter, and Claude working the way you chose
+                      </span>
+                    </span>
+                    {!loop && <OpenO className="start-check" size={22} state="close" />}
+                  </button>
+                  {suggestions.map((x, i) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      className={`start-card${x.id === loop ? ' on' : ''}`}
+                      aria-pressed={x.id === loop}
+                      style={{ '--i': i } as React.CSSProperties}
+                      onClick={() => setLoop(x.id === loop ? undefined : x.id)}
+                      title={x.blurb}
+                    >
+                      <span className={`start-tile tone-${TILE_TONE[x.id] ?? 'mist'}`}>
+                        <Glyph
+                          kind="template"
+                          id={x.source === 'personal' ? 'page' : x.id}
+                          size="100%"
+                        />
+                      </span>
+                      <span className="start-card-text">
+                        <span className="start-card-title">
+                          {x.label}
+                          {x.source === 'personal' && (
+                            <span className="chip-pick-by"> · yours</span>
+                          )}
+                        </span>
+                        <span className="start-card-promise">{x.promise ?? x.blurb}</span>
+                        {(x.after ?? x.deliverable) && (
+                          <span className="start-card-after">
+                            After it: {lower(x.after ?? x.deliverable!)}
+                          </span>
+                        )}
+                      </span>
+                      {x.id === loop && (
+                        <OpenO className="start-check" size={22} state="close" play={x.id} />
+                      )}
+                    </button>
+                  ))}
+                  {onStartingPoint && (
+                    <button
+                      type="button"
+                      className="start-card sp-entry"
+                      style={{ '--i': suggestions.length } as React.CSSProperties}
+                      onClick={() => onStartingPoint()}
+                    >
+                      <span className="start-tile tone-kraft">
+                        <Glyph kind="template" id="starting-point" size="100%" />
+                      </span>
+                      <span className="start-card-text">
+                        <span className="start-card-title">A starting point</span>
+                        <span className="start-card-promise">
+                          Copy someone’s loop: a grocery list, an event finder…
+                        </span>
+                        <span className="start-card-after">Checked before anything is copied</span>
+                      </span>
+                    </button>
+                  )}
+                  {onJoinShared && (
+                    <JoinCard onJoin={onJoinShared} index={suggestions.length + 1} />
+                  )}
+                </div>
+              </fieldset>
+            )}
+            <StartPicked picked={picked} />
+            <div className="start-setup">
+              <label className="start-field start-name">
+                <span>Called</span>
+                <input
+                  value={shownName}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Named from what you write"
+                />
+              </label>
+              <div className="start-field">
+                <span aria-hidden="true">Meet for</span>
+                <MenuButton
+                  label="Meet for"
+                  value={String(shownLength)}
+                  options={withCurrent(LENGTHS, shownLength).map((m) => ({
+                    value: String(m),
+                    label: `${m} min`,
+                  }))}
+                  onChange={(v) => setLength(Number(v))}
+                />
+                <MenuButton
+                  label="How often"
+                  value={shownFrequency}
+                  options={withCurrent(FREQUENCIES, shownFrequency).map((f) => ({
+                    value: f,
+                    label: f,
+                  }))}
+                  onChange={setFrequency}
+                />
+              </div>
             </div>
-          </details>
+            {parents.length > 0 && (
+              <details className="start-more">
+                <summary>Part of another loop</summary>
+                <div className="start-more-body">
+                  <MenuButton
+                    label="Part of another loop"
+                    value={parent}
+                    options={[
+                      { value: '', label: 'It stands alone' },
+                      ...parents.map((p) => ({ value: p.name, label: `Part of ${p.title}` })),
+                    ]}
+                    onChange={setParent}
+                  />
+                  <span className="start-hint">
+                    A part shares that loop’s notes and sits under it on Home.
+                  </span>
+                </div>
+              </details>
+            )}
+          </div>
         )}
         <div className="start-actions">
           <SheetActions>
@@ -892,6 +935,16 @@ const TILE_TONE: Record<string, 'mist' | 'kraft' | 'amber'> = {
 };
 
 const lower = (t: string) => (t ? t[0]!.toLowerCase() + t.slice(1) : t);
+
+/** The new-loop sheet's short row (ADR-104): the starts people reach for most, in this order. */
+const QUICK_LABEL: Record<string, string> = {
+  hobby: 'Learn something',
+  website: 'A website',
+  event: 'An event',
+  brand: 'A logo and brand',
+  coaching: 'A goal to stick with',
+};
+const QUICK = Object.keys(QUICK_LABEL);
 
 /**
  * Under the gallery: what the pick means for how Claude works with you. From scratch, the five
