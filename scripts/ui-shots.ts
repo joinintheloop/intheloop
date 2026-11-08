@@ -461,6 +461,18 @@ function mockBridge(args: {
     openQuestions: 6,
     startedFrom: { name: 'Household groceries', repo: 'jackinthesandbox/inloop-grocery-list' },
   };
+  // Made a minute ago from the new-loop sheet, from scratch: nothing chosen yet (ADR-107).
+  const party = {
+    name: 'mias-40th',
+    title: '40th birthday for Mia',
+    goal: '',
+    openTasks: 0,
+    doneTasks: 0,
+    status: 'new',
+    loop: 'open',
+    changes: 0,
+    openQuestions: 0,
+  };
   // Pictures (ADR-080): Claude's for these; the garden club has none yet, so its pattern shows.
   for (const p of [crumb, launch, wedding] as Record<string, unknown>[]) {
     const v = visuals[p.name as string];
@@ -557,7 +569,7 @@ function mockBridge(args: {
           : scenario === 'sp-created'
             ? [groceries]
             : scenario === 'landing-new'
-              ? [crumb, groceries]
+              ? [crumb, groceries, party]
               : [crumb, launch, wedding, garden];
   const events = [
     { project: 'crumb', title: crumb.title, kind: 'held', start: at(-1, 10), end: at(-1, 10, 25) },
@@ -2451,12 +2463,12 @@ function mockBridge(args: {
               },
             ]
           : [];
-      return p === 'groceries' ? [] : workItems;
+      return p === 'groceries' || p === 'mias-40th' ? [] : workItems;
     },
     // A loop's page (ADR-087): its plan and the minutes of its last meetings.
     loopDetail: async (p: string) => {
       const task = (id: string, text: string, status: string) => ({ id, text, status });
-      if (p === 'groceries') return { plan: { phases: [] }, meetings: [] };
+      if (p === 'groceries' || p === 'mias-40th') return { plan: { phases: [] }, meetings: [] };
       if (p === 'wedding')
         return {
           plan: {
@@ -2711,7 +2723,22 @@ function mockBridge(args: {
       log: async () =>
         scenario === 'pastwork-never' ? [] : [...PAST_FOUND.read, ...PAST_IDEAS.read],
     },
-    charter: async () => charterView,
+    // A loop made from scratch a minute ago: only what they wrote, and the role not picked yet.
+    charter: async (name?: string) =>
+      name === 'mias-40th'
+        ? {
+            ...charterView,
+            project: name,
+            roleChosen: false,
+            parts: charterView.parts.map((x) => ({
+              ...x,
+              text:
+                x.field === 'what'
+                  ? 'A 40th birthday for Mia in March: a garden party for about 40 people, on a budget.'
+                  : '',
+            })),
+          }
+        : charterView,
     setCharter: async () => charterView,
     visual: async (name: string) => ({
       ...(visuals[name] ?? visuals.crumb),
@@ -3439,6 +3466,12 @@ const STEPS: Step[] = [
     scenario: 'landing-new',
     go: ['.proj-item:has-text("Household groceries")'],
   },
+  {
+    name: 'loop-landing-new-scratch',
+    scenario: 'landing-new',
+    go: ['.proj-item:has-text("40th birthday for Mia")'],
+    min: true,
+  },
   // A tile opens the Work view on that piece; Home goes back to the overview.
   {
     name: 'loop-landing-work',
@@ -3682,6 +3715,18 @@ const STEPS: Step[] = [
   { name: 'service-notice', scenario: 'service-notice' },
   { name: 'prejoin', scenario: 'home-ready', go: ['.nextup .join'] },
   { name: 'prejoin-loading', scenario: 'prejoin-loading', go: ['.proj-item'] },
+  // A new loop's first meeting says what it is: about ten minutes, and the kickoff's parts (ADR-107).
+  {
+    name: 'prejoin-first',
+    scenario: 'landing-new',
+    go: ['.proj-item:has-text("40th birthday for Mia")', '.nextup .join'],
+    min: true,
+  },
+  {
+    name: 'prejoin-first-sp',
+    scenario: 'landing-new',
+    go: ['.proj-item:has-text("Household groceries")', '.nextup .join'],
+  },
   // Your look (#23): the card open on each built-in look, and one in a meeting with its ring.
   { name: 'prejoin-look', scenario: 'home-ready', go: ['.nextup .join', '.pj-look-button'] },
   {

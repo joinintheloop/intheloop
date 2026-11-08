@@ -9,7 +9,14 @@ import { CharterEditor } from './Charter';
 import { startOfWeek } from './calendar-layout';
 import { ErrorNote, messageOf } from './ErrorNote';
 import { Glyph } from './glyphs';
-import { agendaLine, focusProject, heroFor, nested, statusLine } from './home-logic';
+import {
+  agendaLine,
+  FIRST_MEETING_NOTE,
+  focusProject,
+  heroFor,
+  nested,
+  statusLine,
+} from './home-logic';
 import { GearIcon, PinIcon, PlusIcon, WorkIcon } from './icons';
 import { Skeleton, Waiting } from './Loading';
 import { LoopLanding } from './LoopLanding';
@@ -499,8 +506,9 @@ function NextUp({
           )}
           {hero.chip.text}
         </span>
-        <span className="nextup-when">{booked || 'No meeting booked'}</span>
-        {p.modeChip && (
+        <span className="nextup-when">{booked || hero.when || 'No meeting booked'}</span>
+        {/* A new loop's role is picked in its first meeting; a chip before then reads as decided. */}
+        {p.modeChip && p.status !== 'new' && (
           <span
             className="mode-chip"
             title="How Claude works on this. Say so in a meeting to change it."
@@ -616,6 +624,7 @@ function StartProject({
   onStartingPoint,
   onJoinShared,
   labelHidden,
+  foot,
 }: {
   projects: ProjectSummary[];
   onCreated: (p: ProjectSummary) => void;
@@ -626,6 +635,8 @@ function StartProject({
   onStartingPoint?: (from?: StartingFrom) => void;
   /** The empty home asks the question in its own heading. */
   labelHidden?: boolean;
+  /** Under the actions, on the paper (the empty home's one line on how building works). */
+  foot?: React.ReactNode;
 }) {
   const [starters, setStarters] = useState<Starter[]>([]);
   const [description, setDescription] = useState('');
@@ -856,9 +867,10 @@ function StartProject({
                 />
               </label>
               <div className="start-field">
-                <span aria-hidden="true">Meet for</span>
+                {/* The rhythm after the first meeting, which is about ten minutes whatever this says. */}
+                <span aria-hidden="true">Then meet for</span>
                 <MenuButton
-                  label="Meet for"
+                  label="Then meet for"
                   value={String(shownLength)}
                   options={withCurrent(LENGTHS, shownLength).map((m) => ({
                     value: String(m),
@@ -900,6 +912,11 @@ function StartProject({
         )}
         <div className="start-actions">
           <SheetActions>
+            {/* What Start leads into, so the kickoff isn't a surprise (ADR-107). */}
+            <span className="start-next">
+              <OpenO size={16} tone="mono" />
+              {FIRST_MEETING_NOTE}
+            </span>
             {onCancel && (
               <button type="button" className="quiet" onClick={onCancel}>
                 Cancel
@@ -917,6 +934,7 @@ function StartProject({
           </SheetActions>
         </div>
         <ErrorNote error={error} fallback="Couldn't start the loop. Try again." />
+        {foot}
       </div>
     </form>
   );
@@ -961,9 +979,9 @@ function StartPicked({ picked }: { picked: Starter | undefined }) {
           ))}
         </span>
         <p>
-          <strong>Your first meeting starts by setting it up.</strong> You pick how Claude works
-          with you, from big chunks while you're the board to small steps like an intern, how far it
-          goes before checking in, the goals and the look. A charter fills in as you talk.
+          <strong>Your first meeting sets it up.</strong> You pick your role, from the board (Claude
+          does everything and reports back) to the doer (Claude coaches you), and your goals and the
+          look fill a one-page charter as you talk.
         </p>
       </div>
     );
@@ -1002,7 +1020,7 @@ function FirstRun({
       <h1>What do you want to work on?</h1>
       <p className="nextup-story">
         Say it in a sentence and your first meeting starts right away. Claude asks what it needs,
-        you agree how the work will run, and it gets going before you meet again.
+        then gets going before you meet again.
       </p>
       <StartProject
         projects={projects}
@@ -1010,12 +1028,14 @@ function FirstRun({
         onStartingPoint={onStartingPoint}
         onJoinShared={onJoinShared}
         labelHidden
+        foot={
+          // Said once, where it matters: the first time, before anything is built (H7).
+          <p className="nextup-foot">
+            Claude builds on this Mac while In the Loop is open (closing the window is fine). You
+            get a notification when your next meeting is ready.
+          </p>
+        }
       />
-      {/* Said once, where it matters: the first time, before anything is built (H7). */}
-      <p className="nextup-foot">
-        Claude builds on this Mac while In the Loop is open (closing the window is fine). You get a
-        notification when your next meeting is ready.
-      </p>
     </section>
   );
 }

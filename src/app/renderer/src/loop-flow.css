@@ -257,7 +257,8 @@
 .start-box {
   font: var(--t-lead) / 1.5 var(--ui);
 }
-.sheet .start-box {
+.sheet .start-box,
+.nextup.first .start-box {
   min-height: 92px;
   padding: 14px 18px;
   border: 0;
@@ -267,8 +268,11 @@
     0 1px 0 rgb(255 255 255 / 0.5) inset,
     0 18px 40px -18px rgb(5 20 16 / 0.6);
   font-size: 18px;
+  /* Its size is the design; a grip in the corner only looked unfinished. */
+  resize: none;
 }
-.sheet .start-box:focus {
+.sheet .start-box:focus,
+.nextup.first .start-box:focus {
   box-shadow:
     0 0 0 3px rgb(207 232 223 / 0.55),
     0 18px 40px -18px rgb(5 20 16 / 0.6);
@@ -1955,6 +1959,23 @@ button.start-more-link:hover:not(:disabled) {
 }
 .sheet .start-paper:has(.start-quick) {
   padding-bottom: 22px;
+}
+/* What Start leads into (ADR-107): the first meeting's length and point, left of the buttons. */
+.start-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: auto;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.start-next .oo {
+  flex: none;
+  color: var(--pine);
+}
+.nextup.first .start-actions {
+  align-items: center;
 }
 /* The pasted-link offer pushes the paper down; keep the field behind its rounded top. */
 .start-sheet:has(.sp-pasted) {

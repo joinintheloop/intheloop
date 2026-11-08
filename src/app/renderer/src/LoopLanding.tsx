@@ -161,7 +161,9 @@ export function LoopLanding({
         </div>
         <div className="landing-col">
           <PlanCard project={p} detail={detail} />
-          {charter !== null && <CharterGlance view={charter} onCharter={onCharter} />}
+          {charter !== null && (
+            <CharterGlance view={charter} onCharter={onCharter} fresh={p.status === 'new'} />
+          )}
           {board !== null && onMoodboard && (
             <MoodGlance board={board} project={p} onMoodboard={onMoodboard} />
           )}
@@ -443,9 +445,12 @@ function PlanCard({
 function CharterGlance({
   view,
   onCharter,
+  fresh,
 }: {
   view: CharterView | undefined;
   onCharter?: (() => void) | undefined;
+  /** A new loop, before its first meeting. */
+  fresh?: boolean;
 }) {
   const open = onCharter && (
     <button type="button" className="quiet small" onClick={onCharter}>
@@ -458,7 +463,10 @@ function CharterGlance({
         <Loading />
       </Card>
     );
-  const role = view.choices.roles.find((r) => r.id === view.role);
+  // Until it's picked (on the kickoff's role card), the role is only a suggestion: showing it here
+  // read as already decided, then the first meeting asked (ADR-107).
+  const role =
+    view.roleChosen || !fresh ? view.choices.roles.find((r) => r.id === view.role) : undefined;
   const step = view.choices.steps.find((s) => s.id === view.step);
   const text = (f: string) => view.parts.find((x) => x.field === f)?.text.trim() ?? '';
   const parts = (['goals', 'done'] as const)
@@ -489,7 +497,11 @@ function CharterGlance({
           ))}
         </dl>
       ) : (
-        <Empty>The goals and what done looks like get written in your first meeting.</Empty>
+        <Empty>
+          {role
+            ? 'The goals and what done looks like get written in your first meeting.'
+            : 'Your role, the goals and what done looks like get written in your first meeting.'}
+        </Empty>
       )}
     </Card>
   );

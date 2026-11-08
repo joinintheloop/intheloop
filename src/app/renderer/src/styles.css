@@ -159,6 +159,8 @@
 .mood-board,
 .mood-inbox,
 .loop-sheet,
+.nextup.first .start-paper,
+.nextup.first .start-box,
 .pw-paper {
   --room: #f3f5f2;
   --room-2: #eef1ec;
@@ -283,6 +285,8 @@
 .mood-board,
 .mood-inbox,
 .loop-sheet,
+.nextup.first .start-paper,
+.nextup.first .start-box,
 .pw-paper {
   --btn-bg: var(--pine);
   --btn-hover: var(--pine-hover);
@@ -4101,34 +4105,30 @@ button.settings-item[aria-current="page"] .settings-icon,
   color: var(--on-field-3);
 }
 
-/* The first run: no project yet, so no field. A sheet of paper with the loop behind it, holding
-   the question and the box to answer it in. */
+/* The first run (ADR-107): the new-loop sheet's design on Home, since it's the same form. The
+   question and the box on the field, with the Open O behind them, and the picks, Start and the
+   one line on building on a paper panel that rises over it. A plain white card here read as
+   untrustworthy (the owner, 2026-10-31: "very boring white bg text"). */
 .nextup.first {
+  padding-bottom: 0;
+}
+.nextup.first .start {
+  gap: 0;
+  margin-top: 8px;
+}
+.nextup.first .start-hero {
+  padding: 4px 0 26px;
+}
+.nextup.first .start-paper {
+  margin: 0 -36px;
+  padding: 24px 36px 22px;
+  border-radius: 24px 24px 0 0;
+  background: var(--room);
   color: var(--ink);
-  background:
-    radial-gradient(
-      60% 80% at 100% 0%,
-      color-mix(in srgb, var(--pine-soft) 70%, transparent),
-      transparent 70%
-    ),
-    var(--panel);
-  box-shadow: var(--lift-3);
-  --btn-bg: var(--pine);
-  --btn-hover: var(--pine-hover);
-  --btn-press: var(--pine-press);
-  --btn-ink: var(--on-accent);
-  --quiet-ink: var(--ink);
-  --quiet-line: var(--line);
-  --quiet-hover: var(--row-hover);
-  --quiet-press: var(--row-press);
-  --link: var(--pine);
-  --focus: var(--pine);
+  box-shadow: 0 -10px 30px -20px rgb(5 20 16 / 0.5);
 }
-.nextup.first .oo.oo-field {
-  display: none;
-}
-.nextup.first .nextup-story {
-  color: var(--ink-2);
+.nextup.first .nextup-foot {
+  margin-top: 4px;
 }
 /* H7: the one place Home says how building works, aligned with the card's content. */
 .nextup-foot {

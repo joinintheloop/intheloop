@@ -117,9 +117,55 @@ export const ABOUT_ME_FILE_MAX = 20_000;
 /** The most the box takes, so whatever fits in it also saves once the heading is added. */
 export const ABOUT_ME_MAX = ABOUT_ME_FILE_MAX - aboutMeFile('').length;
 
+/**
+ * A loop's first meeting (ADR-055, ADR-107), said the same way everywhere it's about to start (the
+ * new-loop sheet, the loop's hero, the pre-join), so the kickoff isn't a surprise: how long, what
+ * it's for, and the parts it walks. The agenda uses the kickoff's own segment titles
+ * (`onboardingScript`), so what the pre-join lists is what the meeting's agenda shows.
+ */
+export const FIRST_MEETING_NOTE =
+  'Your first meeting takes about ten minutes and sets up how you’ll work together.';
+export const FIRST_MEETING_AGENDA = [
+  'Your role',
+  'Goals, and when it’s done',
+  'What you like the look of',
+  'How we’ll work',
+  'First plan',
+] as const;
+
+export interface FirstMeeting {
+  /** Where a booking's time would go. */
+  when: string;
+  /** What happens in it, in a sentence or two. */
+  story: string;
+  agenda: readonly string[];
+}
+
+/** What a loop's first meeting is, or nothing once it has met (or it isn't new). */
+export function firstMeeting(p: ProjectSummary): FirstMeeting | undefined {
+  if (p.status !== 'new' || p.lastMeeting) return undefined;
+  const when = 'First meeting · about ten minutes';
+  if (p.startedFrom) {
+    const from = p.startedFrom.name ? `“${p.startedFrom.name}”` : 'the starting point';
+    return {
+      when,
+      story: `You go through the charter from ${from} with Claude, keep what fits and make it yours.`,
+      agenda: FIRST_MEETING_AGENDA,
+    };
+  }
+  return {
+    when,
+    story:
+      'You and Claude set this loop up: how involved you want to be, what done looks like and how often you meet. A one-page charter fills in as you talk.',
+    agenda: FIRST_MEETING_AGENDA,
+  };
+}
+
 /** What the hero shows about its project: the chip, the action and the story under the title. */
 export interface Hero {
   chip: { text: string; tone: Tone };
+  /** Where a booking's time goes when there isn't one: a new loop's first meeting says how long. */
+  when?: string;
   /** The primary button, or none while Claude is still busy (Join anyway is quiet, H9). */
   join?: string;
   story: string;
@@ -160,13 +206,17 @@ export function heroFor(p: ProjectSummary, now = Date.now()): Hero {
           ? `Working on: ${p.progress.current}`
           : 'Writing the plan for your next meeting: what to show you, and what to ask.',
       };
-    case 'new':
+    case 'new': {
+      const first = firstMeeting(p);
       return {
         chip: { text: 'New loop', tone: 'quiet' },
         join: 'Start first meeting',
+        ...(first && { when: first.when }),
         story:
-          'Claude asks what you want to build, who it’s for and what done looks like, then starts.',
+          first?.story ??
+          'Claude asks what you want to make, who it’s for and what done looks like, then starts.',
       };
+    }
     case 'waiting':
       return {
         chip: { text: 'Waiting to build', tone: 'quiet' },

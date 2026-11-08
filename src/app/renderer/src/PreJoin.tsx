@@ -26,6 +26,7 @@ import {
   readiness,
 } from './audio-state';
 import { OpenO, Wordmark } from './brand';
+import { firstMeeting } from './home-logic';
 import { CamIcon, MicIcon, SpeakerIcon } from './icons';
 import { Skeleton, useDelayed } from './Loading';
 import { MenuButton } from './MenuButton';
@@ -243,6 +244,11 @@ export function PreJoin({
   const phoneTip = useTip('prejoin', { meetable: ready && !loading });
   const early = Boolean(link.when) && Date.parse(link.when ?? '') - Date.now() > 15 * 60_000;
   const when = link.when ? formatWhen(link.when) : '';
+  // A loop's first meeting says what it is, as the sheet and the loop's page did (ADR-107).
+  const first =
+    !isCatchUp && (link.status === 'now' || link.status === 'booked')
+      ? firstMeeting(link.project)
+      : undefined;
   // What this meeting is, under the project's name: when, and whether Claude is ready (P1).
   const subline: { text: string; dot?: 'ready' | 'busy' } = isCatchUp
     ? { text: `${link.project.title} · about ${catchUp?.minutes ?? 5} minutes`, dot: 'ready' }
@@ -257,7 +263,9 @@ export function PreJoin({
             }
           : ready
             ? { text: when ? (early ? `${when} · Ready early` : when) : 'Ready now', dot: 'ready' }
-            : { text: when };
+            : first
+              ? { text: when ? `${when} · about ten minutes` : first.when, dot: 'ready' }
+              : { text: when };
   const work = isCatchUp
     ? catchUp
       ? `Claude walks you through what was built and decided on ${catchUp.mac}, and why. Say what you think; it goes in the feedback.`
@@ -268,9 +276,12 @@ export function PreJoin({
         ? `${link.changes} change${link.changes === 1 ? '' : 's'} built since last time, ready to show.`
         : link.project.lastMeeting
           ? 'Nothing new was built since last time. Claude will offer to reschedule.'
-          : link.project.startedFrom
-            ? `Your first meeting: you check the charter from ${link.project.startedFrom.name ? `“${link.project.startedFrom.name}”` : 'the starting point'} with Claude and make it yours.`
-            : 'Your first meeting: Claude will ask what you want to build.';
+          : (first?.story ??
+            (link.project.startedFrom
+              ? `Your first meeting: you check the charter from ${link.project.startedFrom.name ? `“${link.project.startedFrom.name}”` : 'the starting point'} with Claude and make it yours.`
+              : 'Your first meeting: Claude asks what you want to make, then you agree how to work.'));
+  // A booking's agenda, or the kickoff's parts for a first meeting.
+  const agenda = link.agenda.length > 0 ? link.agenda : (first?.agenda ?? []);
 
   const state = readiness({ talk, status, speech });
   const usingMic = joinsTalking(state);
@@ -462,9 +473,9 @@ export function PreJoin({
         ) : (
           <p className="prejoin-work">{work}</p>
         )}
-        {link.agenda.length > 0 && (
+        {!loading && agenda.length > 0 && (
           <ol className="agenda prejoin-agenda">
-            {link.agenda.map((a) => (
+            {agenda.map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ol>

@@ -7,6 +7,9 @@ import {
   aboutMeBody,
   aboutMeFile,
   agendaLine,
+  FIRST_MEETING_AGENDA,
+  FIRST_MEETING_NOTE,
+  firstMeeting,
   focusProject,
   heroFor,
   SOON_MS,
@@ -14,6 +17,8 @@ import {
 import { pinOnMessage } from '../src/app/renderer/src/preview-pin.js';
 import type { ProjectSummary } from '../src/app/shared/ipc.js';
 import { formatSpan } from '../src/app/shared/when.js';
+import { onboardingScript } from '../src/core/meeting/prepare.js';
+import { getLoop } from '../src/core/project/loops.js';
 
 const NOW = Date.parse('2026-10-30T09:00:00');
 const project = (p: Partial<ProjectSummary> & { name: string }): ProjectSummary =>
@@ -179,5 +184,40 @@ describe('the Work view’s pin follows the stage’s lifecycle (Codex 21)', () 
       opts,
     );
     expect(r.state.pinned).toBeNull();
+  });
+});
+
+describe('a loop’s first meeting, said before it starts (ADR-107)', () => {
+  const fresh = project({ name: 'party', status: 'new' });
+
+  it('says how long it is and what it’s for, on the hero and the pre-join', () => {
+    const first = firstMeeting(fresh);
+    expect(first?.when).toMatch(/about ten minutes/);
+    expect(first?.story).toMatch(/charter/);
+    expect(heroFor(fresh, NOW).when).toBe(first?.when);
+    expect(heroFor(fresh, NOW).story).toBe(first?.story);
+    expect(FIRST_MEETING_NOTE).toMatch(/about ten minutes/);
+  });
+
+  it('names the starting point for a loop copied from one', () => {
+    const copied = project({
+      name: 'groceries',
+      status: 'new',
+      startedFrom: { name: 'Household groceries', repo: 'a/b' },
+    });
+    expect(firstMeeting(copied)?.story).toMatch(/“Household groceries”/);
+  });
+
+  it('is nothing once the loop has met, or for a loop that isn’t new', () => {
+    expect(firstMeeting(project({ name: 'p', status: 'new', lastMeeting: inHours(-24) }))).toBe(
+      undefined,
+    );
+    expect(firstMeeting(project({ name: 'p', status: 'ready' }))).toBe(undefined);
+    expect(heroFor(project({ name: 'p', status: 'ready' }), NOW).when).toBe(undefined);
+  });
+
+  it('lists the kickoff’s own parts, so the pre-join matches the meeting’s agenda', () => {
+    const titles = onboardingScript('mtg_1', getLoop('open')).segments.map((s) => s.title);
+    for (const part of FIRST_MEETING_AGENDA) expect(titles).toContain(part);
   });
 });
