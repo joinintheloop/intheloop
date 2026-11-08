@@ -921,3 +921,20 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Learned:** A card's suggestion used to go first so "the first one" meant it. Ordering by how much work is yours reads better, and the ring does the suggesting. Spoken answers needed one more rule: when two options' words overlap ("board" and "board of directors"), the longer phrase wins.
 
 **Next:** A real spoken first meeting in the rebuilt Mac app.
+
+## 2026-11-08: A first meeting that knows its words
+
+**Built:**
+- **The host knows what it's going to say.** The kickoff's fixed questions (the welcome, your role, how far before checking in, the goals, and the look for websites, brands and events) are now said by the app the moment they're due, from speech made on the pre-join screen. The host only reads back what you said. A card pick is said back at once ("The client, then. I do the work, and you make the big calls."), and after you answer you hear "Mm-hm." instead of "Let me have a look." ([#132](https://github.com/jackinthesandbox/intheloop/pull/132), [#134](https://github.com/jackinthesandbox/intheloop/pull/134), ADR-105).
+- **"Let me check with Claude."** is the hand-off line now, like a coworker's.
+- **The orb brings focus in the kickoff.** It sits in the part of the charter being asked and moves on with the meeting; the charter reads as a document being written, with the empty parts folded into one line ([#133](https://github.com/jackinthesandbox/intheloop/pull/133), ADR-106).
+- **The first meeting is explained before it starts:** about ten minutes and its five parts, on the New loop sheet, the loop's page and the pre-join; the empty Home got the New loop design ([#131](https://github.com/jackinthesandbox/intheloop/pull/131), ADR-107).
+- Cleanup: the owner's Mac app runs from main again (it was still the Nov 3 preview), and three old worktrees are gone.
+
+**Broke:** The first version asked about the look and the details in every loop. The evals caught it: a public-speaking loop's kickoff ran out before the standard and the booking (3/3 → 1/3). Only loops whose look always matters ask it now. Two parallel test runs kernel-panicked the Mac mini twice this morning; heavy runs now go through `local-status run`, one at a time.
+
+**Learned:** Fixed words fit questions that are always the same; anything that depends on the loop or on what was said stays the host's. The evals' role checks were looking for words the app no longer says, so a wording change looked like a regression until the transcripts were read.
+
+**Numbers:** In the Mac app on a fresh website loop: Join → first sound 8.6 s → 0.3 s; end of an answer → Claude's first words 5.8 s → 3.8 s; a role pick → the next line 1.3 s. Onboarding evals (modes, charter, youre-the-board, template): 3/3 each.
+
+**Next:** A real spoken kickoff on the Mac, to hear it. Making the next question's speech ahead on the phone too (Mac only today).
