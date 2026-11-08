@@ -54,6 +54,11 @@ export interface UserTurn {
   putBack?: { label: string; sha: string; bringBack?: boolean; note?: string };
   /** The person left the phone app mid-meeting and came back, this long away (ADR-083). */
   away?: { seconds: number };
+  /**
+   * Not the person's turn: they've been quiet this long since the host asked `asked`, and the
+   * app hands the host its one nudge (ADR-102). No transcript line; `text` is empty.
+   */
+  nudge?: { quietMs: number; asked: string };
 }
 
 /** A frame from a live share of the person's phone screen. */
@@ -167,6 +172,14 @@ export interface Channel {
   ): Promise<{ score: number; note: string } | null>;
   /** App notices for the person: builder finished, the cost meter, etc. */
   note(text: string): void;
+  /**
+   * Live channels that nudge once after a quiet stretch (ADR-102): called when the app said its
+   * own line over a waiting card, so the transcript and the trace have it. (A nudge after the
+   * host's own question comes as a `nudge` turn instead.)
+   */
+  onNudge?(
+    listener: (n: { quietMs: number; kind: 'choice' | 'confirm'; said: string }) => void,
+  ): void;
   /**
    * Channels whose person can share their phone's screen live: asks the phone for its latest
    * frame and waits a few seconds for it (`look_at_screen`).

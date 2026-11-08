@@ -733,7 +733,11 @@ export type UiEvent =
   | { type: 'mode'; mode: string; chip: string }
   /** The loop charter changed (the host saved a part, or the role changed) (ADR-055). */
   | { type: 'charter'; charter: CharterView }
-  | { type: 'presence'; presence: Presence }
+  /**
+   * `question`: the floor opened after Claude asked something (or with a card up), so the Mac
+   * shell takes a short reply ("yes", "hello") as a turn rather than a blip (ADR-102).
+   */
+  | { type: 'presence'; presence: Presence; question?: boolean }
   | { type: 'note'; text: string }
   | {
       type: 'usage';
@@ -1204,9 +1208,13 @@ export interface InLoopApi {
    * has) or Cancel.
    */
   jobAction?(id: string, action: 'tell' | 'cancel'): Promise<unknown>;
-  /** Who has the floor, as the window works it out (meeting-floor.ts), for the job delivery. */
+  /**
+   * Who has the floor, as the window works it out (meeting-floor.ts), for the job delivery.
+   * `hold`: the person is muted or typing, so the app doesn't nudge them (ADR-102).
+   */
   meetingFloor?(
     floor: 'idle' | 'listening' | 'hearing' | 'thinking' | 'speaking',
+    hold?: boolean,
   ): Promise<unknown>;
   onEvent(fn: (e: UiEvent) => void): () => void;
   /** The trace viewer: read-only views over a project's `runs/*.jsonl`. */

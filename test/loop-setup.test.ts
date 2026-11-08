@@ -655,3 +655,130 @@ describe('the kickoff by voice and on the phone', () => {
     expect(titles.size).toBe(4);
   });
 });
+
+describe('the kickoff walks itself (ADR-102)', () => {
+  async function setup(choices: string[] = []) {
+    const home = tmp();
+    const trace = testTrace('host', home);
+    const store = (await createProject('walk', home)).withTrace(trace);
+    const script = onboardingScript('mtg_w', getLoop('open'), { role: store.role() });
+    const person = new ScriptedPerson([], choices, [true]);
+    const state = {
+      phase: 'opening',
+      facts: initialFacts(store.planRevision()),
+      position: new MeetingPosition(),
+      heard: new Map(),
+      liveEdits: new Map(),
+      pins: new Map(),
+      turn: {},
+      shown: [],
+      presented: new Set(),
+      asks: new Map(),
+    } as unknown as MeetingState;
+    const tools = hostTools({ store, trace, channel: person, meetingId: 'mtg_w', state, script });
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const t = tools.find((x) => x.name === name)!;
+      const r = (await t.handler({ reason: 'test', ...args } as never, {} as never)) as {
+        content: { text: string }[];
+      };
+      return r.content[0]!.text;
+    };
+    const at = () => state.position.get().segment;
+    const shows = () =>
+      readFileSync(trace.path, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l))
+        .filter((e) => e.type === 'stage.show');
+    return { call, state, at, shows };
+  }
+
+  it('puts the next part up once the part on stage is answered, and tells the host to ask it', async () => {
+    const { call, at, shows } = await setup(['manager']);
+    await call('show_segment', { segment_id: 'opening' });
+    const saved = await call('save_charter', { what: 'Learn to use Claude well' });
+    // The opening's "what" is answered: the role card goes up, a decision to ask.
+    expect(at()).toBe('role');
+    expect(saved).toMatch(/moved the meeting on to "How you want me involved"/);
+    expect(saved).toContain('call ask_decision with segment_id "role"');
+    expect(shows().at(-1)?.data.reason).toMatch(/moved the kickoff on: "Welcome" was answered/);
+    // The pick on the role card answers it: the step card follows.
+    const picked = await call('ask_decision', { segment_id: 'role' });
+    expect(at()).toBe('step');
+    expect(picked).toMatch(/moved the meeting on to "How far before checking in"/);
+  });
+
+  it('walks the charter part by part, with a bridge and the next question', async () => {
+    const { call, at } = await setup();
+    await call('show_segment', { segment_id: 'goals' });
+    const r = await call('save_charter', { goals: 'Up to date on best practices' });
+    expect(at()).toBe('look');
+    expect(r).toMatch(/"What you like the look of" is on stage now/);
+    expect(r).toMatch(/bridge from their answer in a few words and ask it/);
+  });
+
+  it('only moves on for the part on stage', async () => {
+    const { call, at } = await setup();
+    await call('show_segment', { segment_id: 'goals' });
+    const r = await call('save_charter', { what: 'A clearer what' });
+    expect(at()).toBe('goals');
+    expect(r).not.toMatch(/moved/);
+  });
+
+  it('after its own question: the charter card may follow it, a card of its own waits', async () => {
+    const { call, at, state } = await setup();
+    await call('show_segment', { segment_id: 'goals' });
+    state.turn.said = 'Got it. What do you like the look of?';
+    const r = await call('save_charter', { goals: 'Stay current' });
+    expect(at()).toBe('look');
+    expect(r).toMatch(/say nothing more in this reply/);
+    // The opening answered after a question: the role card would clash with it, so it waits.
+    const b = await setup();
+    await b.call('show_segment', { segment_id: 'opening' });
+    b.state.turn.said = 'Learning Claude, then. What draws you to it?';
+    const held = await b.call('save_charter', { what: 'Learn Claude' });
+    expect(b.at()).toBe('opening');
+    expect(held).toContain('show_segment("role")');
+  });
+
+  it('walks on from a loop question’s card once it is picked (ADR-103)', async () => {
+    const home = tmp();
+    const trace = testTrace('host', home);
+    const store = (await createProject('walk-hobby', home, { loop: 'hobby' })).withTrace(trace);
+    const script = onboardingScript('mtg_h', getLoop('hobby'), { role: store.role() });
+    const ids = script.segments.map((s) => s.id);
+    const state = {
+      phase: 'opening',
+      facts: initialFacts(store.planRevision()),
+      position: new MeetingPosition(),
+      heard: new Map(),
+      liveEdits: new Map(),
+      pins: new Map(),
+      turn: {},
+      shown: [],
+      presented: new Set(),
+      asks: new Map(),
+    } as unknown as MeetingState;
+    const person = new ScriptedPerson([], ['weekly'], [true]);
+    const tools = hostTools({ store, trace, channel: person, meetingId: 'mtg_h', state, script });
+    const ask = tools.find((x) => x.name === 'ask_decision')!;
+    const r = (await ask.handler({ reason: 't', segment_id: 'often' } as never, {} as never)) as {
+      content: { text: string }[];
+    };
+    expect(state.position.get().segment).toBe(ids[ids.indexOf('often') + 1]);
+    expect(r.content[0]!.text).toMatch(/moved the meeting on/);
+  });
+
+  it('skips a part the person already moved past, and stops at the end', async () => {
+    const { call, at, state } = await setup();
+    // They clicked Next past "look" earlier: the walk goes on to the details instead.
+    state.shown.push('look');
+    await call('show_segment', { segment_id: 'goals' });
+    await call('save_charter', { goals: 'Stay current', done: 'A habit list I use' });
+    expect(at()).toBe('details');
+    await call('show_segment', { segment_id: 'plan' });
+    const saved = await call('save_loop', { between: 'A plan', meetings: 'Check in' });
+    expect(saved).not.toMatch(/moved/);
+    expect(at()).toBe('plan');
+  });
+});

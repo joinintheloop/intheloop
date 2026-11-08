@@ -504,6 +504,46 @@ describe('Gemini helpers', () => {
   });
 });
 
+describe('the one nudge reaches the host (ADR-102)', () => {
+  it('as an app note, not a line of the person’s, and the meeting goes on', async () => {
+    const store = await loop('nudged', false);
+    sdk.prompts = [];
+    sdk.replies = ['What do you want to learn?', 'For example, a language?', 'Got it.'];
+    sdk.calls = [];
+    class Quiet extends Person {
+      private first = true;
+      override async nextTurn(): Promise<UserTurn | null> {
+        if (this.first) {
+          this.first = false;
+          return {
+            text: '',
+            lineId: '',
+            nudge: { quietMs: 20_000, asked: 'What do you want to learn?' },
+          };
+        }
+        return super.nextTurn();
+      }
+    }
+    const person = new Quiet(['Spanish.']);
+    const m = await runMeeting(store, ConfigSchema.parse({}), person, {
+      liveEdits: false,
+      jobs: null,
+    });
+    expect(sdk.prompts.some((p) => p.includes('has said nothing for 20 seconds'))).toBe(true);
+    expect(sdk.prompts.some((p) => p.includes('Spanish.'))).toBe(true);
+    const events = traceOf(m.tracePath);
+    expect(events.find((e) => e.type === 'meeting.nudge')?.data).toMatchObject({
+      kind: 'question',
+      quiet_ms: 20_000,
+      asked: 'What do you want to learn?',
+    });
+    const theirs = events.filter(
+      (e) => e.type === 'transcript.line' && (e.data as { speaker: string }).speaker === 'person',
+    );
+    expect(theirs.map((e) => (e.data as { text: string }).text)).toEqual(['Spanish.']);
+  }, 30_000);
+});
+
 describe('a meeting hosted by Gemini text (fake network)', () => {
   it('streams its words to the channel and runs the tools, on a test loop only', async () => {
     const store = await loop('gemini-ok', true);

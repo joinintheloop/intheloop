@@ -50,6 +50,7 @@ import { type JobSupervisor, reconcileJobs, sharedSupervisor } from './job-super
 import { JobBook } from './jobs.js';
 import { type JobChannel, MeetingJobs } from './meeting-jobs.js';
 import { turnNote } from './navigate.js';
+import { nudgeNote } from './nudge.js';
 import { blockers, initialFacts } from './phase.js';
 import { MeetingPosition } from './position.js';
 import { prepareMeeting } from './prepare.js';
@@ -794,6 +795,12 @@ export async function runMeeting(
     else writeBeats(o);
     if (!o.afterLine) hostLines.end();
   });
+  // The app's own line over a card that waited quietly (ADR-102): heard, so it's in the record.
+  channel.onNudge?.((n) => {
+    transcript.push(`Host: ${n.said}`);
+    trace.emit('meeting.nudge', { kind: n.kind, quiet_ms: n.quietMs, said: n.said });
+    trace.emit('transcript.line', { line_id: 'nudge', speaker: 'host', text: n.said });
+  });
   /** Prepared words the session itself starts: the host's lines wait behind them. */
   const sayOwnBeats = (segment: string, beats: Beat[]) => {
     if (!recordingChannel.sayBeats) return;
@@ -1245,6 +1252,17 @@ export async function runMeeting(
         if (channel.kind === 'transcript') break;
         const turn = await channel.nextTurn();
         if (!turn || stopped) break;
+        if (turn.nudge) {
+          // Quiet after the host's question (ADR-102): the app hands it its one nudge. Not the
+          // person's line, so nothing goes in the transcript as theirs.
+          trace.emit('meeting.nudge', {
+            kind: 'question',
+            quiet_ms: turn.nudge.quietMs,
+            asked: turn.nudge.asked,
+          });
+          push({ source: 'app', text: nudgeNote(turn.nudge.asked, turn.nudge.quietMs) });
+          continue;
+        }
         transcript.push(`[${turn.lineId}] You: ${turn.text}`);
         state.heard.set(turn.lineId, turn.text);
         trace.emit('transcript.line', {

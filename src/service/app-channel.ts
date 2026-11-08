@@ -22,6 +22,7 @@ import type {
 } from '../core/meeting/channels.js';
 import type { JobView } from '../core/meeting/job-view.js';
 import { goText, putBackText } from '../core/meeting/navigate.js';
+import { cardNudgeLine, lastQuestion, NUDGE_MS, NUDGE_RECHECK_MS } from '../core/meeting/nudge.js';
 import { plainSpeech } from '../core/meeting/plain-speech.js';
 import { MeetingPosition } from '../core/meeting/position.js';
 import type { PutBackChange, PutBackResult } from '../core/meeting/put-back.js';
@@ -165,6 +166,21 @@ export class AppChannel implements Channel {
   // ── background jobs (ADR-093, ADR-094) ──────────────────────────────────────────────────
   /** The floor as the window or phone last reported it, and when. */
   private reportedFloor: { floor: ReportedFloor; at: number } | undefined;
+  /** The window says the person is muted or typing: no nudge while that holds (ADR-102). */
+  private holdNudge = false;
+  // ── the one nudge after a quiet stretch (ADR-102) ───────────────────────────────────────
+  /** How long the floor stays open and quiet after a question before the nudge; 0 is off. */
+  private nudgeMs = NUDGE_MS;
+  /** The question Claude's latest line ended on, until the person takes a turn. */
+  private hostAsked: string | undefined;
+  /** Nudged since the person's last turn: never twice in one quiet stretch. */
+  private nudged = false;
+  private nudgeTimer: NodeJS.Timeout | undefined;
+  private nudgeListeners: ((n: {
+    quietMs: number;
+    kind: 'choice' | 'confirm';
+    said: string;
+  }) => void)[] = [];
   /** The last moment anyone said or did anything: a sentence ended, a turn, a move. */
   private lastActivity = now();
   /** The person's last Next, Back or jump. */
@@ -351,6 +367,7 @@ export class AppChannel implements Channel {
       this.pending = undefined;
       // An answer continues the host's reply, so it's shown even after a Stop.
       this.replyCut = false;
+      this.personActed();
       p.resolve({ said: clean });
       this.bridge?.turn(clean);
       return;
@@ -714,6 +731,7 @@ export class AppChannel implements Channel {
   private queue(turn: UserTurn, opts: { quiet?: boolean } = {}): void {
     if (this.turns.length >= 20) return; // someone is flooding input; the host can't keep up anyway
     this.lastActivity = now();
+    if (!opts.quiet) this.personActed();
     if (this.pendingCut && !turn.go) turn.cutOff = this.pendingCut;
     this.pendingCut = undefined;
     if (this.pendingAway) turn.away = this.pendingAway;
@@ -787,6 +805,7 @@ export class AppChannel implements Channel {
     const p = this.pending;
     this.pending = undefined;
     this.replyCut = false;
+    this.personActed();
     p.resolve(a);
     if (a.kind !== 'rate') this.bridge?.turn('ok');
   }
@@ -837,6 +856,7 @@ export class AppChannel implements Channel {
   leave(): void {
     clearTimeout(this.awayTimer);
     this.awayTimer = undefined;
+    this.stopNudgeTimer();
     this.left = true;
     // The meeting is over, so the share is too.
     this.sharingOn = false;
@@ -985,17 +1005,108 @@ export class AppChannel implements Channel {
 
   presence(p: Presence): void {
     this.lastPresence = p;
-    this.send({ type: 'presence', presence: p });
+    // With the floor open after a question, a short "yes" is an answer, not a blip: the Mac
+    // shell takes shorter speech as a turn while `question` is set (ADR-102).
+    const question = p === 'listening' && Boolean(this.hostAsked || this.pending);
+    this.send({ type: 'presence', presence: p, ...(question && { question }) });
+    if (p === 'listening') this.armNudge();
+    else this.stopNudgeTimer();
   }
 
   // ── background jobs (ADR-093, ADR-094) ──────────────────────────────────────────────────
 
   /** The window or the phone says who has the floor (`meeting:floor`). */
-  setFloor(floor: ReportedFloor): { ok: true } {
+  setFloor(floor: ReportedFloor, hold?: boolean): { ok: true } {
     if (this.left) return { ok: true };
+    // Talking, and the moment it stops, count as activity: the quiet starts after them.
+    if (floor === 'hearing' || this.reportedFloor?.floor === 'hearing') this.lastActivity = now();
     this.reportedFloor = { floor, at: now() };
-    if (floor === 'hearing') this.lastActivity = now();
+    if (hold !== undefined) this.holdNudge = hold;
     return { ok: true };
+  }
+
+  // ── the one nudge (ADR-102) ─────────────────────────────────────────────────────────────
+
+  /** How long a quiet floor waits before the nudge (0: never). Tests and the host lab set it. */
+  setNudge(ms: number): void {
+    this.nudgeMs = Math.max(0, ms);
+    if (!this.nudgeMs) this.stopNudgeTimer();
+  }
+
+  onNudge(
+    listener: (n: { quietMs: number; kind: 'choice' | 'confirm'; said: string }) => void,
+  ): void {
+    this.nudgeListeners.push(listener);
+  }
+
+  /** The floor opened: the nudge's clock starts, if there's a question waiting and none was made. */
+  private armNudge(): void {
+    this.stopNudgeTimer();
+    // Not in a phone meeting: the phone says Claude's words itself and the floor opens here
+    // before it has finished, so the clock would start mid-sentence (Codex review).
+    if (!this.nudgeMs || this.nudged || this.left || this.voicedOnPhone) return;
+    this.nudgeTimer = setTimeout(() => this.maybeNudge(), this.nudgeMs);
+  }
+
+  private stopNudgeTimer(): void {
+    clearTimeout(this.nudgeTimer);
+    this.nudgeTimer = undefined;
+  }
+
+  /** The person took a turn (spoke, typed, clicked, moved): the next quiet stretch may nudge. */
+  private personActed(): void {
+    this.hostAsked = undefined;
+    this.nudged = false;
+    this.stopNudgeTimer();
+  }
+
+  /**
+   * Once, after the floor has been open and quiet for `nudgeMs` since a question: the host gets
+   * a note to re-ask it gently, or, over a waiting card, the app says how to answer it. Not while
+   * the person talks, is muted or typing, is away, or while anything is being said.
+   */
+  private maybeNudge(): void {
+    this.nudgeTimer = undefined;
+    if (this.left || this.nudged || !this.nudgeMs || this.lastPresence !== 'listening') return;
+    const card = this.pending && this.pending.ask.kind !== 'rate' ? this.pending.ask : undefined;
+    const asked = this.turnWaiter ? this.hostAsked : undefined;
+    if (!card && !asked) return;
+    const t = now();
+    // The window reports the floor only when it changes, so a long answer's "hearing" goes stale
+    // while they're still talking: here it holds until the next report (Codex review).
+    const hearing = this.reportedFloor?.floor === 'hearing';
+    if (
+      this.holdNudge ||
+      hearing ||
+      this.awaySince !== undefined ||
+      this.queued > 0 ||
+      this.turns.length > 0
+    ) {
+      this.nudgeTimer = setTimeout(() => this.maybeNudge(), NUDGE_RECHECK_MS);
+      return;
+    }
+    const quietMs = t - this.lastActivity;
+    if (quietMs < this.nudgeMs) {
+      this.nudgeTimer = setTimeout(() => this.maybeNudge(), this.nudgeMs - quietMs);
+      return;
+    }
+    this.nudged = true;
+    if (card) {
+      const said = cardNudgeLine(
+        card.kind === 'choice' ? { kind: 'choice', options: card.options } : { kind: 'confirm' },
+      );
+      this.lastActivity = t;
+      this.send({ type: 'host', text: said });
+      if (this.speakingOn) void this.enqueue(said);
+      else this.lastSaid = said;
+      for (const l of this.nudgeListeners)
+        l({ quietMs, kind: card.kind === 'choice' ? 'choice' : 'confirm', said });
+      return;
+    }
+    const w = this.turnWaiter!;
+    this.turnWaiter = undefined;
+    this.presence('thinking');
+    w(this.deliver({ text: '', lineId: '', nudge: { quietMs, asked: asked! } }));
   }
 
   /** What's on the floor, for deciding whether an answer may be said now. */
@@ -1188,6 +1299,7 @@ export class AppChannel implements Channel {
       return;
     }
     this.send({ type: 'host', text: plain });
+    this.hostAsked = lastQuestion(speechSentences(plain));
     if (!this.speakingOn) this.lastSaid = plain;
     const continues = this.aheadInMessage;
     this.aheadInMessage = false;
@@ -1256,6 +1368,7 @@ export class AppChannel implements Channel {
     if (this.left || !beats.length) return this.speaking.then(() => report(ledger.settle()));
     const words = plainSpeech(beats.map((b) => b.say).join(' '));
     this.send({ type: 'host', text: words });
+    this.hostAsked = lastQuestion(speechSentences(words));
     const byId = new Map(beats.map((b) => [b.id, b]));
     const tag = (id: string, first: boolean): SpokenBeat => {
       const b = byId.get(id) ?? beats[0]!;

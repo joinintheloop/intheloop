@@ -1049,7 +1049,11 @@ export class InLoopService {
           f !== 'speaking'
         )
           throw new Error('not a floor');
-        return this.channel?.setFloor(f) ?? { ok: true };
+        // `hold`: the window says the person is muted or typing, so no nudge (ADR-102).
+        const hold = ((a ?? {}) as Record<string, unknown>).hold;
+        return (
+          this.channel?.setFloor(f, typeof hold === 'boolean' ? hold : undefined) ?? { ok: true }
+        );
       }
       case 'meeting:next':
         // The phone's Next: the plan's next section, as the window's Next does with meeting:go.

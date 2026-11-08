@@ -1047,10 +1047,12 @@ function Meeting(props: {
   });
   // The service hears who has the floor too, so a background answer waits for a clear one
   // (ADR-094).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of floor is sent
+  // Muted or typing holds the one nudge after a quiet question (ADR-102).
+  const holdNudge = muted || draft.trim() !== '';
+  // Only a change of floor or hold is sent.
   useEffect(() => {
-    void api.meetingFloor?.(floor).catch(() => undefined);
-  }, [floor]);
+    void api.meetingFloor?.(floor, holdNudge).catch(() => undefined);
+  }, [floor, holdNudge]);
   // What Claude's tile and orb show: thinking until its voice really sounds, listening while you
   // talk (over it, too).
   const shownState = shownPresence(floor);
@@ -1068,10 +1070,9 @@ function Meeting(props: {
   }, [floorT, floor, floorTick]);
 
   // ── The orb presenter (#38) ──────────────────────────────────────────────────────────────
-  // The decision card is on the stage (not in the chat): the same rule the stage itself uses.
-  const askOnStage =
-    Boolean(ask) &&
-    !(panelOpen && (panelTab === 'chat' || !(plan?.segments.length && !props.after)));
+  // The decision card is always on the stage, in the bottom row, even with the chat open: the
+  // owner liked the options there better than as a list in the chat (Nov 8).
+  const askOnStage = Boolean(ask);
   const orbAt = orbPosition({ stage, asking: askOnStage, after: Boolean(props.after) });
   // Turn and listen: your voice (the mic hears you) or your typing, with the settle rules.
   const listenBy = useListening(hearing && !muted && micOn, draft);
@@ -1898,8 +1899,8 @@ function Meeting(props: {
   const stoppable =
     !props.after &&
     (presence === 'speaking' || (presence === 'thinking' && (!speaking || floorT.spokeYet)));
-  // A decision card is over the stage (not in the chat): the stage dims behind it (M11).
-  const asking = Boolean(ask) && !chatShown && !props.after;
+  // A decision card is over the stage (with the chat open too): the stage dims behind it (M11).
+  const asking = Boolean(ask) && !props.after;
   // Who has a tile: with the orb presenting (#53: over pages, boards, before/afters and decision
   // cards alike), Claude is on the stage and only your self-view sits in its corner; with Claude
   // in its tile, or a stage too small for the orb, Claude's tile joins it there.
@@ -1964,10 +1965,10 @@ function Meeting(props: {
             plan={plan}
             frame={frame}
             pointing={pointing}
-            ask={chatShown ? null : ask}
+            ask={ask}
             talk={micOn}
             onFrameLoad={onFrameLoad}
-            decided={chatShown ? '' : decided}
+            decided={decided}
             device={device}
             reloadKey={reloadKey}
             frameUrl={reloadAt && reloadAt.stage === stage?.url ? reloadAt.url : undefined}
@@ -2258,11 +2259,6 @@ function Meeting(props: {
             box={typeBox}
             canType
             attachment={pointed && <PinChip look={pointed} onClear={() => setPointed(null)} />}
-            ask={
-              (ask || decided) && (
-                <AskCard ask={ask} decided={decided} talk={micOn} inChat {...askProps} />
-              )
-            }
           />
         }
         agenda={
@@ -3027,14 +3023,13 @@ function PinChip({ look, onClear }: { look: Look; onClear: () => void }) {
   );
 }
 
-/** A rating in progress, by question, so moving the card into the chat doesn't lose it. */
+/** A rating in progress, by question, so redrawing the card doesn't lose it. */
 const rateDrafts = new Map<string, { score: number; note: string }>();
 
 function AskCard({
   ask,
   decided,
   talk,
-  inChat,
   onAnswer,
   answering,
   error,
@@ -3045,8 +3040,6 @@ function AskCard({
   ask: Ask | null;
   decided: string;
   talk: boolean;
-  /** In the chat panel (chat mode) instead of over the stage. */
-  inChat?: boolean;
   /** Over the stage, a choice can be left for later from the card itself (M11). */
   onLater?: () => void;
   /** The kickoff's step card suggests the step the picked role brings (ADR-055). */
@@ -3081,7 +3074,7 @@ function AskCard({
   };
   if (!ask) {
     return (
-      <div className={`ask decided${inChat ? ' in-chat' : ''}`} role="status">
+      <div className="ask decided" role="status">
         {decided}
       </div>
     );
@@ -3116,7 +3109,7 @@ function AskCard({
       </div>
     );
     // The kickoff's role and step cards, drawn as what they are (ADR-055, Oct 31).
-    const picker = inChat ? null : pickerFor(ask);
+    const picker = pickerFor(ask);
     if (picker) {
       const Picker = picker === 'role' ? RolePicker : StepPicker;
       return (
@@ -3142,13 +3135,7 @@ function AskCard({
       );
     }
     return (
-      <div
-        ref={card}
-        tabIndex={-1}
-        className={`ask${inChat ? ' in-chat' : ''}`}
-        {...(!inChat && { 'data-orb-anchor': 'decision' })}
-      >
-        {inChat && <span className="msg-who">Claude</span>}
+      <div ref={card} tabIndex={-1} className="ask" data-orb-anchor="decision">
         <p className="ask-q">{ask.question}</p>
         <div className="options">
           {ask.options.map((o, i) => (
@@ -3178,10 +3165,7 @@ function AskCard({
   }
   if (ask.kind === 'confirm') {
     return (
-      <div
-        className={`ask${inChat ? ' in-chat' : ''}`}
-        {...(!inChat && { 'data-orb-anchor': 'decision' })}
-      >
+      <div className="ask" data-orb-anchor="decision">
         <p className="ask-q">Does this sound right?</p>
         <p className="ask-summary">{ask.summary}</p>
         <div className="confirm-row">
@@ -3211,7 +3195,7 @@ function AskCard({
     );
   }
   return (
-    <div className={`ask${inChat ? ' in-chat' : ''}`}>
+    <div className="ask">
       <p className="ask-q">How useful was this meeting?</p>
       <fieldset className="scores" aria-label="Rating, 1 to 5">
         {[1, 2, 3, 4, 5].map((n) => (

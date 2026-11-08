@@ -3743,6 +3743,12 @@ const STEPS: Step[] = [
   { name: 'meeting-kickoff-start', scenario: 'meeting-kickoff-start', go: JOIN },
   { name: 'meeting-kickoff', scenario: 'meeting-kickoff', go: JOIN },
   { name: 'meeting-kickoff-role', scenario: 'meeting-kickoff-role', go: JOIN },
+  // With the side panel open, the role card stays on stage, in the bottom row (ADR-102).
+  {
+    name: 'meeting-kickoff-role-chat',
+    scenario: 'meeting-kickoff-role',
+    go: [...JOIN, '.callbar-right .icon-btn'],
+  },
   { name: 'meeting-kickoff-step', scenario: 'meeting-kickoff-step', go: JOIN },
   { name: 'meeting-kickoff-learn', scenario: 'meeting-kickoff-learn', go: JOIN },
   // Picking a role: the card closes its loop and the others step back (shot mid-gesture).

@@ -61,6 +61,11 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   /// A decision or confirmation card is waiting for an answer, so a short reply ("yes", "B")
   /// is a turn, not a blip (Codex 17). Set on the main queue.
   var questionPending = false
+  /// Claude's last line asked the person something and the floor is open for the answer, so a
+  /// short reply ("yes", "hello") is a turn too (ADR-102: the owner's two short replies after
+  /// the welcome, 256 and 128 ms voiced, were dropped as blips). Set on the main queue from the
+  /// service's `presence` event.
+  var answerWanted = false
   /// Chosen devices, by UID ('' = system default). Saved between launches.
   var inputUID: String {
     get { UserDefaults.standard.string(forKey: "inputDevice") ?? "" }
@@ -900,9 +905,11 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     let voiced = voicedMs
     Log.write("[voice] utterance: \(frames.count) frames, \(Int(voiced)) ms voiced, mode \(mode)")
     reset()
-    let (sending, answering) = DispatchQueue.main.sync { (self.inMeeting && !self.muted, self.questionPending) }
-    // Blips aren't turns, unless a question card is waiting and this is the short answer it asked
-    // for. Push-to-talk is deliberate, so it always sends.
+    let (sending, answering) = DispatchQueue.main.sync {
+      (self.inMeeting && !self.muted, self.questionPending || self.answerWanted)
+    }
+    // Blips aren't turns, unless a question card is waiting, or Claude just asked something,
+    // and this is the short answer it asked for. Push-to-talk is deliberate, so it always sends.
     if voiced < (answering ? MIN_ANSWER_MS : MIN_SPEECH_MS) && mode == "always" { return dropped() }
     guard !frames.isEmpty, sending else { return dropped() }
     let samples = frames.flatMap { $0 }

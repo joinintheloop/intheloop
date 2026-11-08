@@ -562,6 +562,7 @@ final class AppModel: ObservableObject {
   private func stopCapture() {
     micRequest += 1
     voice.questionPending = false
+    voice.answerWanted = false
     voice.inMeeting = false
     voice.stop()
     voice.stopSpeaking()
@@ -870,6 +871,7 @@ final class AppModel: ObservableObject {
           self?.meetingOpen = true
           self?.leftSoundPlayed = false
           self?.voice.questionPending = false
+          self?.voice.answerWanted = false
           // The joining sound once the audio is set up: starting the mic restarts the engine,
           // which would cut a sound already playing.
           if talk {
@@ -1154,10 +1156,12 @@ final class AppModel: ObservableObject {
       if meetingOpen, (e["ask"] as? [String: Any])?["kind"] as? String != "rate" { sound(.card) }
     case "answered":
       voice.questionPending = false
+      voice.answerWanted = false
       // Decided or confirmed; a skipped card goes quietly.
       if meetingOpen, let text = e["text"] as? String, !text.isEmpty, text != "Skipped" { sound(.decided) }
     case "presence":
       voice.presence = e["presence"] as? String ?? "thinking"
+      voice.answerWanted = voice.presence == "listening" && (e["question"] as? Bool ?? false)
       if voice.presence == "listening", !fakeSamples.isEmpty {
         voice.feedFake(fakeSamples.removeFirst())
       }
@@ -1168,6 +1172,7 @@ final class AppModel: ObservableObject {
       meetingOpen = false
       micRequest += 1
       voice.questionPending = false
+      voice.answerWanted = false
       voice.inMeeting = false
       let goodbye = leftSoundEnds.timeIntervalSinceNow
       if goodbye > 0 {
@@ -1185,6 +1190,7 @@ final class AppModel: ObservableObject {
       // The service's only `error` event: the meeting stopped without ending normally.
       meetingOpen = false
       voice.questionPending = false
+      voice.answerWanted = false
     case "build":
       if e["status"] as? String == "done" || e["status"] as? String == "failed" {
         // Another project's build finishing doesn't make a meeting in progress "ready".

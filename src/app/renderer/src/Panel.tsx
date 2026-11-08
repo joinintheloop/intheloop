@@ -105,9 +105,7 @@ export function Chat(props: {
   canType: boolean;
   /** What you pointed at, riding in the composer like an attachment (#20). */
   attachment?: React.ReactNode;
-  /** A decision's choices, as Claude's latest message (chat mode, #20). */
-  ask?: React.ReactNode;
-  /** Which decision that is, so a new one counts as a new message (Codex 27). */
+  /** The decision on stage, if any: a new one scrolls the chat to its question (Codex 27). */
   askId?: string;
   /** Sends a message that failed again. */
   onRetry?: (id: string) => void;
@@ -227,7 +225,6 @@ export function Chat(props: {
             </div>
           ),
         )}
-        {props.ask}
         <div ref={end} />
         {unseen && (
           <button type="button" className="chat-new" onClick={() => toEnd(true)}>

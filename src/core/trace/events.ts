@@ -186,6 +186,16 @@ export const EVENT_DATA = {
     cut_off: z.boolean(),
     open: z.array(z.string()).optional(),
   }),
+  /**
+   * The person was quiet after a question or a card, and the app nudged once (ADR-102): handed
+   * the host a note (`question`), or said its own line over the card (`choice`, `confirm`).
+   */
+  'meeting.nudge': z.object({
+    kind: z.enum(['question', 'choice', 'confirm']),
+    quiet_ms: z.number(),
+    asked: z.string().optional(),
+    said: z.string().optional(),
+  }),
   'feedback.captured': z.object({
     feedback_id: z.string(),
     text: z.string(),

@@ -892,3 +892,17 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** That one build cost $0.93, about three times the eval builder case, because it made two pieces of work.
 
 **Next:** An eval case per learning style; decide whether the builder should get web search for real links.
+
+## 2026-11-08: The host leads the first meeting
+
+**Built:**
+- In a first meeting, once you answer the part on stage, the app puts the next part up and the host bridges to it, instead of asking the next question with the old card still showing (ADR-102).
+- If you're quiet for 20 seconds after a question, the host asks again more simply or offers a few answers, once. Over a choice card, the app says how to answer it. Never while you're muted or typing.
+- A short "yes" or "hello" after a spoken question now counts as an answer; it used to be dropped as a blip.
+- The choice card stays at the bottom of the stage even with the chat open, instead of turning into a list in the chat.
+
+**Broke:** Nothing new, but the meeting that prompted this had Claude's voice switched off in settings, so most of "the host isn't talking" was that setting.
+
+**Learned:** Read the shell log next to the trace. The trace showed a host that wrote a welcome; the log showed nothing played until the play button was pressed two minutes later.
+
+**Next:** Feel it in a real spoken kickoff on the Mac.

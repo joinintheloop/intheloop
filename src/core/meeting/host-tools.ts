@@ -25,6 +25,13 @@ import { askForVisual } from '../visual/keeper.js';
 import { isBareAgreement } from './agreement.js';
 import type { Channel, ScreenLook } from './channels.js';
 import { EXPLAINER_SCRIPT } from './explainer.js';
+import {
+  completes,
+  holdsForQuestion,
+  type KickoffAnswer,
+  nextPart,
+  walkNote,
+} from './kickoff-walk.js';
 import type { MeetingJobs } from './meeting-jobs.js';
 import {
   canTransition,
@@ -42,8 +49,10 @@ import {
   contentWords,
   deckGoesOn,
   endsWithQuestion,
+  isQuestion,
   type Presented,
 } from './repeats.js';
+import { speechSentences } from './speech-stream.js';
 import { type Beat, type MeetingScript, type StageItem, StageItemSchema } from './stage.js';
 import { onTheirClock } from './their-clock.js';
 
@@ -86,6 +95,8 @@ export interface MeetingState {
   presented: Set<string>;
   /** Decisions asked in this meeting, by segment id (or question): how often, and the answer. */
   asks: Map<string, { question: string; asked: number; choice?: string }>;
+  /** Kickoff parts answered in this meeting (ADR-102): the app walks on past them. */
+  kickoffDone?: Set<string>;
 }
 
 /** Lowercase words only, so a quote matches its line despite punctuation and spacing. */
@@ -185,6 +196,47 @@ function busyWith(state: MeetingState, segment?: string): string | undefined {
   const p = state.turn.presented;
   if (!p || p.segment === segment) return undefined;
   return `Not shown: "${p.title}" was just presented in this reply, its words are still being said, and it's the person's turn next. Put this up after they answer.`;
+}
+
+/**
+ * The kickoff walks itself (ADR-102): `answer` was just recorded. When it completes the part on
+ * stage, the next part nobody has seen goes up and the host is told to bridge to it; the text
+ * returned goes on the end of the tool's result ('' when nothing moved). Live kickoffs only.
+ */
+export async function walkOn(ctx: HostContext, answer: KickoffAnswer): Promise<string> {
+  const { state, script, channel, trace } = ctx;
+  if (script?.kind !== 'onboarding' || channel.mode !== 'live') return '';
+  const current = state.position.get().segment ?? state.stageSegment;
+  state.kickoffDone ??= new Set();
+  const done = state.kickoffDone;
+  for (const seg of script.segments) if (completes(seg, answer, current)) done.add(seg.id);
+  if (!current || !done.has(current)) return '';
+  const next = nextPart(script, current, done, state.shown);
+  if (!next || busyWith(state, next.id)) return '';
+  const said = state.turn.said ?? '';
+  const asked = speechSentences(said).some(isQuestion);
+  // A question of its own on stage (a card, a question) would clash with the one just asked; the
+  // charter card is the same card with another part lit, so it may follow the question.
+  if (asked && next.stage.kind !== 'charter') return holdsForQuestion(next);
+  const at = state.position.move({ kind: 'show', item: next.stage, segment: next.id }, 'host');
+  if (!at) return '';
+  markShown(state, next.id);
+  state.facts.agendaShown = true;
+  const from = script.segments.find((s) => s.id === current)?.title ?? current;
+  trace.emit('stage.show', {
+    item: next.stage,
+    segment: next.id,
+    reason: `The app moved the kickoff on: "${from}" was answered`,
+  });
+  await channel.show(next.stage, next.id, at.gen);
+  const saying =
+    !asked && next.stage.kind === 'decision'
+      ? next.script?.trim() || withOptions(next.stage.question, next.stage.options)
+      : undefined;
+  return walkNote(next, {
+    asked,
+    ...(saying && ctx.sayIfSilent?.(saying) && { saying }),
+  });
 }
 
 export interface HostContext {
@@ -694,8 +746,9 @@ export function hostTools(ctx: HostContext) {
             ...(args.line_id && { lineId: args.line_id }),
             meetingId,
           });
+          const walked = await walkOn(ctx, seg.id === 'role' ? { kind: 'role' } : { kind: 'step' });
           return ok(
-            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}. Now: ${roleLine(to)}. Say in one line what that means for the next meetings. How to work from here:\n${roleGuidance(to)}\n${modeGuidance(ROLE_INFO[to.role].mode, 'Host')}`,
+            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}. Now: ${roleLine(to)}. Say in one line what that means for the next meetings.${walked} How to work from here:\n${roleGuidance(to)}\n${modeGuidance(ROLE_INFO[to.role].mode, 'Host')}`,
           );
         }
         // An older first meeting's mode question: the person's own pick sets the mode (ADR-042).
@@ -723,8 +776,9 @@ export function hostTools(ctx: HostContext) {
             meetingId,
             ...(r.quote && { quote: r.quote }),
           });
+          const walked = seg ? await walkOn(ctx, { kind: 'card', segment: seg.id }) : '';
           return ok(
-            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}. ${saved}`,
+            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}. ${saved}${walked}`,
           );
         }
         const branch = seg?.branches?.[option.id];
@@ -968,7 +1022,8 @@ export function hostTools(ctx: HostContext) {
             value: args.frequency,
             meetingId,
           });
-        return ok('Saved this project’s loop. Builds and later meetings follow it.');
+        const walked = await walkOn(ctx, { kind: 'loop' });
+        return ok(`Saved this project’s loop. Builds and later meetings follow it.${walked}`);
       },
     ),
 
@@ -1006,10 +1061,18 @@ export function hostTools(ctx: HostContext) {
           });
           const same =
             from.role === to.role && from.step === to.step && from.involve === to.involve;
+          // Said in words on the kickoff's role or step card: that part is answered too.
+          const walked =
+            args.role || args.step
+              ? await walkOn(
+                  ctx,
+                  args.role ? { kind: 'role', step: Boolean(args.step) } : { kind: 'step' },
+                )
+              : '';
           return ok(
             same
-              ? `Already: ${roleLine(to)}; nothing changed.`
-              : `Now: ${roleLine(to)} (was ${roleLine(from)}). How to work from here:\n${roleGuidance(to)}\n${modeGuidance(ROLE_INFO[to.role].mode, 'Host')}`,
+              ? `Already: ${roleLine(to)}; nothing changed.${walked}`
+              : `Now: ${roleLine(to)} (was ${roleLine(from)}).${walked} How to work from here:\n${roleGuidance(to)}\n${modeGuidance(ROLE_INFO[to.role].mode, 'Host')}`,
           );
         } catch (e) {
           return fail((e as Error).message);
@@ -1056,8 +1119,12 @@ export function hostTools(ctx: HostContext) {
           (patch.goals || patch.done) && !store.standard()
             ? ' The charter doesn’t replace the standard: when you reach it (before the recap), draft the standard from these words (what good looks like, how you’ll know, what done means), read it back in one breath and save it with save_standard, without asking for the goals again.'
             : '';
+        const walked = await walkOn(ctx, {
+          kind: 'charter',
+          parts: (Object.keys(patch) as (keyof Charter)[]).filter((f) => patch[f]),
+        });
         return ok(
-          `Saved; the card shows it. Filled: ${filled.join(', ') || 'nothing'}.${open.length ? ` Still open (ask only what matters for this loop): ${open.join(', ')}.` : ''}${standardNext}`,
+          `Saved; the card shows it. Filled: ${filled.join(', ') || 'nothing'}.${open.length ? ` Still open (ask only what matters for this loop): ${open.join(', ')}.` : ''}${standardNext}${walked}`,
         );
       },
     ),
@@ -1130,7 +1197,10 @@ export function hostTools(ctx: HostContext) {
         } catch (e) {
           return fail((e as Error).message);
         }
-        return ok('Saved the standard. The builder works to it; later meetings hold to it.');
+        const walked = await walkOn(ctx, { kind: 'standard' });
+        return ok(
+          `Saved the standard. The builder works to it; later meetings hold to it.${walked}`,
+        );
       },
     ),
 
