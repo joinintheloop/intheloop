@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { z } from 'zod';
 import { sharingKey } from '../project/brain.js';
 import { head } from '../project/git.js';
+import { chosenFrequency } from '../project/loop-answers.js';
 import {
   KICKOFF_SEGMENTS,
   type Loop,
@@ -102,11 +103,18 @@ export function inputsKey(store: ProjectStore): string {
  * beside it. Setting a role without a step drops the stored step (`setRole`), so a stored step
  * was picked too. A loop's or a starting point's suggestion isn't a choice.
  */
-export function setupChoices(store: ProjectStore): { role: boolean; step: boolean } {
+export function setupChoices(store: ProjectStore): {
+  role: boolean;
+  step: boolean;
+  frequency?: string;
+} {
   const r = store.role();
+  // How often to meet, picked on the start sheet (kept only when it was changed): ADR-103.
+  const frequency = chosenFrequency(store);
   return {
     role: r.source === 'set' || r.source === 'mode',
     step: store.info().step !== undefined,
+    ...(frequency && { frequency }),
   };
 }
 
@@ -322,7 +330,7 @@ export function onboardingScript(
      * What the person already picked when they made the loop (the phone's New loop flow, the
      * charter sheet, past work): those cards aren't asked again (`setupChoices`).
      */
-    chosen?: { role?: boolean; step?: boolean };
+    chosen?: { role?: boolean; step?: boolean; frequency?: string };
   } = {},
 ): MeetingScript {
   const role = start.role;
@@ -345,7 +353,14 @@ export function onboardingScript(
         ? 'What are we working on?'
         : `${loop.label}: what is it?`;
   const kickoff = KICKOFF_SEGMENTS as readonly string[];
-  const questions = loop.firstMeeting.questions.filter((q) => !kickoff.includes(q.id));
+  // How often to meet, if they chose it when making the loop: its card isn't asked again.
+  const met = start.chosen?.frequency;
+  const questions = loop.firstMeeting.questions.filter(
+    (q) => !kickoff.includes(q.id) && !(met && q.options?.some((o) => o.frequency)),
+  );
+  const metNote = met
+    ? ` They already chose to meet ${met} when they set the loop up; don't ask how often again.`
+    : '';
   const shapes = start.shapes?.length
     ? ` If it resembles one of these, borrow from how it usually goes, never as a checklist: ${start.shapes
         .map((l) => `${l.label} (${l.blurb})`)
@@ -369,7 +384,7 @@ export function onboardingScript(
       {
         id: 'opening',
         title: 'Welcome',
-        say: `${loop.firstMeeting.opening}${startedNote}${already} The loop charter is on stage: it fills in as you save each part with save_charter, so say what you're saving as you go. ${
+        say: `${loop.firstMeeting.opening}${startedNote}${already}${metNote} The loop charter is on stage: it fills in as you save each part with save_charter, so say what you're saving as you go. ${
           wrote
             ? `They already wrote what they want: "${wrote.length > 400 ? `${wrote.slice(0, 400)}…` : wrote}". Don't ask what it is: say it back in one sentence, ask what it leaves out, and save it as the charter's "what".`
             : 'Ask what it is, and save their answer as the charter’s "what".'
@@ -427,12 +442,31 @@ export function onboardingScript(
         say: 'Ask only what’s still open of: who it’s for, constraints, dates, budget, and what they already have (files, photos, accounts, drafts). One question, two at most; save each with save_charter.',
         stage: { kind: 'charter', focus: 'audience' },
       },
-      ...questions.map((q) => ({
-        id: q.id,
-        title: q.title,
-        say: `Ask only if it's still open (these are ideas, not a checklist): ${q.ask} Save what it tells you in the charter.`,
-        stage: { kind: 'text' as const, title: q.ask, body: '' },
-      })),
+      ...questions.map((q) => {
+        if (!q.options?.length)
+          return {
+            id: q.id,
+            title: q.title,
+            say: `Ask only if it's still open (these are ideas, not a checklist): ${q.ask} Save what it tells you in the charter.`,
+            stage: { kind: 'text' as const, title: q.ask, body: '' },
+          };
+        // A pick-one question is a card (ADR-103): the pick is saved by code, as for the role.
+        return {
+          id: q.id,
+          title: q.title,
+          say: `Ask it with the card, in a few words: "${q.ask}" If what they said already points to an answer, say which one you'd pick and let them confirm it on the card. Their pick on the card is saved for the builder and later meetings; if they answer in words, that counts too.`,
+          stage: {
+            kind: 'decision' as const,
+            question: q.ask,
+            options: q.options.map((o) => ({
+              id: o.id,
+              label: o.label,
+              ...(o.detail && { detail: o.detail }),
+            })),
+          },
+          prompt: q.ask,
+        };
+      }),
       {
         id: 'standard',
         title: 'What good looks like',

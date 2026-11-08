@@ -1,8 +1,8 @@
 {
   "id": "hobby",
   "label": "Learn something",
-  "blurb": "A skill, a language, an instrument or a hobby: a plan that fits your time, what to get, and what to practise.",
-  "card": { "promise": "A skill, a language or an instrument, at your pace.", "after": "A two-week plan and what to practise first" },
+  "blurb": "A skill, a language, an instrument or a hobby: a syllabus at your level, and a short lesson to go through at each check-in.",
+  "card": { "promise": "A skill, a language or an instrument, at your pace.", "after": "Your syllabus and the first lesson, as slides" },
   "tags": [
     "learning",
     "personal"
@@ -10,33 +10,59 @@
   "defaults": {
     "mode": "coach",
     "role": "manager",
-    "step": "small",
+    "step": "day",
     "meeting": {
-      "lengthMinutes": 15,
+      "lengthMinutes": 20,
       "frequency": "weekly",
-      "focus": "check in on practice, show the next steps and resources, adjust the plan"
+      "focus": "check the homework, go through the next lesson's slides, adjust the pace"
     }
   },
   "firstMeeting": {
-    "opening": "Say in one sentence how this works: we check in weekly, I prepare your plan and resources in between, and next time we look at how it went. Then ask what they want to learn.",
+    "opening": "Say in one sentence how this works: we check in regularly, before each check-in I make you a short lesson as slides, and we go through it together and see how the last one went. Then ask what they want to learn.",
     "questions": [
       {
-        "id": "why",
-        "title": "Why this",
-        "ask": "What draws you to it, and where are you starting from?"
+        "id": "often",
+        "title": "Check-ins",
+        "ask": "How often should we check in?",
+        "options": [
+          { "id": "weekly", "label": "Weekly", "detail": "A lesson a week", "frequency": "weekly" },
+          { "id": "twice", "label": "Twice a week", "detail": "Smaller lessons, faster progress", "frequency": "twice a week" },
+          { "id": "fortnight", "label": "Every two weeks", "detail": "Bigger lessons, more time to practise", "frequency": "every 2 weeks" }
+        ]
       },
       {
-        "id": "time",
-        "title": "Time and budget",
-        "ask": "How much time a week can you give it, and what can you spend on gear?"
+        "id": "level",
+        "title": "Where you're starting",
+        "ask": "Where are you starting from?",
+        "options": [
+          { "id": "new", "label": "New to it", "detail": "Start from zero" },
+          { "id": "basics", "label": "Some basics", "detail": "Skip what I know, firm up the rest" },
+          { "id": "experienced", "label": "Experienced", "detail": "Fill the gaps and go deeper" }
+        ]
       },
       {
-        "id": "done",
-        "title": "A first goal",
-        "ask": "What would you love to be able to do in a month?"
+        "id": "style",
+        "title": "How you like to learn",
+        "ask": "How do you like to learn?",
+        "options": [
+          { "id": "reading", "label": "Reading", "detail": "Books, articles and guides" },
+          { "id": "videos", "label": "Videos", "detail": "Watching someone show it" },
+          { "id": "doing", "label": "Hands-on", "detail": "Exercises: learn by doing" },
+          { "id": "mix", "label": "A mix", "detail": "A bit of each" }
+        ]
+      },
+      {
+        "id": "homework",
+        "title": "Homework",
+        "ask": "Do you want homework between check-ins?",
+        "options": [
+          { "id": "small", "label": "Yes, small", "detail": "15 to 30 minutes" },
+          { "id": "stretch", "label": "Yes, a stretch", "detail": "A real piece of practice, an hour or more" },
+          { "id": "none", "label": "No homework", "detail": "Just the lessons" }
+        ]
       }
     ],
     "moodboard": "someone whose work in it they’d love to be able to do",
-    "deliverable": "a plan for the first two weeks, with the one thing to practise first"
+    "deliverable": "a syllabus and lesson 1 as a short deck, matched to their level and how they like to learn, with homework if they want it"
   }
 }

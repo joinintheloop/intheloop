@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" role="img" aria-labelledby="t d">
+  <title id="t">The six guitar strings</title>
+  <desc id="d">Strings 6 to 1, thick to thin: E, A, D, G, B, E. String 6 is nearest your face, string 1 nearest the floor.</desc>
+  <rect width="480" height="400" rx="16" fill="#f6f1e7"/>
+  <text x="24" y="36" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#5b4a3a">↑ nearest your face</text>
+  <!-- neck -->
+  <rect x="120" y="54" width="340" height="300" rx="6" fill="#4a3426"/>
+  <rect x="120" y="54" width="12" height="300" fill="#efe6d2"/>
+  <g stroke="#cfc6b4" stroke-width="3">
+    <line x1="218" y1="54" x2="218" y2="354"/>
+    <line x1="306" y1="54" x2="306" y2="354"/>
+    <line x1="386" y1="54" x2="386" y2="354"/>
+    <line x1="456" y1="54" x2="456" y2="354"/>
+  </g>
+  <!-- strings: thick wound to thin plain -->
+  <g stroke-linecap="butt">
+    <line x1="120" y1="84"  x2="460" y2="84"  stroke="#c8954f" stroke-width="8"/>
+    <line x1="120" y1="132" x2="460" y2="132" stroke="#c8954f" stroke-width="6.5"/>
+    <line x1="120" y1="180" x2="460" y2="180" stroke="#c8954f" stroke-width="5"/>
+    <line x1="120" y1="228" x2="460" y2="228" stroke="#c8954f" stroke-width="4"/>
+    <line x1="120" y1="276" x2="460" y2="276" stroke="#dcdcd8" stroke-width="2.8"/>
+    <line x1="120" y1="324" x2="460" y2="324" stroke="#dcdcd8" stroke-width="2"/>
+  </g>
+  <!-- labels -->
+  <g font-family="system-ui, -apple-system, sans-serif" text-anchor="middle">
+    <g fill="#2f6f62">
+      <circle cx="34" cy="84"  r="19"/>
+      <circle cx="34" cy="132" r="19"/>
+      <circle cx="34" cy="180" r="19"/>
+      <circle cx="34" cy="228" r="19"/>
+      <circle cx="34" cy="276" r="19"/>
+      <circle cx="34" cy="324" r="19"/>
+    </g>
+    <g fill="#ffffff" font-size="20" font-weight="700">
+      <text x="34" y="91">6</text>
+      <text x="34" y="139">5</text>
+      <text x="34" y="187">4</text>
+      <text x="34" y="235">3</text>
+      <text x="34" y="283">2</text>
+      <text x="34" y="331">1</text>
+    </g>
+    <g fill="#1f2a27" font-size="30" font-weight="700">
+      <text x="88" y="95">E</text>
+      <text x="88" y="143">A</text>
+      <text x="88" y="191">D</text>
+      <text x="88" y="239">G</text>
+      <text x="88" y="287">B</text>
+      <text x="88" y="335">E</text>
+    </g>
+  </g>
+  <text x="24" y="386" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="600" fill="#5b4a3a">↓ nearest the floor</text>
+</svg>

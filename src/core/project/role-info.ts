@@ -297,7 +297,10 @@ export function resolveRole(
     role = DEFAULT_ROLE;
     source = 'default';
   }
-  const fromLoop = source === 'loop';
+  // Picking the role the loop suggests takes the loop's step size and involvement with it: a
+  // learning loop suggests a manager working in a day's steps, and accepting that card mustn't
+  // shrink it to the manager's usual small step (Codex review, ADR-103).
+  const fromLoop = source === 'loop' || (source === 'set' && role === loop.role);
   const step = isStep(stored.step)
     ? stored.step
     : ((fromLoop ? loop.step : undefined) ?? ROLE_INFO[role].step);

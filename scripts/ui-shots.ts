@@ -877,6 +877,22 @@ function mockBridge(args: {
               })),
             },
           });
+        // A loop's own pick-one question (ADR-103): "Learn something" asks how they learn.
+        if (scenario === 'meeting-kickoff-learn')
+          emit({
+            type: 'ask',
+            ask: {
+              kind: 'choice',
+              id: 'ask-style',
+              question: 'How do you like to learn?',
+              options: [
+                { id: 'reading', label: 'Reading', detail: 'Books, articles and guides' },
+                { id: 'videos', label: 'Videos', detail: 'Watching someone show it' },
+                { id: 'doing', label: 'Hands-on', detail: 'Exercises: learn by doing' },
+                { id: 'mix', label: 'A mix', detail: 'A bit of each' },
+              ],
+            },
+          });
       }
       if (scenario === 'meeting-screen') {
         // A screenshot from the phone (ADR-081), with Claude's ring on part of it: a bakery
@@ -3728,6 +3744,7 @@ const STEPS: Step[] = [
   { name: 'meeting-kickoff', scenario: 'meeting-kickoff', go: JOIN },
   { name: 'meeting-kickoff-role', scenario: 'meeting-kickoff-role', go: JOIN },
   { name: 'meeting-kickoff-step', scenario: 'meeting-kickoff-step', go: JOIN },
+  { name: 'meeting-kickoff-learn', scenario: 'meeting-kickoff-learn', go: JOIN },
   // Picking a role: the card closes its loop and the others step back (shot mid-gesture).
   {
     name: 'meeting-kickoff-pick',

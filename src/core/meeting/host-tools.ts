@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { writeInvite } from '../calendar/invite.js';
 import { addSharedMemory, forgetSharedMemory } from '../project/brain.js';
 import { CHARTER_CAPS, CHARTER_PARTS, type Charter, filledParts } from '../project/charter.js';
+import { choiceQuestion, saveLoopAnswer } from '../project/loop-answers.js';
 import { isMode, MODE_INFO, MODES, modeChip, modeGuidance } from '../project/modes.js';
 import {
   INVOLVE_INFO,
@@ -708,6 +709,22 @@ export function hostTools(ctx: HostContext) {
           const chip = modeChip(to, store.info().loop);
           return ok(
             `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}, and the mode is now "${to}"${from === to ? '' : ` (was ${from})`}: ${chip.toLowerCase()}. Say in one line what that means for the next meetings. How to work from here:\n${modeGuidance(to, 'Host')}`,
+          );
+        }
+        // A loop question's card (ADR-103): the pick is kept for the builder and later meetings,
+        // and a check-in frequency sets the cadence.
+        const asked =
+          ctx.script?.kind === 'onboarding'
+            ? choiceQuestion(store.loop().loop, seg?.id)
+            : undefined;
+        const picked = asked?.options?.find((o) => o.id === option.id);
+        if (asked && picked) {
+          const saved = saveLoopAnswer(store, asked, picked, {
+            meetingId,
+            ...(r.quote && { quote: r.quote }),
+          });
+          return ok(
+            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}. ${saved}`,
           );
         }
         const branch = seg?.branches?.[option.id];

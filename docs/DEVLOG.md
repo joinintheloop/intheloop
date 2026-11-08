@@ -879,3 +879,16 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** 32 meetings each, booking fix on both sides: overall 4.50 → 5.06, paired +0.56 (s.e. 0.24), severe failures 51 → 35, judge 18–14, answer p50 4.8 s → 4.5 s, p90 7.7 s → 6.9 s. Merged code, 16 meetings (`run_01m6nctkqvejrhgr2ah32gmeha-ab-speak3`): 4.62 against 4.25, p50 4.2 s, p90 6.6 s. All on the plan.
 
 **Next:** A real spoken meeting in the Mac app to feel the change; a shorter end-of-turn wait; window sharing in meetings.
+
+## 2026-11-07: Learning something, as lessons
+
+**Built:**
+- "Learn something" now starts by asking four quick questions as cards: how often to check in, where you're starting from, how you like to learn (reading, videos, hands-on or a mix), and whether you want homework. How often you pick sets how often you meet (ADR-103).
+- Any loop can now ask a pick-one question as a card (`options` on a question); the pick is kept as a note the builder and later meetings read.
+- Between check-ins Claude keeps a syllabus and makes the next lesson as a short slide deck, fitted to your level and how you learn, with homework only if you asked. Each check-in starts with the homework, goes through the lesson, then agrees the pace.
+
+**Learned:** The builder can't browse, so it can't curate real video links. It now gives exact search terms instead of links it never opened. One real build (a beginner learning fingerstyle guitar from videos) made a ten-lesson syllabus and a ten-slide first lesson with no invented links. That run is the loop's `example/`.
+
+**Numbers:** That one build cost $0.93, about three times the eval builder case, because it made two pieces of work.
+
+**Next:** An eval case per learning style; decide whether the builder should get web search for real links.

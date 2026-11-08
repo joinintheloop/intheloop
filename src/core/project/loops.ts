@@ -93,6 +93,19 @@ export const LoopDefaultsSchema = z
   })
   .strict();
 
+/** One answer on a loop question's card (ADR-103). Bounded: each reaches a prompt and a card. */
+export const LoopQuestionOptionSchema = z
+  .object({
+    id: z.string().regex(ID),
+    label: z.string().min(1).max(40),
+    detail: z.string().min(1).max(90).optional(),
+    /** Picking it sets how often the loop meets, in plain words ("weekly", "twice a week"). */
+    frequency: z.string().min(1).max(40).optional(),
+  })
+  .strict();
+export type LoopQuestionOption = z.infer<typeof LoopQuestionOptionSchema>;
+export type LoopQuestion = Loop['firstMeeting']['questions'][number];
+
 export const LoopManifestSchema = z
   .object({
     id: z.string().regex(ID),
@@ -128,6 +141,20 @@ export const LoopManifestSchema = z
               }),
             title: z.string().min(1).max(60),
             ask: z.string().min(1).max(300),
+            /**
+             * Pick-one answers (ADR-103): the question becomes a decision card in the kickoff,
+             * and the pick is saved as a note the builder and later meetings read. An option
+             * with `frequency` also sets how often the loop meets (the `meeting.frequency`
+             * preference), so a "how often should we check in?" card sets the cadence.
+             */
+            options: z
+              .array(LoopQuestionOptionSchema)
+              .min(2)
+              .max(5)
+              .refine((o) => new Set(o.map((x) => x.id)).size === o.length, {
+                message: 'option ids must differ',
+              })
+              .optional(),
           }),
         )
         .min(1)
