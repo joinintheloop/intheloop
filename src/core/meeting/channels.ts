@@ -128,6 +128,11 @@ export interface Channel {
    * speech can start before the reply is done. The whole reply still arrives through `say`.
    */
   sayAhead?(sentence: string): void;
+  /**
+   * Live channels that speak: words the app will say soon (a kickoff's next question, ADR-105).
+   * Their speech is made now, while the person talks, so it plays without a wait when it's due.
+   */
+  prepareSpeech?(text: string): void;
   /** The host began a new response (to a new message), which may span several tool calls. */
   hostResponse?(): void;
   /**

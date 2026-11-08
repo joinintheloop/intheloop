@@ -5,7 +5,7 @@ import { ScriptedPerson } from '../src/core/evals/scripted.js';
 import { type HostContext, hostTools, type MeetingState } from '../src/core/meeting/host-tools.js';
 import { initialFacts } from '../src/core/meeting/phase.js';
 import { MeetingPosition } from '../src/core/meeting/position.js';
-import { onboardingScript, prepareMeeting } from '../src/core/meeting/prepare.js';
+import { KICKOFF_HELLO, onboardingScript, prepareMeeting } from '../src/core/meeting/prepare.js';
 import { StageItemSchema } from '../src/core/meeting/stage.js';
 import {
   CHARTER_CAPS,
@@ -341,6 +341,36 @@ describe('templates and the kickoff', () => {
     expect(script.segments.find((s) => s.id === 'plan')?.say).toMatch(/three distinct logo/);
     // The loop's own questions follow, as ideas.
     expect(ids).toContain('name');
+  });
+
+  it('has its words ready before the meeting: a welcome, each question, said by the app (ADR-105)', () => {
+    for (const loop of listLoops()) {
+      expect(loop.firstMeeting.welcome, loop.id).toMatch(
+        /^Here’s how this works: |^Here's how this works: /,
+      );
+      expect(loop.firstMeeting.firstQuestion, loop.id).toMatch(/\?$/);
+      const script = onboardingScript('mtg_x', loop);
+      const opening = script.segments[0]!;
+      expect(opening.script).toBe(
+        `${KICKOFF_HELLO} ${loop.firstMeeting.welcome} ${loop.firstMeeting.firstQuestion}`,
+      );
+      expect(opening.beats?.[0]?.say).toBe(opening.script);
+      for (const id of ['goals', 'look', 'details'])
+        expect(script.segments.find((x) => x.id === id)?.beats?.length, `${loop.id} ${id}`).toBe(1);
+      // What only the host can say from the meeting so far has no prepared words.
+      for (const id of ['standard', 'how-we-work', 'plan'])
+        expect(
+          script.segments.find((x) => x.id === id)?.script,
+          `${loop.id} ${id}`,
+        ).toBeUndefined();
+    }
+    // With what they wrote, the app says hello and how it works; the host goes on from there.
+    const wrote = onboardingScript('mtg_y', getLoop('website'), {
+      description: 'A site for my bakery',
+    });
+    expect(wrote.segments[0]!.script).toBe(
+      `${KICKOFF_HELLO} ${getLoop('website').firstMeeting.welcome}`,
+    );
   });
 
   it('drops a loop question whose id the kickoff uses, instead of refusing the loop', () => {
@@ -683,7 +713,10 @@ describe('the kickoff by voice and on the phone', () => {
 });
 
 describe('the kickoff walks itself (ADR-102)', () => {
-  async function setup(choices: string[] = []) {
+  async function setup(
+    choices: string[] = [],
+    speak?: Pick<HostContext, 'sayIfSilent' | 'sayBeatsIfSilent'>,
+  ) {
     const home = tmp();
     const trace = testTrace('host', home);
     const store = (await createProject('walk', home)).withTrace(trace);
@@ -701,7 +734,19 @@ describe('the kickoff walks itself (ADR-102)', () => {
       presented: new Set(),
       asks: new Map(),
     } as unknown as MeetingState;
-    const tools = hostTools({ store, trace, channel: person, meetingId: 'mtg_w', state, script });
+    const tools = hostTools({
+      store,
+      trace,
+      channel: person,
+      meetingId: 'mtg_w',
+      state,
+      script,
+      // As the session does: an answered card starts a new exchange.
+      afterAnswer: () => {
+        state.turn = {};
+      },
+      ...speak,
+    });
     const call = async (name: string, args: Record<string, unknown>) => {
       const t = tools.find((x) => x.name === name)!;
       const r = (await t.handler({ reason: 'test', ...args } as never, {} as never)) as {
@@ -740,6 +785,71 @@ describe('the kickoff walks itself (ADR-102)', () => {
     const r = await call('save_charter', { goals: 'Up to date on best practices' });
     expect(at()).toBe('look');
     expect(r).toMatch(/"What you like the look of" is on stage now/);
+    expect(r).toMatch(/bridge from their answer in a few words and ask it/);
+  });
+
+  it('asks the next part’s prepared question itself, so the host only acknowledges (ADR-105)', async () => {
+    const said: string[] = [];
+    const { call, at, state } = await setup([], {
+      sayIfSilent: (w) => {
+        said.push(w);
+        return true;
+      },
+    });
+    await call('show_segment', { segment_id: 'goals' });
+    // Showing it asked its question for the host; their answer is a new turn.
+    expect(said).toEqual(['What do you want to have at the end? And how will you know it’s done?']);
+    said.length = 0;
+    state.turn = { said: 'Staying current, then.' };
+    const r = await call('save_charter', { goals: 'Up to date on best practices' });
+    expect(at()).toBe('look');
+    expect(said).toEqual([
+      'Name a few things you love the look of, or drop pictures on the card. What comes to mind?',
+    ]);
+    expect(r).toMatch(/is asking its question for you/);
+    expect(r).toMatch(/say nothing more in this reply/);
+  });
+
+  it('says a picked role back, then asks the next card, with no wait on the host (ADR-105)', async () => {
+    const said: string[] = [];
+    const { call, at } = await setup(['employee'], {
+      sayIfSilent: (w) => {
+        said.push(w);
+        return true;
+      },
+    });
+    await call('show_segment', { segment_id: 'role' });
+    said.length = 0;
+    const r = await call('ask_decision', { segment_id: 'role' });
+    expect(at()).toBe('step');
+    expect(said.slice(-1)).toEqual([
+      'The client, then. I do the work, and you make the big calls. How far should I go before checking in with you?',
+    ]);
+    expect(r).not.toMatch(/Say in one line what that means/);
+  });
+
+  it('presents the next part as beats when the orb presents, and the host hears they are said', async () => {
+    const beats: string[] = [];
+    const { call, state } = await setup([], {
+      sayBeatsIfSilent: (segment, b) => {
+        beats.push(`${segment}: ${b.map((x) => x.say).join(' ')}`);
+        return true;
+      },
+    });
+    await call('show_segment', { segment_id: 'look' });
+    // Their answer is a new turn.
+    beats.length = 0;
+    state.turn = {};
+    await call('save_charter', { look: 'Hand-made, not twee' });
+    expect(beats[0]).toMatch(/^details: Who is it for\?/);
+    expect(state.turn.presented?.segment).toBe('details');
+    expect(state.turn.presented?.asks).toBe(true);
+  });
+
+  it('leaves the question to the host when its acknowledgement ran long', async () => {
+    const { call } = await setup([], { sayIfSilent: () => false });
+    await call('show_segment', { segment_id: 'goals' });
+    const r = await call('save_charter', { goals: 'Stay current' });
     expect(r).toMatch(/bridge from their answer in a few words and ask it/);
   });
 

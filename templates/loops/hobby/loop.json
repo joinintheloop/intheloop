@@ -19,6 +19,8 @@
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we check in regularly, before each check-in I make you a short lesson as slides, and we go through it together and see how the last one went. Then ask what they want to learn.",
+    "welcome": "Here's how this works: before each check-in I make you a short lesson as slides, and we go through it together and see how the last one went.",
+    "firstQuestion": "What would you like to learn?",
     "questions": [
       {
         "id": "often",

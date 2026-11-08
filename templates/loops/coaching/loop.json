@@ -19,6 +19,8 @@
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we check in regularly, I prepare a plan and track progress in between, and each time we look at what's working. Then ask about the goal.",
+    "welcome": "Here's how this works: we check in regularly, I prepare a plan and track progress in between, and each time we look at what's working.",
+    "firstQuestion": "What's the goal?",
     "questions": [
       {
         "id": "goal",

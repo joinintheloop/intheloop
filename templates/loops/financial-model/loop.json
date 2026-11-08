@@ -19,6 +19,8 @@
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: I build the model between meetings with every assumption written down, and in meetings we walk it and test what-ifs together. Then ask what the model is for.",
+    "welcome": "Here's how this works: I build the model between meetings with every assumption written down, and in meetings we walk through it and test what-ifs together.",
+    "firstQuestion": "What's the model for?",
     "questions": [
       {
         "id": "decision",

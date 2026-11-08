@@ -20,6 +20,8 @@
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we meet, I build in between, and next time I show you what changed. Then ask what we're building.",
+    "welcome": "Here's how this works: we meet, I build in between, and next time I show you what changed.",
+    "firstQuestion": "What are we building?",
     "questions": [
       {
         "id": "audience",

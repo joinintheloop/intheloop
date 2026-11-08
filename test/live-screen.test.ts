@@ -127,7 +127,7 @@ describe('a live frame from the phone', () => {
     expect(queued(ch)).toBe(0);
     // A line from the person still gets the bridge.
     ch.userTurn('Hello?');
-    expect(bridge.turn).toHaveBeenCalledWith('Hello?');
+    expect(bridge.turn).toHaveBeenCalledWith('Hello?', { answering: false });
   });
 });
 

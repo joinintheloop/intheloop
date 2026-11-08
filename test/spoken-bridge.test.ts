@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BRIDGE_ACKS,
+  BRIDGE_HEARD,
   BRIDGE_SHORT,
   BRIDGE_STILL,
   Bridge,
@@ -100,6 +101,17 @@ describe('when the bridge speaks', () => {
     expect(BRIDGE_SHORT).toContain(said[0]);
   });
 
+  it('answers a kickoff answer with a short sound, not "let me look" (ADR-105)', () => {
+    const c = clock();
+    const said: string[] = [];
+    const b = new Bridge((t) => said.push(t), c);
+    b.turn('It is a website for my bakery, opening on Main Street in March.', {
+      answering: true,
+    });
+    c.advance(200);
+    expect(BRIDGE_HEARD).toContain(said[0]);
+  });
+
   it('says nothing once Claude has started, or after a stop', () => {
     const c = clock();
     const said: string[] = [];
@@ -119,10 +131,11 @@ describe('when the bridge speaks', () => {
     const prepared: string[] = [];
     const c = clock();
     const b = new Bridge(() => undefined, { ...c, prepare: (t) => prepared.push(t) });
-    expect(prepared).toHaveLength(3);
+    // One of each kind: an acknowledgement, a short one, one for an answer, and "still".
+    expect(prepared).toHaveLength(4);
     b.turn('Can you tell me what changed since last time?');
     c.advance(200);
-    expect(prepared).toHaveLength(4);
+    expect(prepared).toHaveLength(5);
   });
 });
 

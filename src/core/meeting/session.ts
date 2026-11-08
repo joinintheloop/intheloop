@@ -832,15 +832,11 @@ export async function runMeeting(
     // A recorded transcript replays what was said; it never gains lines.
     // A short lead-in ("Keeping it as is.") still lets a card's words be said (ADR-049).
     ...(channel.mode === 'live' && {
-      sayIfSilent: (w: string) => voice.sayIfSilent(w, LEAD_IN_WORDS),
+      sayIfSilent: (w: string, leadIn = LEAD_IN_WORDS) => voice.sayIfSilent(w, leadIn),
     }),
     ...(channel.mode === 'live' && {
-      sayBeatsIfSilent: (segment: string, beats: Beat[]) => {
-        if (
-          !recordingChannel.presentsBeats ||
-          !recordingChannel.sayBeats ||
-          !voice.claim(LEAD_IN_WORDS)
-        )
+      sayBeatsIfSilent: (segment: string, beats: Beat[], leadIn = LEAD_IN_WORDS) => {
+        if (!recordingChannel.presentsBeats || !recordingChannel.sayBeats || !voice.claim(leadIn))
           return false;
         // The transcript gets what was heard when they're over (onBeatsHeard, above).
         sayOwnBeats(segment, beats);
@@ -1124,7 +1120,10 @@ export async function runMeeting(
     });
   // The prepared opening, said by the app (see `sayPreparedOpening`).
   const opening =
-    opts.sayPreparedOpening && channel.mode === 'live' && script.author === 'model'
+    opts.sayPreparedOpening &&
+    channel.mode === 'live' &&
+    channel.kind !== 'transcript' &&
+    (script.author === 'model' || script.kind === 'onboarding')
       ? script.segments.find((s) => s.id === 'opening' && s.script?.trim())
       : undefined;
   let openingNote = '';
@@ -1190,6 +1189,17 @@ export async function runMeeting(
       if (channel.kind === 'transcript') {
         const turn = await channel.nextTurn();
         if (turn) push({ source: 'transcript', text: turn.text, lineId: turn.lineId }, true);
+      } else if (opening && script.kind === 'onboarding' && store.info().description) {
+        // A kickoff for a loop they described (ADR-105): the app said hello and how it works the
+        // moment they joined, and the host goes on from what they wrote while it plays.
+        push(
+          {
+            source: 'app',
+            text: `${openingNote}(Nobody has spoken yet. The app said hello and how this works; don't say either again. Go on now, as the next sentences of the same welcome: say back in one short sentence what they wrote when they started and ask what it leaves out, then save it as the charter's "what". The plan for this part, for what they wrote: ${opening.say})`,
+          },
+          true,
+        );
+        openingNote = '';
       } else if (opening) {
         // The host's first turn is the person's reply to the opening (below).
       } else {
@@ -1458,6 +1468,9 @@ export function withTranscript(channel: Channel, onSay: (text: string) => void):
     },
     ...(channel.sayAhead && { sayAhead: (sentence: string) => channel.sayAhead?.(sentence) }),
     ...(channel.hostResponse && { hostResponse: () => channel.hostResponse?.() }),
+    ...(channel.prepareSpeech && {
+      prepareSpeech: (text: string) => channel.prepareSpeech?.(text),
+    }),
     get presentsBeats() {
       return channel.presentsBeats ?? false;
     },

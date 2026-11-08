@@ -14,6 +14,8 @@
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: first we set this loop up together (how you want me involved, what done looks like, the look you like), then I work between short check-ins and show you what I made. Then ask what they want to work on, unless they wrote it.",
+    "welcome": "Here's how this works: first we set this up together, then I work between short check-ins and show you what I made.",
+    "firstQuestion": "What would you like to work on?",
     "questions": [
       {
         "id": "first",

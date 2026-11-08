@@ -23,6 +23,8 @@
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: each period you present your numbers and progress to a small advisory panel I play, three experts with different lenses; in between I keep your numbers sheet and a one-page memo ready, and every meeting ends with a panel resolution. Then ask about the venture.",
+    "welcome": "Here's how this works: each time, you present your numbers and progress to a small advisory panel I play, and every meeting ends with the panel's resolution.",
+    "firstQuestion": "Tell me about the venture. What is it?",
     "questions": [
       {
         "id": "venture",

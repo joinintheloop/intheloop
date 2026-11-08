@@ -30,6 +30,7 @@ import {
   holdsForQuestion,
   type KickoffAnswer,
   nextPart,
+  roleHeard,
   walkNote,
 } from './kickoff-walk.js';
 import type { MeetingJobs } from './meeting-jobs.js';
@@ -203,6 +204,9 @@ function busyWith(state: MeetingState, segment?: string): string | undefined {
  * stage, the next part nobody has seen goes up and the host is told to bridge to it; the text
  * returned goes on the end of the tool's result ('' when nothing moved). Live kickoffs only.
  */
+/** How many words of the host's own may come before the app asks a kickoff part (ADR-105). */
+const KICKOFF_LEAD_IN = 30;
+
 export async function walkOn(ctx: HostContext, answer: KickoffAnswer): Promise<string> {
   const { state, script, channel, trace } = ctx;
   if (script?.kind !== 'onboarding' || channel.mode !== 'live') return '';
@@ -229,14 +233,52 @@ export async function walkOn(ctx: HostContext, answer: KickoffAnswer): Promise<s
     reason: `The app moved the kickoff on: "${from}" was answered`,
   });
   await channel.show(next.stage, next.id, at.gen);
-  const saying =
-    !asked && next.stage.kind === 'decision'
+  if (asked) return walkNote(next, { asked });
+  // Its prepared words (ADR-105): the app asks the next part's question itself, at once, so the
+  // host only acknowledges the answer. The orb presents them as beats; otherwise they're said as
+  // the host's line. A decision without words of its own says its question and options.
+  // A role just picked on its card is said back first, in a line the app knows.
+  const heard =
+    answer.kind === 'role'
+      ? roleHeard(ctx.store.role().role)
+      : answer.kind === 'step'
+        ? `${STEP_INFO[ctx.store.role().step].label}, then.`
+        : '';
+  const prepared = beatsWithPrompt(next);
+  const beats =
+    heard && prepared.length ? [{ id: 'heard', say: heard.trim() }, ...prepared] : prepared;
+  const words =
+    beats.map((b) => b.say).join(' ') ||
+    (next.stage.kind === 'decision'
       ? next.script?.trim() || withOptions(next.stage.question, next.stage.options)
-      : undefined;
-  return walkNote(next, {
-    asked,
-    ...(saying && ctx.sayIfSilent?.(saying) && { saying }),
-  });
+      : '');
+  // The host's acknowledgement of their answer comes first, in their words, so it may run longer
+  // than the usual short lead-in (a 15-word read-back of their goals left the host asking).
+  const spoken = words
+    ? beats.length && ctx.sayBeatsIfSilent?.(next.id, beats, KICKOFF_LEAD_IN)
+      ? true
+      : Boolean(ctx.sayIfSilent?.(words, KICKOFF_LEAD_IN))
+    : false;
+  // Either way the app's words are this reply's last: what the host writes after them is held
+  // to the rules for prepared words (ADR-049), and nothing else goes up until they answer.
+  if (spoken) {
+    state.turn.presented = {
+      segment: next.id,
+      title: next.title,
+      words,
+      // Every prepared kickoff part hands the turn over.
+      asks: true,
+    };
+  }
+  // The part after it is made into speech now, while they answer this one.
+  const after = nextPart(script, next.id, done, [...state.shown, next.id]);
+  const afterWords =
+    after &&
+    beatsWithPrompt(after)
+      .map((b) => b.say)
+      .join(' ');
+  if (afterWords) channel.prepareSpeech?.(afterWords);
+  return walkNote(next, { asked, ...(spoken && { saying: words }) });
 }
 
 export interface HostContext {
@@ -252,12 +294,12 @@ export interface HostContext {
    * lead-in in this response (and didn't ask a question itself), so a decision or a recap never
    * appears in silence. True when it spoke.
    */
-  sayIfSilent?: (words: string) => boolean;
+  sayIfSilent?: (words: string, leadIn?: number) => boolean;
   /**
    * The orb presenter (#38): says a segment's prepared beats, word for word, if the host has said
    * nothing yet in this response. True when it did.
    */
-  sayBeatsIfSilent?: (segment: string, beats: Beat[]) => boolean;
+  sayBeatsIfSilent?: (segment: string, beats: Beat[], leadIn?: number) => boolean;
   /**
    * Put it back (#29): undoes what's offered on stage now (the before/after up, the live edit just
    * made, or a put-back to bring back), as a new version. Null when nothing is offered. Absent
@@ -468,7 +510,9 @@ export function hostTools(ctx: HostContext) {
             `On stage again: ${seg.title}. They heard its words earlier ("${words}"), so don't present it again: say only what answers them, in a sentence or two.`,
           );
         // The orb presents a prepared segment itself, word for word, pointing as it goes.
-        const presented = beats.length && ctx.sayBeatsIfSilent?.(seg.id, beats);
+        // In a kickoff the host's read-back of their answer may come first (ADR-105).
+        const leadIn = ctx.script?.kind === 'onboarding' ? KICKOFF_LEAD_IN : undefined;
+        const presented = beats.length && ctx.sayBeatsIfSilent?.(seg.id, beats, leadIn);
         if (presented) {
           const asks = endsWithQuestion(words);
           const goesOn = !asks && deckGoesOn(ctx.script, seg.id);
@@ -491,6 +535,13 @@ export function hostTools(ctx: HostContext) {
             `On stage: ${seg.title}. Its words are being said for you, word for word (if the person cuts them off, you'll be told what they didn't hear): "${words}" ${next}`,
           );
         }
+        // Without the orb, a kickoff part's prepared question is still the app's to say.
+        if (seg.stage.kind !== 'decision' && words && leadIn && ctx.sayIfSilent?.(words, leadIn)) {
+          state.turn.presented = { segment: seg.id, title: seg.title, words, asks: true };
+          return ok(
+            `On stage: ${seg.title}. The app is asking its question for you: "${words}" It's their turn now: say nothing more in this reply (tools that record things are fine).`,
+          );
+        }
         if (seg.stage.kind !== 'decision')
           return ok(
             words
@@ -498,8 +549,12 @@ export function hostTools(ctx: HostContext) {
               : `On stage: ${seg.title}.`,
           );
         const said = seg.script?.trim() || withOptions(seg.stage.question, seg.stage.options);
+        const spoke = Boolean(ctx.sayIfSilent?.(said, leadIn));
+        // Its words were the reply's question: nothing of the host's own may follow them.
+        if (spoke)
+          state.turn.presented = { segment: seg.id, title: seg.title, words: said, asks: true };
         return ok(
-          ctx.sayIfSilent?.(said)
+          spoke
             ? `On stage: ${seg.title}. It's a decision, and its words are being said for you: "${said}" Now call ask_decision with segment_id "${seg.id}".`
             : `On stage: ${seg.title}. It's a decision: say the words, then call ask_decision with segment_id "${seg.id}".`,
         );
@@ -747,8 +802,10 @@ export function hostTools(ctx: HostContext) {
             meetingId,
           });
           const walked = await walkOn(ctx, seg.id === 'role' ? { kind: 'role' } : { kind: 'step' });
+          // The app said what it means for them, with the next question (ADR-105).
+          const saidForYou = / for you: /.test(walked);
           return ok(
-            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}. Now: ${roleLine(to)}. Say in one line what that means for the next meetings.${walked} How to work from here:\n${roleGuidance(to)}\n${modeGuidance(ROLE_INFO[to.role].mode, 'Host')}`,
+            `The person chose ${option.id} (${option.label}). Recorded as ${dec.id}. Now: ${roleLine(to)}.${saidForYou ? '' : ' Say in one line what that means for the next meetings.'}${walked} How to work from here:\n${roleGuidance(to)}\n${modeGuidance(ROLE_INFO[to.role].mode, 'Host')}`,
           );
         }
         // An older first meeting's mode question: the person's own pick sets the mode (ADR-042).
@@ -1358,7 +1415,7 @@ function jobTools(ctx: HostContext, jobs: MeetingJobs) {
   return [
     tool(
       'look_into',
-      'Hand a question to Claude to look into in the background, while the meeting goes on. Use it for anything you can\'t answer from the meeting plan, what\'s on stage, what was said in this meeting, or an answer Claude already gave: facts, numbers not on stage, research, advice, "would X work?", drafting, what\'s in their files. The app says the hand-off line for you at once ("I\'ll have Claude look into that"), shows it on screen, and says the answer at a natural pause. Never answer it yourself, before or after. need: "decision" when a decision waits on the answer (it\'s parked until the answer is back; give decision_id), "parallel" for research while you carry on, "later" for work that belongs between meetings (it\'s noted for the builder, nothing runs now).',
+      'Hand a question to Claude to look into in the background, while the meeting goes on. Use it for anything you can\'t answer from the meeting plan, what\'s on stage, what was said in this meeting, or an answer Claude already gave: facts, numbers not on stage, research, advice, "would X work?", drafting, what\'s in their files. The app says the hand-off line for you at once ("Let me check with Claude"), shows it on screen, and says the answer at a natural pause. Never answer it yourself, before or after. need: "decision" when a decision waits on the answer (it\'s parked until the answer is back; give decision_id), "parallel" for research while you carry on, "later" for work that belongs between meetings (it\'s noted for the builder, nothing runs now).',
       {
         question: z
           .string()

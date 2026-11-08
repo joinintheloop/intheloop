@@ -1,4 +1,5 @@
 import type { CharterField } from '../project/charter.js';
+import { ROLE_INFO, type Role } from '../project/role-info.js';
 import type { MeetingScript, ScriptSegment } from './stage.js';
 
 /**
@@ -81,6 +82,9 @@ export function nextPart(
 export function walkNote(next: ScriptSegment, how: { asked: boolean; saying?: string }): string {
   if (how.asked)
     return ` The card moved on to "${next.title}", which your question already covers: say nothing more in this reply.`;
+  // The app asked it for the host (ADR-105): the host's reply is over.
+  if (how.saying && next.stage.kind !== 'decision')
+    return ` The app moved the meeting on to "${next.title}" and is asking its question for you: "${how.saying}" It's their turn now: say nothing more in this reply (tools that record things are fine).`;
   if (next.stage.kind === 'decision')
     return how.saying
       ? ` The app moved the meeting on to "${next.title}" and is saying its words for you: "${how.saying}" Now call ask_decision with segment_id "${next.id}".`
@@ -92,3 +96,20 @@ export function walkNote(next: ScriptSegment, how: { asked: boolean; saying?: st
 /** The next part needs a question of its own, and the host already asked one in this reply. */
 export const holdsForQuestion = (next: ScriptSegment): string =>
   ` Next on the agenda: "${next.title}". You've asked your question, so once they've answered, show it with show_segment("${next.id}").`;
+
+/**
+ * What the app says the moment a role is picked on the card, before the next question (ADR-105):
+ * the pick, and what it means, in Claude's own voice. Fixed words, so the person hears that they
+ * were understood without waiting on the host.
+ */
+export const ROLE_HEARD: Record<Role, string> = {
+  ceo: 'I do everything and report back.',
+  board: 'You do it and present, and I ask the hard questions.',
+  manager: 'You do the work, and I coach you and keep you on track.',
+  collaborator: 'We make it together, side by side.',
+  employee: 'I do the work, and you make the big calls.',
+  intern: 'I take small steps, and you OK each one.',
+};
+
+export const roleHeard = (role: Role): string =>
+  `${ROLE_INFO[role].you.title}, then. ${ROLE_HEARD[role]}`;

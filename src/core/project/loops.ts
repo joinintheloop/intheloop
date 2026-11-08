@@ -129,6 +129,15 @@ export const LoopManifestSchema = z
     defaults: LoopDefaultsSchema.default({}),
     firstMeeting: z.object({
       opening: z.string().min(1).max(600),
+      /**
+       * The first meeting's first words, said by the app the moment it starts (ADR-105): how this
+       * loop works, in one spoken sentence, in the first person ("Here's how this works: we meet,
+       * I build in between, …"). No question: the app adds `firstQuestion`, or the host goes on
+       * from what the person wrote when they started.
+       */
+      welcome: z.string().min(1).max(240).optional(),
+      /** The kickoff's first question, spoken: "What are we building?" (ADR-105). */
+      firstQuestion: z.string().min(1).max(120).optional(),
       questions: z
         .array(
           z.object({

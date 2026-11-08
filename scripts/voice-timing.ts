@@ -146,7 +146,12 @@ try {
     );
   await waitFor(`document.querySelector('.proj-item')`, 30_000);
   await js(`document.querySelector('.proj-item').click(); return true;`);
-  await waitFor(`document.querySelector('.prejoin')`, 10_000);
+  // A project in the sidebar opens its page (ADR-087); the meeting starts from its Join.
+  await waitFor(`document.querySelector('.landing .nextup-actions button, .prejoin')`, 20_000);
+  await js(
+    `document.querySelector('.prejoin') || document.querySelector('.landing .nextup-actions button').click(); return true;`,
+  );
+  await waitFor(`document.querySelector('.prejoin')`, 20_000);
   await sleep(waitS * 1000);
   joinedAt = await js<number>(
     // Also records each caption change, to check the caption follows the voice.

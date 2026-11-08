@@ -19,6 +19,8 @@
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we meet weekly, I research and draft in between, and next time I show you what I found and what needs deciding. Then ask about the idea.",
+    "welcome": "Here's how this works: we meet, I research and draft in between, and next time I show you what I found and what needs deciding.",
+    "firstQuestion": "What’s the idea?",
     "questions": [
       {
         "id": "customer",

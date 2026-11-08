@@ -60,7 +60,7 @@ import {
   sharedSupervisor,
 } from '../core/meeting/job-supervisor.js';
 import { JobBook, WORKING } from '../core/meeting/jobs.js';
-import { loadPrepared } from '../core/meeting/prepare.js';
+import { kickoffLines, loadPrepared, prepareMeeting } from '../core/meeting/prepare.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
 import { ScreenAssembler, saveScreen, screenPath } from '../core/meeting/screens.js';
 import { runMeeting } from '../core/meeting/session.js';
@@ -2268,14 +2268,17 @@ export class InLoopService {
     if (!config.voice.speak || !isNaturalVoice(config.voice.claude)) return;
     void (async () => {
       const store = openProject(project);
-      // The first meeting follows the loop's own opening, which has no prepared words.
-      if (!store.lastHeldMeeting()) return;
-      const words = (await loadPrepared(store))?.script.segments
-        .find((s) => s.id === 'opening')
-        ?.script?.trim();
-      if (!words) return;
+      // A first meeting's words are known before it (ADR-105): the welcome, and the first card's
+      // question after it. Later parts are made while the person answers the one before.
+      const lines = store.lastHeldMeeting()
+        ? [(await loadPrepared(store))?.script.segments.find((s) => s.id === 'opening')?.script]
+        : kickoffLines(await prepareMeeting(store, 'mtg_prejoin'), 2);
+      const words = lines.map((w) => w?.trim()).filter((w): w is string => Boolean(w));
+      if (!words.length) return;
       await warmKokoro();
-      if (!this.channel) prepareLine(this.speechFor(config), words);
+      if (this.channel) return;
+      const tts = this.speechFor(config);
+      for (const w of words) prepareLine(tts, w);
     })().catch((err: Error) =>
       console.warn(`[voice] couldn't prepare the opening: ${err.message}`),
     );

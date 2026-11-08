@@ -306,6 +306,27 @@ const OPENING_SAY: Record<Mode, (built: number) => string> = {
     'Hand them the floor: ask them to walk you through their update. Their materials are ready on stage when they want them.',
 };
 
+/** Said first in every kickoff, before the loop's own welcome (ADR-105). */
+export const KICKOFF_HELLO = 'Hi! This first meeting sets up how we’ll work together.';
+/** A loop with no welcome of its own (an older personal loop). */
+const KICKOFF_HOW =
+  'Here’s how this works: we set this up together now, then I work between short check-ins and show you what I made.';
+
+/** One beat of prepared words: said by the app, word for word (ADR-105). */
+const words = (id: string, say: string) => ({ script: say, beats: [{ id, say }] });
+
+/**
+ * The words a kickoff says in its first `n` parts, in order: what the pre-join screen makes into
+ * speech ahead, so the welcome and the first question play the moment they're due (ADR-105).
+ */
+export function kickoffLines(script: MeetingScript, n: number): string[] {
+  if (script.kind !== 'onboarding') return [];
+  return script.segments
+    .map((s) => s.beats?.map((b) => b.say).join(' ') ?? s.script ?? '')
+    .filter(Boolean)
+    .slice(0, n);
+}
+
 /**
  * The first meeting, the kickoff, where the loop starts and defines itself (ADR-034, ADR-055):
  * what it is (from what they wrote, if anything), how they want Claude involved (the role, a card
@@ -348,11 +369,17 @@ export function onboardingScript(
   const wrote = start.description?.replace(/\s+/g, ' ').replace(/</g, '‹').replace(/>/g, '›');
   const first = wrote
     ? 'What you’re after'
-    : loop.id === 'website'
-      ? 'What are we building?'
-      : general
-        ? 'What are we working on?'
-        : `${loop.label}: what is it?`;
+    : (loop.firstMeeting.firstQuestion ??
+      (loop.id === 'website'
+        ? 'What are we building?'
+        : general
+          ? 'What are we working on?'
+          : `${loop.label}: what is it?`));
+  // The prepared words (ADR-105): the app says them the moment each part goes up, so the person
+  // never waits on the host for a question that was known before the meeting. With what they
+  // wrote, the app says hello and how it works, and the host goes on with what it leaves out.
+  const welcome = `${KICKOFF_HELLO} ${loop.firstMeeting.welcome ?? KICKOFF_HOW}`;
+  const openingWords = wrote ? welcome : `${welcome} ${first}`;
   const kickoff = KICKOFF_SEGMENTS as readonly string[];
   // How often to meet, if they chose it when making the loop: its card isn't asked again.
   const met = start.chosen?.frequency;
@@ -392,6 +419,7 @@ export function onboardingScript(
         }`,
         stage: { kind: 'charter', focus: 'what' },
         prompt: wrote ? 'Did I get that right?' : first,
+        ...words('hello', openingWords),
       },
       ...(roleChosen
         ? []
@@ -406,6 +434,12 @@ export function onboardingScript(
                 options: roleOptions(suggested),
               },
               prompt: ROLE_CARD_QUESTION,
+              ...words(
+                'role',
+                suggested
+                  ? `Next, your role. I’d suggest ${ROLE_INFO[suggested].you.title.toLowerCase()}, but how much of this do you want to do yourself?`
+                  : 'Next, your role: how much of this do you want to do yourself?',
+              ),
             },
           ]),
       ...(general && !(roleChosen && stepChosen)
@@ -422,6 +456,7 @@ export function onboardingScript(
                 options: stepOptions(),
               },
               prompt: 'How far should I go before checking in?',
+              ...words('step', STEP_QUESTION),
             },
           ]
         : []),
@@ -430,18 +465,29 @@ export function onboardingScript(
         title: 'Goals, and when it’s done',
         say: `Ask what they want to have at the end and how they'll know it's done (a date, a number, a thing in their hands), unless they've said. Save both with save_charter (goals, done) in their words.${general ? '' : step ? ` This loop usually works in ${step.label.toLowerCase()} steps; say so in a few words and change it with set_role only if they object.` : ''}`,
         stage: { kind: 'charter', focus: 'goals' },
+        // Two short sentences, not one with a comma: a long first sentence is split at its comma
+        // for speech, so the same words said after "The client, then." would be made again.
+        ...words('goals', 'What do you want to have at the end? And how will you know it’s done?'),
       },
       {
         id: 'look',
         title: 'What you like the look of',
         say: `Ask what they like the look of${moodboard ? `, for this loop: ${moodboard}` : ': places, brands, sites, things they own'}. They can name things, or drop images and links on the card (you'll see them under "moodboard drops"). Note the references and what they like about each with save_charter (look). If they don't care how it looks, save that and move on.`,
         stage: { kind: 'charter', focus: 'look' },
+        ...words(
+          'look',
+          'Name a few things you love the look of, or drop pictures on the card. What comes to mind?',
+        ),
       },
       {
         id: 'details',
         title: 'The details',
         say: 'Ask only what’s still open of: who it’s for, constraints, dates, budget, and what they already have (files, photos, accounts, drafts). One question, two at most; save each with save_charter.',
         stage: { kind: 'charter', focus: 'audience' },
+        ...words(
+          'details',
+          'Who is it for? And is there anything I should know, like dates, a budget, or things you already have?',
+        ),
       },
       ...questions.map((q) => {
         if (!q.options?.length)
@@ -450,6 +496,7 @@ export function onboardingScript(
             title: q.title,
             say: `Ask only if it's still open (these are ideas, not a checklist): ${q.ask} Save what it tells you in the charter.`,
             stage: { kind: 'text' as const, title: q.ask, body: '' },
+            ...words(q.id.slice(0, 31), q.ask),
           };
         // A pick-one question is a card (ADR-103): the pick is saved by code, as for the role.
         return {
@@ -466,6 +513,7 @@ export function onboardingScript(
             })),
           },
           prompt: q.ask,
+          ...words(q.id.slice(0, 31), q.ask),
         };
       }),
       {

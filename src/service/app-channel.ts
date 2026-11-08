@@ -323,6 +323,11 @@ export class AppChannel implements Channel {
   }
 
   /** The meeting plan, for next, back and jumps. */
+  /** A first meeting: its plan puts the loop charter on stage (ADR-105). */
+  private get kickoff(): boolean {
+    return this.plan.some((s) => s.stage.kind === 'charter');
+  }
+
   setPlan(segments: PlanSegment[]): void {
     this.plan = segments;
   }
@@ -753,7 +758,8 @@ export class AppChannel implements Channel {
     if (this.voicedOnPhone && !opts.quiet) this.phoneTurns++;
     // Not for a move (its own words are being said), a quiet screen update (nothing was said to
     // acknowledge), or while Claude is still talking.
-    if (!turn.go && !turn.putBack && !opts.quiet && this.queued === 0) this.bridge?.turn(turn.text);
+    if (!turn.go && !turn.putBack && !opts.quiet && this.queued === 0)
+      this.bridge?.turn(turn.text, { answering: this.kickoff });
     if (this.turnWaiter) {
       const w = this.turnWaiter;
       this.turnWaiter = undefined;
@@ -1273,6 +1279,10 @@ export class AppChannel implements Channel {
    * A sentence of a reply the host is still writing: it starts being made and said now. The
    * whole reply follows through `say`, which shows it and says only what's left.
    */
+  prepareSpeech(text: string): void {
+    if (this.speakingOn && this.tts && !this.left) prepareLine(this.tts, text);
+  }
+
   sayAhead(sentence: string): void {
     this.claudeStarts();
     const continues = this.aheadInMessage;

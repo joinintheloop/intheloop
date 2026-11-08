@@ -15,20 +15,24 @@ import { speechSentences } from './speech-stream.js';
 
 // ── the hand-off ─────────────────────────────────────────────────────────────────────────────
 
-/** Said the moment the host hands a question to Claude: who's on it, and that we carry on. */
+/**
+ * Said the moment the host hands a question to Claude: short, like a coworker who says "let me
+ * check" and keeps the meeting going (the owner, 2026-11-08: "if host needs some time to ask
+ * claude -- say something like 'let me check' -- goal is fast answers, like a human coworker").
+ */
 export const HANDOFF_LINES = [
-  "I'll have Claude look into that. Let's keep going.",
-  "I'll ask Claude to dig into that while we carry on.",
-  "Let me hand that to Claude to look into. Meanwhile, let's keep going.",
-  "I'll get Claude on that one, and we'll keep moving.",
-  "Claude can look into that for us. Let's carry on in the meantime.",
+  'Let me check with Claude. Let’s keep going meanwhile.',
+  'Let me check that with Claude, and we’ll keep moving.',
+  'Let me ask Claude. We can keep going while it looks.',
+  'I’ll check with Claude on that. Let’s carry on.',
+  'Let me get Claude on that. Let’s keep going.',
 ] as const;
 
 /** The same, when a decision waits on the answer: the decision is held, not taken. */
 export const HANDOFF_PARKED = [
-  "I'll have Claude look into that first, so let's hold that decision for now.",
-  "Let me get Claude to check that before we decide. We'll come back to it.",
-  "I'll ask Claude to look into that, and we'll hold the decision until it's back.",
+  'Let me check with Claude before we decide, so let’s hold that one.',
+  'Let me ask Claude first, so let’s hold that decision for now.',
+  'I’ll check with Claude, and we’ll hold the decision until it’s back.',
 ] as const;
 
 /** When no job can start: plan usage, or the meeting's cap. It promises only the note. */

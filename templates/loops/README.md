@@ -28,7 +28,7 @@ A loop can also be one file, `thesis.json`, with the builder text inline as `"bu
 
 Write a loop by answering three questions. Each maps to one part of the folder.
 
-**1. The first meeting** (`loop.json` → `firstMeeting`). One opening line that says how this works, then two to four questions whose answers Claude needs before it can do anything useful. Ask for what only the person knows: when, who, how much, what good looks like. Don't ask what Claude can find out. The host treats these as ideas, not a checklist: it skips what the person already wrote, and closes every first meeting by agreeing how the project runs.
+**1. The first meeting** (`loop.json` → `firstMeeting`). One opening line that says how this works (`opening`, a note for the host; `welcome` and `firstQuestion` are the same said aloud, in Claude's own voice, which the app says the moment the meeting starts), then two to four questions whose answers Claude needs before it can do anything useful. Ask for what only the person knows: when, who, how much, what good looks like. Don't ask what Claude can find out. The host treats these as ideas, not a checklist: it skips what the person already wrote, and closes every first meeting by agreeing how the project runs.
 
 **2. Between meetings** (`builder.md`). What gets made, in which format, and what never happens. The app shows pages (`.html`), decks (`.slides.md`), documents (`.md`) and spreadsheets (`.csv`) on the same stage, so say which suits which piece: a budget is a sheet, a plan is a document, a pitch is a deck. Name the files you expect (`budget.csv`, `plan.md`). Then the lines: never book, pay, sign up or contact anyone; mark guesses as guesses; turn choices into questions for the next meeting. At most 4,000 characters.
 
@@ -50,6 +50,8 @@ Write a loop by answering three questions. Each maps to one part of the folder.
   },
   "firstMeeting": {
     "opening": "Say in one sentence how this works: we meet weekly, I prepare and organise in between, and each time we look at what you wrote. Then ask about the thesis.",
+    "welcome": "Here's how this works: we meet weekly, I prepare and organise in between, and each time we look at what you wrote.",
+    "firstQuestion": "Tell me about the thesis. What's it on?",
     "questions": [
       { "id": "topic", "title": "The topic", "ask": "What's the thesis about, and who is it for?" },
       { "id": "deadline", "title": "Deadline and shape", "ask": "When is it due, and how long should it be?" },

@@ -28,6 +28,9 @@ export const BRIDGE_ACKS = [
 /** After a turn of a few words: shorter, so it doesn't outweigh what they said. */
 export const BRIDGE_SHORT = ['Mm-hm.', 'Mm.', 'One sec.', 'Okay.', 'Hmm.'] as const;
 
+/** After an answer to a question (a kickoff): heard, nothing to wait for (ADR-105). */
+export const BRIDGE_HEARD = ['Mm-hm.', 'Okay.', 'Mm.', 'Uh-huh.'] as const;
+
 /** Said once more if Claude still hasn't started after `stillMs`. */
 export const BRIDGE_STILL = [
   'Still with you.',
@@ -101,7 +104,7 @@ export class Bridge {
   private waiting = false;
   private picker: PhrasePicker;
   /** The next phrase of each kind, chosen ahead so its sound can be made before it's needed. */
-  private next: { ack: string; short: string; still: string };
+  private next: { ack: string; short: string; heard: string; still: string };
 
   constructor(
     private say: (text: string, kind: 'ack' | 'still') => void,
@@ -118,6 +121,7 @@ export class Bridge {
     this.next = {
       ack: this.picker.pick(BRIDGE_ACKS),
       short: this.picker.pick(BRIDGE_SHORT),
+      heard: this.picker.pick(BRIDGE_HEARD),
       still: this.picker.pick(BRIDGE_STILL),
     };
     this.prepareAhead();
@@ -128,21 +132,25 @@ export class Bridge {
     for (const p of Object.values(this.next)) this.opts.prepare?.(p);
   }
 
-  /** The person's turn just went to Claude. */
-  turn(text: string): void {
+  /**
+   * The person's turn just went to Claude. `answering`: they're answering a question, as in a
+   * kickoff, where "Let me have a look." after "It's a website for my bakery" sounds like Claude
+   * has something to look at; a short "Mm-hm." fits (ADR-105).
+   */
+  turn(text: string, opts: { answering?: boolean } = {}): void {
     this.cancel();
     this.waiting = true;
     const t = this.opts.timing ?? BRIDGE_TIMING;
     const set = this.opts.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
-    const short = isShortTurn(text);
+    const kind = opts.answering ? 'heard' : isShortTurn(text) ? 'short' : 'ack';
+    const pools = { ack: BRIDGE_ACKS, short: BRIDGE_SHORT, heard: BRIDGE_HEARD } as const;
     this.timers.push(
       set(() => {
         if (!this.waiting) return;
-        const words = short ? this.next.short : this.next.ack;
-        if (short) this.next.short = this.picker.pick(BRIDGE_SHORT);
-        else this.next.ack = this.picker.pick(BRIDGE_ACKS);
+        const words = this.next[kind];
+        this.next[kind] = this.picker.pick(pools[kind]);
         this.say(words, 'ack');
-        this.opts.prepare?.(short ? this.next.short : this.next.ack);
+        this.opts.prepare?.(this.next[kind]);
       }, t.ackMs),
       set(() => {
         if (!this.waiting) return;
