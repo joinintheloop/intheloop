@@ -21,6 +21,7 @@
     "opening": "Say in one sentence how this works: we meet, I do the planning legwork in between, and next time I show you the plan and the choices to make. Then ask what we're planning.",
     "welcome": "Here's how this works: we meet, I do the planning legwork in between, and next time I show you the plan and the choices to make.",
     "firstQuestion": "What are we planning?",
+    "lookQuestion": "What feel do you want it to have? You can drop a photo or two on the card.",
     "questions": [
       {
         "id": "when",

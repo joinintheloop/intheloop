@@ -21,6 +21,7 @@
     "opening": "Say in one sentence how this works: I make a few brand directions between meetings and show each one in real places, and you pick and steer. Then ask what the brand is for.",
     "welcome": "Here's how this works: I make a few brand directions between meetings and show each one in real places, and you pick and steer.",
     "firstQuestion": "What's the brand for?",
+    "lookQuestion": "Name two or three logos or brands you love, or drop pictures on the card. What comes to mind?",
     "questions": [
       {
         "id": "name",

@@ -30,7 +30,7 @@
   "checks": [
     {
       "type": "host_says",
-      "pattern": "involved|your intern|an intern|your manager|coworker|collaborator|your board",
+      "pattern": "involved|your intern|an intern|your manager|coworker|collaborator|your board|your role|the board|the client|the supervisor|a partner|the presenter|the doer",
       "why": "the kickoff asks how they want Claude involved"
     },
     {

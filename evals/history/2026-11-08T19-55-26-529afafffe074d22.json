@@ -1,0 +1,257 @@
+{
+  "at": "2026-11-08T19:55:26.432Z",
+  "prompts": {
+    "files": {
+      "builder.md": "977d5f54690bee75",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "b4af423a133e5322",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "529afafffe074d22",
+    "git_sha": "c194be5",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "onboarding-modes",
+      "pass": false,
+      "passed": 8,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you|your role|the board|the client|the supervisor|a partner|the presenter|the doer/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Next, your role: how much of this do you want to do yourself?\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6ybgyb501yepekk8hatmbap. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Yo"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6ybgyb501yepekk8hatmbap. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Yo"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6ybgyb501yepekk8hatmbap. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in opening"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.011428139999999998,
+      "tokens": 521622,
+      "durationMs": 52655,
+      "runIds": [
+        "run_01m6ybgyb6kcmyj3ge5vd61yjx"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you|your role|the board|the client|the supervisor|a partner|the presenter|the doer/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Next, your role: how much of this do you want to do yourself?\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6ybjhr19tr0zb390dfdgzv6. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Th"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": true,
+          "detail": "# The standard Agreed with the person in mtg_01m6ybjhr19tr0zb390dfdgzv6. Claude holds the work to it, and nothing is called done without a receipt; change it in any meeting. ## What good looks like Th"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6ybjhr19tr0zb390dfdgzv6. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.013561590000000004,
+      "tokens": 637553,
+      "durationMs": 59705,
+      "runIds": [
+        "run_01m6ybjhr1bbqprpnphmnw3pbb"
+      ]
+    },
+    {
+      "name": "onboarding-modes",
+      "pass": false,
+      "passed": 7,
+      "total": 10,
+      "checks": [
+        {
+          "label": "host_says /how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you|your role|the board|the client|the supervisor|a partner|the presenter|the doer/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "2 matching: \"Next, your role: how much of this do you want to do yourself?\""
+        },
+        {
+          "label": "mode_is mode=coach changed=true",
+          "type": "mode_is",
+          "pass": true,
+          "detail": "mode coach, changed in this run"
+        },
+        {
+          "label": "role_is role=manager changed=true",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role manager, step small, changed in this run"
+        },
+        {
+          "label": "standard_matching /time|ten minutes|10/",
+          "type": "standard_matching",
+          "pass": false,
+          "detail": "save_standard was not called in this run"
+        },
+        {
+          "label": "standard_matching /slides/",
+          "type": "standard_matching",
+          "pass": false,
+          "detail": "save_standard was not called in this run"
+        },
+        {
+          "label": "own_loop_matching /exercise|recording/",
+          "type": "own_loop_matching",
+          "pass": true,
+          "detail": "# How this project runs Agreed with the person in mtg_01m6ybmc1stp38b7zbgsgxnk5g. Claude follows it between meetings and in them; change it in any meeting. ## B"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in opening"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.011218900000000002,
+      "tokens": 506876,
+      "durationMs": 45457,
+      "runIds": [
+        "run_01m6ybmc1s1xrqnja6sw3n4mmc"
+      ]
+    }
+  ]
+}

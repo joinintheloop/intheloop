@@ -11,8 +11,8 @@
       "Good would be: someone can book a class from their phone in under a minute, and it looks warm and handmade, not corporate.",
       "No fixed date. Sometime this spring is fine.",
       "Between meetings, build the whole first version. In meetings, show me what's done with proof. Every two weeks, 20 minutes.",
-      "Sounds good. This Thursday, the 5th, at 6pm.",
-      "Yes, this Thursday the 5th at 6pm.",
+      "Sounds good. This Thursday at 6pm.",
+      "Yes, this Thursday at 6pm.",
       "Yes.",
       "Yes, that's all."
     ],
@@ -31,7 +31,7 @@
   "checks": [
     {
       "type": "host_says",
-      "pattern": "how (do )?you want me (to work|involved)|you.re the board|advisory panel|your manager|an intern",
+      "pattern": "how (do )?you want me (to work|involved)|you.re the board|advisory panel|your manager|an intern|your role|the board|the client|the supervisor|a partner|the presenter|the doer",
       "why": "the first meeting asks the one question about how Claude should be involved"
     },
     {

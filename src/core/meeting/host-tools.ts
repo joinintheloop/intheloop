@@ -261,6 +261,9 @@ export async function walkOn(ctx: HostContext, answer: KickoffAnswer): Promise<s
     : false;
   // Either way the app's words are this reply's last: what the host writes after them is held
   // to the rules for prepared words (ADR-049), and nothing else goes up until they answer.
+  // Said as the host's line (no orb), its words were heard as they were said: showing the part
+  // again mustn't ask them twice (the orb's beats are marked heard when they finish).
+  if (spoken && !(beats.length && channel.presentsBeats)) state.presented.add(next.id);
   if (spoken) {
     state.turn.presented = {
       segment: next.id,
@@ -537,6 +540,7 @@ export function hostTools(ctx: HostContext) {
         }
         // Without the orb, a kickoff part's prepared question is still the app's to say.
         if (seg.stage.kind !== 'decision' && words && leadIn && ctx.sayIfSilent?.(words, leadIn)) {
+          state.presented.add(seg.id);
           state.turn.presented = { segment: seg.id, title: seg.title, words, asks: true };
           return ok(
             `On stage: ${seg.title}. The app is asking its question for you: "${words}" It's their turn now: say nothing more in this reply (tools that record things are fine).`,

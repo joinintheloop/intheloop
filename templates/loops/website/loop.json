@@ -22,6 +22,7 @@
     "opening": "Say in one sentence how this works: we meet, I build in between, and next time I show you what changed. Then ask what we're building.",
     "welcome": "Here's how this works: we meet, I build in between, and next time I show you what changed.",
     "firstQuestion": "What are we building?",
+    "lookQuestion": "Name two or three sites you love the look of, or drop pictures on the card. What comes to mind?",
     "questions": [
       {
         "id": "audience",

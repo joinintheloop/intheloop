@@ -138,6 +138,12 @@ export const LoopManifestSchema = z
       welcome: z.string().min(1).max(240).optional(),
       /** The kickoff's first question, spoken: "What are we building?" (ADR-105). */
       firstQuestion: z.string().min(1).max(120).optional(),
+      /**
+       * The kickoff's look question, spoken, for a loop where the look always matters ("Name two
+       * or three sites you love the look of…"). Without it the host asks about the look only if
+       * it fits (ADR-105).
+       */
+      lookQuestion: z.string().min(1).max(160).optional(),
       questions: z
         .array(
           z.object({

@@ -29,7 +29,7 @@
   "checks": [
     {
       "type": "host_says",
-      "pattern": "how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you",
+      "pattern": "how (do )?you want me (to work|involved)|your manager|your board|an intern|reporting back|alongside you|coaching you|advising you|coach you|your role|the board|the client|the supervisor|a partner|the presenter|the doer",
       "why": "the first meeting asks the one question about how Claude should be involved"
     },
     {

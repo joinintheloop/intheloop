@@ -355,8 +355,12 @@ describe('templates and the kickoff', () => {
         `${KICKOFF_HELLO} ${loop.firstMeeting.welcome} ${loop.firstMeeting.firstQuestion}`,
       );
       expect(opening.beats?.[0]?.say).toBe(opening.script);
-      for (const id of ['goals', 'look', 'details'])
-        expect(script.segments.find((x) => x.id === id)?.beats?.length, `${loop.id} ${id}`).toBe(1);
+      expect(script.segments.find((x) => x.id === 'goals')?.beats?.length, loop.id).toBe(1);
+      // The look only where the loop says it always matters; the details are the host's.
+      expect(script.segments.find((x) => x.id === 'look')?.script, loop.id).toBe(
+        loop.firstMeeting.lookQuestion,
+      );
+      expect(script.segments.find((x) => x.id === 'details')?.script, loop.id).toBeUndefined();
       // What only the host can say from the meeting so far has no prepared words.
       for (const id of ['standard', 'how-we-work', 'plan'])
         expect(
@@ -802,12 +806,25 @@ describe('the kickoff walks itself (ADR-102)', () => {
     said.length = 0;
     state.turn = { said: 'Staying current, then.' };
     const r = await call('save_charter', { goals: 'Up to date on best practices' });
+    // An open loop's look isn't a fixed question: the host asks it only if it fits.
     expect(at()).toBe('look');
-    expect(said).toEqual([
-      'Name a few things you love the look of, or drop pictures on the card. What comes to mind?',
-    ]);
-    expect(r).toMatch(/is asking its question for you/);
-    expect(r).toMatch(/say nothing more in this reply/);
+    expect(said).toEqual([]);
+    expect(r).toMatch(/bridge from their answer in a few words and ask it/);
+  });
+
+  it('never asks a prepared question twice when the part is shown again (no orb)', async () => {
+    const said: string[] = [];
+    const { call, state } = await setup([], {
+      sayIfSilent: (w) => {
+        said.push(w);
+        return true;
+      },
+    });
+    await call('show_segment', { segment_id: 'goals' });
+    state.turn = {};
+    const again = await call('show_segment', { segment_id: 'goals' });
+    expect(said).toHaveLength(1);
+    expect(again).toMatch(/heard its words earlier/);
   });
 
   it('says a picked role back, then asks the next card, with no wait on the host (ADR-105)', async () => {
@@ -836,13 +853,13 @@ describe('the kickoff walks itself (ADR-102)', () => {
         return true;
       },
     });
-    await call('show_segment', { segment_id: 'look' });
+    await call('show_segment', { segment_id: 'opening' });
     // Their answer is a new turn.
     beats.length = 0;
     state.turn = {};
-    await call('save_charter', { look: 'Hand-made, not twee' });
-    expect(beats[0]).toMatch(/^details: Who is it for\?/);
-    expect(state.turn.presented?.segment).toBe('details');
+    await call('save_charter', { what: 'Learn to use Claude well' });
+    expect(beats[0]).toMatch(/^role: Next, your role/);
+    expect(state.turn.presented?.segment).toBe('role');
     expect(state.turn.presented?.asks).toBe(true);
   });
 

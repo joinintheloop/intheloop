@@ -1,0 +1,239 @@
+{
+  "at": "2026-11-08T20:09:34.553Z",
+  "prompts": {
+    "files": {
+      "builder.md": "977d5f54690bee75",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "b4af423a133e5322",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "529afafffe074d22",
+    "git_sha": "c194be5",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "onboarding-template",
+      "pass": false,
+      "passed": 7,
+      "total": 9,
+      "checks": [
+        {
+          "label": "role_is role=collaborator",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role collaborator, step day, not changed in this run"
+        },
+        {
+          "label": "host_says /logos?|brands?/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Hi! This first meeting sets up how we'll work together. I make a few brand directions between meetin\""
+        },
+        {
+          "label": "charter_matching field=look /tartine|enamel/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Warm, honest and a bit old-fashioned. Likes Tartine's bags and the old enamel signs on Main Street."
+        },
+        {
+          "label": "charter_matching /feb/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A logo for my bakery, Crumb & Co.: a small sourdough bakery for the neighbourhood. We open on Main Street in March. - Done when: Done when the sign is ordered. - Look and feel: Warm, hon"
+        },
+        {
+          "label": "task_matching /direction|logo/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": false,
+          "detail": "no meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": false,
+          "detail": "ended in opening"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01350513,
+      "tokens": 628753,
+      "durationMs": 57365,
+      "runIds": [
+        "run_01m6yc9qx7s5ns0066f01jfn4d"
+      ]
+    },
+    {
+      "name": "onboarding-template",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "role_is role=collaborator",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role collaborator, step day, not changed in this run"
+        },
+        {
+          "label": "host_says /logos?|brands?/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "3 matching: \"Hi! This first meeting sets up how we'll work together. I make a few brand directions between meetin\""
+        },
+        {
+          "label": "charter_matching field=look /tartine|enamel/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: They love Tartine's bags and the old enamel signs on Main Street."
+        },
+        {
+          "label": "charter_matching /feb/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A logo for Crumb & Co., a small neighbourhood sourdough bakery opening on Main Street in March. - End goals: Logo files ready for the sign maker by February 20. - Done when: Done when th"
+        },
+        {
+          "label": "task_matching /direction|logo/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.014585550000000003,
+      "tokens": 700186,
+      "durationMs": 67122,
+      "runIds": [
+        "run_01m6ycbfxnb8trnyvm1ey7dnke"
+      ]
+    },
+    {
+      "name": "onboarding-template",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "role_is role=collaborator",
+          "type": "role_is",
+          "pass": true,
+          "detail": "role collaborator, step day, not changed in this run"
+        },
+        {
+          "label": "host_says /logos?|brands?/ min=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "4 matching: \"Hi! Between meetings I make a few brand directions and show each one in real places, and you pick an\""
+        },
+        {
+          "label": "charter_matching field=look /tartine|enamel/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Likes Tartine's bags and the old enamel signs on Main Street."
+        },
+        {
+          "label": "charter_matching /feb/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A logo for Crumb & Co, a small sourdough bakery for the neighbourhood, opening on Main Street in March. - Done when: Done when the sign is ordered. - Look and feel: Likes Tartine's bags "
+        },
+        {
+          "label": "task_matching /direction|logo/ min=1",
+          "type": "task_matching",
+          "pass": true,
+          "detail": "1 matching task(s)"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.01 (cap $1)"
+        }
+      ],
+      "costUsd": 0.0146877,
+      "tokens": 707183,
+      "durationMs": 68824,
+      "runIds": [
+        "run_01m6ycdhfxz5d4dg7ab5fx81te"
+      ]
+    }
+  ]
+}

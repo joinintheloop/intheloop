@@ -474,20 +474,16 @@ export function onboardingScript(
         title: 'What you like the look of',
         say: `Ask what they like the look of${moodboard ? `, for this loop: ${moodboard}` : ': places, brands, sites, things they own'}. They can name things, or drop images and links on the card (you'll see them under "moodboard drops"). Note the references and what they like about each with save_charter (look). If they don't care how it looks, save that and move on.`,
         stage: { kind: 'charter', focus: 'look' },
-        ...words(
-          'look',
-          'Name a few things you love the look of, or drop pictures on the card. What comes to mind?',
-        ),
+        // Only a loop that says how to ask about the look gets the app's words for it: for a talk
+        // or a habit the host skips it, which fixed words can't (the onboarding-modes eval).
+        ...(loop.firstMeeting.lookQuestion && words('look', loop.firstMeeting.lookQuestion)),
       },
       {
         id: 'details',
         title: 'The details',
         say: 'Ask only what’s still open of: who it’s for, constraints, dates, budget, and what they already have (files, photos, accounts, drafts). One question, two at most; save each with save_charter.',
+        // The host's: only what's still open is asked, which depends on what was said.
         stage: { kind: 'charter', focus: 'audience' },
-        ...words(
-          'details',
-          'Who is it for? And is there anything I should know, like dates, a budget, or things you already have?',
-        ),
       },
       ...questions.map((q) => {
         if (!q.options?.length)
