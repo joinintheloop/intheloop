@@ -50,6 +50,15 @@ export interface OrbTarget {
   line?: { x0: number; x1: number; y: number };
   /** For the smoke test and shots: the anchor's name. */
   label?: string;
+  /**
+   * Where it sits, when the thing has a place made for it (the charter's part keeps a seat in its
+   * corner, ADR-106): the blob's centre. Otherwise it perches beside the box.
+   */
+  perch?: Pt;
+  /** Beside it, but no spotlight: a board's title, where the dimming would hide what's read. */
+  quiet?: boolean;
+  /** A lighter spotlight: on a page of paper the rest still reads (the charter, ADR-106). */
+  soft?: boolean;
 }
 
 export interface OrbUpdate {
@@ -247,13 +256,16 @@ export class OrbActor {
     // that draws a loop round it or rides a line (ADR-029).
     if (target.shape === 'near' || !POINT_BY_DRAWING) {
       const s = size * 0.8;
-      // Beside it, never on it, and never under your self-view or the captions.
-      const p = clearSpot(
-        perchSpot(target.box, u.stage, s * BLOB),
-        (s * BLOB) / 2 + 4,
-        [...(u.avoid ?? []), target.box],
-        u.stage,
-      );
+      // Beside it, never on it, and never under your self-view or the captions. A seat made for
+      // it is on it by design.
+      const p = target.perch
+        ? clearSpot(target.perch, (s * BLOB) / 2 + 2, u.avoid ?? [], u.stage)
+        : clearSpot(
+            perchSpot(target.box, u.stage, s * BLOB),
+            (s * BLOB) / 2 + 4,
+            [...(u.avoid ?? []), target.box],
+            u.stage,
+          );
       return { shape: 'perch', p, s, key: target.key, target };
     }
     if (target.shape === 'line' && target.line)
@@ -894,7 +906,7 @@ export class OrbActor {
   ): { x: number; y: number; w: number; h: number; r: number } | null {
     const on =
       Boolean(d.target) && u.scene.doing === 'speak' && d.shape !== 'home' && d.shape !== 'aside';
-    if (!on || !d.target) return null;
+    if (!on || !d.target || d.target.quiet) return null;
     const b = d.target.loop ?? { ...d.target.box, r: 8 };
     const pad = d.target.loop ? 2 : 6;
     return {
@@ -946,6 +958,7 @@ export class OrbActor {
       this.spot.style.opacity = '0';
       return;
     }
+    this.spot.classList.toggle('soft', Boolean(d.target?.soft));
     const s = this.spot.style;
     s.transform = `translate(${g.x}px,${g.y}px)`;
     s.width = `${g.w}px`;

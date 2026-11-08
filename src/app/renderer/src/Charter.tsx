@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { isRole, ROLE_INFO } from '../../../core/project/role-info';
+import { charterStage, fillWords } from '../../shared/charter-stage';
 import type { CharterDrop, CharterPatch, CharterView } from '../../shared/ipc';
 import { OpenO } from './brand';
 import { ErrorNote, messageOf } from './ErrorNote';
@@ -53,7 +54,8 @@ export function CharterCard({
     // For the look, the drop zone under it, so both are in view.
     const el =
       box.current?.querySelector('.charter-drop.active') ?? box.current?.querySelector('.focus');
-    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
   }, [focus]);
 
   if (!view) {
@@ -62,7 +64,7 @@ export function CharterCard({
         <p className="charter-eyebrow">
           <OpenO size={18} state="working" /> Loop charter
         </p>
-        <h2>Setting up this loop</h2>
+        <h2 data-orb-anchor="board">Setting up this loop</h2>
       </div>
     );
   }
@@ -70,13 +72,14 @@ export function CharterCard({
   const role = view.choices.roles.find((r) => r.id === view.role);
   const step = view.choices.steps.find((s) => s.id === view.step);
   const involve = view.choices.involves.find((s) => s.id === view.involve);
+  const lay = charterStage(view.parts, focus);
   const show = (field: string, compact?: boolean) => {
     const p = part(field);
     return p ? (
       <CharterPart
         key={field}
         part={p}
-        compact={Boolean(compact)}
+        compact={Boolean(compact) && focus !== field}
         focus={focus === field}
         fresh={fresh.has(field)}
       />
@@ -84,27 +87,43 @@ export function CharterCard({
   };
   const roleFocus = focus === 'role' || focus === 'step';
   return (
-    <div className="board charter" ref={box}>
-      <p className="charter-eyebrow">
-        <OpenO size={18} /> Loop charter
-      </p>
-      <h2>{part('what')?.text ? 'What we’re setting up' : 'Setting up this loop'}</h2>
+    <div className={`board charter${focus ? ' asking' : ''}`} ref={box}>
+      <header className="charter-head">
+        <p className="charter-eyebrow">
+          <OpenO size={18} /> Loop charter
+          <span className="charter-count">
+            {lay.written} of {lay.total} written
+          </span>
+        </p>
+        <h2 data-orb-anchor="board">
+          {part('what')?.text ? 'What we’re setting up' : 'Setting up this loop'}
+        </h2>
+      </header>
       <StartedFrom view={view} />
       <RoleBand view={view} focus={roleFocus} role={role} step={step} involve={involve} />
       <div className="charter-grid">
         <section aria-label="The loop and the details" className="charter-col">
-          {show('what')}
-          {show('goals')}
-          {show('done')}
-          <div className="charter-details">
-            {['audience', 'constraints', 'dates', 'budget', 'assets'].map((f) => show(f, true))}
-          </div>
+          {lay.main.map((f) => show(f))}
+          {lay.details.length > 0 && (
+            <div className="charter-details">{lay.details.map((f) => show(f, true))}</div>
+          )}
         </section>
         {/* The look on the right, where nothing sits under it: the meeting's tiles float over the
-            stage's bottom right corner (the critique's catch). */}
-        <section aria-label="The look" className="charter-col">
-          {show('look')}
-          {project && <MoodboardDrop project={project} active={focus === 'look'} />}
+            stage's bottom right corner (the critique's catch). What's still to come waits
+            under it, as one quiet list instead of a wall of blanks (ADR-106). */}
+        <section aria-label="The look, and what's still to come" className="charter-col">
+          {lay.look && show('look')}
+          {project && lay.drop && <MoodboardDrop project={project} active />}
+          {lay.later.length > 0 && (
+            <div className="charter-later">
+              <p className="charter-later-title">Still to talk about</p>
+              <ul>
+                {lay.later.map((f) => (
+                  <li key={f}>{part(f)?.heading}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       </div>
     </div>
@@ -208,6 +227,7 @@ function RoleBand({
     <section
       className={`charter-role${focus ? ' focus' : ''}${view.roleChosen ? ' chosen' : ''}`}
       aria-current={focus ? 'step' : undefined}
+      data-orb-anchor="part:role"
       aria-label="How Claude works with you"
     >
       <div className="charter-role-who">
@@ -241,7 +261,11 @@ function RoleBand({
   );
 }
 
-/** One part of the charter on stage: its heading, and its words or what goes there. */
+/**
+ * One part of the charter on stage (ADR-106). Written: its heading and words, finished. Being
+ * asked: lit, with the question in its place, a caret where the answer goes, and a seat in its
+ * corner where Claude's orb sits (`data-orb-perch`). Just saved: the words arrive one by one.
+ */
 function CharterPart({
   part: p,
   compact,
@@ -253,14 +277,64 @@ function CharterPart({
   focus: boolean;
   fresh: boolean;
 }) {
+  const text = p.text.trim();
   return (
     <div
-      className={`charter-part${compact ? ' compact' : ''}${focus ? ' focus' : ''}${fresh ? ' fresh' : ''}${p.text ? '' : ' empty'}`}
+      className={`charter-part${compact ? ' compact' : ''}${focus ? ' focus' : ''}${fresh ? ' fresh' : ''}${text ? ' written' : ' empty'}`}
       aria-current={focus ? 'step' : undefined}
+      data-orb-anchor={`part:${p.field}`}
     >
-      <h3>{p.heading}</h3>
-      {p.text ? <p>{p.text}</p> : <p className="charter-hint">{p.hint}</p>}
+      <h3>
+        {text && !focus && <CheckMark />}
+        {p.heading}
+      </h3>
+      {text ? (
+        <p>
+          {fresh
+            ? fillWords(text).map((w, i) =>
+                w.delay < 0 ? (
+                  w.word
+                ) : (
+                  <span
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the words of one fixed line
+                    key={i}
+                    className="charter-word"
+                    style={{ '--d': `${w.delay}ms` } as React.CSSProperties}
+                  >
+                    {w.word}
+                  </span>
+                ),
+              )
+            : text}
+        </p>
+      ) : (
+        <p className="charter-ask">
+          {p.hint}
+          <span className="charter-caret" aria-hidden="true" />
+        </p>
+      )}
+      {focus && (
+        <span className="charter-seat" data-orb-perch aria-hidden="true">
+          <OpenO size={22} state="working" />
+        </span>
+      )}
     </div>
+  );
+}
+
+/** A written part's small tick, in the pine of the identity. */
+function CheckMark() {
+  return (
+    <svg className="charter-check" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+      <path
+        d="M2.5 6.4 5 8.8l4.6-5.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

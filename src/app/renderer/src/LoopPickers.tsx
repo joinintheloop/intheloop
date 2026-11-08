@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   isRole,
   isStep,
@@ -61,6 +61,23 @@ function withYour(q: string): React.ReactNode {
  */
 export function RolePicker({ ask, chosen, answering, onPick, foot }: PickerProps) {
   const options = ask.options as Option[];
+  // When every card fits, they share the row and nothing fades; when they don't, the row scrolls
+  // and fades at the edge with more to come (ADR-106).
+  const row = useRef<HTMLElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const look = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    look();
+    const ro = new ResizeObserver(look);
+    ro.observe(el);
+    el.addEventListener('scroll', look, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('scroll', look);
+    };
+  }, []);
   return (
     <div className="pick pick-role">
       <header className="pick-head">
@@ -71,7 +88,11 @@ export function RolePicker({ ask, chosen, answering, onPick, foot }: PickerProps
       </header>
       <div className="role-row">
         {/* Tabbing through the cards scrolls the row to each one. */}
-        <section className="role-cards" aria-label="Roles, from least work for you to most">
+        <section
+          ref={row}
+          className={`role-cards${more ? ' more' : ''}`}
+          aria-label="Roles, from least work for you to most"
+        >
           {options.map((o, i) => {
             if (!isRole(o.id)) return null;
             const r = ROLE_INFO[o.id as Role];

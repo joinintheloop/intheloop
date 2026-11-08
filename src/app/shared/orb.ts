@@ -32,15 +32,25 @@ export interface OrbBeat {
 
 /**
  * What's on stage, as the orb sees it: a live page the stage client runs in, a before/after
- * (screenshots), the overview of changes, a board (agenda, text, a question), or nothing yet.
+ * (screenshots), the overview of changes, the kickoff's charter, a text board the window draws
+ * (agenda, text, a question), another board (a picture, a PDF), or nothing yet.
  */
-export type OrbStageKind = 'page' | 'before_after' | 'changes' | 'board' | 'none';
+export type OrbStageKind =
+  | 'page'
+  | 'before_after'
+  | 'changes'
+  | 'charter'
+  | 'text'
+  | 'board'
+  | 'none';
 
 export interface OrbInput {
   style: PresenterStyle;
   reducedMotion: boolean;
   stageWidth: number;
   stageKind: OrbStageKind;
+  /** The charter's part being asked about (the charter stage item's `focus`). */
+  focus?: string;
   /** A decision card is up over the stage. */
   asking: boolean;
   presence: Presence;
@@ -71,10 +81,20 @@ export interface OrbAim {
 }
 
 /**
- * Something in the window's own stage to point at: a side of a before/after, or the decision
- * card. The overlay finds it by `data-orb-anchor`.
+ * Something in the window's own stage to point at: a side of a before/after, the decision card,
+ * a part of the kickoff's charter (`part:goals`), or a board's title (`board`). The overlay finds
+ * it by `data-orb-anchor`.
  */
-export type OrbLocal = 'before' | 'after' | 'decision';
+export type OrbLocal = 'before' | 'after' | 'decision' | 'board' | `part:${string}`;
+
+/**
+ * The charter's anchor for a part in focus (ADR-106): the role and the step share the role band;
+ * anything else is its own part. Unknown or missing focus: the charter's title.
+ */
+export function charterLocal(focus: string | undefined): OrbLocal {
+  if (!focus || !/^[a-z]{2,20}$/.test(focus)) return 'board';
+  return `part:${focus === 'step' ? 'role' : focus}`;
+}
 
 export interface OrbScene {
   doing: 'speak' | 'think' | 'listen';
@@ -147,6 +167,13 @@ export function orbView(i: OrbInput): OrbView {
     } else if (!beat && i.highlight) {
       scene.aim = { key: `highlight:${i.highlight}`, selector: i.highlight };
     }
+  } else if (i.stageKind === 'charter') {
+    // The kickoff (ADR-106): it sits beside the part being asked and lights it, and walks on
+    // with the kickoff; with nothing asked, beside the charter's title.
+    scene.local = charterLocal(i.focus);
+  } else if (i.stageKind === 'text') {
+    // A text board (the standard, how we'll work, the first plan): beside its title.
+    scene.local = 'board';
   } else if (i.stageKind === 'before_after') {
     // A before/after: it points at the side being talked about, the new one unless a beat
     // names the old.

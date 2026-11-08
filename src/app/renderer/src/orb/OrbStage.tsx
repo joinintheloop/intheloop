@@ -166,6 +166,50 @@ export function captionLane(w: number, h: number): Box {
   return { x: (w - cw) / 2 - 6, y: h - 22 - 84, w: cw + 12, h: 84 + 22 };
 }
 
+/**
+ * A thing in the window's own stage, as the orb's target. A side of a before/after fills the
+ * stage, so its loop sits just inside it (its stroke and dot aren't cut off at the edge); the
+ * decision card and a board's title get a perch beside them; a charter part (ADR-106) is lit
+ * with its own corners and has a seat for the orb in its corner (`data-orb-perch`).
+ */
+export function localTarget(
+  local: string,
+  raw: Box,
+  node: Element,
+  lr: { left: number; top: number },
+): OrbTarget {
+  if (local === 'decision') return { key: 'decision', shape: 'near', box: raw, label: 'decision' };
+  if (local === 'board')
+    return { key: 'board', shape: 'near', box: raw, label: 'board', quiet: true };
+  if (local.startsWith('part:')) {
+    const seat = node.querySelector('[data-orb-perch]')?.getBoundingClientRect();
+    const radius = Number.parseFloat(getComputedStyle(node).borderTopLeftRadius) || 12;
+    return {
+      key: local,
+      shape: 'loop',
+      box: raw,
+      loop: { ...raw, r: radius },
+      label: local.slice(5),
+      soft: true,
+      ...(seat &&
+        seat.width > 2 && {
+          perch: {
+            x: seat.left - lr.left + seat.width / 2,
+            y: seat.top - lr.top + seat.height / 2,
+          },
+        }),
+    };
+  }
+  const inset = 12;
+  const box = {
+    x: raw.x + inset,
+    y: raw.y + inset,
+    w: Math.max(4, raw.w - inset * 2),
+    h: Math.max(4, raw.h - inset * 2),
+  };
+  return { key: local, shape: 'loop', box, loop: { ...box, r: 10 }, label: local };
+}
+
 /** How long the orb holds for the page to measure a new part before giving up on it. */
 const GEO_WAIT_MS = 450;
 
@@ -238,22 +282,21 @@ export function OrbStage(props: {
       const node = host?.querySelector<HTMLElement>(`[data-orb-anchor="${scene.local}"]`);
       const r = node?.getBoundingClientRect();
       // A side still being revealed (or rewound) isn't pointed at until the wipe has settled.
-      if (r && r.width > 2 && r.height > 2 && !node?.closest('[data-orb-wait]')) {
-        const raw = rel(r, lr);
-        // A side of a before/after fills the stage: the loop sits just inside it, so its stroke
-        // and dot aren't cut off at the stage's edge.
-        const inset = scene.local === 'decision' ? 0 : 12;
-        const box = {
-          x: raw.x + inset,
-          y: raw.y + inset,
-          w: Math.max(4, raw.w - inset * 2),
-          h: Math.max(4, raw.h - inset * 2),
-        };
-        target =
-          scene.local === 'decision'
-            ? { key: 'decision', shape: 'near', box, label: 'decision' }
-            : { key: scene.local, shape: 'loop', box, loop: { ...box, r: 10 }, label: scene.local };
-      }
+      // A part scrolled out of sight (a long charter on a short window) isn't pointed at: the orb
+      // would perch at the stage's edge beside something else.
+      const seen = r
+        ? Math.max(0, Math.min(r.bottom, lr.bottom) - Math.max(r.top, lr.top)) *
+          Math.max(0, Math.min(r.right, lr.right) - Math.max(r.left, lr.left))
+        : 0;
+      if (
+        node &&
+        r &&
+        r.width > 2 &&
+        r.height > 2 &&
+        seen >= 0.4 * r.width * r.height &&
+        !node.closest('[data-orb-wait]')
+      )
+        target = localTarget(scene.local, rel(r, lr), node, lr);
     } else if (scene.aim && fr && geo.current && geo.current.key === scene.aim.key) {
       const m = mapGeo(geo.current, fr);
       target = m.target;
@@ -336,16 +379,30 @@ export function OrbStage(props: {
     const mo = new MutationObserver((records) => {
       if (records.some((r) => !el.contains(r.target))) schedule();
     });
+    // The charter scrolls on a short stage, and its parts grow into focus: the seat moves with
+    // them (ADR-106).
+    const host = el.parentElement;
+    const moved = (e: Event) => {
+      if (!(e.target instanceof Node) || !el.contains(e.target)) schedule();
+    };
+    host?.addEventListener('scroll', moved, true);
+    host?.addEventListener('transitionend', moved);
+    host?.addEventListener('animationend', moved);
     if (el.parentElement)
       mo.observe(el.parentElement, {
         attributes: true,
         attributeFilter: ['style', 'class', 'data-orb-wait'],
         subtree: true,
         childList: true,
+        // A board's title changing in place (React keeps the element) moves what's pointed at.
+        characterData: true,
       });
     schedule();
     return () => {
       window.removeEventListener('message', onMsg);
+      host?.removeEventListener('scroll', moved, true);
+      host?.removeEventListener('transitionend', moved);
+      host?.removeEventListener('animationend', moved);
       ro.disconnect();
       mo.disconnect();
       cancelAnimationFrame(raf.current);

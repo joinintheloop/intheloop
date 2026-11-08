@@ -1082,6 +1082,7 @@ function Meeting(props: {
     // The phone preview is a small stage too.
     stageWidth: device === 'phone' ? 0 : stageWidth,
     stageKind: orbAt.stageKind,
+    ...(orbAt.focus && { focus: orbAt.focus }),
     asking: orbAt.asking,
     presence: shownState,
     voice: speaking,
@@ -2707,7 +2708,7 @@ function Board({ item }: { item: StageItem }) {
     case 'agenda':
       return (
         <div className="board">
-          <h2>Today</h2>
+          <h2 data-orb-anchor="board">Today</h2>
           <ol className="agenda">
             {item.items.map((a) => (
               <li key={a}>{a}</li>
@@ -2718,7 +2719,7 @@ function Board({ item }: { item: StageItem }) {
     case 'slide':
       return (
         <div className="board">
-          <h2>{item.title}</h2>
+          <h2 data-orb-anchor="board">{item.title}</h2>
           <ul>
             {item.bullets.map((b) => (
               <li key={b}>{b}</li>
@@ -2729,20 +2730,40 @@ function Board({ item }: { item: StageItem }) {
     case 'question':
       return (
         <div className="board">
-          <p className="board-question">{item.text}</p>
+          <p className="board-question" data-orb-anchor="board">
+            {item.text}
+          </p>
         </div>
       );
-    case 'text':
+    case 'text': {
+      // Several lines are a short list (the kickoff's standard and how we'll work, ADR-106);
+      // one is a paragraph.
+      const lines = item.body
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
       return (
-        <div className="board">
-          {item.title && <h2>{item.title}</h2>}
-          {item.body && <p>{item.body}</p>}
+        <div className={`board${lines.length > 1 ? ' text-board' : ''}`}>
+          {item.title && <h2 data-orb-anchor="board">{item.title}</h2>}
+          {lines.length > 1 ? (
+            <ul className="board-lines" {...(!item.title && { 'data-orb-anchor': 'board' })}>
+              {lines.map((l, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: lines of one fixed body
+                <li key={i}>{l}</li>
+              ))}
+            </ul>
+          ) : (
+            item.body && <p {...(!item.title && { 'data-orb-anchor': 'board' })}>{item.body}</p>
+          )}
         </div>
       );
+    }
     case 'decision':
       return (
         <div className="board">
-          <p className="board-question">{item.question}</p>
+          <p className="board-question" data-orb-anchor="board">
+            {item.question}
+          </p>
         </div>
       );
     default:

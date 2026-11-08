@@ -142,6 +142,9 @@ function mockBridge(args: {
   // `shared`: a share-sheet save came in; `macpins`: the board was filled on the Mac only.
   const [scenario = '', ...shotFlags] = args.scenario.split('+');
   const flag = (f: string) => shotFlags.includes(f);
+  // The kickoff with the orb presenting (ADR-106): `meeting-orb-kickoff-*` plays the same kickoff
+  // as `meeting-kickoff-*`, with Claude on stage instead of in its tile.
+  const kick = scenario.replace(/^meeting-orb-kickoff/, 'meeting-kickoff');
   // `seenprejoin`: the pre-join tip had its two days, so the After screen's is the day's new one.
   if (flag('tips') && flag('seenprejoin'))
     localStorage.setItem(
@@ -198,7 +201,7 @@ function mockBridge(args: {
     line,
     ...extra,
   });
-  const filled = scenario !== 'meeting-kickoff-start';
+  const filled = kick !== 'meeting-kickoff-start' && kick !== 'meeting-kickoff-text';
   const charterView = {
     // Drafted from past work and not yet saved by hand (ADR-064): the sheet says so.
     ...(scenario === 'charter-origin' && {
@@ -209,8 +212,7 @@ function mockBridge(args: {
     step: 'day',
     involve: 'approve',
     // The role is picked on the role card: until then (and while it's up) it's only suggested.
-    roleChosen:
-      filled && scenario !== 'meeting-kickoff-role' && scenario !== 'meeting-kickoff-pick',
+    roleChosen: filled && kick !== 'meeting-kickoff-role' && kick !== 'meeting-kickoff-pick',
     parts: [
       [
         'what',
@@ -328,6 +330,8 @@ function mockBridge(args: {
       ],
     },
   };
+  // For the kickoff's walk (ADR-106): a step saves a part and moves the focus on.
+  (window as unknown as { __charter: typeof charterView }).__charter = charterView;
   const crumb = {
     name: 'crumb',
     title: 'Crumb and Co website',
@@ -843,24 +847,27 @@ function mockBridge(args: {
           url: `${site}budget.csv`,
         });
       // The kickoff (ADR-055): the charter is the stage, filling in as Claude saves each part.
-      if (scenario.startsWith('meeting-kickoff')) {
+      if (kick.startsWith('meeting-kickoff') && kick !== 'meeting-kickoff-text') {
         const words =
-          scenario === 'meeting-kickoff-start'
+          kick === 'meeting-kickoff-start'
             ? 'So: a logo and a simple brand for Crumb and Co, opening in March. What does that leave out?'
             : 'Got it: warm and hand-made, not twee. Anything else you love the look of? You can drop pictures right on the card.';
         emit({
           type: 'stage',
           item: {
             kind: 'charter',
-            focus: scenario === 'meeting-kickoff-start' ? 'what' : 'look',
+            focus: kick === 'meeting-kickoff-start' ? 'what' : 'look',
           },
-          segment: scenario === 'meeting-kickoff-start' ? 'opening' : 'look',
+          segment: kick === 'meeting-kickoff-start' ? 'opening' : 'look',
         });
         emit({ type: 'host', text: words });
-        if (!reading) emit({ type: 'spoken', text: words });
+        // A sentence at a time, each as its sound starts, as the app says them.
+        if (!reading)
+          for (const sentence of words.split(/(?<=[.!?])\s+/))
+            emit({ type: 'spoken', text: sentence });
         // The role card (ADR-055), as roleOptions('collaborator') makes it: your role, least
         // work first, the suggestion ringed. "-pick" picks one, for the close-the-loop gesture.
-        if (scenario === 'meeting-kickoff-role' || scenario === 'meeting-kickoff-pick')
+        if (kick === 'meeting-kickoff-role' || kick === 'meeting-kickoff-pick')
           emit({
             type: 'ask',
             ask: {
@@ -871,7 +878,7 @@ function mockBridge(args: {
             },
           });
         // The step card, after the role: the stops round the loop, the role's step suggested.
-        if (scenario === 'meeting-kickoff-step')
+        if (kick === 'meeting-kickoff-step')
           emit({
             type: 'ask',
             ask: {
@@ -886,7 +893,7 @@ function mockBridge(args: {
             },
           });
         // A loop's own pick-one question (ADR-103): "Learn something" asks how they learn.
-        if (scenario === 'meeting-kickoff-learn')
+        if (kick === 'meeting-kickoff-learn')
           emit({
             type: 'ask',
             ask: {
@@ -901,6 +908,23 @@ function mockBridge(args: {
               ],
             },
           });
+      }
+      // A text board in the kickoff (ADR-106): the standard, drafted from the goals.
+      if (kick === 'meeting-kickoff-text') {
+        const words = 'Here’s what good looks like, from what you said. Tell me what I got wrong.';
+        emit({
+          type: 'stage',
+          item: {
+            kind: 'text',
+            title: 'What good looks like',
+            body: 'What good looks like\nHow we’ll know\nWhat done means',
+          },
+          segment: 'standard',
+        });
+        emit({ type: 'host', text: words });
+        if (!reading)
+          for (const sentence of words.split(/(?<=[.!?])\s+/))
+            emit({ type: 'spoken', text: sentence });
       }
       if (scenario === 'meeting-screen') {
         // A screenshot from the phone (ADR-081), with Claude's ring on part of it: a bakery
@@ -2855,7 +2879,7 @@ function mockBridge(args: {
     audio: async () => '',
     // As the service does once a card's pick is recorded: "Decided", a moment later.
     answer: async (a: { id: string }) => {
-      if (scenario === 'meeting-kickoff-pick')
+      if (kick === 'meeting-kickoff-pick')
         setTimeout(() => {
           emit({ type: 'answered', id: a.id, text: 'Decided: A coworker' });
           // As role.set does: the chip and the charter follow the pick.
@@ -3078,6 +3102,29 @@ async function orbMoves(page: Page, event: unknown, fraction: number, after = 0)
   await page.waitForTimeout(after + 140);
   await holdOrb(page, '.orb-pos, .orb-dot', fraction);
 }
+/** The kickoff moves on to a part (ADR-106), as the app's walk does. */
+const kickoffFocus = (page: Page, focus: string) =>
+  page.evaluate(
+    (f) =>
+      (window as unknown as { __emit: (e: unknown) => void }).__emit({
+        type: 'stage',
+        item: { kind: 'charter', focus: f },
+      }),
+    focus,
+  );
+/** The host saves charter parts, as `save_charter` does: the charter event with the new words. */
+const kickoffSave = (page: Page, parts: Record<string, string>) =>
+  page.evaluate((p) => {
+    const w = window as unknown as {
+      __emit: (e: unknown) => void;
+      __charter: { parts: { field: string; text: string }[] };
+    };
+    w.__charter = {
+      ...w.__charter,
+      parts: w.__charter.parts.map((x) => ({ ...x, text: p[x.field] ?? x.text })),
+    };
+    w.__emit({ type: 'charter', charter: w.__charter });
+  }, parts);
 const stageFrame = (page: Page) => page.frameLocator('iframe.site');
 /** Sends the meeting an event, then waits `ms`. */
 const orbSay = (page: Page) => (e: unknown, ms: number) =>
@@ -3832,6 +3879,84 @@ const STEPS: Step[] = [
       : { go: [...JOIN, '.role-card >> nth=0'] }),
   },
   { name: 'meeting-kickoff-dark', scenario: 'meeting-kickoff', go: JOIN, dark: true },
+  // The kickoff with Claude on stage, the default presenter (ADR-106): it sits in the seat of the
+  // part being asked and lights it, walks on as a part is saved, perches on the role card, and
+  // sits beside a text board's title.
+  {
+    name: 'meeting-orb-kickoff-start',
+    scenario: 'meeting-orb-kickoff-start',
+    go: JOIN,
+    min: true,
+    act: async (page: Page) => page.waitForTimeout(1800),
+  },
+  {
+    name: 'meeting-orb-kickoff-asking',
+    scenario: 'meeting-orb-kickoff-start',
+    go: JOIN,
+    min: true,
+    act: async (page: Page) => {
+      await page.waitForTimeout(1600);
+      await kickoffFocus(page, 'goals');
+      await page.waitForTimeout(1800);
+    },
+  },
+  // The walk: the goals are saved (their words arrive), and the orb travels on to "done when".
+  {
+    name: 'meeting-orb-kickoff-walk',
+    scenario: 'meeting-orb-kickoff-start',
+    go: JOIN,
+    act: async (page: Page) => {
+      await page.waitForTimeout(1600);
+      await kickoffFocus(page, 'goals');
+      await page.waitForTimeout(1600);
+      await kickoffSave(page, {
+        goals: 'A logo for the shopfront, the bags and Instagram; two colours and a typeface.',
+      });
+      await orbMoves(page, { type: 'stage', item: { kind: 'charter', focus: 'done' } }, 0.5, 160);
+    },
+  },
+  {
+    name: 'meeting-orb-kickoff-walked',
+    scenario: 'meeting-orb-kickoff-start',
+    go: JOIN,
+    act: async (page: Page) => {
+      await page.waitForTimeout(1600);
+      await kickoffFocus(page, 'goals');
+      await page.waitForTimeout(1600);
+      await kickoffSave(page, {
+        goals: 'A logo for the shopfront, the bags and Instagram; two colours and a typeface.',
+      });
+      await kickoffFocus(page, 'done');
+      await page.waitForTimeout(2000);
+    },
+  },
+  {
+    name: 'meeting-orb-kickoff',
+    scenario: 'meeting-orb-kickoff',
+    go: JOIN,
+    min: true,
+    act: async (page: Page) => page.waitForTimeout(1800),
+  },
+  {
+    name: 'meeting-orb-kickoff-dark',
+    scenario: 'meeting-orb-kickoff',
+    go: JOIN,
+    dark: true,
+    act: async (page: Page) => page.waitForTimeout(1800),
+  },
+  {
+    name: 'meeting-orb-kickoff-role',
+    scenario: 'meeting-orb-kickoff-role',
+    go: JOIN,
+    min: true,
+    act: async (page: Page) => page.waitForTimeout(1800),
+  },
+  {
+    name: 'meeting-orb-kickoff-text',
+    scenario: 'meeting-orb-kickoff-text',
+    go: JOIN,
+    act: async (page: Page) => page.waitForTimeout(1800),
+  },
   {
     name: 'meeting-decision',
     scenario: 'meeting-decision',

@@ -14,6 +14,8 @@ export interface OrbPosition {
   /** The plan segment on stage, if the stage shows one. */
   segment?: string;
   stageKind: OrbStageKind;
+  /** The charter's part in focus, on the kickoff's charter. */
+  focus?: string;
   /** A decision card is up. */
   asking: boolean;
   /** Claude's highlight on the page (`show_on_stage` with a selector). */
@@ -27,6 +29,9 @@ export interface StageSnapshot {
   after: boolean;
 }
 
+/** Boards the window draws with a title or a question at the top (App's `Board`). */
+const TEXT_BOARDS = new Set<StageItem['kind']>(['text', 'question', 'agenda', 'slide', 'decision']);
+
 export function orbPosition(s: StageSnapshot): OrbPosition {
   const item = s.stage?.item;
   let stageKind: OrbStageKind = 'none';
@@ -34,10 +39,13 @@ export function orbPosition(s: StageSnapshot): OrbPosition {
   else if (s.stage?.url) stageKind = hasStageClient(s.stage.url) ? 'page' : 'board';
   else if (item.kind === 'before_after') stageKind = 'before_after';
   else if (item.kind === 'changes') stageKind = 'changes';
+  else if (item.kind === 'charter') stageKind = 'charter';
+  else if (TEXT_BOARDS.has(item.kind)) stageKind = 'text';
   else stageKind = 'board';
   return {
     ...(s.stage?.segment && { segment: s.stage.segment }),
     stageKind,
+    ...(!s.stage?.url && item?.kind === 'charter' && item.focus && { focus: item.focus }),
     asking: s.asking && !s.after,
     ...(item?.kind === 'site' && item.selector && { highlight: item.selector }),
   };

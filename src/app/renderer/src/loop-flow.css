@@ -588,9 +588,10 @@ button.start-card.scratch.on {
 .pick .ask-later {
   color: var(--lf-on-field);
 }
-/* Your role: one row, least work for you on the left, scrolling sideways. Cards are a fixed width
-   so the next one always shows in part (the owner, Nov 7: "make it clear it scrolls by showing
-   part of next one"), and the row fades at its right edge while there's more. */
+/* Your role: one row, least work for you on the left. When all five fit they share the row
+   (ADR-106); when they don't, it scrolls sideways with the next card showing in part (the owner,
+   Nov 7: "make it clear it scrolls by showing part of next one"), and the row fades at its right
+   edge while there's more. */
 .pick-your {
   font-style: italic;
   font-family: var(--speech);
@@ -612,6 +613,8 @@ button.start-card.scratch.on {
   outline: none;
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+.role-cards.more {
   mask-image: linear-gradient(to right, black calc(100% - 56px), transparent);
 }
 .role-cards:focus-visible {
@@ -620,7 +623,8 @@ button.start-card.scratch.on {
 }
 .role-card {
   position: relative;
-  flex: 0 0 clamp(190px, 23%, 240px);
+  flex: 1 0 164px;
+  max-width: 250px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -872,8 +876,9 @@ button.start-card.scratch.on {
 
 /* ── The loop charter on stage (Charter.tsx) ────────────────────────────────────────────────── */
 .board.charter {
-  padding: 36px 48px 44px;
+  padding: 30px 44px 40px;
   background: var(--room);
+  scroll-padding: 24px;
 }
 .charter .charter-eyebrow {
   display: flex;
@@ -887,9 +892,18 @@ button.start-card.scratch.on {
 }
 .board.charter h2 {
   max-width: none;
-  margin: 0 0 20px;
-  font: 600 40px / 1.05 var(--display);
+  margin: 0 0 18px;
+  font: 600 36px / 1.05 var(--display);
   letter-spacing: -0.02em;
+}
+.charter-count {
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--ink-3);
 }
 .charter h3 {
   margin: 0 0 5px;
@@ -903,7 +917,7 @@ button.start-card.scratch.on {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-  margin-bottom: 22px;
+  margin-bottom: 18px;
   border-radius: 20px;
   overflow: hidden;
   background: var(--lf-field);
@@ -912,10 +926,12 @@ button.start-card.scratch.on {
   transition: box-shadow var(--dur) var(--ease);
 }
 .charter-role.focus {
-  box-shadow: 0 0 0 3px var(--pine-soft);
+  box-shadow:
+    0 0 0 2px var(--lf-paper),
+    0 0 0 5px var(--lf-dot);
 }
 .charter-role > * {
-  padding: 16px 20px;
+  padding: 14px 20px;
 }
 .charter-role > * + * {
   border-left: 1px solid rgb(255 255 255 / 0.12);
@@ -999,7 +1015,8 @@ button.start-card.scratch.on {
 .charter-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 14px 22px;
+  align-items: start;
+  gap: 12px 20px;
 }
 .charter-col {
   display: flex;
@@ -1007,28 +1024,31 @@ button.start-card.scratch.on {
   gap: 12px;
   min-width: 0;
 }
-/* Each part is a card on the paper; an empty one is a dashed place for it. */
+/* A document being written with you (ADR-106): what's agreed is finished paper; the part being
+   asked is lit, with its question where the answer goes and a seat for Claude in its corner;
+   what's still to come waits in one quiet list, not as a wall of blanks. */
 .charter-part {
   position: relative;
-  padding: 13px 18px 15px;
-  border: 1.5px solid transparent;
+  padding: 14px 20px 16px;
   border-radius: 16px;
   background: var(--lf-paper);
   box-shadow: var(--lf-card-shadow);
   transition:
-    border-color var(--dur) var(--ease),
-    box-shadow var(--dur) var(--ease);
-}
-.charter-part.empty {
-  border: 1.5px dashed var(--line);
-  background: transparent;
-  box-shadow: none;
+    box-shadow var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
 }
 .charter-part.compact {
-  padding: 10px 14px 12px;
+  padding: 11px 16px 13px;
 }
-.charter-part.focus {
-  border-color: var(--pine);
+.charter h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.charter-check {
+  flex: none;
+  margin-left: -1px;
+  color: var(--pine);
 }
 .board .charter-part p {
   margin: 0;
@@ -1040,26 +1060,78 @@ button.start-card.scratch.on {
 .board .charter-part.compact p {
   font: var(--t-body) / 1.4 var(--ui);
 }
-.board .charter-part p.charter-hint,
-.charter-hint {
-  color: var(--ink-3);
-  font: var(--t-body) / 1.4 var(--ui);
+/* The part being asked: a pine wash, a ring of the identity's pine and a little lift; its words
+   (or its question) sit clear of the seat on the right. */
+.charter-part.focus {
+  padding-right: 92px;
+  background: linear-gradient(180deg, #f2f8f5 0%, var(--lf-paper) 100%);
+  box-shadow:
+    0 0 0 2px var(--pine),
+    0 0 0 7px rgb(47 111 98 / 0.12),
+    var(--lf-card-lift);
 }
-/* A part that just filled in settles into place, and its amber dot pops once. */
+.charter-part.focus h3 {
+  color: var(--pine-ink);
+}
+.board .charter-part p.charter-ask {
+  font: italic 400 var(--t-lead) / 1.45 var(--speech);
+  color: var(--ink-3);
+}
+.charter-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 4px;
+  vertical-align: -0.18em;
+  border-radius: 1px;
+  background: var(--pine);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .charter-caret {
+    animation: charter-caret 1.1s steps(1) infinite;
+  }
+}
+@keyframes charter-caret {
+  50% {
+    opacity: 0;
+  }
+}
+/* Claude's seat: where the orb sits while it asks. With the tile presenting, a small Open O at
+   work holds the place instead. */
+.charter-seat {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-top: -30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, rgb(47 111 98 / 0.1), rgb(47 111 98 / 0.03) 70%);
+}
+.presenter-orb .charter-seat .oo {
+  opacity: 0;
+}
+/* A part that just filled in: its words arrive one after another, the card settles, and the
+   amber dot pops once beside the heading. */
 .charter-part::after {
   content: "";
   position: absolute;
-  top: 15px;
-  right: 16px;
+  top: 17px;
+  right: 18px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--amber);
   opacity: 0;
 }
+.charter-part.focus::after {
+  display: none;
+}
 .charter-part.fresh::after {
   opacity: 1;
-  transition: opacity 1.2s var(--ease) 0.6s;
+  transition: opacity 1.2s var(--ease) 0.9s;
 }
 @media (prefers-reduced-motion: no-preference) {
   .charter-part.fresh {
@@ -1067,6 +1139,27 @@ button.start-card.scratch.on {
   }
   .charter-part.fresh::after {
     animation: lf-dot-pop 640ms var(--lf-spring);
+  }
+  .charter-word {
+    display: inline-block;
+    animation: charter-word 420ms var(--ease) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .charter-part:not(.focus) {
+    animation: charter-in 420ms var(--ease) both;
+  }
+}
+@keyframes charter-word {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    filter: blur(2px);
+  }
+}
+@keyframes charter-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 @keyframes lf-part-settle {
@@ -1086,23 +1179,63 @@ button.start-card.scratch.on {
 .charter-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
+  gap: 12px;
 }
-@media (max-width: 1280px) {
+.charter-details > .focus {
+  grid-column: 1 / -1;
+}
+/* What's still to come: one quiet list in the room's own colour, headings only. */
+.charter-later {
+  padding: 14px 18px 16px;
+  border-radius: 16px;
+  background: rgb(23 32 29 / 0.035);
+}
+.board .charter-later-title {
+  margin: 0 0 8px;
+  max-width: none;
+  font: 700 10.5px / 1.3 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.charter-later ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.board .charter-later li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: none;
+  padding: 4px 11px 4px 9px;
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(23 32 29 / 0.07);
+  font: 500 var(--t-small) / 1.3 var(--ui);
+  color: var(--ink-2);
+}
+.board .charter-later li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--quiet-dot, #9aa59f);
+}
+@media (max-width: 960px) {
   .charter-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+@media (max-width: 1280px) {
   .charter-role {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   }
-  .charter-role-who {
-    grid-column: 1 / -1;
-  }
-  .charter-role > .charter-role-fact {
-    border-top: 1px solid rgb(255 255 255 / 0.12);
-  }
-  .charter-role > .charter-role-fact:nth-child(2) {
-    border-left: 0;
+  .charter-role-line {
+    display: none;
   }
 }
 
@@ -1980,4 +2113,41 @@ button.start-more-link:hover:not(:disabled) {
 /* The pasted-link offer pushes the paper down; keep the field behind its rounded top. */
 .start-sheet:has(.sp-pasted) {
   --lf-split: 360px;
+}
+
+/* The charter on a short stage (ADR-106): a tighter head so more of the page shows, and the foot
+   fades into the room instead of stopping at a hard edge when there's more below. */
+.board.charter {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+@media (max-height: 820px) {
+  .board.charter {
+    padding: 22px 36px 36px;
+  }
+  .board.charter h2 {
+    margin-bottom: 12px;
+    font-size: 28px;
+  }
+  .charter-role {
+    margin-bottom: 14px;
+  }
+  .charter-role > * {
+    padding: 10px 18px;
+  }
+  .charter-role-art {
+    width: 50px;
+    height: 50px;
+  }
+  .charter .charter-role-name {
+    font-size: 21px;
+  }
+  .charter-part {
+    padding: 11px 18px 13px;
+  }
+  .charter-grid,
+  .charter-col,
+  .charter-details {
+    gap: 10px;
+  }
 }
