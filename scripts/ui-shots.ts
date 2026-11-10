@@ -1801,6 +1801,8 @@ function mockBridge(args: {
       text: 'Hand-made, never stock photos. Real loaves from our oven.',
       addedBy: 'you',
       addedAt: ago(40),
+      source: 'Brain',
+      fromBrain: { note: 'apple-notes-b1' },
     },
     {
       id: 'p4',
@@ -2614,6 +2616,29 @@ function mockBridge(args: {
         'Connect Google Drive in Claude first (claude.ai → Settings → Connectors), with Claude Code signed in to the same Claude account.',
       );
     },
+    // Brain, the notes app (ADR-108): connected, unless the shot is about it being missing.
+    brainApp: async () =>
+      scenario === 'brain-app-none'
+        ? { state: 'not-found', canSearch: false, search: false }
+        : {
+            state: 'connected',
+            vault: '~/BrainVault',
+            pinsMirrored: 42,
+            sent: 3,
+            mirror: true,
+            lastMirror: new Date(Date.now() - 4 * 60_000).toISOString(),
+            canSearch: true,
+            search: false,
+          },
+    setBrainApp: async (patch: { search?: boolean }) => ({
+      state: 'connected',
+      vault: '~/BrainVault',
+      pinsMirrored: 42,
+      sent: 3,
+      mirror: true,
+      canSearch: true,
+      search: Boolean(patch.search),
+    }),
     connectors: async () => {
       if (scenario === 'tools-loading') await new Promise(() => {});
       if (scenario === 'tools-error')
@@ -3690,6 +3715,11 @@ const STEPS: Step[] = [
     go: [SETTINGS, '.brain-section h3'],
   },
   { name: 'connected-tools', scenario: 'home-ready', go: [SETTINGS, '[data-pane="tools"]'] },
+  {
+    name: 'connected-tools-no-brain',
+    scenario: 'brain-app-none',
+    go: [SETTINGS, '[data-pane="tools"]'],
+  },
   {
     name: 'connected-tools-loading',
     scenario: 'tools-loading',

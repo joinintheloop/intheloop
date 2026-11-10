@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { authEnv } from '../auth.js';
+import { BRAIN_CONTEXT, BRAIN_READ_TOOLS, brainMcpServer } from '../brain-link.js';
 import type { Config } from '../config.js';
 import { denyRules, guardHook, stopHook } from '../guards/hooks.js';
 import { canonicalize } from '../guards/paths.js';
@@ -85,6 +86,9 @@ async function execute(
   const caps = job.kind === 'live_edit' ? config.caps.liveEdit : config.caps.build;
   const effort = job.kind === 'live_edit' ? config.effort.liveEdit : config.effort.builder;
   const root = canonicalize(store.dir);
+  // Brain's notes, read-only, when the person turned it on and Brain is here (ADR-108).
+  const brainApp = config.brainApp.search ? brainMcpServer() : undefined;
+  const brainTools = brainApp ? BRAIN_READ_TOOLS : [];
   // The parent loop's and the account's moodboard pictures, which the context points at.
   const readRoots = moodboardReadRoots(store.dir);
   const startHead = await head(root);
@@ -145,7 +149,7 @@ async function execute(
     // carry one) never starts a process (ADR-059 research).
     strictMcpConfig: true,
     tools: BUILDER_TOOLS,
-    allowedTools: [...BUILDER_TOOLS, 'mcp__builder__*'],
+    allowedTools: [...BUILDER_TOOLS, 'mcp__builder__*', ...brainTools],
     disallowedTools: denyRules(root),
     ...(readRoots.length && { additionalDirectories: readRoots }),
     permissionMode: 'dontAsk',
@@ -156,6 +160,7 @@ async function execute(
         state,
         ...(job.abortController && { signal: job.abortController.signal }),
       }),
+      ...(brainApp && { brain: brainApp }),
     },
     hooks: {
       PreToolUse: [
@@ -164,7 +169,7 @@ async function execute(
             guardHook({
               role,
               projectRoot: root,
-              allowedTools: [...BUILDER_TOOLS, 'mcp__builder__'],
+              allowedTools: [...BUILDER_TOOLS, 'mcp__builder__', ...brainTools],
               readRoots,
               trace,
             }),
@@ -191,7 +196,7 @@ async function execute(
   const plan = store.readPlan();
   const outcome = await new ClaudeAgentRuntime().run({
     trace,
-    prompt: `${buildPrompt(job, plan, store.role().step)}\n\n${projectContext(store)}`,
+    prompt: `${buildPrompt(job, plan, store.role().step)}\n\n${projectContext(store)}${brainApp ? `\n\n${BRAIN_CONTEXT}` : ''}`,
     options,
     meta: {
       model: config.models.builder,

@@ -97,6 +97,15 @@ export const ConfigSchema = z.object({
     .prefault({})
     .catch({ sharedLoops: false }),
   /**
+   * Brain, the person's notes app (ADR-108). Moodboards sync through files with no switch here
+   * (Brain has its own). `search`: the builder may search Brain's notes, read-only, through
+   * Brain's MCP server (Settings › Connected tools). Off until the person turns it on.
+   */
+  brainApp: z
+    .object({ search: z.boolean().default(false) })
+    .prefault({})
+    .catch({ search: false }),
+  /**
    * Shared loops (ADR-091): the GitHub App this build signs in with (its client id, and its slug
    * for the install page). Unset: signing in with a code isn't offered; the GitHub CLI's login
    * still works. `INLOOP_GITHUB_CLIENT_ID` overrides it.

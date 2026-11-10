@@ -100,6 +100,11 @@ export const MoodItem = z.object({
   source: z.string().max(200).optional(),
   addedBy: z.enum(['you', 'claude', 'phone']),
   addedAt: z.string().max(40),
+  /**
+   * Sent from Brain, the person's notes app (ADR-108): the note's id there. Optional (ADDITIVE).
+   * The board shows "from Brain", and Brain never copies a pin with this back into itself.
+   */
+  fromBrain: z.object({ note: z.string().regex(/^[\w-]{1,128}$/) }).optional(),
   /** How it got here, when it didn't start here: filed from the inbox, or moved. */
   filed: z
     .object({
@@ -288,6 +293,8 @@ export interface NewItem {
   source?: string;
   addedBy: MoodItem['addedBy'];
   filed?: MoodItem['filed'];
+  /** The Brain note it came from (ADR-108). */
+  fromBrain?: MoodItem['fromBrain'];
   /** Keeps an id (an inbox item keeps its own, so filing twice can't pin it twice). */
   id?: string;
   addedAt?: string;
@@ -369,6 +376,7 @@ export function addItem(key: BoardKey, input: NewItem, home = inloopHome()): Moo
     addedBy: input.addedBy,
     addedAt: input.addedAt ?? new Date().toISOString(),
     ...(input.filed && { filed: input.filed }),
+    ...(input.fromBrain && { fromBrain: input.fromBrain }),
   };
   if (kind === 'color' && !item.color) throw new Error('Pick a color first.');
   if ((kind === 'note' || kind === 'quote') && !item.text && !item.title)

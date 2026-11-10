@@ -30,9 +30,12 @@ export * from './contract.js';
  *
  * The JSON is the shared contract with the phone and loop-setup tracks (round 3 BRIEF):
  *
- *   { v: 1, id, savedAt, from: 'phone' | 'share' | 'mac',
+ *   { v: 1, id, savedAt, from: 'phone' | 'share' | 'mac' | 'brain',
  *     target: { project, sub? } | { account: true } | null,   // null: "sort it for me"
  *     kind: 'image' | 'link' | 'text', url?, title?, text?, asset?, note? }
+ *
+ * Brain, the person's notes app, writes here too (ADR-108): `from: 'brain'`, always with a target,
+ * and `brainNote`, the note's id.
  *
  * Anyone may write here (another process, a kickoff meeting); the asset goes first and the JSON
  * last, in one rename, so a reader that sees the JSON sees the whole item.

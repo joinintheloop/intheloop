@@ -130,6 +130,8 @@ let bridgeScript = """
       seen: (p) => call('sharing:seen', p),
       sync: (p) => call('sharing:sync', p),
     },
+    brainApp: () => call('brainapp:get'),
+    setBrainApp: (patch) => call('brainapp:set', patch),
     beta: () => call('beta:get'),
     setBeta: (patch) => call('beta:set', patch),
     addToCalendar: (p, m, w) => call('calendar:add', p, m, w),

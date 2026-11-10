@@ -145,6 +145,8 @@ const SERVICE_METHODS = [
   'sharing:sync',
   'beta:get',
   'beta:set',
+  'brainapp:get',
+  'brainapp:set',
 ];
 
 function registerIpc(): void {

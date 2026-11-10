@@ -158,6 +158,25 @@ export interface BrainView {
 
 // ── Moodboards (ADR-056) ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Brain, the person's notes app, as Settings shows it (ADR-108). `state`: connected, its helper
+ * isn't running (`helper-off`), too old to share moodboards (`not-linked`), looking at another
+ * In the Loop folder or none (`elsewhere`), or not on this Mac.
+ */
+export interface BrainAppView {
+  state: 'connected' | 'helper-off' | 'not-linked' | 'elsewhere' | 'not-found';
+  vault?: string;
+  pinsMirrored?: number;
+  sent?: number;
+  /** Brain copies moodboards into its notes (Brain's own switch). */
+  mirror?: boolean;
+  lastMirror?: string;
+  /** Brain's MCP server is on this Mac, so Claude could search it. */
+  canSearch: boolean;
+  /** In the Loop's switch: Claude may search Brain while it builds. */
+  search: boolean;
+}
+
 /** Which moodboard: the account's (`null`, "Everything you like") or a loop's, by folder name. */
 export type MoodboardKey = string | null;
 
@@ -199,6 +218,8 @@ export interface MoodPin {
   filed?: { by: 'claude' | 'target' | 'you'; reason?: string; at: string; from?: string };
   /** Shown on a sub-loop's board but pinned on its loop's: which one ("from Crumb and Co"). */
   inheritedFrom?: { key: string; title: string };
+  /** Sent from Brain, the person's notes app (ADR-108): the note's id there. */
+  fromBrain?: { note: string };
 }
 
 /** One board in the switcher. */
@@ -252,7 +273,7 @@ export interface MoodFiled {
   at: string;
   kind: MoodPinKind;
   title?: string;
-  from: 'phone' | 'share' | 'mac';
+  from: 'phone' | 'share' | 'mac' | 'brain';
   movedTo?: MoodboardKey;
 }
 
@@ -1147,6 +1168,9 @@ export interface InLoopApi {
    * Shared loops (ADR-091): GitHub sign-in, sharing a loop with someone, joining one, taking the
    * builder over from a quiet Mac, and the "done on Sam's Mac" card. Older shells have none.
    */
+  /** Settings › Connected tools › Brain (ADR-108): the notes app, found or not. Older shells have none. */
+  brainApp?(): Promise<BrainAppView>;
+  setBrainApp?(patch: { search?: boolean }): Promise<BrainAppView>;
   /** Settings › Beta (ADR-091): features off by default. Older shells have none. */
   beta?(): Promise<BetaSettings>;
   setBeta?(patch: Partial<BetaSettings>): Promise<BetaSettings>;

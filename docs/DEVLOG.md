@@ -938,3 +938,15 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** In the Mac app on a fresh website loop: Join → first sound 8.6 s → 0.3 s; end of an answer → Claude's first words 5.8 s → 3.8 s; a role pick → the next line 1.3 s. Onboarding evals (modes, charter, youre-the-board, template): 3/3 each.
 
 **Next:** A real spoken kickoff on the Mac, to hear it. Making the next question's speech ahead on the phone too (Mac only today).
+
+## 2026-11-09: Brain and In the Loop share moodboards
+
+**Built:**
+- **Brain, the owner's notes app, now fills moodboards.** From a note in Brain, More › Add to a moodboard picks Everything you like or a loop; the note lands on that moodboard with no sorting call and a small "from Brain" tag. Only notes Brain lets Claude see can go, because In the Loop shows its moodboards to Claude.
+- **And the other way:** Brain copies every pin into its notes, filed under the moodboard's name, with its picture and why it's there. It never copies back what it sent.
+- **Settings › Connected tools** has a Brain block: connected or not, where the notes are, what syncs in one sentence, and a switch (off) that lets Claude search Brain while it builds, read-only, through Brain's own MCP server (ADR-108).
+
+**Learned:** In the Loop already had a "brain" (About me and memory), so the notes app is `brainApp` and `fromBrain` in code and always "Brain" on screen.
+
+**Next:** Let the planner and the host search Brain too, once the builder's use shows it helps.
+

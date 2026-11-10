@@ -22,6 +22,7 @@ import {
   type VoiceSettings,
 } from '../app/shared/ipc.js';
 import { toAppearance } from '../core/appearance.js';
+import { readBrainLink } from '../core/brain-link.js';
 import { runBuilder } from '../core/builder/builder.js';
 import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
 import { closeBrowser, screenshotSite } from '../core/builder/screenshot.js';
@@ -1186,6 +1187,19 @@ export class InLoopService {
         if (id && !MEETING_ID.test(id)) throw new Error('not a meeting id');
         if (c === 'catch-up') return this.catchUpInfo(project);
         return this.joinInfo(project, id);
+      }
+      case 'brainapp:get':
+        return { ...readBrainLink(), search: loadConfig().brainApp.search };
+      case 'brainapp:set': {
+        // Brain, the notes app (ADR-108): only In the Loop's own switch lives here.
+        const p = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>;
+        if (typeof p.search === 'boolean') {
+          const on = p.search;
+          this.writeConfig((raw) => {
+            raw.brainApp = { ...(raw.brainApp ?? {}), search: on };
+          });
+        }
+        return { ...readBrainLink(), search: loadConfig().brainApp.search };
       }
       case 'beta:get':
         return { sharedLoops: this.sharedLoopsOn };

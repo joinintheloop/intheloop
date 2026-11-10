@@ -58,10 +58,16 @@ export const InboxEntry = z.object({
   v: z.literal(INBOX_VERSION),
   id: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
   savedAt: z.string().max(40),
-  from: z.enum(['phone', 'share', 'mac']),
+  /** `brain`: sent from Brain, the person's notes app, on this Mac (ADR-108). */
+  from: z.enum(['phone', 'share', 'mac', 'brain']),
   target: SaveTarget.default(null),
   ...fields,
   asset: z.string().regex(ASSET).optional(),
+  /** Optional (ADR-108): the Brain note it came from, so the pin links back and Brain never copies it back. */
+  brainNote: z
+    .string()
+    .regex(/^[\w-]{1,128}$/)
+    .optional(),
   /** Optional: who saved it, when it wasn't the person (a kickoff meeting pins as 'claude'). */
   by: z.enum(['you', 'claude']).optional(),
   /** Optional: where it came from, said plainly ("your kickoff meeting"). */

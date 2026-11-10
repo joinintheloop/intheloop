@@ -157,6 +157,7 @@ function targetBoard(e: InboxEntry, home: string): BoardKey | undefined {
 function targetReason(e: InboxEntry): string {
   if (e.by === 'claude') return e.source ? `Claude pinned it in ${e.source}.` : 'Claude pinned it.';
   if (e.from === 'phone' || e.from === 'share') return 'You saved it here from your phone.';
+  if (e.from === 'brain') return 'You added it here from Brain.';
   return 'You saved it here.';
 }
 
@@ -180,7 +181,13 @@ export function itemFor(e: InboxEntry, home: string, filed: MoodItem['filed']): 
           : 'note';
   const source =
     e.source ??
-    (e.from === 'share' ? 'iPhone share sheet' : e.from === 'phone' ? 'your iPhone' : undefined);
+    (e.from === 'share'
+      ? 'iPhone share sheet'
+      : e.from === 'phone'
+        ? 'your iPhone'
+        : e.from === 'brain'
+          ? 'Brain'
+          : undefined);
   return {
     id: e.id,
     kind,
@@ -191,9 +198,11 @@ export function itemFor(e: InboxEntry, home: string, filed: MoodItem['filed']): 
     ...(file && existsSync(file) && { file }),
     ...(pdf && { name: e.title ? `${e.title}.pdf` : 'Document.pdf' }),
     ...(source && { source }),
-    addedBy: e.by === 'claude' ? 'claude' : e.from === 'mac' ? 'you' : 'phone',
+    addedBy:
+      e.by === 'claude' ? 'claude' : e.from === 'mac' || e.from === 'brain' ? 'you' : 'phone',
     addedAt: e.savedAt,
     ...(filed && { filed }),
+    ...(e.from === 'brain' && e.brainNote && { fromBrain: { note: e.brainNote } }),
   };
 }
 

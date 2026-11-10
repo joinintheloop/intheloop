@@ -5601,6 +5601,21 @@ button.back-link {
   gap: 8px;
   color: var(--ink-2);
 }
+/* Brain, the notes app (ADR-108): its own block above the claude.ai tools. */
+.brain-app {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.brain-app h3 {
+  margin: 0 0 4px;
+}
+.brain-app > .tools-state {
+  margin: 0 0 8px;
+}
+.brain-app .brain-search {
+  margin-top: 14px;
+}
 
 /* ── Waiting (Loading.tsx): skeletons shaped like the content, a small spinner for actions ── */
 .wait-hidden {

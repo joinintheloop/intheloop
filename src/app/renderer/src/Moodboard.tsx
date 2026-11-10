@@ -620,6 +620,7 @@ function PinFace({ boardKey, pin: p }: { boardKey: MoodboardKey; pin: MoodPin })
   return (
     <>
       {p.inheritedFrom && <span className="pin-from">from {p.inheritedFrom.title}</span>}
+      {p.fromBrain && !p.inheritedFrom && <span className="pin-from brain">from Brain</span>}
       {p.picture && p.kind !== 'link' && <PinPicture boardKey={boardKey} pin={p} />}
       {p.kind === 'color' && p.color && (
         <span className="pin-swatch" style={{ background: p.color }}>

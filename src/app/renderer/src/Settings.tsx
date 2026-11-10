@@ -10,8 +10,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HOST_MODELS, type HostModelId, isHostModel } from '../../../core/host-model';
+import { brainStateLine } from '../../shared/brain-app';
 import type {
   AudioStatus,
+  BrainAppView,
   BrainChange,
   BrainMemory,
   BrainView,
@@ -126,6 +128,101 @@ const HOST_HELP = `${HOST_MODELS.map((m) => `${m.name}: ${m.blurb[0]?.toLowerCas
 
 // ── Connected tools ──────────────────────────────────────────────────────────────────────────
 
+/** "3 minutes ago", from an ISO time; nothing when there isn't one. */
+function ago(iso: string | undefined): string {
+  const t = iso ? Date.parse(iso) : Number.NaN;
+  if (!Number.isFinite(t)) return '';
+  const m = Math.max(0, Math.round((Date.now() - t) / 60_000));
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `${h} hour${h === 1 ? '' : 's'} ago` : `${Math.round(h / 24)} days ago`;
+}
+
+/**
+ * Brain, the person's notes app (ADR-108). Moodboards sync through files on this Mac: notes added
+ * from Brain land on a moodboard with a "from Brain" tag, and Brain copies pins into its notes. The
+ * one switch here lets the builder search Brain, read-only; copying is Brain's own switch.
+ */
+function BrainSection() {
+  const [view, setView] = useState<BrainAppView | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    void api()
+      .brainApp?.()
+      .then(
+        (v) => alive && setView(v),
+        () => undefined,
+      );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!api().brainApp || !view) return null;
+  const found = view.state !== 'not-found';
+  const change = async (search: boolean) => {
+    setError('');
+    setView({ ...view, search });
+    try {
+      const next = await api().setBrainApp?.({ search });
+      if (next) setView(next);
+    } catch (e) {
+      setView(view);
+      setError(messageOf(e));
+    }
+  };
+  return (
+    <section className="set-section brain-app" aria-labelledby="set-brain-app">
+      <h3 id="set-brain-app">Brain</h3>
+      <p className="tools-state">
+        <i
+          className={`dot${view.state === 'connected' ? ' busy' : found ? ' ready' : ''}`}
+          aria-hidden="true"
+        />
+        {brainStateLine(view)}
+      </p>
+      {found ? (
+        <>
+          <p className="set-note">
+            Your Brain and In the Loop share moodboards. Notes you add from Brain show up with a
+            small “from Brain” tag, and every pin is copied into Brain as a note
+            {view.lastMirror ? ` (last ${ago(view.lastMirror)})` : ''}. Notes Brain keeps from
+            Claude never come here.
+          </p>
+          {view.vault && (
+            <p className="set-note">
+              Your notes are in <b>{view.vault}</b>. In the Loop doesn’t open them itself.
+            </p>
+          )}
+          <div className="connect-row brain-search">
+            <div>
+              <h3 id="set-brain-search">Claude can look things up in Brain</h3>
+              <p className="set-note">
+                {view.canSearch
+                  ? 'While it builds, Claude may search your notes and read the ones it needs, as your own Claude can. It can’t change them.'
+                  : 'Brain’s helper needs to be running on this Mac first.'}
+              </p>
+            </div>
+            <Switch
+              checked={view.search && view.canSearch}
+              disabled={!view.canSearch}
+              label="Claude can look things up in Brain"
+              onChange={(v) => void change(v)}
+            />
+          </div>
+        </>
+      ) : (
+        <p className="set-note">
+          Brain keeps your notes and saves in one folder of plain files. With it on this Mac, your
+          notes and your moodboards go both ways.
+        </p>
+      )}
+      <ErrorNote error={error} />
+    </section>
+  );
+}
+
 /**
  * The connectors the person has in Claude (ADR-022). In the Loop adds none of its own: what's
  * connected in Claude is what it can use, through their Claude Code.
@@ -140,6 +237,7 @@ function ConnectedTools() {
   });
   return (
     <div className="tools-sheet">
+      <BrainSection />
       <p className="sheet-lede">
         In the Loop uses the tools you've connected in Claude, through your Claude Code. Right now
         that's copying documents, sheets and decks to Google.{' '}
@@ -861,7 +959,7 @@ const PANES: { id: SettingsPane; label: string; hint: string; group: string }[] 
   {
     id: 'tools',
     label: 'Connected tools',
-    hint: 'What Claude can use, from your Claude account',
+    hint: 'Brain, and what Claude can use from your Claude account',
     group: 'Claude',
   },
   {

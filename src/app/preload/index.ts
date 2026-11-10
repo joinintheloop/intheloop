@@ -78,6 +78,8 @@ const api: InLoopApi = {
     seen: (project) => ipcRenderer.invoke('sharing:seen', project),
     sync: (project) => ipcRenderer.invoke('sharing:sync', project),
   },
+  brainApp: () => ipcRenderer.invoke('brainapp:get'),
+  setBrainApp: (patch) => ipcRenderer.invoke('brainapp:set', patch),
   beta: () => ipcRenderer.invoke('beta:get'),
   setBeta: (patch) => ipcRenderer.invoke('beta:set', patch),
   addToCalendar: (project, meetingId, where) =>
