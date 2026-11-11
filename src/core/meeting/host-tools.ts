@@ -1326,6 +1326,12 @@ export function hostTools(ctx: HostContext) {
         };
         const invite = writeInvite(store, booking, previous?.sequence);
         store.upsertMeeting({ ...booking, invite: invite.path, sequence: invite.sequence });
+        // A loop has one next meeting. An older booking still standing (this meeting was joined
+        // days early, or the old time was missed) is replaced by this one; left alone it stayed
+        // on Home as "next" and its reminder still fired.
+        for (const m of store.meetings())
+          if (m.id !== id && m.status === 'scheduled' && m.kind !== 'catch-up')
+            store.upsertMeeting({ ...m, status: 'cancelled' });
         trace.emit('meeting.scheduled', {
           meeting_id: id,
           when: at,

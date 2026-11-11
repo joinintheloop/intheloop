@@ -28,7 +28,7 @@ export function statusLine(p: ProjectSummary): { text: string; tone: Tone } {
     case 'in-meeting':
       return { text: 'In a meeting', tone: 'busy' };
     case 'waiting':
-      return { text: 'Waiting to build', tone: 'quiet' };
+      return { text: 'More planned', tone: 'quiet' };
     case 'new':
       return { text: 'First meeting not held', tone: 'quiet' };
     default:
@@ -169,12 +169,42 @@ export interface Hero {
   /** The primary button, or none while Claude is still busy (Join anyway is quiet, H9). */
   join?: string;
   story: string;
+  /** The build stopped early: the hero offers Try again (the same one the end screen has). */
+  retry?: boolean;
+  /** The booked time has passed without the meeting: said as missed, not as what's next. */
+  missed?: boolean;
 }
+
+/** A booking this far past, never joined, was missed. */
+export const MISSED_MS = 30 * 60_000;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function heroFor(p: ProjectSummary, now = Date.now()): Hero {
+  const hero = heroOf(p, now);
+  const missed =
+    p.status !== 'in-meeting' &&
+    Boolean(p.nextMeeting && now - Date.parse(p.nextMeeting) > MISSED_MS);
+  return missed ? { ...hero, missed, ...(hero.join && { join: 'Meet now' }) } : hero;
+}
+
+function heroOf(p: ProjectSummary, now: number): Hero {
   const early = Boolean(p.nextMeeting && Date.parse(p.nextMeeting) - now > 15 * 60_000);
+  // Nothing is running, and the last build stopped early: say that, with a way to start it again.
+  if (p.lastBuild?.status === 'failed' && (p.status === 'waiting' || p.status === 'idle'))
+    return {
+      chip: { text: 'Build stopped', tone: 'quiet' },
+      join: 'Join now',
+      story: p.lastBuild.text,
+      retry: true,
+    };
+  // Claude can't go on until they answer: that's theirs to act on, not "everything is done".
+  if (p.openQuestions > 0 && (p.status === 'waiting' || p.status === 'idle'))
+    return {
+      chip: { text: 'Waiting on you', tone: 'ready' },
+      join: 'Join now',
+      story: `Claude has ${plural(p.openQuestions, 'question')} for you before it can go on. Meet to answer ${p.openQuestions === 1 ? 'it' : 'them'}.`,
+    };
   switch (p.status) {
     case 'in-meeting':
       return {
@@ -187,8 +217,11 @@ export function heroFor(p: ProjectSummary, now = Date.now()): Hero {
         chip: { text: early ? 'Ready early' : 'Ready', tone: 'ready' },
         join: early ? 'Join early' : 'Join now',
         story:
-          p.prepared?.story ??
-          `${plural(p.changes, 'change')} to show${p.openQuestions ? `, ${plural(p.openQuestions, 'question')} for you` : ''}.`,
+          (p.prepared?.story ??
+            `${plural(p.changes, 'change')} to show${p.openQuestions ? `, ${plural(p.openQuestions, 'question')} for you` : ''}.`) +
+          // There's work to show, but the build stopped before the end of it.
+          (p.lastBuild?.status === 'failed' ? ' The build stopped before it finished.' : ''),
+        ...(p.lastBuild?.status === 'failed' && { retry: true }),
       };
     case 'building':
     case 'planning':
@@ -204,7 +237,9 @@ export function heroFor(p: ProjectSummary, now = Date.now()): Hero {
         },
         story: p.progress?.current
           ? `Working on: ${p.progress.current}`
-          : 'Writing the plan for your next meeting: what to show you, and what to ask.',
+          : p.status === 'building'
+            ? 'Getting started on what you agreed in your last meeting.'
+            : 'Writing the plan for your next meeting: what to show you, and what to ask.',
       };
     case 'new': {
       const first = firstMeeting(p);
@@ -219,9 +254,9 @@ export function heroFor(p: ProjectSummary, now = Date.now()): Hero {
     }
     case 'waiting':
       return {
-        chip: { text: 'Waiting to build', tone: 'quiet' },
+        chip: { text: 'More planned', tone: 'quiet' },
         join: 'Join now',
-        story: `${plural(p.openTasks, 'task')} planned. Claude builds while In the Loop is open.`,
+        story: `${plural(p.openTasks, 'task')} planned for after your next meeting. Meet whenever you like.`,
       };
     default:
       return {

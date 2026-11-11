@@ -205,7 +205,8 @@ describe('build state (Codex 23, 24)', () => {
     });
     expect(v.heading).not.toMatch(/ready/i);
     expect(s.reason).toBe('The build stopped after 1 change.');
-    expect(s.lines).toHaveLength(3);
+    // What's listed is what was done: the line said as a build starts isn't one of them.
+    expect(s.lines).toEqual(['Planning the next meeting.', 'The build stopped after 1 change.']);
   });
 
   it('paused is still, with its reason; done is idle and ready', () => {

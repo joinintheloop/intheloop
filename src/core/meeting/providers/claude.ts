@@ -137,6 +137,26 @@ export class ClaudeEventMapper {
     if (m.type === 'assistant' && m.parent_tool_use_id === null) {
       const r = this.current();
       const content = m.message.content;
+      // Claude Code's own message about a failed request (the plan's limit, no credit, signed
+      // out): never the host's words, so it isn't said or shown as Claude's line.
+      if (m.error) {
+        const text = content
+          .filter((b) => b.type === 'text')
+          .map((b) => (b as { text: string }).text)
+          .join(' ');
+        r.emit({
+          type: 'error',
+          kind:
+            m.error === 'rate_limit' || m.error === 'overloaded'
+              ? 'rate'
+              : m.error === 'server_error'
+                ? 'server'
+                : 'refused',
+          retryable: false,
+          message: `${m.error}: ${text}`.slice(0, 400),
+        });
+        return;
+      }
       r.emit({
         type: 'message',
         blocks: content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text),

@@ -796,16 +796,23 @@ export class AppChannel implements Channel {
     }
     this.stopSpeaking();
     // A choice or confirmation it moves past is closed on every screen (Codex review, #58).
-    if (this.pending && this.pending.ask.kind !== 'rate')
+    if (this.pending && this.pending.ask.kind !== 'rate') {
+      this.closedAsk = this.pending.ask.id;
       this.send({ type: 'answered', id: this.pending.ask.id, text: 'Skipped' });
+    }
     this.userTurn(NEXT_LINE);
     return { ok: true };
   }
+
+  /** The card Next already closed as Skipped, so it isn't closed a second time. */
+  private closedAsk: string | undefined;
 
   answer(a: Answer): void {
     if (this.pending?.ask.id !== a.id) {
       // A change to the rating already given (the After card stays up): it replaces it.
       if (a.kind === 'rate' && this.rated?.id === a.id) this.rated.onChange?.(rating(a));
+      // A click on a card whose question has moved on: take the card down, so it isn't stuck.
+      else if (a.kind !== 'rate') this.send({ type: 'answered', id: a.id, text: '' });
       return;
     }
     const p = this.pending;
@@ -1590,6 +1597,9 @@ export class AppChannel implements Channel {
     if ('skipped' in r) return { ok: false, error: SKIPPED };
     if ('said' in r) {
       const pick = matchOption(r.said, options);
+      // Said something else: the card comes down, like one that was moved past. Left up it could
+      // never be answered (its ask is gone), and a click on it locked every button on "Sending…".
+      if (!pick && this.closedAsk !== id) this.send({ type: 'answered', id, text: '' });
       if (!pick)
         return {
           ok: false,
@@ -1617,8 +1627,10 @@ export class AppChannel implements Channel {
     if ('said' in r) {
       const yes = readsAsAgreement(r.said);
       const no = /\b(no|nope|not yet|wait|change)\b/i.test(r.said);
-      if (!yes && !no)
+      if (!yes && !no) {
+        if (this.closedAsk !== id) this.send({ type: 'answered', id, text: '' });
         return { ok: false, error: `no clear yes or no; the person said: "${r.said}"` };
+      }
       this.send({ type: 'answered', id, text: yes ? 'Confirmed' : 'Not confirmed' });
       return { ok: true, via: 'voice', confirmed: yes };
     }
@@ -1637,7 +1649,8 @@ export class AppChannel implements Channel {
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 120_000)),
     ]);
     this.pending = undefined;
-    if (!(r && 'kind' in r && r.kind === 'rate')) return null;
+    // Skip sends a score of 0: no rating.
+    if (!(r && 'kind' in r && r.kind === 'rate') || r.score < 1) return null;
     this.rated = { id, ...(onChange && { onChange }) };
     return rating(r);
   }

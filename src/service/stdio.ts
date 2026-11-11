@@ -197,6 +197,17 @@ const service = new InLoopService({
   // Shared loops (ADR-091): only while the beta is on in Settings; otherwise nothing runs.
   service.startSharing();
   void phone.start().catch((err: Error) => console.error(`[phone] ${err.message}`));
+  // Builds the last run left unfinished (quit or crashed mid-build) pick up again, once the app
+  // has settled. Not under a test harness's throwaway home unless asked.
+  if (process.env.INLOOP_RESUME_BUILDS !== '0')
+    setTimeout(() => {
+      void service
+        .resumeBuilds()
+        .then(
+          (names) => names.length && log(`[build] resumed after a restart: ${names.join(', ')}`),
+        )
+        .catch((err: Error) => console.error(`[build] resume: ${err.message}`));
+    }, 8000);
 }
 
 // Load Claude's natural voice in the background (downloads once), so the first meeting has it.

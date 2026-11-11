@@ -82,7 +82,12 @@ cp "$CACHE/node-v$NODE_VERSION-darwin-$ARCH/bin/node" "$RES/node/node"
 echo "== shell ($SWIFT_ARCH)"
 (cd mac && swift build -c release --arch "$SWIFT_ARCH" >/dev/null)
 cp "$(cd mac && swift build -c release --arch "$SWIFT_ARCH" --show-bin-path)/InLoop" "$APP/Contents/MacOS/InLoop"
-sed -e "s|<string>0.1.0</string>|<string>$VERSION</string>|" mac/Info.plist > "$APP/Contents/Info.plist"
+# The build number is the count of commits, so every build handed out can be told apart
+# ("0.1.0 (412)" in Settings › About and at the top of the log).
+BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+sed -e "s|<string>0.1.0</string>|<string>$VERSION</string>|" \
+  -e "s|<key>CFBundleVersion</key><string>1</string>|<key>CFBundleVersion</key><string>$BUILD</string>|" \
+  mac/Info.plist > "$APP/Contents/Info.plist"
 cp mac/packaging/AppIcon.icns "$RES/AppIcon.icns"
 cp mac/Sources/SpeexDSP/COPYING "$RES/SpeexDSP-COPYING"
 cp LICENSE "$RES/LICENSE"
@@ -120,3 +125,8 @@ fi
 
 du -sh "$APP" "$DMG"
 echo "$DMG"
+if [ -z "$NOTARY" ] && [ "$ID" != "-" ]; then
+  echo ""
+  echo "WARNING: not notarized. On anyone else's Mac, macOS will refuse to open this build."
+  echo "         For a build to hand out: scripts/package-mac.sh $ARCH --notarize <profile>"
+fi

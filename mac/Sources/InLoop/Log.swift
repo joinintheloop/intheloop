@@ -29,6 +29,16 @@ enum Log {
     return f
   }()
 
+  /// At launch: a log past 5 MB becomes shell.log.1 (one old file is kept), so it can't grow
+  /// without end on a Mac that runs the app for months. Called before the first write.
+  static func rotate() {
+    let fm = FileManager.default
+    guard let size = (try? fm.attributesOfItem(atPath: url.path))?[.size] as? Int, size > 5_000_000 else { return }
+    let old = url.appendingPathExtension("1")
+    try? fm.removeItem(at: old)
+    try? fm.moveItem(at: url, to: old)
+  }
+
   static func write(_ msg: String) {
     let line = "\(time.string(from: Date())) \(msg)\n"
     lock.lock()

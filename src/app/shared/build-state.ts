@@ -34,7 +34,9 @@ export const NO_BUILD: BuildState = { phase: 'unknown', lines: [] };
  */
 export function onBuildEvent(s: BuildState, e: BuildEvent, project: string): BuildState {
   if (e.project !== project) return s;
-  const lines = e.text ? [...s.lines, e.text] : s.lines;
+  // The list is what's done so far: "Working through the plan…" as a build starts isn't that
+  // (it showed ticked on the end screen), and the heading already says it.
+  const lines = e.text && e.status !== 'started' ? [...s.lines, e.text] : s.lines;
   switch (e.status) {
     case 'started':
       return { phase: 'building', lines };

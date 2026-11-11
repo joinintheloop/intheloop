@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { basename, join } from 'node:path';
 import { REQUEST_ID } from '../app/shared/chat.js';
+import { friendlyError } from '../app/shared/errors.js';
 import {
   type Answer,
   type BrainView,
@@ -165,6 +166,7 @@ import { listWork } from '../core/work/list.js';
 import type { WorkKind } from '../core/work/render.js';
 import { meetingRecords } from '../phone/snapshots.js';
 import { AppChannel, prepareLine } from './app-channel.js';
+import { BuildLedger } from './build-ledger.js';
 import { buildNotice, elsewhereNotice, jobsNotice, NudgeLedger, reminderPlan } from './notices.js';
 
 /**
@@ -303,8 +305,13 @@ export class InLoopService {
       current?: string;
     }
   >();
-  /** A build that stopped or paused, by project, until the next one starts (build-state.ts). */
-  private lastBuild = new Map<string, { status: 'failed' | 'paused'; text: string }>();
+  /** Where each loop's build stands, on disk so it survives a quit (build-ledger.ts). */
+  private ledger: { home: string; builds: BuildLedger } | undefined;
+  private get builds(): BuildLedger {
+    const home = inloopHome();
+    if (this.ledger?.home !== home) this.ledger = { home, builds: new BuildLedger(home) };
+    return this.ledger.builds;
+  }
 
   constructor(private opts: ServiceOptions) {
     const model = opts.noSpeech ? undefined : findWhisperModel(loadConfig().voice.whisperModel);
@@ -650,6 +657,14 @@ export class InLoopService {
           ...(description && { description }),
           ...(length !== undefined && { lengthMinutes: length }),
           ...(frequency && { frequency }),
+        }).catch((e: Error) => {
+          // A new Mac has no git until Apple's command line tools are installed; say that, not
+          // "xcrun: error: invalid active developer path".
+          if (/xcrun|xcode-select|developer path|spawn git ENOENT/i.test(e.message))
+            throw new Error(
+              'This Mac needs a free tool from Apple before a loop can start. Use Install at the top of Home.',
+            );
+          throw e;
         });
         this.kickVisual(n);
         return this.summary(n);
@@ -956,14 +971,20 @@ export class InLoopService {
         const preview = new AbortController();
         this.previewSpeech = preview;
         // A voice that can't load is previewed with the Mac voice, as a meeting would speak.
-        if (isNaturalVoice(id)) await warmKokoro().catch(() => undefined);
+        // It says so (`fellBack`), so nobody picks "Heart" on the strength of the Mac voice.
+        let fellBack = false;
+        if (isNaturalVoice(id))
+          await warmKokoro().catch(() => {
+            fellBack = true;
+          });
         if (preview.signal.aborted) return undefined;
         const config = loadConfig();
         const tts = this.speechFor({ ...config, voice: { ...config.voice, claude: id } });
-        return tts.speak(
+        await tts.speak(
           'Hi, I’m Claude. Between meetings I’ll get the work done, and when we meet I’ll show you what changed.',
           preview.signal,
         );
+        return { fellBack };
       }
       case 'meeting:start': {
         // (project, booking?, options?), or (project, options) when there's no booking.
@@ -1504,7 +1525,7 @@ export class InLoopService {
       ...(started && {
         startedFrom: { repo: started.repo, ...(started.name && { name: started.name }) },
       }),
-      ...(!now && this.lastBuild.has(name) && { lastBuild: this.lastBuild.get(name) }),
+      ...(!now && this.builds.last(name) && { lastBuild: this.builds.last(name) }),
       ...(now?.kind === 'building' && {
         progress: {
           done: now.done,
@@ -1774,9 +1795,14 @@ export class InLoopService {
   /** Changes `~/InTheLoop/config.json` in place, keeping whatever else is in it. */
   private writeConfig(change: (raw: Record<string, Record<string, unknown> | undefined>) => void) {
     const file = join(inloopHome(), 'config.json');
+    // loadConfig first: it sets a damaged file aside, so this never throws on one.
+    loadConfig();
     const raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     change(raw);
-    writeFileSync(file, `${JSON.stringify(raw, null, 2)}\n`);
+    // Whole file or nothing (a rename): a write cut off halfway left a file nothing could read.
+    const tmp = `${file}.tmp`;
+    writeFileSync(tmp, `${JSON.stringify(raw, null, 2)}\n`);
+    renameSync(tmp, file);
   }
 
   private usageEvent(estUsd?: number): UiEvent {
@@ -1795,7 +1821,9 @@ export class InLoopService {
 
   private async audio(wav: unknown, target: string | undefined): Promise<string> {
     if (!this.stt)
-      throw new Error('Speech recognition is not set up. Run `inloop doctor --install`.');
+      throw new Error(
+        'Claude can’t hear you on this Mac yet. Allow Speech Recognition for In the Loop in System Settings, under Privacy & Security, or type instead.',
+      );
     if (!(wav instanceof ArrayBuffer) || wav.byteLength > MAX_AUDIO_BYTES)
       throw new Error('audio too long');
     // One transcription at a time: each one runs whisper.cpp.
@@ -1891,6 +1919,8 @@ export class InLoopService {
     const shared = this.sharedActive(name);
     const meetingId = timeId('mtg');
     let sharedNotes: string[] = [];
+    // This meeting paused the loop's build, so the build is owed again if the meeting fails.
+    let pausedBuild = false;
     let catchUpScript: Awaited<ReturnType<SharedLoops['catchUp']>> | undefined;
     try {
       if (opts.kind === 'catch-up') {
@@ -1907,6 +1937,7 @@ export class InLoopService {
       // to meet now). Other projects keep building.
       await this.pauseBuild(name);
       mark('build paused');
+      pausedBuild = this.builds.get(name)?.state === 'paused';
       // With this Mac's own build paused, so a pull never lands under it.
       if (shared) {
         sharedNotes = await this.sharing()
@@ -1928,6 +1959,8 @@ export class InLoopService {
       this.busy = false;
       this.meetingLog = undefined;
       await this.preview?.stop();
+      // Nor leave the build it paused for this meeting stopped for good.
+      if (pausedBuild) this.buildInBackground(name, openProject(name), loadConfig());
       throw err;
     }
     // Speech is always available, so a line can be played on request with the voice off.
@@ -2054,8 +2087,17 @@ export class InLoopService {
           ...(bookingId && { bookingId }),
           sayPreparedOpening: true,
         });
-        meetingRun = { runId: m.runId, meetingId: m.meetingId };
-        emit({ type: 'meeting-ended', meetingId: m.meetingId, endedIn: m.endedIn });
+        // The host stopped answering: say so, instead of "That's a wrap" and a build that would
+        // hit the same wall. What was said is kept, and builds when Claude is reachable again.
+        // It still goes out as the meeting's end, so every screen (a phone over Connect too)
+        // closes the meeting; `failed` is what the Mac's stage shows instead of the wrap-up.
+        if (!m.hostFailed) meetingRun = { runId: m.runId, meetingId: m.meetingId };
+        emit({
+          type: 'meeting-ended',
+          meetingId: m.meetingId,
+          endedIn: m.endedIn,
+          ...(m.hostFailed && { failed: m.hostFailed }),
+        });
       } catch (err) {
         emit({ type: 'error', message: (err as Error).message });
       } finally {
@@ -2088,6 +2130,8 @@ export class InLoopService {
             }));
         if (meetingRun && mayBuild)
           this.buildInBackground(name, store, config, meetingRun.runId, meetingRun.meetingId);
+        // The meeting didn't end as one (it failed): the build it paused carries on.
+        else if (pausedBuild && mayBuild) this.buildInBackground(name, store, config);
         else emit({ type: 'projects-changed' });
       } catch (err) {
         emit({ type: 'error', message: (err as Error).message });
@@ -2122,7 +2166,7 @@ export class InLoopService {
       current: undefined as string | undefined,
     };
     this.jobs.set(project, job);
-    this.lastBuild.delete(project);
+    this.builds.set(project, 'building');
     emit({ type: 'projects-changed' });
     const done = (async () => {
       // A shared loop (ADR-091): pull first, and build only if this Mac holds the builder. The
@@ -2135,6 +2179,8 @@ export class InLoopService {
           .catch(() => false))
       ) {
         if (this.jobs.get(project) === job) this.jobs.delete(project);
+        // Another Mac holds the builder: nothing is owed here.
+        this.builds.set(project, 'done');
         emit({ type: 'projects-changed' });
         return;
       }
@@ -2189,10 +2235,12 @@ export class InLoopService {
           // not committed with it; the task picks up again next build.
           await discardChanges(store.dir, COMMIT_PATHS).catch(() => undefined);
           const text = `Paused for your meeting after ${b.state.commits.length} change${b.state.commits.length === 1 ? '' : 's'}. It picks up again afterwards.`;
-          this.lastBuild.set(project, { status: 'paused', text });
+          this.builds.set(project, 'paused', text);
           emit({ type: 'build', project, status: 'paused', text });
           return;
         }
+        // The building itself is over; what follows (pictures, the meeting plan) isn't owed again.
+        this.builds.set(project, 'done');
         await this.warmShots(store, abort.signal).catch((err) =>
           console.warn(`[shots] ${(err as Error).message}`),
         );
@@ -2212,26 +2260,31 @@ export class InLoopService {
           console.warn(`[prep] using the fixed script: ${prep.errors.join('; ')}`);
         const n = b.state.commits.length;
         const q = b.state.questions.length;
-        const status = b.outcome.isError ? 'failed' : 'done';
+        // Reaching the turn or spend limit with work to show is how a long build normally ends
+        // (it's told to work until its budget runs low): that's ready, with more to do next time.
+        const atLimit =
+          b.outcome.subtype === 'error_max_turns' || b.outcome.subtype === 'error_max_budget_usd';
+        const status = b.outcome.isError && !(atLimit && n > 0) ? 'failed' : 'done';
         const notice = await this.buildNotice(project, status, n, q).catch(() => undefined);
         // "Claude is ready" only for a build that finished (Codex 24).
         const text =
           status === 'done'
             ? `Claude is ready: ${n} change${n === 1 ? '' : 's'} to show${q ? `, ${q} question${q === 1 ? '' : 's'} for you` : ''}. You can meet before the booked time.`
-            : `The build stopped after ${n} change${n === 1 ? '' : 's'}.`;
-        if (status === 'failed') this.lastBuild.set(project, { status, text });
+            : stoppedText(b.outcome.errors.join(' '), n);
+        if (status === 'failed') this.builds.set(project, 'failed', text);
         emit({ type: 'build', project, status, text, ...(notice && { notice }) });
         // The work has taken shape (a logo, a clearer goal): the picture may follow it.
         this.kickVisual(project);
         emit(this.usageEvent());
       } catch (err) {
         const notice = await this.buildNotice(project, 'failed', 0, 0).catch(() => undefined);
-        this.lastBuild.set(project, { status: 'failed', text: (err as Error).message });
+        const text = stoppedText((err as Error).message, 0);
+        this.builds.set(project, 'failed', text);
         emit({
           type: 'build',
           project,
           status: 'failed',
-          text: (err as Error).message,
+          text,
           ...(notice && { notice }),
         });
       } finally {
@@ -2243,6 +2296,46 @@ export class InLoopService {
       }
     })();
     job.finished = done;
+  }
+
+  /**
+   * At launch: builds the last run left unfinished (the app was quit or crashed mid-build, or
+   * right after a meeting) start again, one at a time. A build that finished its step, or stopped
+   * early and said so, isn't restarted: that one waits for Try again or the next meeting.
+   */
+  async resumeBuilds(): Promise<string[]> {
+    const resumed: string[] = [];
+    let waiting = false;
+    for (const name of this.builds.interrupted()) {
+      try {
+        if (this.jobs.has(name)) continue;
+        // A meeting is starting or running: these wait, and are looked at again after it.
+        if (this.busy || this.channel) {
+          waiting = true;
+          continue;
+        }
+        const store = openProject(name);
+        // Cut off mid-task: drop the half-done change, and any task marked done but not committed
+        // with it, as pausing does. Otherwise a crash between the two left nothing "open".
+        if (this.builds.get(name)?.state === 'building')
+          await discardChanges(store.dir, COMMIT_PATHS).catch(() => undefined);
+        const open = allTasks(store.readPlan()).some(
+          (t) => t.status === 'todo' || t.status === 'doing',
+        );
+        if (!open || !store.lastHeldMeeting()) {
+          this.builds.set(name, 'done');
+          continue;
+        }
+        this.buildInBackground(name, store, loadConfig());
+        resumed.push(name);
+        await this.jobs.get(name)?.finished;
+      } catch {
+        // The loop is gone, or unreadable: nothing to resume.
+        this.builds.set(name, 'done');
+      }
+    }
+    if (waiting) setTimeout(() => void this.resumeBuilds().catch(() => undefined), 60_000).unref();
+    return resumed;
   }
 
   /** The notification a finished build earns, within the nudge limit (notices.ts). */
@@ -2620,4 +2713,15 @@ function visualChange(v: unknown): VisualChange {
     default:
       throw new Error('Unknown change to the picture.');
   }
+}
+
+/** Why a build stopped early, in a line a person can act on. */
+function stoppedText(raw: string, changes: number): string {
+  const after = `after ${changes} change${changes === 1 ? '' : 's'}`;
+  const why = friendlyError(raw);
+  if (why.kind === 'limit')
+    return `Claude reached its usage limit and stopped ${after}. Try again in a little while.`;
+  if (why.kind === 'sign-in' || why.kind === 'offline')
+    return `${why.line} The build stopped ${after}.`;
+  return `The build stopped ${after}.`;
 }

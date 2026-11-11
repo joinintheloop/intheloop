@@ -194,8 +194,8 @@ export async function prepareMeeting(
         ? `The last meeting ended ${since < 2 ? 'a moment' : `${since} minutes`} ago, so there's been no time to build anything new. Say so in a few words and pick up where you left off: ask where they want to start.`
         : prepStatus === 'nothing_new'
           ? mode === 'coach'
-            ? 'Nothing new was prepared since last time, probably because the app wasn’t running. Say so in a few words, then ask how their week went: in coaching, their work is the meeting.'
-            : 'Nothing new was built since last time, probably because the app wasn’t running. Offer to reschedule, or switch to a quick check-in.'
+            ? 'Nothing new was prepared since last time. Say so in a few words, then ask how their week went: in coaching, their work is the meeting.'
+            : 'Nothing new was built since last time (don’t guess at why). Say so plainly and offer to reschedule, or switch to a quick check-in.'
           : OPENING_SAY[mode](built.length),
     // Coaching listens before it shows (ADR-042), so its opening is only the agenda. Something has to
     // be on stage before the meeting can leave the opening, and a list of what was made is a show.

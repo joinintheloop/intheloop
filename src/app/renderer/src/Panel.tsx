@@ -347,6 +347,8 @@ export function StageNav(props: {
   onBack: () => void;
   /** Past the last section: the pill finishes the meeting instead of a dead "End of agenda". */
   onFinish: () => void;
+  /** What the finishing pill says (it wraps up first, then leaves). */
+  finishLabel?: string;
   /** Claude is talking or writing: the pill leads with a way to stop it. */
   onStop?: () => void;
   hint: boolean;
@@ -424,7 +426,7 @@ export function StageNav(props: {
                 if (finishArmed(endSince.current, Date.now())) props.onFinish();
               }}
             >
-              <span className="nav-next-label">Finish meeting</span>
+              <span className="nav-next-label">{props.finishLabel ?? 'Finish meeting'}</span>
             </button>
           )}
         </div>

@@ -82,6 +82,30 @@ describe('reading instead of listening', () => {
     expect(events).toContainEqual({ type: 'answered', id: asked.ask.id, text: 'Skipped' });
   });
 
+  it('takes a card down when it was answered in other words, and a late click never sticks', async () => {
+    const events: UiEvent[] = [];
+    const ch = new AppChannel((e) => events.push(e), preview, undefined);
+    const choice = ch.choose('Logo?', [
+      { id: 'A', label: 'Instagram logo', detail: '' },
+      { id: 'B', label: 'Drawn emblem', detail: '' },
+    ]);
+    const asked = events.findLast((e) => e.type === 'ask') as { ask: { id: string } };
+    ch.userTurn('hmm, can we talk about the colours first');
+    expect(await choice).toMatchObject({ ok: false });
+    expect(events).toContainEqual({ type: 'answered', id: asked.ask.id, text: '' });
+    // A click that still arrives for it (the card was on screen a moment longer) closes it again
+    // instead of being dropped with the buttons locked.
+    events.length = 0;
+    ch.answer({ id: asked.ask.id, kind: 'choice', optionId: 'A' });
+    expect(events).toContainEqual({ type: 'answered', id: asked.ask.id, text: '' });
+
+    const confirm = ch.confirm('Ship the warm palette?');
+    const asked2 = events.findLast((e) => e.type === 'ask') as { ask: { id: string } };
+    ch.userTurn('what about the footer');
+    expect(await confirm).toMatchObject({ ok: false });
+    expect(events).toContainEqual({ type: 'answered', id: asked2.ask.id, text: '' });
+  });
+
   it('tags a stage item with the plan segment it came from', async () => {
     const events: UiEvent[] = [];
     const ch = new AppChannel((e) => events.push(e), preview, undefined);

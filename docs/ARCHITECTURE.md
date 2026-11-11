@@ -400,6 +400,15 @@ Layered, and every layer is one the SDK always runs:
 
 `canUseTool` isn't used: it never runs for pre-approved tools, and never at all in `dontAsk` mode.
 
+## When something goes wrong (ADR-109)
+One rule: a failure reaches the person as one plain line with a next step, and work that was cut off picks up again.
+- **Builds survive a restart.** `src/service/build-ledger.ts` keeps each loop's build in `~/InTheLoop/.builds.json`: building, paused, failed (with why) or done. At launch `Service.resumeBuilds()` restarts the ones left at building or paused, one at a time; a failed one shows "Build stopped" and Try again on Home's hero (`home-logic.ts`), and a finished step is never restarted. A meeting that fails to start restarts the build it paused.
+- **The host failing ends the meeting, in words.** Claude Code's own error message (an assistant message with `error`) is mapped to a host `error` event (`providers/claude.ts`), never said. `runMeeting` returns `hostFailed`, and the service sends the window's `error` event, which the stage shows as "The meeting stopped" with Try again. The Mac shell stops the mic and Claude's voice on that event.
+- **Cards always come down.** An ask that ends without a pick, or a click for an ask that has moved on, sends `answered` with no text (`app-channel.ts`).
+- **What a meeting needs is checked before it starts.** `claudeBlock()` (`account-ready.ts`) says whether Claude Code is installed, a key or login is chosen, and the login looks signed in; the Connect step, onboarding's last step and the pre-join all use it. `createProject` removes the folder if anything after `mkdir` fails.
+- **The settings file can't stop the app.** `loadConfig` sets an unreadable `config.json` aside (`config.json.broken-<time>`) and uses the defaults; writes go through a rename.
+- **The shell.** ⌘Q in a meeting or under a build asks first; closing the window on a meeting leaves it; the Mac is kept from idle sleep while building; an account change made mid-build is applied when it ends; one copy of the app per home; `shell.log` holds lengths, not words, and rotates at 5 MB.
+
 ## State ownership
 - **ProjectStore** is the only writer of `plan.md`, `feedback.md`, `questions.md`, `decisions.md`, `sessions.json`, `memory.md`, `preferences.json`, `loop.md`, `standard.md`, `charter.md` and the `mode`, `role`, `step` and `involve` in `project.json`. Agents change them through typed tool operations. Writes are atomic and synchronous, and plan changes can carry an expected revision.
 - **One builder per project:** an in-process queue plus a pid lock file across processes. Live edits and the between-meetings build never overlap.

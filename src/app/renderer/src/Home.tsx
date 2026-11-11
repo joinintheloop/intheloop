@@ -278,15 +278,16 @@ export function Home({
         {needsTools && (
           <div className="lobby-banner" role="alert">
             <p className="lobby-banner-copy">
-              <strong>One more thing this Mac needs.</strong> In the Loop keeps a history of every
-              loop with git, which comes with Apple's free command line tools.
+              <strong>One thing before your first loop.</strong> In the Loop keeps a history of
+              everything Claude makes, using a free tool from Apple. Installing it takes a few
+              minutes, and macOS walks you through it.
             </p>
             <button
               type="button"
               className="primary"
               onClick={() => void api().app?.installTools()}
             >
-              Install command line tools
+              Install Apple's tool
             </button>
           </div>
         )}
@@ -302,6 +303,7 @@ export function Home({
             onCreated={onStart}
             onStartingPoint={openStartingPoint}
             {...(entries.join && { onJoinShared: openJoin })}
+            needsTools={needsTools}
           />
         )}
         {picked && (
@@ -400,6 +402,7 @@ export function Home({
             onStartingPoint={openStartingPoint}
             {...(entries.join && { onJoinShared: openJoin })}
             labelHidden
+            needsTools={needsTools}
           />
         </Sheet>
       )}
@@ -506,7 +509,11 @@ function NextUp({
           )}
           {hero.chip.text}
         </span>
-        <span className="nextup-when">{booked || hero.when || 'No meeting booked'}</span>
+        <span className="nextup-when">
+          {hero.missed && booked
+            ? `Missed ${formatWhen(p.nextMeeting!, { midSentence: true })}`
+            : booked || hero.when || 'No meeting booked'}
+        </span>
         {/* A new loop's role is picked in its first meeting; a chip before then reads as decided. */}
         {p.modeChip && p.status !== 'new' && (
           <span
@@ -578,6 +585,12 @@ function NextUp({
             Join anyway
           </button>
         )}
+        {/* The build stopped early: the same Try again the end screen has, where they'll see it. */}
+        {hero.retry && api().retryBuild && (
+          <button type="button" className="quiet" onClick={() => void api().retryBuild?.(p.name)}>
+            Try again
+          </button>
+        )}
         {onWork && (
           <button type="button" className="quiet" onClick={onWork}>
             See the work
@@ -594,7 +607,7 @@ function NextUp({
             Moodboard
           </button>
         )}
-        {p.nextMeetingId && !busy && p.status !== 'in-meeting' && (
+        {p.nextMeetingId && !busy && !hero.missed && p.status !== 'in-meeting' && (
           <button
             type="button"
             className="quiet"
@@ -625,9 +638,12 @@ function StartProject({
   onJoinShared,
   labelHidden,
   foot,
+  needsTools,
 }: {
   projects: ProjectSummary[];
   onCreated: (p: ProjectSummary) => void;
+  /** Apple's command line tools are missing, so a loop can't be made yet; the banner says how. */
+  needsTools?: boolean;
   onCancel?: () => void;
   /** Joins a loop someone shared (ADR-091); only while shared loops are on. */
   onJoinShared?: (() => void) | undefined;
@@ -926,13 +942,19 @@ function StartProject({
               type="submit"
               form={formId}
               className="join"
-              disabled={!request}
+              disabled={!request || needsTools}
               aria-busy={busy || undefined}
             >
               Start first meeting
             </button>
           </SheetActions>
         </div>
+        {needsTools && (
+          <p className="start-hint" role="status">
+            One thing first: this Mac needs a free tool from Apple. Use Install at the top of this
+            window, then come back here.
+          </p>
+        )}
         <ErrorNote error={error} fallback="Couldn't start the loop. Try again." />
         {foot}
       </div>
@@ -1008,7 +1030,9 @@ function FirstRun({
   onCreated,
   onStartingPoint,
   onJoinShared,
+  needsTools,
 }: {
+  needsTools?: boolean;
   projects: ProjectSummary[];
   onCreated: (p: ProjectSummary) => void;
   onStartingPoint?: (from?: StartingFrom) => void;
@@ -1019,8 +1043,8 @@ function FirstRun({
       <OpenO size={380} className="oo-field nextup-field" />
       <h1>What do you want to work on?</h1>
       <p className="nextup-story">
-        Say it in a sentence and your first meeting starts right away. Claude asks what it needs,
-        then gets going before you meet again.
+        Say it in a sentence and you're on your way into your first meeting. Claude asks what it
+        needs, then gets going before you meet again.
       </p>
       <StartProject
         projects={projects}
@@ -1028,6 +1052,7 @@ function FirstRun({
         onStartingPoint={onStartingPoint}
         onJoinShared={onJoinShared}
         labelHidden
+        needsTools={needsTools}
         foot={
           // Said once, where it matters: the first time, before anything is built (H7).
           <p className="nextup-foot">

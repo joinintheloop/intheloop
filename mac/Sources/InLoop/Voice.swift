@@ -431,7 +431,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
   // ── speaking ─────────────────────────────────────────────────────────────────────────────
 
   func speak(id: String, text: String, voiceOverride: String? = nil) {
-    Log.write("[voice] speak \(id): \(text.prefix(60))")
+    Log.write("[voice] speak \(id): \(text.count) characters")
     stopSpeaking()
     // Every callback below checks its generation: a stopped utterance's late callbacks (buffers
     // played out by player.stop(), the synthesizer finishing) must not touch the next one.

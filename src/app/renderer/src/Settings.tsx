@@ -1249,6 +1249,14 @@ function BetaPane() {
 
 /** About In the Loop: what it is and where things live, said once (H7). */
 function AboutApp() {
+  // Which build this is (for a bug report), and whether developer tools are shown.
+  const [about, setAbout] = useState<{ developer?: boolean; version?: string } | null>(null);
+  useEffect(() => {
+    void api()
+      .app?.checks()
+      .then(setAbout)
+      .catch(() => undefined);
+  }, []);
   return (
     <div className="about-app">
       <Wordmark height={34} className="about-wordmark" />
@@ -1262,9 +1270,12 @@ function AboutApp() {
         plain files in the InTheLoop folder in your home folder.
       </p>
       <TipsSwitch />
-      <p className="set-note">
-        For developers: the trace of every meeting and build is in Window › Trace (⌘⇧D).
-      </p>
+      {about?.version && <p className="set-note">Version {about.version}</p>}
+      {about?.developer && (
+        <p className="set-note">
+          For developers: the trace of every meeting and build is in Window › Trace (⌘⇧D).
+        </p>
+      )}
     </div>
   );
 }

@@ -90,6 +90,8 @@ export interface MeetingResult {
   tracePath: string;
   outcome: RunOutcome;
   endedIn: string;
+  /** The host stopped answering (a limit, signed out, its process died): why, in its words. */
+  hostFailed?: string;
   transcriptPath: string;
   commit?: string;
   liveEditRuns: string[];
@@ -317,6 +319,10 @@ export async function runMeeting(
     if (settleTimer) clearTimeout(settleTimer);
   };
   let stopped = false;
+  /** Why Claude, as host, stopped answering mid-meeting; said on the stage when it ends. */
+  let hostTrouble: string | undefined;
+  /** The meeting ended from our side (the person left, or it wrapped up), not the host's. */
+  let pumpEnded = false;
   const releaseIdle = () => {
     const waiters = idleWaiters;
     idleWaiters = [];
@@ -969,8 +975,17 @@ export async function runMeeting(
       case 'activity':
       case 'audio':
       case 'input-end':
+        markBusy();
+        return;
       case 'error':
         markBusy();
+        // Another host's failure hands over to Claude (runHost). Claude's own has nowhere to go:
+        // the meeting stops here and says why, rather than failing the same way every turn.
+        if (current.id === 'claude' && !hostTrouble) {
+          hostTrouble = e.message;
+          trace.emit('error', { message: e.message, where: 'host' });
+          inbox.close();
+        }
         return;
       case 'tool-result':
         markBusy();
@@ -1384,6 +1399,7 @@ export async function runMeeting(
       // Let live edits land and the host respond to them before closing the session.
       await drain();
     } finally {
+      pumpEnded = true;
       inbox.close();
     }
   })().catch((err: Error) => {
@@ -1393,6 +1409,10 @@ export async function runMeeting(
   });
 
   const outcome = await running;
+  // The host's process died under a meeting that was still going.
+  // (`died`: it threw after an earlier turn's good result, which `isError` alone doesn't show.)
+  if ((outcome.isError || outcome.died) && !pumpEnded && !hostTrouble)
+    hostTrouble = outcome.died ?? outcome.errors[0] ?? 'Claude stopped answering.';
   // The session is over (normally, or because it failed to start). Release anything the pump is
   // waiting on. If it's blocked on the person typing, don't wait for them.
   stopped = true;
@@ -1446,6 +1466,7 @@ export async function runMeeting(
     tracePath: trace.path,
     outcome,
     endedIn: state.phase,
+    ...(hostTrouble && { hostFailed: hostTrouble }),
     transcriptPath,
     ...(sha && { commit: sha }),
     liveEditRuns,

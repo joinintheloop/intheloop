@@ -51,6 +51,8 @@ export interface RunOutcome {
   sessionId?: string;
   deniedToolUseIds: string[];
   errors: string[];
+  /** The run threw after its last good result (the process died mid-session): why. */
+  died?: string;
 }
 
 export interface AgentRuntime {
@@ -127,6 +129,7 @@ export class ClaudeAgentRuntime implements AgentRuntime {
           sessionId: last.session_id,
           deniedToolUseIds: last.permission_denials.map((d) => d.tool_use_id),
           errors: last.subtype === 'success' ? [] : last.errors,
+          ...(thrown && !last.is_error && { died: thrown }),
         }
       : {
           subtype: 'error_exception',

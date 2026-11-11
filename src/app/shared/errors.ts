@@ -7,6 +7,7 @@
 export type ErrorKind =
   | 'offline'
   | 'sign-in'
+  | 'billing'
   | 'limit'
   | 'timeout'
   | 'permission'
@@ -24,7 +25,9 @@ export interface FriendlyError {
 
 const LINES: Record<Exclude<ErrorKind, 'said' | 'unknown'>, string> = {
   offline: "Couldn't reach the internet. Check your connection and try again.",
-  'sign-in': "Couldn't sign in to Claude. Check Claude account on the home screen.",
+  'sign-in': "Couldn't sign in to Claude. Check Settings › Claude account (⌘,).",
+  billing:
+    'Your Anthropic account is out of credit. Add some in the Anthropic Console, under Billing, then try again.',
   limit: 'Claude has reached its usage limit for now. Try again in a little while.',
   timeout: 'That took too long to answer. Try again.',
   permission: "In the Loop wasn't allowed to do that. Check Privacy & Security in System Settings.",
@@ -35,6 +38,8 @@ export const UNKNOWN_LINE = 'Something went wrong. Try again.';
 
 // Most specific first: a timed-out sign-in is a sign-in problem to fix, not a wait.
 const RULES: [Exclude<ErrorKind, 'said' | 'unknown'>, RegExp][] = [
+  // Before sign-in: a key with no credit is a valid key.
+  ['billing', /credit balance|billing[ _-]?error|purchase credits/i],
   [
     'sign-in',
     /\b(401|403)\b|unauthori[sz]ed|invalid[ _-]?(x-)?api[ _-]?key|authentication|not (signed|logged) in|log ?in again|credentials?/i,

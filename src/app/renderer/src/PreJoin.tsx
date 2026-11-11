@@ -15,6 +15,7 @@ import {
   useAudioDevices,
   useVoicePreview,
 } from './AudioControls';
+import { type ClaudeBlock, claudeBlock } from './account-ready';
 import {
   CAMERA_PROBLEM_TEXT,
   type CameraProblem,
@@ -57,6 +58,7 @@ export function PreJoin({
   loading = false,
   onJoin,
   onBack,
+  onConnect,
 }: {
   link: SessionLinkInfo;
   /** The meeting's details are still on their way; `link` holds only the project so far. */
@@ -64,7 +66,21 @@ export function PreJoin({
   /** `talk`: false joins without the mic, to listen or read and type (#25). */
   onJoin: (opts: { bookingId?: string; talk: boolean }) => void;
   onBack: () => void;
+  /** Opens Connect Claude, when this Mac can't reach Claude yet. */
+  onConnect?: () => void;
 }) {
+  // A meeting can't start without Claude connected; say so here, not as a failed meeting.
+  const [block, setBlock] = useState<ClaudeBlock | null>(null);
+  useEffect(() => {
+    const check = () =>
+      void window.inloop.account
+        ?.status()
+        .then((s) => setBlock(claudeBlock(s)))
+        .catch(() => undefined);
+    check();
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, []);
   const audio = useAudioDevices();
   const { devices } = audio;
   const [status, setStatus] = useState<AudioStatus | null>(null);
@@ -480,10 +496,29 @@ export function PreJoin({
             ))}
           </ol>
         )}
+        {block && onConnect && (
+          <p className="audio-line warn" role="status">
+            Claude isn’t connected on this Mac yet, so the meeting can’t start.
+          </p>
+        )}
         <div className="prejoin-actions">
+          {block && onConnect && (
+            <button
+              type="button"
+              className="join"
+              onClick={() => {
+                voicePreview.stop();
+                void media.preview(false);
+                onConnect();
+              }}
+            >
+              Connect Claude
+            </button>
+          )}
           <button
             type="button"
             className="join"
+            hidden={Boolean(block && onConnect)}
             data-tip-anchor="join"
             disabled={loading}
             onClick={() => {

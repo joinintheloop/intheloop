@@ -759,7 +759,8 @@ export type UiEvent =
    * shell takes a short reply ("yes", "hello") as a turn rather than a blip (ADR-102).
    */
   | { type: 'presence'; presence: Presence; question?: boolean }
-  | { type: 'note'; text: string }
+  /** `show`: also said on the stage for a moment (the chat is usually closed in a voice meeting). */
+  | { type: 'note'; text: string; show?: boolean }
   | {
       type: 'usage';
       fiveHour?: number;
@@ -767,7 +768,8 @@ export type UiEvent =
       billing: 'subscription' | 'api';
       estUsd?: number;
     }
-  | { type: 'meeting-ended'; meetingId: string; endedIn: string }
+  /** `failed`: the host stopped answering, so the meeting ended early; why, to say on the stage. */
+  | { type: 'meeting-ended'; meetingId: string; endedIn: string; failed?: string }
   | {
       type: 'build';
       status: 'started' | 'progress' | 'done' | 'failed' | 'paused';
@@ -1152,7 +1154,8 @@ export interface InLoopApi {
     >,
   ): Promise<VoiceSettings>;
   /** Plays a short sample in one of Claude's voices (waits for a natural voice to load). */
-  previewClaudeVoice(id: ClaudeVoiceId): Promise<void>;
+  /** `fellBack`: the natural voice couldn't load (offline, say), so the Mac voice spoke. */
+  previewClaudeVoice(id: ClaudeVoiceId): Promise<{ fellBack?: boolean } | undefined>;
   /**
    * `bookingId`: the booked meeting this is (from a calendar link); default whichever is due.
    * `talk`: false joins without the mic, so a shell that captures audio doesn't start it.
@@ -1272,7 +1275,8 @@ export interface InLoopApi {
   hosts?: HostsApi;
   /** Present in the native app: what this Mac still needs (git comes with Apple's tools). */
   app?: {
-    checks(): Promise<{ git: boolean }>;
+    /** `developer`: developer tools (the trace viewer) are shown. `version`: e.g. "0.1.0 (412)". */
+    checks(): Promise<{ git: boolean; developer?: boolean; version?: string }>;
     installTools(): Promise<void>;
     /** The background service's state, for a window that loads after it changed. */
     serviceState?(): Promise<{ state: ServiceState; detail?: string }>;

@@ -248,7 +248,8 @@ export function App() {
   // The Mac app needs a way to reach Claude before anything else works (ADR-002).
   useEffect(() => {
     void api.account?.status().then((s) => {
-      if (s.mode === 'none' && viewRef.current.kind === 'lobby') {
+      // No way to reach Claude, or Claude Code itself is gone: nothing works until that's fixed.
+      if ((s.mode === 'none' || !s.claudeCode) && viewRef.current.kind === 'lobby') {
         setView({ kind: 'onboarding', start: 'account' });
       }
     });
@@ -381,6 +382,7 @@ export function App() {
             })
           }
           onBack={() => setView({ kind: 'lobby' })}
+          onConnect={() => setView({ kind: 'onboarding', start: 'account' })}
         />
       )}
       {inRoom && (
@@ -557,6 +559,8 @@ function Meeting(props: {
     return () => clearInterval(t);
   }, []);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const askIdRef = useRef<string | null>(null);
+  askIdRef.current = ask?.id ?? null;
   const [decided, setDecided] = useState<string>('');
   const [presence, setPresenceState] = useState<Presence>('thinking');
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -774,6 +778,8 @@ function Meeting(props: {
           break;
         case 'note':
           setLines((l) => [...l, { who: 'note', text: e.text.replace(/^\[builder\]\s*/, '') }]);
+          // Something the person has to know now (their words weren't heard): on the stage too.
+          if (e.show) setToast({ id: `note-${Date.now()}`, text: e.text, ms: 8000 });
           break;
         case 'plan':
           setPlan(e);
@@ -913,6 +919,8 @@ function Meeting(props: {
           askSegment.current = currentRef.current;
           break;
         case 'answered':
+          // Only the question on screen: a late click on an older card mustn't take a newer one down.
+          if (askIdRef.current && askIdRef.current !== e.id) break;
           if (e.text) announce(e.text);
           setAsk(null);
           setDecided(e.text);
@@ -943,8 +951,17 @@ function Meeting(props: {
           setUsage(e);
           break;
         case 'meeting-ended':
-          announce('The meeting has ended.');
           setAsk(null);
+          // The host stopped answering: the stage says so, with Try again, not "That's a wrap".
+          if (e.failed) {
+            setPresence('idle');
+            setFailure({
+              title: 'The meeting stopped',
+              message: `${errorLine(e.failed)} What you said so far is saved.`,
+            });
+            break;
+          }
+          announce('The meeting has ended.');
           props.onEnded();
           break;
         case 'build':
@@ -962,7 +979,9 @@ function Meeting(props: {
             setPresence('idle');
             setFailure({
               title: startedRef.current ? 'The meeting stopped' : "Couldn't start the meeting",
-              message: errorLine(e.message),
+              message: startedRef.current
+                ? `${errorLine(e.message)} What you said so far is saved.`
+                : errorLine(e.message),
             });
           }
           break;
@@ -1419,6 +1438,19 @@ function Meeting(props: {
       setLeaving(false);
       setLines((l) => [...l, { who: 'note', text: errorLine(err, "Couldn't leave. Try again.") }]);
     });
+  };
+
+  // "Finish meeting" at the end of the agenda. With nothing booked yet it asks Claude to wrap up
+  // (the recap, and the next meeting), since leaving outright skipped both; pressed again, or
+  // once a meeting is booked, it leaves. Leave in the control bar always leaves at once.
+  const [wrapAsked, setWrapAsked] = useState(false);
+  const finish = () => {
+    if (booked || wrapAsked) {
+      leave();
+      return;
+    }
+    setWrapAsked(true);
+    sendText('Let’s wrap up: a quick recap, and book the next meeting.');
   };
 
   /** Someone who joined without the mic turns it on (asks macOS the first time). */
@@ -1929,7 +1961,18 @@ function Meeting(props: {
           build={build}
           onRetry={api.retryBuild ? retryBuild : undefined}
           retrying={retryingBuild}
-          booked={booked && <Booked project={project.name} booking={booked} />}
+          booked={
+            booked ? (
+              <Booked project={project.name} booking={booked} />
+            ) : (
+              // Left before a time was agreed: say so, so "until your next meeting" isn't a puzzle.
+              !project.nextMeeting && (
+                <p className="after-note">
+                  No next meeting is booked yet. Meet again from Home whenever you like.
+                </p>
+              )
+            )
+          }
           onDone={props.onDone}
         />
       </div>
@@ -2145,7 +2188,8 @@ function Meeting(props: {
               slide={deckSlide}
               onNext={() => goStep('next')}
               onBack={() => goStep('back')}
-              onFinish={leave}
+              onFinish={finish}
+              finishLabel={wrapAsked && !booked ? 'Leave meeting' : 'Finish meeting'}
               {...(stoppable && { onStop: () => void api.stopSpeaking() })}
               deciding={ask?.kind === 'choice'}
               hint={hintShown}
@@ -3246,6 +3290,15 @@ function AskCard({
         >
           {answering ? 'Sending…' : 'Send'}
         </button>
+        {/* Optional: a score of 0 is no rating, and the end screen comes straight away. */}
+        <button
+          type="button"
+          className="quiet"
+          disabled={answering}
+          onClick={() => onAnswer({ id: ask.id, kind: 'rate', score: 0, note: '' })}
+        >
+          Skip
+        </button>
       </div>
       {error && (
         <p className="ask-hint error" role="alert">
@@ -3310,7 +3363,7 @@ function AfterView({
         </p>
         <p className="after-note">{v.detail}</p>
         {build.phase === 'failed' && build.reason && (
-          <p className="after-note after-reason">{build.reason}</p>
+          <p className="after-note after-reason">{errorLine(build.reason)}</p>
         )}
         {v.retry && onRetry && (
           <div className="after-actions">

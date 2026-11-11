@@ -102,6 +102,23 @@ export async function createProject(
     if (parent.info().parent) throw new Error('a sub-project can’t have sub-projects of its own');
   }
   mkdirSync(dir, { recursive: true });
+  // From here on a failure (no git on a new Mac, a full disk) takes the folder away again: a
+  // half-made loop would show on Home with no history, and block the same name on a retry.
+  try {
+    return await fill(dir, name, home, loopId, opts);
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+
+async function fill(
+  dir: string,
+  name: string,
+  home: string,
+  loopId: string,
+  opts: CreateProjectOptions,
+): Promise<ProjectStore> {
   cpSync(TEMPLATE, dir, { recursive: true });
   // npm strips .gitignore from published packages, so the template ships it without the dot.
   renameSync(join(dir, 'gitignore'), join(dir, '.gitignore'));
@@ -136,15 +153,7 @@ export async function createProject(
   mkdirSync(join(dir, 'transcripts'), { recursive: true });
   mkdirSync(join(dir, 'meetings'), { recursive: true });
 
-  if (opts.seed) {
-    try {
-      await opts.seed(store);
-    } catch (e) {
-      // A half-made project would show on Home; take it away and say why.
-      rmSync(dir, { recursive: true, force: true });
-      throw e;
-    }
-  }
+  if (opts.seed) await opts.seed(store);
 
   await gitInit(dir);
   await commit(

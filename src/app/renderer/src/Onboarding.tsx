@@ -9,6 +9,7 @@ import {
   type VoiceList,
   type VoiceSettings,
 } from '../../shared/ipc';
+import { BLOCK_LINE, type ClaudeBlock, claudeBlock } from './account-ready';
 import { Wordmark } from './brand';
 import { ErrorNote, messageOf } from './ErrorNote';
 import { ChevronIcon, MicIcon, PlayIcon } from './icons';
@@ -28,6 +29,32 @@ import {
 import { VOICE_FACES } from './voices';
 
 const api = window.inloop;
+
+/** Copies a line (the install command); the button says so for a moment. */
+function CopyLine({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // A web view without the async clipboard: the old way, through a hidden field.
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(field);
+      field.select();
+      document.execCommand('copy');
+      field.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <button type="button" className="quiet small" onClick={() => void copy()}>
+      {copied ? 'Copied' : 'Copy the line'}
+    </button>
+  );
+}
 
 /**
  * First run: how meetings work, connecting Claude, the microphone (explained before macOS asks),
@@ -91,6 +118,8 @@ export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone
   // Opened on one step (the account check at launch, Settings › Past work): one setting, not
   // the whole setup.
   const single = start !== 'welcome';
+  // Back to Connect Claude from the last step: afterwards return there, not through the mic again.
+  const [fromDone, setFromDone] = useState(false);
 
   const dots = !single && (
     <ol className="ob-steps" aria-label="Setup steps">
@@ -128,12 +157,23 @@ export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone
       {step === 'account' && (
         <section className="ob-card">
           <h1 className="ob-title">Connect Claude</h1>
-          <AccountPanel onDone={single ? finish : next} doneLabel={single ? 'Done' : 'Continue'} />
+          <AccountPanel
+            onDone={single ? finish : fromDone ? () => setStep('done') : next}
+            doneLabel={single ? 'Done' : 'Continue'}
+          />
         </section>
       )}
       {step === 'mic' && <MicStep onNext={next} />}
       {step === 'voice' && <VoiceStep onNext={single ? finish : next} single={single} />}
-      {step === 'done' && <Done onDone={finish} />}
+      {step === 'done' && (
+        <Done
+          onDone={finish}
+          onConnect={() => {
+            setFromDone(true);
+            setStep('account');
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -313,7 +353,8 @@ export function AccountPanel({
       setBusy(false);
     }
   };
-  const ready = Boolean(status && status.mode !== 'none' && status.claudeCode);
+  const block = status ? claudeBlock(status) : null;
+  const ready = Boolean(status && !block);
   const removeKey = status?.mode === 'api-key' && (
     <button
       type="button"
@@ -340,10 +381,14 @@ export function AccountPanel({
         <div className="ob-guide" role="status">
           <p className="ob-guide-title">First, install Claude Code</p>
           <p className="ob-guide-copy">
-            It's Anthropic's agent, and it does the building. Paste this into Terminal, then come
-            back:
+            It's Anthropic's own app for doing the work, and In the Loop runs on it. Copy this line,
+            paste it into Terminal and press Return, then come back:
           </p>
           <code className="ob-command">{CLAUDE_CODE_INSTALL}</code>
+          <CopyLine text={CLAUDE_CODE_INSTALL} />
+          <p className="ob-guide-copy">
+            Terminal is an app on every Mac: press ⌘ Space, type Terminal, and press Return.
+          </p>
           <p className="ob-guide-copy ob-trust">
             Only run commands you trust. This one is from claude.ai; check it there first.
           </p>
@@ -357,7 +402,7 @@ export function AccountPanel({
           Connected with your API key ({status.keyHint}).
         </p>
       )}
-      {status?.mode === 'login' && (
+      {status?.mode === 'login' && block !== 'sign-in' && (
         <p className="ob-found" role="status">
           Using your Claude Code login on this Mac.
         </p>
@@ -398,7 +443,8 @@ export function AccountPanel({
           <button type="button" className="link" onClick={() => void acct.openKeyPage()}>
             Create one in the Anthropic Console
           </button>
-          . It's stored in your Mac's Keychain, never in a file.
+          . It's stored in your Mac's Keychain, never in a file. A new Anthropic account needs
+          credit added (Billing, in the Console) before its key works.
         </p>
       </form>
 
@@ -442,7 +488,7 @@ export function AccountPanel({
           ) : (
             status && (
               <>
-                <p className="ob-wait">Connect a key or your login to continue.</p>
+                <p className="ob-wait">{block ? BLOCK_LINE[block] : ''}</p>
                 <button type="button" className="link" onClick={onDone}>
                   Skip for now
                 </button>
@@ -493,10 +539,15 @@ export function VoiceChoices({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     void api.getVoice().then(setVoice);
   }, []);
+  // The natural voices download once (about 160 MB); offline, the Mac voice stands in.
+  const [fellBack, setFellBack] = useState(false);
   const play = async (id: ClaudeVoiceId) => {
     setPlaying(id);
     try {
-      await api.previewClaudeVoice(id);
+      const r = await api.previewClaudeVoice(id);
+      setFellBack(Boolean(r?.fellBack));
+    } catch {
+      setFellBack(true);
     } finally {
       setPlaying((p) => (p === id ? '' : p));
     }
@@ -539,6 +590,12 @@ export function VoiceChoices({ compact = false }: { compact?: boolean }) {
       {playing && playing !== 'mac' && !voice?.naturalReady && (
         <p className="ob-found" role="status">
           Getting the natural voices ready (a one-time download of about 160 MB)…
+        </p>
+      )}
+      {fellBack && !playing && (
+        <p className="ob-wait" role="status">
+          The natural voices couldn’t be downloaded just now (check your connection), so that was
+          the Mac’s own voice. In the Loop tries again before your meeting.
         </p>
       )}
       {chosen === 'mac' && <MacVoices />}
@@ -651,18 +708,38 @@ function MacVoices() {
   );
 }
 
-function Done({ onDone }: { onDone: () => void }) {
+function Done({ onDone, onConnect }: { onDone: () => void; onConnect: () => void }) {
+  // Skipping the Claude step is allowed, but "You're set" would be untrue: say what's left.
+  const [block, setBlock] = useState<ClaudeBlock | null>(null);
+  useEffect(() => {
+    void account
+      ?.status()
+      .then((s) => setBlock(claudeBlock(s)))
+      .catch(() => undefined);
+  }, []);
   return (
     <section className="ob-card">
-      <h1 className="ob-title">You're set</h1>
+      <h1 className="ob-title">{block ? 'Almost set' : "You're set"}</h1>
       <p className="ob-lede">
-        Start a loop and your first meeting begins: Claude asks what you're building and who it's
-        for. Change your microphone and Claude's voice any time in Settings › Audio and voice (⌘,).
+        {block
+          ? 'One thing is left before your first meeting: connecting Claude. You can look around first, and the app will ask again when you join a meeting.'
+          : "Start a loop and your first meeting begins: Claude asks what you're building and who it's for. Change your microphone and Claude's voice any time in Settings › Audio and voice (⌘,)."}
       </p>
       <div className="ob-actions">
-        <button type="button" className="join" onClick={onDone}>
-          Start your first loop
-        </button>
+        {block ? (
+          <>
+            <button type="button" className="join" onClick={onConnect}>
+              Connect Claude
+            </button>
+            <button type="button" className="link" onClick={onDone}>
+              Look around first
+            </button>
+          </>
+        ) : (
+          <button type="button" className="join" onClick={onDone}>
+            Start your first loop
+          </button>
+        )}
       </div>
       {/* ADR-069: a head start, optional. It finishes onboarding, then opens the interview. */}
       <OuterOffer which="interview" link="Let Claude interview you first" onGo={onDone}>

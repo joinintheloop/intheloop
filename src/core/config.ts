@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -204,11 +204,46 @@ export function inloopHome(): string {
 
 export function loadConfig(): Config {
   const file = join(inloopHome(), 'config.json');
-  const raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  let raw = readSettings(file);
   // The Mac app decides auth (ADR-002): it keeps the API key in the Keychain and passes it,
   // with the person's choice, through the environment when it starts the service.
   const shellAuth = process.env.INLOOP_AUTH;
   if (shellAuth === 'api-key') raw.auth = { mode: 'api-key' };
   else if (shellAuth === 'inherit-local-cli') raw.auth = { mode: 'inherit-local-cli' };
+  const parsed = ConfigSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  // Valid JSON that no longer fits (a hand edit, an older build's shape): set aside like a
+  // damaged file, and run on the defaults rather than not at all.
+  setAside(file);
+  raw = {};
+  if (shellAuth === 'api-key') raw.auth = { mode: 'api-key' };
+  else if (shellAuth === 'inherit-local-cli') raw.auth = { mode: 'inherit-local-cli' };
   return ConfigSchema.parse(raw);
+}
+
+/**
+ * The settings file as an object. A file that can't be read as one (cut off by a full disk or a
+ * crash mid-write) is moved aside as `config.json.broken-<time>` and the defaults are used: the
+ * service read this file at every start, so one bad write meant "Lost the connection" for good.
+ */
+// biome-ignore lint/suspicious/noExplicitAny: the raw file, checked by the schema
+function readSettings(file: string): any {
+  if (!existsSync(file)) return {};
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8'));
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  } catch {
+    // Falls through to setting it aside.
+  }
+  setAside(file);
+  return {};
+}
+
+function setAside(file: string): void {
+  try {
+    renameSync(file, `${file}.broken-${Date.now()}`);
+    console.error(`[config] ${file} couldn't be read; set aside, using the defaults`);
+  } catch {
+    // Read-only or already gone: the defaults still apply for this run.
+  }
 }

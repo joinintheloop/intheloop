@@ -40,9 +40,11 @@ struct InLoopApp: App {
           .keyboardShortcut(",")
       }
       CommandGroup(before: .windowList) {
-        Button("Trace") { AppModel.shared.menuCommand("trace") }
-          .keyboardShortcut("d", modifiers: [.command, .shift])
-        Divider()
+        if AppModel.developer {
+          Button("Trace") { AppModel.shared.menuCommand("trace") }
+            .keyboardShortcut("d", modifiers: [.command, .shift])
+          Divider()
+        }
       }
     }
 
@@ -118,10 +120,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     signal(SIGPIPE, SIG_IGN)
     // One window: no tab bar, and no View menu items for it.
     NSWindow.allowsAutomaticWindowTabbing = false
+    // One copy at a time per home folder (the DMG's copy and the one in Applications, say): two
+    // would each run a service on the same loops. A run with its own home (the smoke tests,
+    // beside the owner's app) holds a different lock, so neither blocks the other.
+    if !Self.claimHome() {
+      if let id = Bundle.main.bundleIdentifier {
+        NSRunningApplication.runningApplications(withBundleIdentifier: id)
+          .first(where: { $0 != NSRunningApplication.current && !$0.isTerminated })?.activate()
+      }
+      exit(0)
+    }
+  }
+
+  /// Takes this home's lock for the life of the process; false when another copy holds it.
+  private static var homeLock: Int32 = -1
+  static func claimHome() -> Bool {
+    let env = ProcessInfo.processInfo.environment
+    let home = env["INLOOP_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+      ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("InTheLoop")
+    try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    let fd = open(home.appendingPathComponent(".app.lock").path, O_CREAT | O_RDWR, 0o644)
+    // Can't make the file (a read-only home): don't refuse to launch over it.
+    guard fd >= 0 else { return true }
+    if flock(fd, LOCK_EX | LOCK_NB) != 0 {
+      close(fd)
+      return false
+    }
+    homeLock = fd
+    return true
+  }
+
+  /// ⌘Q in a meeting or under a build asks first: it's a habit, and it used to end both silently.
+  func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+    let model = AppModel.shared
+    // Automated runs quit without anyone to answer.
+    let env = ProcessInfo.processInfo.environment
+    if env["INLOOP_FAKE_MIC"] != nil || env["INLOOP_DEBUG_DIR"] != nil { return .terminateNow }
+    guard model.status == .meeting || model.status == .building else { return .terminateNow }
+    let meeting = model.status == .meeting
+    let alert = NSAlert()
+    alert.messageText = meeting ? "Leave the meeting and quit?" : "Claude is still building"
+    alert.informativeText = meeting
+      ? "What you've said so far is kept."
+      : "Quit now and it picks up where it left off when you open In the Loop again. Closing the window instead keeps it building."
+    alert.addButton(withTitle: meeting ? "Leave and Quit" : "Quit")
+    alert.addButton(withTitle: meeting ? "Stay" : "Keep Building")
+    NSApp.activate()
+    guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+    guard meeting else { return .terminateNow }
+    // Let the meeting close out (its notes and record) before the service goes.
+    model.leaveMeeting { NSApp.reply(toApplicationShouldTerminate: true) }
+    return .terminateLater
   }
 
   func applicationDidFinishLaunching(_ n: Notification) {
     UNUserNotificationCenter.current().delegate = self
+    // Closing the window on a meeting leaves it, as closing a call's window does; before, the
+    // meeting went on with no window, the mic live and Claude still talking.
+    NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { n in
+      guard let w = n.object as? NSWindow, w.canBecomeMain else { return }
+      AppModel.shared.leaveMeeting {}
+    }
     // View → Enter Full Screen is Globe-F since macOS 15; ⌃⌘F, the shortcut people learned
     // before that, still works too.
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
@@ -230,10 +289,52 @@ final class AppModel: ObservableObject {
 
   @Published var status: Status = .starting {
     // Automated runs check the menu bar's line against the window's.
-    didSet { debug?.write("status.txt", status.label) }
+    didSet {
+      debug?.write("status.txt", status.label)
+      keepAwake(status == .building || status == .meeting)
+      applyPendingRestart()
+    }
+  }
+  /// Loops with a build running (by their build events).
+  private var building = Set<String>()
+  private func applyPendingRestart() {
+    guard pendingRestart, building.isEmpty, status != .meeting, status != .building, status != .starting
+    else { return }
+    pendingRestart = false
+    Log.write("[service] restarting for the account change made earlier")
+    _ = restartService()
+  }
+  /// An account change made mid-meeting or mid-build: applied when that ends.
+  private var pendingRestart = false
+  /// Held while Claude builds or a meeting runs, so the Mac doesn't idle-sleep under the work.
+  /// (Closing a laptop's lid still sleeps it; the build picks up when the app is next running.)
+  private var awake: NSObjectProtocol?
+  private func keepAwake(_ on: Bool) {
+    if on, awake == nil {
+      awake = ProcessInfo.processInfo.beginActivity(
+        options: [.idleSystemSleepDisabled], reason: "Claude is working between meetings")
+    } else if !on, let a = awake {
+      ProcessInfo.processInfo.endActivity(a)
+      awake = nil
+    }
   }
   let repo: URL
   let web: WebShell
+  /// A downloaded app carries its own service and window; a dev build runs them from the repo.
+  static let isPackaged: Bool = {
+    guard let res = Bundle.main.resourceURL else { return false }
+    return FileManager.default.fileExists(atPath: res.appendingPathComponent("service").path)
+      || FileManager.default.fileExists(atPath: res.appendingPathComponent("renderer").path)
+  }()
+  /// Developer tools (the trace viewer) show in a dev build, or once switched on:
+  /// `defaults write <bundle id> developer -bool YES`.
+  static var developer: Bool { !isPackaged || UserDefaults.standard.bool(forKey: "developer") }
+  static var versionLine: String {
+    let info = Bundle.main.infoDictionary
+    let v = info?["CFBundleShortVersionString"] as? String ?? "0"
+    let b = info?["CFBundleVersion"] as? String ?? "0"
+    return "\(v) (\(b))"
+  }
   private var service: Service?
   private let voice = Voice()
   private let transcriber = Transcriber()
@@ -262,7 +363,8 @@ final class AppModel: ObservableObject {
   }
 
   func start() {
-    Log.write("--- In the Loop shell starting (repo \(repo.path))")
+    Log.rotate()
+    Log.write("--- In the Loop shell starting" + (Self.isPackaged ? " (\(Self.versionLine))" : " (repo \(repo.path))"))
     startService()
     web.onCall = { [weak self] method, params, reply in self?.call(method, params, reply) }
     web.onPageCrash = { [weak self] in self?.pageCrashed() }
@@ -299,14 +401,18 @@ final class AppModel: ObservableObject {
       }
       let viaService = {
         self.service?.call("meeting:audio", [["base64": wav.base64EncodedString()], target]) { r in
-          Log.write("[voice] transcription: \(r)")
+          // Lengths, not words: the log is kept, and what was said isn't its business.
+          switch r {
+          case .success(let v): Log.write("[voice] transcription: \((v as? String ?? "").count) characters")
+          case .failure(let e): Log.write("[voice] transcription failed: \(e.localizedDescription)")
+          }
           switch r {
           case .failure(let e):
             utterance("dropped")
             let text = self.transcriber.dictationOff
               ? "Claude can't hear you because Dictation is off. Turn it on in System Settings → Keyboard → Dictation, or type instead."
-              : "Couldn't transcribe that: \(e.localizedDescription)"
-            self.web.send(event: ["type": "note", "text": text])
+              : "Claude can't hear you on this Mac yet. Allow Speech Recognition for In the Loop in System Settings, under Privacy & Security, or type instead."
+            self.web.send(event: ["type": "note", "text": text, "show": true])
           case .success(let v):
             if (v as? String ?? "").isEmpty { utterance("dropped") }
           }
@@ -333,14 +439,14 @@ final class AppModel: ObservableObject {
             case .failure(let e):
               Log.write("[voice] recognition failed: \(e)")
               utterance("dropped")
-              self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it."])
+              self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it.", "show": true])
             case .success: utterance("dropped")
             }
           }
         case .failure(let e):
           Log.write("[voice] recognition failed: \(e)")
           utterance("dropped")
-          self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it."])
+          self?.web.send(event: ["type": "note", "text": "Couldn't make out that last bit. Say it again, or type it.", "show": true])
         }
       }
       if let live {
@@ -423,7 +529,16 @@ final class AppModel: ObservableObject {
 
   private func startService() {
     do {
-      let s = try Service(Service.Launch.packaged() ?? Service.Launch.dev(repo: repo))
+      let launch: Service.Launch
+      if let packaged = Service.Launch.packaged() {
+        launch = packaged
+      } else if Self.isPackaged {
+        // A downloaded copy with parts missing: never the developer's way of starting.
+        throw Service.Failure(message: "This copy of In the Loop is incomplete. Download it again and replace this one.")
+      } else {
+        launch = try Service.Launch.dev(repo: repo)
+      }
+      let s = try Service(launch)
       service = s
       Log.write("[service] started (pid \(s.pid))")
       s.onReady = { [weak self, weak s] in
@@ -530,7 +645,23 @@ final class AppModel: ObservableObject {
 
   /// Is a meeting open? Tracked here, not read from the menu bar's status, which a build of
   /// another project finishing could change mid-meeting (Codex review).
-  private var meetingOpen = false
+  private var meetingOpen = false {
+    didSet { if !meetingOpen { meetingLeft.forEach { $0() }; meetingLeft = [] } }
+  }
+  private var meetingLeft: [() -> Void] = []
+
+  /// Leaves the meeting in this window, if there is one, and calls back once it has ended (or
+  /// after a few seconds, so quitting never hangs on it).
+  func leaveMeeting(_ done: @escaping () -> Void) {
+    guard meetingOpen, let service else { return done() }
+    var called = false
+    let once = { if !called { called = true; done() } }
+    meetingLeft.append(once)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 8) { once() }
+    service.call("meeting:leave") { r in
+      if case .failure = r { once() }
+    }
+  }
 
   // ── the call's sounds (ADR-075) ──────────────────────────────────────────────────────────
 
@@ -571,7 +702,11 @@ final class AppModel: ObservableObject {
 
   /// New account settings take effect in a fresh service process (they're in its environment).
   private func restartService() -> Bool {
-    if status == .meeting || status == .building { return false }
+    if status == .meeting || status == .building || !building.isEmpty {
+      // Not under a meeting or a build: it's applied as soon as that ends.
+      pendingRestart = true
+      return false
+    }
     let old = service
     service = nil
     old?.stop()
@@ -631,7 +766,7 @@ final class AppModel: ObservableObject {
   private func local(_ method: String, _ params: [Any], _ reply: @escaping (Result<Any, Error>) -> Void) {
     switch method {
     case "app:checks":
-      reply(.success(["git": Self.hasDeveloperTools()]))
+      reply(.success(["git": Self.hasDeveloperTools(), "developer": Self.developer, "version": Self.versionLine]))
     case "app:install-tools":
       // Apple's own installer dialog for the command line tools (git comes with them).
       let p = Process()
@@ -1185,13 +1320,34 @@ final class AppModel: ObservableObject {
       } else {
         voice.stop()
       }
-      status = .building
+      // A meeting the host failed out of starts no build.
+      status = e["failed"] == nil ? .building : .idle
     case "error":
       // The service's only `error` event: the meeting stopped without ending normally.
+      let wasOpen = meetingOpen
       meetingOpen = false
+      micRequest += 1
       voice.questionPending = false
       voice.answerWanted = false
+      // Nothing is listening for the person any more, so the mic and Claude's voice stop too;
+      // and the menu bar mustn't say "In a meeting" for good (that also blocked account changes).
+      if wasOpen {
+        voice.inMeeting = false
+        voice.stopSpeaking()
+        voice.stop()
+      }
+      if status == .meeting { status = .idle }
     case "build":
+      // A build that starts by itself (picked up after a restart, or Try again) shows as building.
+      // Which loops are building, so a restart waiting on "nothing running" waits for all of them.
+      if let project = e["project"] as? String, let st = e["status"] as? String {
+        if st == "started" || st == "progress" { building.insert(project) }
+        if st == "done" || st == "failed" || st == "paused" {
+          building.remove(project)
+          applyPendingRestart()
+        }
+      }
+      if e["status"] as? String == "started", !meetingOpen, status != .meeting { status = .building }
       if e["status"] as? String == "done" || e["status"] as? String == "failed" {
         // Another project's build finishing doesn't make a meeting in progress "ready".
         if !meetingOpen { status = e["status"] as? String == "done" ? .ready : .idle }

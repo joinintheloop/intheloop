@@ -400,4 +400,28 @@ describe('the Claude host provider', () => {
     expect(o.includePartialMessages).toBe(true);
     expect(Object.keys(o.mcpServers as object)).toEqual(['host']);
   }, 30_000);
+
+  it("stops the meeting with the reason when Claude Code reports a failed request, and never says it as Claude's line", async () => {
+    sdk.scripts = [
+      [assistant(text('Welcome. What shall we look at?')), result(0.01)],
+      // The plan's limit: Claude Code answers with its own message, marked as an error.
+      [
+        {
+          ...assistant(text("You've hit your usage limit. It resets at 3pm.")),
+          error: 'rate_limit',
+        },
+        { ...result(0.01), is_error: true },
+      ],
+    ];
+    const home = process.env.INLOOP_HOME!;
+    const store = await createProject('limit-loop', home);
+    const config = ConfigSchema.parse({});
+    const person = new Recorder(['Show me the header.', 'Hello?']);
+    const m = await runMeeting(store, config, person, { liveEdits: false, jobs: null });
+    expect(m.hostFailed).toMatch(/^rate_limit: You've hit your usage limit/);
+    const said = person.out
+      .filter((o) => (o as string[])[0] === 'say')
+      .map((o) => (o as string[])[1]);
+    expect(said).toEqual(['Welcome. What shall we look at?']);
+  }, 30_000);
 });

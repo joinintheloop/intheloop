@@ -950,3 +950,20 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Next:** Let the planner and the host search Brain too, once the builder's use shows it helps.
 
+
+## 2026-11-10: Getting ship-ready: the paths just off the happy one
+
+**Built:**
+- A review of the four normal flows (first launch to first meeting, the meeting, between meetings, the installed app), each read end to end in the code, then the worst of what it found fixed (ADR-109).
+- **First run:** the Connect Claude step says which thing is missing (Claude Code, a key, a sign-in) and has a Copy button for the install line; "You're set" is only said when it's true, and the pre-join offers Connect Claude instead of a meeting that can't start. A loop that fails to be made leaves nothing behind.
+- **The meeting:** a card answered in other words comes down instead of sticking; a usage limit or sign-in error stops the meeting with a plain reason instead of being spoken as Claude's line; Finish meeting asks for the recap and the booking before leaving; the rating has Skip.
+- **Between meetings:** a build cut off by quitting restarts when the app opens; Home says Build stopped (with Try again), Waiting on you, or Missed, when that's what's true.
+- **The app:** quitting mid-meeting or mid-build asks first, closing the window leaves the meeting, a damaged settings file no longer stops the app starting, and the log no longer keeps what was said.
+
+**Broke:** Nothing in use, but the review found the DMG on disk is from Oct 29 and not notarized, so macOS would refuse to open it on anyone else's Mac. The first full check failed on an import path that only the root typecheck reads.
+
+**Learned:** Every blocker was state kept only in memory, or a failure with no route to the person. The fixes are tests (`first-run`, `day-two`, `first-launch-config`, and cases in `app-channel` and `host-provider-claude`). What wasn't fixed is in `BACKLOG.md`, which the repo now has.
+
+**Numbers:** 1,498 tests pass. No evals were run: one line of host guidance changed (it no longer guesses "the app wasn't running").
+
+**Next:** A real spoken meeting in the rebuilt app; a notarized DMG; removing or archiving a loop.
