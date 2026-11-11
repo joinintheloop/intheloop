@@ -20,7 +20,7 @@ The kickoff's parts had only hints for the host (`say`: "Ask what they want to h
 - **The app says the welcome the moment the person joins**, from speech made on the pre-join screen (`prepareOpening` now makes the kickoff's first two parts). For a loop they described, the app says hello and how it works, and the host goes on with what it leaves out while that plays.
 - **When a part is answered, the app asks the next one** (`walkOn`): the host's reply is a short read-back in their words (up to 30 words may come first, `KICKOFF_LEAD_IN`), then its tools, and the app says the next part's words; what the host writes after them isn't said. The part after that is made into speech while the person answers (`Channel.prepareSpeech`).
 - **A card pick is said back at once** in fixed words before the next question ("The client, then. I do the work, and you make the big calls." — `ROLE_HEARD`; "A day's work, then."), so a pick never waits on the host.
-- **The bridge after an answer is a short "Mm-hm."** (`BRIDGE_HEARD`, `Bridge.turn(…, { answering })` in a kickoff), not "Let me have a look."
+- **The bridge after an answer is a short "Okay."** (first "Mm-hm.", changed Nov 10: the voice read "mm" and "hmm" oddly, so every bridge phrase is now real words) (`BRIDGE_HEARD`, `Bridge.turn(…, { answering })` in a kickoff), not "Let me have a look."
 - **The hand-off line is a coworker's "let me check"**: "Let me check with Claude. Let's keep going meanwhile." and its variants (`HANDOFF_LINES`, `HANDOFF_PARKED`).
 
 ## Why

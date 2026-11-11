@@ -6,6 +6,7 @@ import {
   BRIDGE_STILL,
   Bridge,
   claimsNothing,
+  isSayable,
   PhrasePicker,
 } from '../src/core/meeting/bridge.js';
 import type { LivePreview } from '../src/core/preview/live.js';
@@ -40,6 +41,13 @@ function clock() {
 }
 
 describe('the bridge says nothing about the work (ADR-078)', () => {
+  it('uses only words a speech voice can say: no "mm", "hmm" or "uh-huh"', () => {
+    for (const p of [...BRIDGE_ACKS, ...BRIDGE_SHORT, ...BRIDGE_HEARD, ...BRIDGE_STILL])
+      expect(isSayable(p), p).toBe(true);
+    for (const p of ['Mm.', 'Mm-hm.', 'Hmm.', 'Hmm, let me see.', 'Uh-huh.', 'Um, one sec.'])
+      expect(isSayable(p), p).toBe(false);
+  });
+
   it('every phrase only acknowledges: no answer, agreement, decision, number or question', () => {
     for (const p of [...BRIDGE_ACKS, ...BRIDGE_SHORT, ...BRIDGE_STILL])
       expect(claimsNothing(p), p).toBe(true);

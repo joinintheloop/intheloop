@@ -18,18 +18,24 @@ export const BRIDGE_ACKS = [
   'Give me a second.',
   'Let me check.',
   'Okay, one sec.',
-  'Hmm, let me see.',
+  'Let me see.',
   'Bear with me a moment.',
   'Just a moment.',
   'Let me have a look.',
   'Okay, let me see.',
 ] as const;
 
-/** After a turn of a few words: shorter, so it doesn't outweigh what they said. */
-export const BRIDGE_SHORT = ['Mm-hm.', 'Mm.', 'One sec.', 'Okay.', 'Hmm.'] as const;
+/**
+ * After a turn of a few words: shorter, so it doesn't outweigh what they said.
+ *
+ * Real words only, in every pool. "Mm.", "Mm-hm.", "Hmm." and "Uh-huh." aren't words to a
+ * speech voice: it spells them or makes an odd noise (the owner, Nov 10: "the 'mm' or 'hmm' is
+ * read weird"). `isSayable` and its test keep them out.
+ */
+export const BRIDGE_SHORT = ['Okay.', 'One sec.', 'One moment.', 'Just a sec.'] as const;
 
 /** After an answer to a question (a kickoff): heard, nothing to wait for (ADR-105). */
-export const BRIDGE_HEARD = ['Mm-hm.', 'Okay.', 'Mm.', 'Uh-huh.'] as const;
+export const BRIDGE_HEARD = ['Okay.', 'Thanks.', 'Noted.', 'Okay, thanks.'] as const;
 
 /** Said once more if Claude still hasn't started after `stillMs`. */
 export const BRIDGE_STILL = [
@@ -48,6 +54,14 @@ export const BRIDGE_STILL = [
  */
 const CLAIMS =
   /\b(yes|yeah|yep|no|nope|sure|right|got it|understood|agreed?|done|finished|built|made|fixed|changed|will|won't|can|can't|correct|wrong|good|great|perfect|exactly|absolutely|definitely|because)\b|\d/i;
+
+/** Sounds people write but a speech voice can't say: "mm", "mm-hm", "hmm", "uh-huh", "um", "er". */
+const NOISES = /\b(m+|h+m+|mm+-?h+m+|m-?hm+|uh+|uh-?huh|um+|er+|ah+|oh+)\b/i;
+
+/** True when every word of a phrase is a real word the voice can pronounce. */
+export function isSayable(phrase: string): boolean {
+  return !NOISES.test(phrase);
+}
 
 /** True when a phrase only acknowledges: no answer, decision, claim or fact. */
 export function claimsNothing(phrase: string): boolean {
@@ -135,7 +149,7 @@ export class Bridge {
   /**
    * The person's turn just went to Claude. `answering`: they're answering a question, as in a
    * kickoff, where "Let me have a look." after "It's a website for my bakery" sounds like Claude
-   * has something to look at; a short "Mm-hm." fits (ADR-105).
+   * has something to look at; a short "Okay." fits (ADR-105).
    */
   turn(text: string, opts: { answering?: boolean } = {}): void {
     this.cancel();
