@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { writeInvite } from '../calendar/invite.js';
 import { addSharedMemory, forgetSharedMemory } from '../project/brain.js';
 import { CHARTER_CAPS, CHARTER_PARTS, type Charter, filledParts } from '../project/charter.js';
+import { folderGlance, sharedFolders } from '../project/folders.js';
 import { choiceQuestion, saveLoopAnswer } from '../project/loop-answers.js';
 import { isMode, MODE_INFO, MODES, modeChip, modeGuidance } from '../project/modes.js';
 import {
@@ -912,6 +913,54 @@ export function hostTools(ctx: HostContext) {
               });
               return ok(
                 `Queued ${editId}. Tell the person it's underway; I'll message you when it's done.`,
+              );
+            },
+          ),
+        ]
+      : []),
+
+    // Only where there's a folder picker (the Mac window): absent, the host can't offer it.
+    ...(channel?.askFolder
+      ? [
+          tool(
+            'ask_for_folder',
+            'Ask the person to share a folder of their existing work on this Mac (documents, a site, notes, a past project), so Claude can read it and build on it. Use it when they mention work that already exists somewhere ("I have a draft in Documents", "it’s all in my old site folder"), or ask you to use or bring in their files. Say in a sentence why first; the app shows a card with a button that opens the folder picker, and they choose. Read only: nothing in their folder is ever changed. You cannot read the folder yourself: once shared, hand what to look for to Claude with look_into, and the next build can read it too.',
+            {
+              what: z
+                .string()
+                .min(8)
+                .max(200)
+                .describe(
+                  'Which folder and what for, one plain sentence shown on the card: "The folder with your bakery menu drafts, so Claude can start from them."',
+                ),
+              reason,
+            },
+            async (args) => {
+              const before = new Set(sharedFolders(store.dir).map((f) => f.path));
+              ctx.sayIfSilent?.(args.what);
+              const r = await channel.askFolder!(args.what);
+              ctx.afterAnswer?.();
+              const now = sharedFolders(store.dir);
+              const added = now.filter((f) => !before.has(f.path));
+              trace.emit('folder.asked', {
+                shared: added.length,
+                total: now.length,
+                ...(r.ok ? { via: r.via } : { why: r.error.slice(0, 120) }),
+              });
+              if (!added.length)
+                return fail(
+                  r.ok
+                    ? 'No new folder was shared (the one they picked may already be shared). Carry on.'
+                    : `No folder shared: ${r.error}. Carry on without it; don't ask again unless they bring it up.`,
+                );
+              return ok(
+                [
+                  ...added.map(
+                    (f) =>
+                      `They shared the folder "${basename(f.path)}" (${f.path}), read only. At its top level: ${folderGlance(f.path)}.`,
+                  ),
+                  'You can’t open it yourself. To use it now, hand a specific question to Claude with look_into (it can read the folder); the next build can read it too. Tell them in a few words that Claude can see it now.',
+                ].join('\n'),
               );
             },
           ),

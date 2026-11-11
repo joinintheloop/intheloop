@@ -908,7 +908,9 @@ function Meeting(props: {
               ? `Claude asks: ${e.ask.question} ${e.ask.options.map((o) => `${o.id}, ${o.label}.`).join(' ')}`
               : e.ask.kind === 'confirm'
                 ? `Claude asks: does this sound right? ${e.ask.summary}`
-                : 'Claude asks: how useful was this meeting?',
+                : e.ask.kind === 'folder'
+                  ? `Claude asks for a folder: ${e.ask.what}`
+                  : 'Claude asks: how useful was this meeting?',
           );
           setAsk(e.ask);
           setDecided('');
@@ -1914,6 +1916,7 @@ function Meeting(props: {
     answering: Boolean(ask && answering === ask.id),
     error: answerError,
     ...(ask && answering === ask.id && chosen && { chosen }),
+    project: props.project.name,
   };
 
   // The chat carries the words while it's showing; with the agenda showing, captions still do.
@@ -2558,6 +2561,8 @@ type AskProps = {
   error: string;
   /** The option being sent, however it was picked (a click, its number key). */
   chosen?: string;
+  /** The loop in the meeting: a folder card shares the folder with it. */
+  project?: string;
 };
 
 function Stage(props: {
@@ -3091,6 +3096,68 @@ function PinChip({ look, onClear }: { look: Look; onClear: () => void }) {
 /** A rating in progress, by question, so redrawing the card doesn't lose it. */
 const rateDrafts = new Map<string, { score: number; note: string }>();
 
+/**
+ * Claude asked for a folder of existing work (ADR-110). The button opens the Mac's folder
+ * picker; the folder is shared by the window itself, and the answer only says whether one was.
+ */
+function FolderAsk({
+  ask,
+  project,
+  onAnswer,
+  answering,
+  error,
+}: {
+  ask: Extract<Ask, { kind: 'folder' }>;
+  project?: string | undefined;
+} & Pick<AskProps, 'onAnswer' | 'answering' | 'error'>) {
+  const [picking, setPicking] = useState(false);
+  const [refused, setRefused] = useState('');
+  const folders = window.inloop.folders;
+  const choose = async () => {
+    if (!folders || !project) return;
+    setPicking(true);
+    setRefused('');
+    try {
+      const r = await folders.choose(project, 'meeting');
+      // Nothing picked: the card stays, to try again or say not now.
+      if (r?.refused) setRefused(r.refused);
+      else if (r) onAnswer({ id: ask.id, kind: 'folder', given: true });
+    } catch (e) {
+      setRefused(errorLine(e, 'That folder couldn’t be shared. Try again.'));
+    } finally {
+      setPicking(false);
+    }
+  };
+  const busy = answering || picking;
+  return (
+    <div className="ask" data-orb-anchor="decision">
+      <p className="ask-q">Share a folder with Claude?</p>
+      <p className="ask-summary">{ask.what}</p>
+      <p className="ask-hint">Claude can read it, and never changes anything in it.</p>
+      <div className="confirm-row">
+        {folders && project && (
+          <button type="button" className="primary" disabled={busy} onClick={choose}>
+            Choose a folder…
+          </button>
+        )}
+        <button
+          type="button"
+          className="quiet"
+          disabled={busy}
+          onClick={() => onAnswer({ id: ask.id, kind: 'folder', given: false })}
+        >
+          Not now
+        </button>
+      </div>
+      {(refused || error) && (
+        <p className="ask-hint error" role="alert">
+          {refused || error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function AskCard({
   ask,
   decided,
@@ -3101,6 +3168,7 @@ function AskCard({
   onLater,
   chosen,
   suggestStep,
+  project,
 }: {
   ask: Ask | null;
   decided: string;
@@ -3228,6 +3296,16 @@ function AskCard({
       </div>
     );
   }
+  if (ask.kind === 'folder')
+    return (
+      <FolderAsk
+        ask={ask}
+        project={project}
+        onAnswer={onAnswer}
+        answering={answering}
+        error={error}
+      />
+    );
   if (ask.kind === 'confirm') {
     return (
       <div className="ask" data-orb-anchor="decision">

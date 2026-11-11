@@ -287,7 +287,34 @@ function gerund(stem: string, accent: Accent) {
 
 export class G2P {
   private cache = new Map<string, string>();
-  constructor(private lex: Lexicon) {}
+  /**
+   * `names`: a second dictionary (CMUdict) asked only after the main one and the acronym check,
+   * so "ROI" and "SEO" stay letters (it lists "roi" as "roy") and misaki's words stay misaki's.
+   */
+  constructor(
+    private lex: Lexicon,
+    private names?: Lexicon,
+  ) {}
+
+  /** The names arrive after speech is already working (they're optional and downloaded). */
+  setNames(names: Lexicon): void {
+    this.names = names;
+    this.cache.clear();
+  }
+
+  /** `w` as written, apostrophes and all: CMUdict lists "o'rourke" and "orourke" apart. */
+  private named(w: string): string | undefined {
+    if (!this.names) return undefined;
+    const lw = w.toLowerCase();
+    const bare = lw.replace(/'/g, '');
+    const hit = this.names.get(lw) ?? this.names.get(bare);
+    if (hit) return hit;
+    // "Kroger's", "Krogers".
+    const stem =
+      (lw.endsWith("'s") ? this.names.get(lw.slice(0, -2)) : undefined) ??
+      (bare.endsWith('s') && bare.length > 3 ? this.names.get(bare.slice(0, -1)) : undefined);
+    return stem ? plural(stem, this.lex.accent) : undefined;
+  }
 
   private look(w: string): string | undefined {
     if (!w) return undefined;
@@ -352,6 +379,8 @@ export class G2P {
       !/[aeiouy]/i.test(bare)
     )
       return spell(bare, this.lex.accent) ?? '';
+    const named = this.named(w);
+    if (named) return named;
     // A compound of two known words ("thriftallday" → thrift + all + day).
     const parts = this.split(bare.toLowerCase(), 2);
     if (parts) return parts.join('');
@@ -501,3 +530,126 @@ export function sounds(word: string, accent: Accent): string {
   const v = [...out].findIndex((c) => VOWELS.has(c));
   return v < 0 ? out : `${out.slice(0, v)}${PRIMARY}${out.slice(v)}`;
 }
+
+// ---------- Names and brands: the CMU Pronouncing Dictionary as the bottom layer ----------
+
+/** ARPAbet (CMUdict) to Kokoro's phonemes. Vowels take their stress digit separately. */
+const ARPA: Record<string, string> = {
+  AA: 'ɑ',
+  AE: 'æ',
+  AO: 'ɔ',
+  AW: 'W',
+  AY: 'I',
+  EH: 'ɛ',
+  EY: 'A',
+  IH: 'ɪ',
+  IY: 'i',
+  OW: 'O',
+  OY: 'Y',
+  UH: 'ʊ',
+  UW: 'u',
+  B: 'b',
+  CH: 'ʧ',
+  D: 'd',
+  DH: 'ð',
+  F: 'f',
+  G: 'ɡ',
+  HH: 'h',
+  JH: 'ʤ',
+  K: 'k',
+  L: 'l',
+  M: 'm',
+  N: 'n',
+  NG: 'ŋ',
+  P: 'p',
+  R: 'ɹ',
+  S: 's',
+  SH: 'ʃ',
+  T: 't',
+  TH: 'θ',
+  V: 'v',
+  W: 'w',
+  Y: 'j',
+  Z: 'z',
+  ZH: 'ʒ',
+};
+
+/** One CMUdict pronunciation ("K R OW1 G ER0") in Kokoro's phonemes; undefined if it has no vowel. */
+export function fromArpabet(pron: string, accent: Accent): string | undefined {
+  const parts = pron.trim().split(/\s+/);
+  let out = '';
+  let vowels = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const m = /^([A-Z]+)([012])?$/.exec(parts[i]!);
+    if (!m) return undefined;
+    const [, sym, stress] = m as unknown as [string, string, string | undefined];
+    if (stress === undefined) {
+      const c = ARPA[sym];
+      if (c === undefined) return undefined;
+      // American English flaps a t between a vowel and an unstressed one ("water").
+      const flap =
+        accent === 'us' &&
+        sym === 'T' &&
+        i > 0 &&
+        /[012]$/.test(parts[i - 1]!) &&
+        /0$/.test(parts[i + 1] ?? '');
+      out += flap ? 'ɾ' : c;
+      continue;
+    }
+    vowels++;
+    const mark = stress === '1' ? PRIMARY : stress === '2' ? SECONDARY : '';
+    if (sym === 'AH') out += stress === '0' ? 'ə' : `${mark}ʌ`;
+    else if (sym === 'ER') out += stress === '0' ? 'əɹ' : `${mark}ɜɹ`;
+    else {
+      const c = ARPA[sym];
+      if (c === undefined) return undefined;
+      out += `${mark}${c}`;
+    }
+  }
+  if (!vowels) return undefined;
+  if (accent === 'gb')
+    out = out
+      .replace(/O/g, 'Q')
+      .replace(/ɹ(?![ˈˌ]?[AIOQWYaiuæɑɒɔəɛɜɪʊʌ])/g, 'ː')
+      .replace(/əː/g, 'ə');
+  return out;
+}
+
+/**
+ * CMUdict's text ("kroger K R OW1 G ER0" a line) as a dictionary. `G2P` asks it only for words
+ * misaki doesn't have: mostly names and brands ("Kroger" came out "krah-jer" from the spelling
+ * rules). First pronunciation only; "word(2)" variants are skipped.
+ */
+export function cmuLexicon(text: string, accent: Accent): LexiconData {
+  const out: Record<string, string> = {};
+  for (const line of text.split('\n')) {
+    const at = line.indexOf(' ');
+    if (at < 1) continue;
+    const word = line.slice(0, at);
+    if (!/^[a-z][a-z']*$/.test(word)) continue;
+    const ps = fromArpabet(line.slice(at + 1).replace(/#.*$/, ''), accent);
+    if (ps) out[word] = ps;
+  }
+  return out;
+}
+
+/**
+ * Words both dictionaries get wrong or lack, fixed by hand; the top layer. Add a name here when
+ * someone says it's said wrong.
+ */
+export const SAID_RIGHT: Record<Accent, Record<string, string>> = {
+  us: {
+    julianne: 'ʤˌuliˈæn',
+    julianna: 'ʤˌuliˈænə',
+    ikea: 'Ikˈiə',
+    siobhan: 'ʃəvˈɔn',
+    shopify: 'ʃˈɑpɪfˌI',
+  },
+  gb: {
+    julianne: 'ʤˌuːliˈan',
+    julianna: 'ʤˌuːliˈanə',
+    ikea: 'Ikˈɪə',
+    siobhan: 'ʃəvˈɔːn',
+    shopify: 'ʃˈɒpɪfˌI',
+  },
+};

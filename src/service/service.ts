@@ -97,6 +97,7 @@ import {
   type Charter,
   isDraftCharter,
 } from '../core/project/charter.js';
+import { sharedFolderViews, shareFolder, unshareFolder } from '../core/project/folders.js';
 import { commit, discardChanges, setCommitIdentity } from '../core/project/git.js';
 import { listLoops } from '../core/project/loops.js';
 import { isMode, modeChip } from '../core/project/modes.js';
@@ -759,6 +760,34 @@ export class InLoopService {
       case 'starting:cancel':
         discardReview(str(a, 40) ?? '');
         return undefined;
+      // Folders of existing work a loop's Claude may read (ADR-110). `folders:add` is reached
+      // only through the Mac shell's folder picker (never from the phone: not in PHONE_METHODS).
+      case 'folders:list':
+        return sharedFolderViews(openProject(str(a, 63) ?? '').dir);
+      case 'folders:add': {
+        const name = str(a, 63) ?? '';
+        const store = openProject(name);
+        const v = shareFolder(
+          store.dir,
+          str(b, 4096) ?? '',
+          c === 'meeting' ? 'meeting' : 'picker',
+          {
+            inloopHome: inloopHome(),
+          },
+        );
+        if (v.ok) this.opts.emit({ type: 'loop-changed', project: name });
+        return {
+          folders: sharedFolderViews(store.dir),
+          ...(v.ok ? { added: v.path } : { refused: v.reason }),
+        };
+      }
+      case 'folders:remove': {
+        const name = str(a, 63) ?? '';
+        const store = openProject(name);
+        if (unshareFolder(store.dir, str(b, 4096) ?? ''))
+          this.opts.emit({ type: 'loop-changed', project: name });
+        return sharedFolderViews(store.dir);
+      }
       case 'pastwork:available':
         return { available: this.pastWork.available() };
       case 'pastwork:list':

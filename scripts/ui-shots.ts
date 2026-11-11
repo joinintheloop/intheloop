@@ -1142,6 +1142,16 @@ function mockBridge(args: {
           },
         });
       }
+      // Claude asks for a folder of existing work (ADR-110).
+      if (scenario === 'meeting-folder-ask')
+        emit({
+          type: 'ask',
+          ask: {
+            id: 'ask_folder',
+            kind: 'folder',
+            what: 'The folder with your menu drafts, so Claude can start from what you already wrote.',
+          },
+        });
       // A long chat, to scroll up in and get a new message below (Codex 27).
       if (scenario === 'meeting-new-message')
         for (let i = 1; i <= 8; i++)
@@ -2750,6 +2760,32 @@ function mockBridge(args: {
       ].map((x) => ({ ...x, ...args.cards[x.id] })),
     // The loop charter (ADR-055): half filled, as in the middle of a kickoff.
     // Past work (ADR-064): a made-up Mac's Claude Code folders, and what Claude made of them.
+    // Folders shared with a loop (ADR-110): none at first; "landing-folders" has two.
+    folders: {
+      list: async () =>
+        scenario === 'landing-folders'
+          ? [
+              {
+                path: '/Users/sam/Documents/Bakery plan',
+                name: 'Bakery plan',
+                where: '~/Documents/Bakery plan',
+                at: '2026-11-10T10:00:00.000Z',
+                via: 'picker',
+                missing: false,
+              },
+              {
+                path: '/Volumes/Photos/Shop front',
+                name: 'Shop front',
+                where: '/Volumes/Photos/Shop front',
+                at: '2026-11-09T10:00:00.000Z',
+                via: 'meeting',
+                missing: true,
+              },
+            ]
+          : [],
+      choose: async () => null,
+      remove: async () => [],
+    },
     pastWork: {
       available: async () => ({ available: true }),
       list: async () => ({ folders: PAST_FOLDERS }),
@@ -3522,6 +3558,23 @@ const STEPS: Step[] = [
   { name: 'home-ready', scenario: 'home-ready' },
   // A loop's page (ADR-087): picked in the sidebar, it opens in Home's main pane.
   { name: 'loop-landing', scenario: 'home-ready', go: ['.proj-item >> nth=0'], min: true },
+  // Folders of existing work shared with the loop (ADR-110): the card, scrolled to.
+  {
+    name: 'loop-landing-folders',
+    scenario: 'landing-folders',
+    go: ['.proj-item >> nth=0'],
+    act: async (page: Page) => {
+      await page.locator('.landing-folders').scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    name: 'loop-landing-folders-none',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0'],
+    act: async (page: Page) => {
+      await page.locator('.landing-folders').scrollIntoViewIfNeeded();
+    },
+  },
   {
     name: 'loop-landing-scrolled',
     scenario: 'home-ready',
@@ -3986,6 +4039,11 @@ const STEPS: Step[] = [
     scenario: 'meeting-orb-kickoff-text',
     go: JOIN,
     act: async (page: Page) => page.waitForTimeout(1800),
+  },
+  {
+    name: 'meeting-folder-ask',
+    scenario: 'meeting-folder-ask',
+    go: ['.nextup .join', 'button.join'],
   },
   {
     name: 'meeting-decision',

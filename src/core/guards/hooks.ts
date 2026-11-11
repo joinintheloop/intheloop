@@ -18,7 +18,10 @@ export interface GuardConfig {
   projectRoot: string;
   /** Exact built-in tool names, plus MCP prefixes like `mcp__builder__`. */
   allowedTools: string[];
-  /** Folders outside the project it may read (never write): other moodboards' pictures. */
+  /**
+   * Folders outside the project it may read (never write): other moodboards' pictures, and
+   * folders the person shared with the loop (ADR-110).
+   */
   readRoots?: string[];
   trace: TraceWriter;
 }
@@ -59,8 +62,11 @@ export function decide(
       return checkPath(cfg.projectRoot, String(i.notebook_path ?? ''), 'write');
     case 'Glob':
     case 'Grep': {
-      const base =
+      let base =
         i.path === undefined ? undefined : checkPath(cfg.projectRoot, String(i.path), 'read');
+      // A search pointed at a folder the person shared (its secrets are behind deny rules).
+      if (base && !base.ok && cfg.readRoots?.length)
+        base = checkReadRoot(cfg.readRoots, String(i.path), true) ?? base;
       if (base && !base.ok) return base;
       const glob = checkGlobPattern((tool === 'Glob' ? i.pattern : i.glob) as string | undefined);
       return glob ?? { ok: true };
@@ -111,7 +117,7 @@ export function stopHook(opts: {
 }
 
 /** Absolute-form deny rules: a second, declarative layer evaluated before mode and allow rules. */
-export function denyRules(projectRoot: string): string[] {
+export function denyRules(projectRoot: string, readRoots: string[] = []): string[] {
   const r = `/${projectRoot}`; // `//abs/path` anchors at the filesystem root
   return [
     `Edit(${r}/.claude/**)`,
@@ -129,5 +135,29 @@ export function denyRules(projectRoot: string): string[] {
     `Read(${r}/**/.env*)`,
     `Read(${r}/.git/**)`,
     `Read(${r}/.inloop/**)`,
+    ...readRoots.flatMap(readRootDenyRules),
+  ];
+}
+
+/**
+ * A read-only root's own rules: nothing in it is written, and its keys, passwords and git
+ * internals aren't read, by Read or by a Grep or Glob that never names the file (ADR-110).
+ */
+export function readRootDenyRules(root: string): string[] {
+  const r = `/${root}`;
+  return [
+    `Edit(${r}/**)`,
+    `Read(${r}/.env*)`,
+    `Read(${r}/**/.env*)`,
+    `Read(${r}/.git/**)`,
+    `Read(${r}/**/.git/**)`,
+    ...['.ssh', '.aws', '.gnupg', '.kube', '.docker'].flatMap((d) => [
+      `Read(${r}/${d}/**)`,
+      `Read(${r}/**/${d}/**)`,
+    ]),
+    ...['.npmrc', '.netrc', '.pgpass', 'id_rsa*', 'id_ed25519*', 'id_ecdsa*', 'id_dsa*'].flatMap(
+      (f) => [`Read(${r}/${f})`, `Read(${r}/**/${f})`],
+    ),
+    ...['pem', 'p12', 'pfx', 'keychain', 'keychain-db', 'kdbx'].map((e) => `Read(${r}/**/*.${e})`),
   ];
 }

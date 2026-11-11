@@ -2,8 +2,9 @@ import { join } from 'node:path';
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { authEnv } from '../auth.js';
 import type { Config } from '../config.js';
-import { guardHook } from '../guards/hooks.js';
+import { guardHook, readRootDenyRules } from '../guards/hooks.js';
 import { charterForPrompt } from '../project/charter.js';
+import { sharedFoldersContext, sharedReadRoots } from '../project/folders.js';
 import type { ProjectStore } from '../project/store.js';
 import type { WorkerRequest } from '../runtime/worker.js';
 import { loadPrompt } from '../trace/prompt-version.js';
@@ -70,6 +71,12 @@ export interface JobChannel {
     guard: () => boolean,
     job: string,
   ): Promise<{ heard: string; complete: boolean; held?: boolean }>;
+  /**
+   * The person tapped Tell me: whatever Claude is saying stops so the answer is said now, and
+   * the rest of that reply isn't said (as with Stop). False (or absent): it can't be stopped
+   * from here (the phone is doing the talking), so the answer waits its turn.
+   */
+  makeWay?(): boolean;
 }
 
 /** Times an answer starts to be said before it's left in the chat. */
@@ -121,6 +128,8 @@ export class MeetingJobs {
   private told = new Set<string>();
   /** Jobs the person asked to hear as soon as they're back. */
   private wanted = new Set<string>();
+  /** Of those, the ones asked for by a tap: said the moment they're back, over Claude's voice. */
+  private tapped = new Set<string>();
   /** Ready answers the host was stopped for before its read-back (once each). */
   private readBack = new Set<string>();
 
@@ -245,6 +254,8 @@ export class MeetingJobs {
     const tools = config.meeting.workers.web
       ? ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
       : ['Read', 'Glob', 'Grep'];
+    // The folders the person shared with the loop: read only, their keys never (ADR-110).
+    const readRoots = sharedReadRoots(store.dir);
     const options: Options = {
       model: config.models.worker,
       effort: 'medium',
@@ -254,6 +265,10 @@ export class MeetingJobs {
       settingSources: [],
       skills: [],
       cwd: store.dir,
+      ...(readRoots.length && {
+        additionalDirectories: readRoots,
+        disallowedTools: readRoots.flatMap(readRootDenyRules),
+      }),
       persistSession: false,
       permissionMode: 'dontAsk',
       maxTurns: this.limits.maxTurns,
@@ -270,6 +285,7 @@ export class MeetingJobs {
                 role: 'worker',
                 projectRoot: store.dir,
                 allowedTools: [...tools, 'StructuredOutput'],
+                readRoots,
                 trace,
               }),
             ],
@@ -305,6 +321,7 @@ export class MeetingJobs {
         ? ['<charter>', charterForPrompt(store.charter()), '</charter>']
         : []),
       ...(store.standard() ? ['<standard>', store.standard(), '</standard>'] : []),
+      ...(readRoots.length ? [sharedFoldersContext(readRoots)] : []),
       '<meeting-so-far>',
       c.transcript.slice(-40).join('\n'),
       '</meeting-so-far>',
@@ -391,16 +408,33 @@ export class MeetingJobs {
   async tellNow(id: string | undefined, via: 'tap' | 'asked'): Promise<string> {
     const ready = this.pick(id, ['ready']);
     if (ready) {
+      // A tap means now: what Claude is saying stops for it (the owner, Nov 10: "it should
+      // immediately interrupt"). The host asking in its own reply doesn't cut itself off.
+      if (this.delivering) {
+        // Another answer is being said: this one is kept as asked for, and follows it.
+        this.wanted.add(ready.id);
+        if (via === 'tap') this.tapped.add(ready.id);
+        return `Claude's answer on ${aboutTopic(ready.question, ready.result?.topic)} is next, after the one being said.`;
+      }
+      if (via === 'tap') this.d.channel.makeWay?.();
       void this.deliver(ready, via);
       return `Saying Claude's answer on ${aboutTopic(ready.question, ready.result?.topic)} now.`;
     }
     const running = this.pick(id, ['running']);
-    if (running && this.d.supervisor.expedite(running.id)) {
-      this.book.update(running.id, (r) => ({
+    if (running) {
+      // Asked for either way: a worker that can't be hurried is still said the moment it's back.
+      const hurried = this.d.supervisor.expedite(running.id);
+      const now = this.book.update(running.id, (r) => ({
         delivery: { ...(r.delivery ?? { attempts: 0 }), offered: true },
       }));
       this.wanted.add(running.id);
-      return "Asked Claude for what it has so far; it'll be said as soon as it's back.";
+      if (via === 'tap') {
+        this.tapped.add(running.id);
+        this.show(now ?? running, { note: 'Getting what it has so far…' });
+      }
+      return hurried
+        ? "Asked Claude for what it has so far; it'll be said as soon as it's back."
+        : "It can't be hurried, but it'll be said as soon as it's back.";
     }
     const queued = this.pick(id, ['queued']);
     if (queued) return 'It is still waiting its turn behind another question.';
@@ -568,6 +602,17 @@ export class MeetingJobs {
     const wanted = pending.find((j) => j.state === 'ready' && this.wanted.has(j.id));
     const floor = this.floorView();
     if (wanted) {
+      if (this.tapped.has(wanted.id)) {
+        // Tapped for: said now, over whatever Claude is saying, but never over the person.
+        if (floor?.personTalking || this.delivering) return;
+        // Where Claude's voice can't be stopped from here (a phone meeting), it waits for a
+        // clear floor like any asked-for answer: queued behind a long reply, the phone's
+        // "played it" would time out (Codex review, #139).
+        const clear = !floor || (!floor.speaking && !floor.hostBusy);
+        if (!(this.d.channel.makeWay?.() ?? false) && !clear) return;
+        await this.deliver(wanted, 'tap');
+        return;
+      }
       if (!floor || (!floor.speaking && !floor.hostBusy && !floor.personTalking)) {
         await this.deliver(wanted, 'asked');
       }
@@ -627,6 +672,7 @@ export class MeetingJobs {
     if (!saying) return false;
     this.delivering = true;
     this.wanted.delete(job.id);
+    this.tapped.delete(job.id);
     try {
       const { lead, body } = deliveryLines(saying);
       const text = `${lead} ${body}`.trim();
@@ -640,6 +686,9 @@ export class MeetingJobs {
             attempts: Math.max(0, (r.delivery?.attempts ?? 1) - 1),
           },
         }));
+        // Still asked for: held isn't said, so the request stands (Codex review, #139).
+        if (via === 'tap' || via === 'asked') this.wanted.add(job.id);
+        if (via === 'tap') this.tapped.add(job.id);
         this.d.trace.emit('job.held', { job: job.id, why: 'the person started talking' });
         if (back) this.show(back);
         return false;

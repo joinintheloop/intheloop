@@ -967,3 +967,19 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** 1,498 tests pass. No evals were run: one line of host guidance changed (it no longer guesses "the app wasn't running").
 
 **Next:** A real spoken meeting in the rebuilt app; a notarized DMG; removing or archiving a loop.
+
+## 2026-11-10: The voice says names right, Tell me now means now, and a loop can read your folders
+
+**Built:**
+- **Waiting words are real words.** "Mm.", "Hmm." and "Uh-huh." came out of the voice as "meh"; the short acknowledgements are now words it can say ("Okay.", "One sec."), and a test keeps the noises out.
+- **Names and brands.** A word the main dictionary lacks used to be guessed from its spelling ("Kroger" as "krah-jer"). It's now looked up in the CMU Pronouncing Dictionary first, with a short hand-fixed list on top for names it still gets wrong.
+- **Tell me now cuts in.** A tap on the background-answer chip stops what Claude is saying and says the answer; tapped while Claude is still looking, the answer is said the moment it's back. It never talks over the person.
+- **Share a folder with a loop (ADR-110).** The loop's page has a "Your folders" card with Add a folder…, which opens the Mac's folder picker. In a meeting Claude can ask for a folder with a card. Claude can read a shared folder and never changes anything in it; keys and passwords inside it stay closed.
+
+**Broke:** Nothing in use. The renderer's typecheck failed once because a shared type pulled Node imports into the page; the type moved to its own file.
+
+**Learned:** A caption can look right while the voice says something else, so the words the app chooses for itself need a test on how they sound, not how they read. And a path should only ever come from the Mac's own picker: then a page or a paired phone can't name a folder.
+
+**Numbers:** No evals run: the new host tool exists only where there's a folder picker, which the eval channels don't have.
+
+**Next:** Start a loop straight from any folder (the owner's big goal: any existing work into In the Loop); working on files where they live.

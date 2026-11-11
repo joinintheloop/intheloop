@@ -214,6 +214,13 @@ export interface Channel {
     page: string,
     gen?: number,
   ): void;
+  /**
+   * Asks the person for a folder of their existing work (ADR-110): a card whose button opens
+   * the Mac's folder picker. `what`: which folder and what for, in a sentence. Ok when they
+   * shared one; the folder itself is read from the loop's shared folders, never from the answer.
+   * Absent where there's no picker (the terminal, a transcript, a replay).
+   */
+  askFolder?(what: string): Promise<Captured<Record<never, never>>>;
 }
 
 // ── Recorded transcripts ─────────────────────────────────────────────────────────────────

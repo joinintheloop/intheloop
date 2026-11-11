@@ -22,6 +22,10 @@ import type {
   PastWorkFound,
   PastWorkList,
 } from '../../core/pastwork/views.js';
+
+export type { SharedFolderView } from '../../core/project/folder-view.js';
+
+import type { SharedFolderView } from '../../core/project/folder-view.js';
 import type {
   BetaSettings,
   DeviceCode,
@@ -594,6 +598,8 @@ export interface SpokenBeat {
 }
 
 export type Ask =
+  // Claude asks for a folder of existing work (ADR-110): the card opens the Mac's folder picker.
+  | { id: string; kind: 'folder'; what: string }
   | {
       id: string;
       kind: 'choice';
@@ -939,6 +945,8 @@ export interface GoRequest {
 export type Answer =
   | { id: string; kind: 'choice'; optionId: string }
   | { id: string; kind: 'confirm'; yes: boolean }
+  // Never a path: the window shares the folder itself (`folders.choose`), then says it did.
+  | { id: string; kind: 'folder'; given: boolean }
   | { id: string; kind: 'rate'; score: number; note: string };
 
 export interface Me {
@@ -1094,6 +1102,19 @@ export interface InLoopApi {
    * Finding past work with Claude (ADR-064). Folders and suggestions travel by id; nothing is
    * read before `read`, and only the folders it names, from the last `list`.
    */
+  /**
+   * Folders of existing work the person lets a loop's Claude read (ADR-110). The Mac app only:
+   * `choose` opens the Mac's own folder picker, so a path is never typed or sent from elsewhere.
+   */
+  folders?: {
+    list(project: string): Promise<SharedFolderView[]>;
+    /** Null: nothing was picked. `refused`: why the folder picked can't be shared. */
+    choose(
+      project: string,
+      via?: 'picker' | 'meeting',
+    ): Promise<{ folders: SharedFolderView[]; added?: string; refused?: string } | null>;
+    remove(project: string, path: string): Promise<SharedFolderView[]>;
+  };
   pastWork?: {
     /** Is there anything to look at (folder names only)? */
     available(): Promise<{ available: boolean }>;

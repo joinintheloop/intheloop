@@ -2,6 +2,16 @@ import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { MANAGED_FILES } from '../project/store.js';
 
+/** Inside a read-only root, never readable: keys, passwords, git internals. */
+export const SHARED_NEVER_READ = [
+  /(^|\/)\.git(\/|$)/i,
+  /(^|\/)\.env(\.|$)/i,
+  /(^|\/)\.(ssh|aws|gnupg|kube|docker)(\/|$)/i,
+  /(^|\/)\.(npmrc|netrc|pgpass)$/i,
+  /(^|\/)id_(rsa|dsa|ecdsa|ed25519)[^/]*$/i,
+  /\.(pem|p12|pfx|keychain|keychain-db|kdbx)$/i,
+];
+
 /**
  * Path containment for the builder's file tools. Pure apart from reading the filesystem to
  * resolve symlinks, so it's table-tested (test/guards.test.ts).
@@ -15,7 +25,8 @@ export type Access = 'read' | 'write';
 export type PathVerdict = { ok: true; canonical: string } | { ok: false; reason: string };
 
 const WRITE_ROOT = 'site';
-const NEVER_READ = [/^\.git(\/|$)/, /(^|\/)\.env(\.|$)/, /^\.inloop(\/|$)/];
+// Case ignored: on a Mac, `.ENV` and `.Git/config` are the same files.
+const NEVER_READ = [/^\.git(\/|$)/i, /(^|\/)\.env(\.|$)/i, /^\.inloop(\/|$)/i];
 
 /**
  * Resolves symlinks in the nearest existing ancestor, then re-appends the missing tail. A file
@@ -73,16 +84,31 @@ export function checkGlobPattern(pattern: string | undefined): PathVerdict | und
 }
 
 /**
- * Read-only roots outside the project (ADR-056): the parent loop's and the account's moodboard
- * pictures. A read inside one is allowed; nothing there is ever writable.
+ * Read-only roots outside the project: the parent loop's and the account's moodboard pictures
+ * (ADR-056), and folders the person shared with the loop (ADR-110). A read inside one is
+ * allowed, except its keys, passwords and git internals; nothing there is ever writable.
+ * `orRoot`: the root itself counts too (a Glob or Grep pointed at the folder).
  */
-export function checkReadRoot(roots: string[], requested: string): PathVerdict | undefined {
+export function checkReadRoot(
+  roots: string[],
+  requested: string,
+  orRoot = false,
+): PathVerdict | undefined {
   if (!requested || typeof requested !== 'string' || requested.includes('\0')) return undefined;
   if (!isAbsolute(requested)) return undefined;
   const canonical = canonicalize(resolve(requested));
   for (const r of roots) {
     const root = canonicalize(resolve(r));
-    if (canonical.startsWith(root + sep)) return { ok: true, canonical };
+    const c = canonical.toLowerCase();
+    const low = root.toLowerCase();
+    if (!(c.startsWith(low + sep) || (orRoot && c === low))) continue;
+    const rel = canonical
+      .slice(root.length + 1)
+      .split(sep)
+      .join('/');
+    if (SHARED_NEVER_READ.some((re) => re.test(rel)))
+      return { ok: false, reason: `${rel} is off limits (keys, passwords or git internals)` };
+    return { ok: true, canonical };
   }
   return undefined;
 }

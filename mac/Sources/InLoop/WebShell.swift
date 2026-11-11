@@ -68,6 +68,11 @@ let bridgeScript = """
       add: (id, opts) => call('pastwork:add', id, opts ?? {}),
       log: () => call('pastwork:log'),
     },
+    folders: {
+      list: (p) => call('folders:list', p),
+      choose: (p, via) => call('folders:choose', p, via ?? 'picker'),
+      remove: (p, path) => call('folders:remove', p, path),
+    },
     charter: (p) => call('charter:get', p),
     setCharter: (p, patch) => call('charter:set', p, patch),
     dropOnCharter: (p, drop) => call('charter:drop', p, drop),

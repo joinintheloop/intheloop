@@ -7,6 +7,7 @@ import type {
   MoodboardView,
   MoodPin,
   ProjectSummary,
+  SharedFolderView,
   WorkItem,
 } from '../../shared/ipc';
 import { formatDay, formatTime, formatWhen } from '../../shared/when';
@@ -14,6 +15,7 @@ import { useBeta } from './beta';
 import { OpenO } from './brand';
 import { Glyph } from './glyphs';
 import { ChevronIcon } from './icons';
+import { cleanError } from './Loading';
 import { minutesLine, moodIdeas, planGlance, upcoming } from './landing-logic';
 import { usePicture } from './Moodboard';
 import { ElsewhereCardView, ShareButton, ShareSheet } from './Sharing';
@@ -158,6 +160,7 @@ export function LoopLanding({
         <div className="landing-col">
           <WorkCard items={work} onWork={onWork} fresh={elsewhere && workPaths(elsewhere.work)} />
           <MeetingsCard project={p} events={events} detail={detail} />
+          <FoldersCard project={name} />
         </div>
         <div className="landing-col">
           <PlanCard project={p} detail={detail} />
@@ -502,6 +505,114 @@ function CharterGlance({
             ? 'The goals and what done looks like get written in your first meeting.'
             : 'Your role, the goals and what done looks like get written in your first meeting.'}
         </Empty>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Folders of existing work the person lets this loop's Claude read (ADR-110): one button opens
+ * the Mac's folder picker, and each shared folder can be taken back. Hidden where there's no
+ * picker (the older Electron shell).
+ */
+export function FoldersCard({ project }: { project: string }) {
+  const folders = api().folders;
+  const [list, setList] = useState<SharedFolderView[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  useEffect(() => {
+    if (!folders) return;
+    let alive = true;
+    const load = () => {
+      folders.list(project).then(
+        (l) => alive && setList(l),
+        () => alive && setList([]),
+      );
+    };
+    load();
+    // Shared from a meeting's card while this page is open.
+    const off = api().onEvent((e) => {
+      if (e.type === 'loop-changed' && e.project === project) load();
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [folders, project]);
+  if (!folders) return null;
+  const add = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await folders.choose(project, 'picker');
+      if (r) {
+        setList(r.folders);
+        if (r.refused) setNote({ text: r.refused, bad: true });
+        else if (r.added)
+          setNote({ text: 'Shared. Claude can read it from the next build or meeting.' });
+      }
+    } catch (e) {
+      setNote({ text: cleanError(e), bad: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async (path: string) => {
+    setNote(null);
+    try {
+      setList(await folders.remove(project, path));
+    } catch (e) {
+      setNote({ text: cleanError(e), bad: true });
+    }
+  };
+  return (
+    <Card
+      title="Your folders"
+      className="landing-folders"
+      action={
+        <button type="button" className="quiet small" disabled={busy} onClick={add}>
+          Add a folder…
+        </button>
+      }
+    >
+      {list === null ? (
+        <Loading />
+      ) : list.length ? (
+        <ul className="landing-folder-list">
+          {list.map((f) => (
+            <li key={f.path} className={f.missing ? 'missing' : ''}>
+              <span>
+                <b>{f.name}</b>
+                <small title={f.path}>
+                  {f.missing ? 'Can’t be found right now. ' : ''}
+                  {f.where}
+                </small>
+              </span>
+              <button
+                type="button"
+                className="link"
+                aria-label={`Stop sharing ${f.name}`}
+                onClick={() => remove(f.path)}
+              >
+                Stop sharing
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>
+          Already have work for this? Add its folder and Claude can read it and build from it.
+        </Empty>
+      )}
+      {note ? (
+        <p className={`landing-note${note.bad ? ' bad' : ''}`} role={note.bad ? 'alert' : 'status'}>
+          {note.text}
+        </p>
+      ) : (
+        list !== null &&
+        list.length > 0 && (
+          <p className="landing-note">Claude can read these, and never changes anything in them.</p>
+        )
       )}
     </Card>
   );

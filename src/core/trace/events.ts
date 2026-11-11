@@ -391,6 +391,13 @@ export const EVENT_DATA = {
   }),
   /** A delivery held back when it was about to sound: the person started talking (Codex 3). */
   'job.held': z.object({ job: z.string(), why: z.string() }),
+  // The host asked for a folder of existing work (ADR-110). Counts only: never a path.
+  'folder.asked': z.object({
+    shared: z.number(),
+    total: z.number(),
+    via: z.string().optional(),
+    why: z.string().optional(),
+  }),
   // ── the host provider seam (ADR-097) ──────────────────────────────────────────────────────
   /**
    * One per person turn, when the host's reply to it ends: which provider and model answered it,

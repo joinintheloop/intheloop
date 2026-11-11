@@ -19,7 +19,7 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 
 | ID | Ticket | Size | Status |
 |---|---|---|---|
-| B1 | **A notarized DMG from main.** `dist-mac/arm64` is from Oct 29 and un-notarized, so Gatekeeper refuses it on another Mac. Run `scripts/package-mac.sh arm64 --notarize inloop`, check `spctl -a -vv` says Notarized Developer ID, then run mac-smoke against it (`INLOOP_APP=…`). Needs about 1 GB free. | S | todo |
+| B1 | **A notarized DMG from main.** `dist-mac/arm64` is from Oct 29 and un-notarized, so Gatekeeper refuses it on another Mac. Run `scripts/package-mac.sh arm64 --notarize inloop`, check `spctl -a -vv` says Notarized Developer ID, then run mac-smoke against it (`INLOOP_APP=…`). Needs about 1 GB free. | S | done (#137 follow-up: `dist-mac/build-86`, notarized Nov 10) |
 | B2 | **Remove or archive a loop, and move or cancel a booking, outside a meeting.** There is no `project:delete`/`archive` or `meeting:cancel` in `service.ts`; an abandoned loop stays in the sidebar for good. Add "Remove from Home" (archive, files kept) on the loop's page and "Pick a new time" on a missed booking. Done when both work from Home and have tests. | M | blocked (Jack: where these live on the loop page, and whether remove deletes files) |
 | B3 | **A new Anthropic key with no credit passes the key check.** `Account.swift` validates against `/v1/models`. Confirm what it returns at zero balance; if 200, say "add credit" at the key field when the first real call fails with a billing error (the error line exists: `errors.ts` `billing`). | S | todo |
 | B4 | **"Use my Claude Code login" when Claude Code isn't signed in.** `loginLikely` is only "~/.claude exists". Find a check that doesn't read credentials (e.g. `claude auth status` if the CLI has one) and use it in `Account.status()`. | S | todo |
@@ -34,6 +34,11 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 | B8 | **A dropped connection mid-meeting only shows "Thinking…".** When `host.stall` fires (`providers/claude.ts`), send a note with `show: true`: "Still waiting on Claude. Your connection may be slow." | S | todo |
 | B9 | **Open at login**, as a switch in Settings › About (`SMAppService.mainApp`), so builds carry on after a restart of the Mac without opening the app. | S | blocked (Jack: on by default or not) |
 | B10 | **A way to get a newer build.** No updater exists. Smallest: "Check for a newer version" in About opening the download page; Sparkle later. | M | blocked (Jack: where builds are hosted) |
+| B18 | **Start a loop from any folder** (the owner's big goal, 2026-11-10: "take any existing work and put it into In the Loop"). New loop gets "Start from a folder": pick it, Claude reads it (the past-work reader, capped and redacted), drafts the charter and first follow-up, and the folder is shared with the loop (ADR-110). Today past work only lists Claude Code folders. | L | todo |
+| B19 | **Keep working on work where it lives.** Shared folders are read only; "edit my existing site in place" needs write access with an undo (a git repo: commit there; otherwise copies). Needs a decision on which. | L | blocked (Jack: write in place, or always copy in?) |
+| B20 | **Bring in more than folders:** a Google Doc, a claude.ai project export, a GitHub repo URL, as starting work for a loop. | L | todo |
+| B21 | **A shared folder that moved** shows "Can't be found right now" and has to be added again; offer "Find it…" on that row. Also: share a folder from the first-run past-work step (it lists the folder but doesn't share it). | S | todo |
+| B22 | **Names said wrong:** a place in Settings to fix how a word is said ("say it like…"), feeding `SAID_RIGHT`; today it's a code change. The iPhone's voice doesn't use the CMU names layer. | M | todo |
 | B11 | **Small-step loops read "1 of 5 done" and stop.** `service.ts` sets `total: open.length`; a small step does one task by design. Show the step's own total. | S | todo |
 | B12 | **The "build stopped" notification opens the pre-join**, which has no Try again. Link it to the loop's page (`notices.ts`, `projectLink`). | S | todo |
 | B13 | **A meeting left `in_progress` by a hard quit is never repaired.** At service start, mark leftover `in_progress` meetings held (with their transcript if it was written). | S | todo |
@@ -51,4 +56,5 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 
 ## Done
 
+- Shared folders (ADR-110), names from the CMU dictionary, real waiting words (#138), Tell me now cuts in.
 - #137 Ship-readiness pass: first run can't dead-end, meeting failures say so, interrupted builds resume, the installed app's quit/close/settings/log behaviour (ADR-109).

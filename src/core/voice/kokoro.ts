@@ -10,11 +10,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { type MessagePort, Worker } from 'node:worker_threads';
-import { type Accent, G2P, Lexicon, type LexiconData } from './g2p.js';
+import { type Accent, cmuLexicon, G2P, Lexicon, type LexiconData, SAID_RIGHT } from './g2p.js';
 import type { SpeakOptions, TextToSpeech } from './providers.js';
 
 /**
@@ -74,6 +74,13 @@ const LEXICON_FILES: Record<Accent, { file: string; sha256: string }[]> = {
   ],
 };
 
+// The CMU Pronouncing Dictionary (BSD-2-Clause), pinned and checked, 3.6 MB: names and brands
+// misaki lacks ("Kroger", "Costco"). Optional: without it those words fall to spelling rules.
+const CMUDICT = {
+  url: 'https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict',
+  sha256: '81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22',
+};
+
 export type Engine = {
   generate(
     text: string,
@@ -89,24 +96,37 @@ export function modelDir(): string {
 }
 
 /** Downloads a dictionary once, checks it against its pinned hash, and keeps it. */
-async function lexiconFile(file: string, sha256: string): Promise<LexiconData> {
-  const dir = join(modelDir(), 'misaki');
-  const path = join(dir, file);
+async function pinnedFile(url: string, path: string, sha256: string): Promise<Buffer> {
   const ok = (b: Buffer) => createHash('sha256').update(b).digest('hex') === sha256;
   if (existsSync(path)) {
     const b = readFileSync(path);
-    if (ok(b)) return JSON.parse(b.toString('utf8')) as LexiconData;
+    if (ok(b)) return b;
   }
-  const res = await fetch(`${MISAKI}/${file}`, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS * 4),
-  });
-  if (!res.ok) throw new Error(`couldn't download ${file}: HTTP ${res.status}`);
+  const name = basename(path);
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS * 4) });
+  if (!res.ok) throw new Error(`couldn't download ${name}: HTTP ${res.status}`);
   const b = Buffer.from(await res.arrayBuffer());
-  if (!ok(b)) throw new Error(`${file} didn't match its pinned hash`);
-  mkdirSync(dir, { recursive: true });
+  if (!ok(b)) throw new Error(`${name} didn't match its pinned hash`);
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(`${path}.part`, b);
   renameSync(`${path}.part`, path);
+  return b;
+}
+
+async function lexiconFile(file: string, sha256: string): Promise<LexiconData> {
+  const b = await pinnedFile(`${MISAKI}/${file}`, join(modelDir(), 'misaki', file), sha256);
   return JSON.parse(b.toString('utf8')) as LexiconData;
+}
+
+/** The names layer; empty when it can't be had (offline on first use), so speech still works. */
+async function namesLexicon(accent: Accent): Promise<LexiconData> {
+  try {
+    const path = join(modelDir(), 'cmudict', 'cmudict.dict');
+    const b = await pinnedFile(CMUDICT.url, path, CMUDICT.sha256);
+    return cmuLexicon(b.toString('utf8'), accent);
+  } catch {
+    return {};
+  }
 }
 
 /** A voice's style vectors (~0.5 MB), downloaded once next to the model. */
@@ -187,9 +207,13 @@ export async function loadKokoro(): Promise<Engine> {
   const g2p = (a: Accent) => {
     let p = g2ps.get(a);
     if (!p) {
-      p = Promise.all(LEXICON_FILES[a].map((f) => lexiconFile(f.file, f.sha256))).then(
-        (layers) => new G2P(new Lexicon(a, ...layers)),
-      );
+      // misaki's silver then gold, the hand fixes on top. CMUdict's names join when they've
+      // loaded: speech never waits on an optional download (Codex review, #139).
+      p = Promise.all(LEXICON_FILES[a].map((f) => lexiconFile(f.file, f.sha256))).then((layers) => {
+        const g = new G2P(new Lexicon(a, ...layers, SAID_RIGHT[a]));
+        void namesLexicon(a).then((names) => g.setNames(new Lexicon(a, names)));
+        return g;
+      });
       p.catch(() => g2ps.delete(a));
       g2ps.set(a, p);
     }

@@ -569,3 +569,41 @@ button.landing-pins:focus-visible {
     animation: none;
   }
 }
+
+/* Folders the person shared with the loop (ADR-110). */
+.landing-folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.landing-folder-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.landing-folder-list li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.landing-folder-list li > span > small {
+  overflow: hidden;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.landing-folder-list li.missing > span > b {
+  color: var(--ink-3);
+}
+.landing-folder-list li > button {
+  flex: none;
+}
+.landing-note.bad {
+  color: var(--amber-ink);
+}

@@ -9,6 +9,7 @@ import { hostKey } from '../host-keys.js';
 import { timeId } from '../ids.js';
 import { brainDigest } from '../project/brain.js';
 import { charterForPrompt } from '../project/charter.js';
+import { folderGlance, sharedReadRoots } from '../project/folders.js';
 import { changedFiles, commit, head, resolveRev } from '../project/git.js';
 import { modeChip, modeGuidance } from '../project/modes.js';
 import { describeDrop, dropsFor, dropTarget } from '../project/moodboard-inbox-shim.js';
@@ -602,6 +603,16 @@ export async function runMeeting(
         ? [
             '## The board pack (the builder prepared it from their numbers; ground every question in it)',
             boardPack(store),
+            '',
+          ]
+        : []),
+      // Folders of their own work they shared with this loop (ADR-110). A third-party host
+      // isn't told where things are on this Mac.
+      ...(!thirdParty() && sharedReadRoots(store.dir).length
+        ? [
+            '## Folders they shared with this loop (their existing work; read only)',
+            ...sharedReadRoots(store.dir).map((p) => `- ${p}: ${folderGlance(p, 20)}`),
+            'You can’t open these yourself. When something in them matters, hand a specific question to Claude with look_into; the builder can read them too. Nothing in them is ever changed.',
             '',
           ]
         : []),
@@ -1509,6 +1520,8 @@ export function withTranscript(channel: Channel, onSay: (text: string) => void):
     confirm: (summary, evidence) => channel.confirm(summary, evidence),
     rate: (onChange) => channel.rate(onChange),
     note: (text) => channel.note(text),
+    // Left out, the host never got `ask_for_folder` in a real meeting (Codex review, #139).
+    ...(channel.askFolder && { askFolder: (what: string) => channel.askFolder!(what) }),
   };
 }
 

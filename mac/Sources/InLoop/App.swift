@@ -985,6 +985,40 @@ final class AppModel: ObservableObject {
       rendererReady = true
       reply(.success(pendingLink ?? NSNull()))
       pendingLink = nil
+    case "folders:add":
+      // Only the picker below shares a folder: the page can't name a path itself (ADR-110).
+      reply(.failure(Service.Failure(message: "Choose the folder with Add a folder.")))
+    case "folders:choose":
+      // The Mac's own folder picker (ADR-110): the path comes from what the person picked here,
+      // never from the page or the phone. Nothing picked: null.
+      let project = params.first as? String ?? ""
+      let via = params.count > 1 ? (params[1] as? String ?? "picker") : "picker"
+      // Automated runs name the folder instead of clicking through the picker.
+      if let fake = ProcessInfo.processInfo.environment["INLOOP_PICK_FOLDER"] {
+        service.call("folders:add", [project, fake, via], done: reply)
+        return
+      }
+      let panel = NSOpenPanel()
+      panel.canChooseDirectories = true
+      panel.canChooseFiles = false
+      panel.allowsMultipleSelection = false
+      panel.canCreateDirectories = false
+      panel.title = "Share a folder with Claude"
+      panel.message = "Claude will be able to read this folder for this loop. It can’t change anything in it."
+      panel.prompt = "Share with Claude"
+      panel.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+      let done: (NSApplication.ModalResponse) -> Void = { response in
+        guard response == .OK, let url = panel.url else {
+          reply(.success(NSNull()))
+          return
+        }
+        service.call("folders:add", [project, url.path, via], done: reply)
+      }
+      if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+        panel.beginSheetModal(for: window, completionHandler: done)
+      } else {
+        panel.begin(completionHandler: done)
+      }
     case "calendar:add":
       // The service says what to open; opening it is the shell's job.
       service.call("calendar:target", params) { r in

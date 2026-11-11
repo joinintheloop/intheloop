@@ -33,6 +33,8 @@ const TIMEOUTS: Record<string, number | null> = {
   'media.allowMic': null,
   'media.preview': null,
   'media.checkSpeech': null,
+  // The folder picker waits for the person too.
+  'folders.choose': null,
   // Long jobs.
   workExport: 5 * 60_000,
   previewClaudeVoice: 5 * 60_000, // the first use downloads the voice

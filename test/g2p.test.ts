@@ -4,12 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  cmuLexicon,
+  fromArpabet,
   G2P,
   KOKORO_VOCAB,
   Lexicon,
   normalize,
   numberWords,
   ordinalWords,
+  SAID_RIGHT,
   sounds,
 } from '../src/core/voice/g2p.js';
 
@@ -131,5 +134,57 @@ describe('licences', () => {
   it('ships no eSpeak (GPL-3.0): nothing in the lockfile pulls in phonemizer or espeak', () => {
     const lock = readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8');
     expect(lock).not.toMatch(/node_modules\/(phonemizer|espeak[^"]*|kokoro-js)"/);
+  });
+});
+
+describe('names and brands (CMUdict under misaki)', () => {
+  const cmu = cmuLexicon(
+    [
+      ';;; a comment',
+      'kroger K R OW1 G ER0',
+      'kroger(2) K R OW1 JH ER0',
+      'julianne JH UW1 L IY0 EH2 N',
+      'water W AO1 T ER0',
+      'roi R OY1',
+      'hmm HH M',
+      "d'angelo D IY0 AE1 N JH AH0 L OW0",
+    ].join('\n'),
+    'us',
+  );
+  const named = new G2P(new Lexicon('us', { jack: 'ʤˈæk' }, SAID_RIGHT.us), new Lexicon('us', cmu));
+
+  it('turns ARPAbet into Kokoro’s phonemes, stress before the vowel', () => {
+    expect(fromArpabet('K R OW1 G ER0', 'us')).toBe('kɹˈOɡəɹ');
+    expect(fromArpabet('W AO1 T ER0', 'us')).toBe('wˈɔɾəɹ');
+    expect(fromArpabet('W AO1 T ER0', 'gb')).toBe('wˈɔtə');
+    expect(fromArpabet('HH M', 'us')).toBeUndefined();
+    for (const ps of Object.values(cmu))
+      for (const c of ps as string) expect(KOKORO_VOCAB.has(c), c).toBe(true);
+  });
+
+  it('says a name the main dictionary lacks from CMUdict, not from spelling rules', () => {
+    expect(named.word('Kroger')).toBe('kɹˈOɡəɹ');
+    expect(named.word("Kroger's")).toBe('kɹˈOɡəɹz');
+    expect(g.word('Kroger')).toBe('kɹˈɑʤəɹ');
+  });
+
+  it('keeps the first pronunciation, and skips sounds with no vowel', () => {
+    expect(cmu.kroger).toBe('kɹˈOɡəɹ');
+    expect(cmu.hmm).toBeUndefined();
+    expect(cmu['kroger(2)']).toBeUndefined();
+  });
+
+  it('a hand fix beats both, and an acronym stays letters', () => {
+    expect(named.word('Julianne')).toBe('ʤˌuliˈæn');
+    expect(named.word('ROI')).toBe(g.word('ROI'));
+    expect(named.word('jack')).toBe('ʤˈæk');
+  });
+
+  it('keeps an apostrophe for the lookup, and takes names that arrive late', () => {
+    expect(named.word("D'Angelo")).toBe(cmu["d'angelo"]);
+    const late = new G2P(new Lexicon('us', { jack: 'ʤˈæk' }));
+    expect(late.word('Kroger')).toBe('kɹˈɑʤəɹ');
+    late.setNames(new Lexicon('us', cmu));
+    expect(late.word('Kroger')).toBe('kɹˈOɡəɹ');
   });
 });

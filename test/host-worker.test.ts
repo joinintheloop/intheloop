@@ -141,6 +141,15 @@ class FloorChannel implements JobChannel {
   onJobAction(fn: (id: string, a: 'tell' | 'cancel') => void) {
     this.action = fn;
   }
+  madeWay = 0;
+  /** False: a phone meeting, where Claude's voice can't be stopped from here. */
+  canMakeWay = true;
+  makeWay() {
+    if (!this.canMakeWay) return false;
+    this.madeWay++;
+    this.f.speaking = false;
+    return true;
+  }
   tap(id: string, a: 'tell' | 'cancel') {
     this.action?.(id, a);
   }
@@ -904,6 +913,86 @@ describe('a meeting’s background jobs, race by race', () => {
     channel.tap(r.job!.id, 'tell');
     await settle();
     expect(channel.said).toHaveLength(1);
+  });
+
+  it('a tap on Tell me cuts in on what Claude is saying, at once', async () => {
+    const { store, trace } = await project();
+    let busy = false;
+    const { jobs, channel } = meeting(store, trace, supervisor, { busy: () => busy });
+    const r = ask(jobs, 'What does one customer cost on Instagram?');
+    await settle();
+    const before = channel.said.length;
+    // Claude is mid-reply: an unasked answer would wait, a tap doesn't.
+    channel.f.speaking = true;
+    busy = true;
+    runner.answer(0);
+    await settle();
+    await jobs.tick();
+    expect(channel.said).toHaveLength(before);
+    channel.tap(r.job!.id, 'tell');
+    await settle();
+    expect(channel.madeWay).toBe(1);
+    expect(channel.said).toHaveLength(before + 1);
+  });
+
+  it('a tap while Claude is still looking: said the moment it is back, over Claude, never over the person', async () => {
+    const { store, trace } = await project();
+    let busy = true;
+    const { jobs, channel } = meeting(store, trace, supervisor, { busy: () => busy });
+    const r = ask(jobs, 'What does one customer cost on Instagram?');
+    await settle();
+    const before = channel.said.length;
+    channel.tap(r.job!.id, 'tell');
+    await settle();
+    expect(channel.views.at(-1)?.note).toBe('Getting what it has so far…');
+    channel.f.speaking = true;
+    channel.f.personTalking = true;
+    runner.answer(0);
+    await settle();
+    await jobs.tick();
+    expect(channel.said).toHaveLength(before);
+    channel.f.personTalking = false;
+    await jobs.tick();
+    expect(channel.madeWay).toBe(1);
+    expect(channel.said).toHaveLength(before + 1);
+    busy = false;
+  });
+
+  it('where Claude can’t be stopped (the phone), a tapped answer waits for a clear floor', async () => {
+    const { store, trace } = await project();
+    let busy = true;
+    const { jobs, channel } = meeting(store, trace, supervisor, { busy: () => busy });
+    channel.canMakeWay = false;
+    const r = ask(jobs, 'What does one customer cost on Instagram?');
+    await settle();
+    const before = channel.said.length;
+    channel.tap(r.job!.id, 'tell');
+    channel.f.speaking = true;
+    runner.answer(0);
+    await settle();
+    await jobs.tick();
+    expect(channel.said).toHaveLength(before);
+    channel.f.speaking = false;
+    busy = false;
+    await jobs.tick();
+    expect(channel.said).toHaveLength(before + 1);
+  });
+
+  it('a tapped answer held because they started talking is still asked for', async () => {
+    const { store, trace } = await project();
+    const { jobs, channel } = meeting(store, trace, supervisor);
+    const r = ask(jobs, 'What does one customer cost on Instagram?');
+    channel.f.movedMs = 0;
+    runner.answer(0);
+    await settle();
+    const before = channel.said.length;
+    channel.next = { hold: true };
+    channel.tap(r.job!.id, 'tell');
+    await settle();
+    expect(channel.said).toHaveLength(before);
+    // Not a clear floor for an unasked answer, but the request stands.
+    await jobs.tick();
+    expect(channel.said).toHaveLength(before + 1);
   });
 });
 

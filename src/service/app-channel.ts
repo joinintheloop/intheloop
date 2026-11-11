@@ -64,6 +64,10 @@ export const FLOOR_STALE_MS = 15_000;
 export const phoneHeardMs = (text: string): number =>
   15_000 + 450 * text.split(/\s+/).filter(Boolean).length;
 
+/** Said while finding a folder for Claude: the folder card stays up. Nothing else keeps it. */
+const FOLDER_WAIT =
+  /^(ok(ay)?|sure|yes|yep|yeah|alright|all right)?[\s,.!]*((one|just a|give me a|wait a) (sec|second|moment|minute)|hang on|hold on|let me (find|look|see|get|grab|check)\b[^?]{0,40}|looking)?[\s.!]*$/i;
+
 /**
  * The meeting's Channel for the app window. Same contract as the terminal and transcript
  * channels, so the meeting core is unchanged: turns come from typing or voice, choices and
@@ -367,6 +371,13 @@ export class AppChannel implements Channel {
       if (this.taken.includes(requestId)) return;
       this.taken = [...this.taken.slice(-49), requestId];
     }
+    // A folder card is answered with its button: "sure" or "one sec" while they look for the
+    // folder leaves it up. Anything else ("cancel", "what about pricing?") answers it as words
+    // do, so the meeting never waits on a card nobody is going to click.
+    if (this.pending?.ask.kind === 'folder' && clean.trim() && FOLDER_WAIT.test(clean.trim())) {
+      this.personActed();
+      return;
+    }
     if (this.pending) {
       const p = this.pending;
       this.pending = undefined;
@@ -542,7 +553,12 @@ export class AppChannel implements Channel {
     const p = this.pending;
     if (p && p.ask.kind !== 'rate') {
       this.pending = undefined;
-      skippedAsk = p.ask.kind === 'choice' ? p.ask.question : p.ask.summary;
+      skippedAsk =
+        p.ask.kind === 'choice'
+          ? p.ask.question
+          : p.ask.kind === 'folder'
+            ? p.ask.what
+            : p.ask.summary;
       this.send({ type: 'answered', id: p.ask.id, text: '' });
       p.resolve({ skipped: true });
     }
@@ -887,7 +903,7 @@ export class AppChannel implements Channel {
    * The person stopped Claude (Stop or Esc): the rest of this reply isn't said (with the voice
    * off, isn't shown either), and the host hears it was cut off with their next turn.
    */
-  stopSpeaking(): void {
+  stopSpeaking(quiet = false): void {
     // Only a bridge line is playing (the person carried on talking over "One moment."): it
     // stops, and Claude's reply, still being written, isn't cut.
     if (this.bridgeQueued > 0 && this.queued === this.bridgeQueued) {
@@ -911,7 +927,18 @@ export class AppChannel implements Channel {
       // Its own reply's words the person didn't hear (prepared words are told as `unheard`).
       ...(rest && !unheard && { rest }),
     };
-    this.send({ type: 'note', text: 'Stopped' });
+    if (!quiet) this.send({ type: 'note', text: 'Stopped' });
+  }
+
+  /**
+   * Tell me was tapped on a background answer: what Claude is saying stops for it, as with Stop
+   * (the host hears it was cut off). In a phone meeting the phone does the talking, so the
+   * answer follows what it's saying instead.
+   */
+  makeWay(): boolean {
+    if (this.left || this.voicedOnPhone) return false;
+    if (this.queued > 0 || this.inFlight()) this.stopSpeaking(true);
+    return true;
   }
 
   /**
@@ -1081,7 +1108,11 @@ export class AppChannel implements Channel {
   private maybeNudge(): void {
     this.nudgeTimer = undefined;
     if (this.left || this.nudged || !this.nudgeMs || this.lastPresence !== 'listening') return;
-    const card = this.pending && this.pending.ask.kind !== 'rate' ? this.pending.ask : undefined;
+    // A folder card isn't nudged: picking a folder takes as long as it takes.
+    const card =
+      this.pending && this.pending.ask.kind !== 'rate' && this.pending.ask.kind !== 'folder'
+        ? this.pending.ask
+        : undefined;
     const asked = this.turnWaiter ? this.hostAsked : undefined;
     if (!card && !asked) return;
     const t = now();
@@ -1637,6 +1668,36 @@ export class AppChannel implements Channel {
     if (r.kind !== 'confirm') return { ok: false, error: 'unexpected answer' };
     this.send({ type: 'answered', id, text: r.yes ? 'Confirmed' : 'Not confirmed' });
     return { ok: true, via: 'click', confirmed: r.yes };
+  }
+
+  /**
+   * Claude asks for a folder (ADR-110). Only where the Mac window is the meeting: on the phone
+   * there's no folder picker, so the host is told to point them at the loop's page instead.
+   */
+  async askFolder(what: string): Promise<Captured<Record<never, never>>> {
+    if (this.voicedOnPhone)
+      return {
+        ok: false,
+        error:
+          'they are in this meeting on their phone, where a folder can’t be picked. Tell them they can share it later on the Mac, from the loop’s page (Folders Claude can read).',
+      };
+    const id = `ask_${Date.now()}`;
+    const r = await this.ask({ id, kind: 'folder', what });
+    if (!r) return { ok: false, error: 'the person left' };
+    if ('skipped' in r) return { ok: false, error: SKIPPED };
+    if ('said' in r) {
+      if (this.closedAsk !== id) this.send({ type: 'answered', id, text: '' });
+      return {
+        ok: false,
+        error: `no folder shared; the person said instead: "${r.said}"`,
+        said: r.said,
+      };
+    }
+    if (r.kind !== 'folder') return { ok: false, error: 'unexpected answer' };
+    this.send({ type: 'answered', id, text: r.given ? 'Folder shared' : 'No folder shared' });
+    return r.given
+      ? { ok: true, via: 'click' }
+      : { ok: false, error: 'they chose not to share a folder now' };
   }
 
   async rate(
