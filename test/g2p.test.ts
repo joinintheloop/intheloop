@@ -175,7 +175,9 @@ describe('names and brands (CMUdict under misaki)', () => {
   });
 
   it('a hand fix beats both, and an acronym stays letters', () => {
-    expect(named.word('Julianne')).toBe('ʤˌuliˈæn');
+    expect(named.word('Ikea')).toBe('Ikˈiə');
+    // A person's name isn't guessed by hand: CMUdict's reading, until they correct it.
+    expect(named.word('Julianne')).toBe('ʤˈuliˌɛn');
     expect(named.word('ROI')).toBe(g.word('ROI'));
     expect(named.word('jack')).toBe('ʤˈæk');
   });

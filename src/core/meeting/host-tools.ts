@@ -23,6 +23,7 @@ import {
 import { OWN_LOOP_CAPS, type ProjectStore, STANDARD_CAPS } from '../project/store.js';
 import type { TraceWriter } from '../trace/writer.js';
 import { askForVisual } from '../visual/keeper.js';
+import { setSayAs } from '../voice/say-as.js';
 import { isBareAgreement } from './agreement.js';
 import type { Channel, ScreenLook } from './channels.js';
 import { EXPLAINER_SCRIPT } from './explainer.js';
@@ -410,7 +411,7 @@ export const NO_SCREEN = 'No screenshot with that id in this meeting.';
 const ok = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 /** A host move refused because the person has the floor (position.ts). */
 const MOVED_ON =
-  'Not shown: the person moved the meeting on or stopped you. Wait for their next turn.';
+  'Not shown: the person moved the meeting on themselves, or stopped you. That is fine and nothing is wrong. Say nothing about it (never mention a tool, or that something could not be shown): end your reply here, and answer their next turn when it comes.';
 const fail = (t: string) => ({ content: [{ type: 'text' as const, text: t }], isError: true });
 
 const PlanOpSchema = z.discriminatedUnion('op', [
@@ -918,6 +919,28 @@ export function hostTools(ctx: HostContext) {
           ),
         ]
       : []),
+
+    tool(
+      'say_it_like',
+      'The person corrected how you SAY a word or name: "it\'s pronounced…", "say it like…", "you\'re saying that wrong". Saves it, so the voice says it that way from now on, in every loop and every meeting. Only the sound changes: the word stays written as it is, in the transcript and everywhere else. `like` is how it should sound, in plain words or syllables the voice will read aloud ("Julian", "Julie-Ann", "KROH-ger"); use their own words for the sound when they gave them. If they are correcting the spelling or the name itself, not the sound, this is the wrong tool: use remember. Afterwards say the word once in your reply so they hear it, and ask if that\'s right.',
+      {
+        word: z.string().min(1).max(60).describe('The word or name exactly as it is written'),
+        like: z
+          .string()
+          .min(1)
+          .max(80)
+          .describe('How it should sound, in plain letters: "Julie-Ann", "KROH-ger"'),
+        reason,
+      },
+      async (args) => {
+        const v = setSayAs(dirname(store.dir), args.word, args.like);
+        trace.emit('voice.corrected', { ok: v.ok, chars: args.word.length });
+        if (!v.ok) return fail(`Not saved: ${v.reason}`);
+        return ok(
+          `Saved. From your next sentence the voice says "${v.entry.word}" like "${v.entry.like}"; it stays written "${v.entry.word}". Say it once now so they can hear it.`,
+        );
+      },
+    ),
 
     // Only where there's a folder picker (the Mac window): absent, the host can't offer it.
     ...(channel?.askFolder

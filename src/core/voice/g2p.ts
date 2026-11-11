@@ -634,20 +634,17 @@ export function cmuLexicon(text: string, accent: Accent): LexiconData {
 }
 
 /**
- * Words both dictionaries get wrong or lack, fixed by hand; the top layer. Add a name here when
- * someone says it's said wrong.
+ * Brand names both dictionaries get wrong or lack, fixed by hand; the top layer. A person's own
+ * names and words aren't guessed here: they correct those themselves (say-as.ts, ADR-111), since
+ * only they know how their Julianne says it.
  */
 export const SAID_RIGHT: Record<Accent, Record<string, string>> = {
   us: {
-    julianne: 'ʤˌuliˈæn',
-    julianna: 'ʤˌuliˈænə',
     ikea: 'Ikˈiə',
     siobhan: 'ʃəvˈɔn',
     shopify: 'ʃˈɑpɪfˌI',
   },
   gb: {
-    julianne: 'ʤˌuːliˈan',
-    julianna: 'ʤˌuːliˈanə',
     ikea: 'Ikˈɪə',
     siobhan: 'ʃəvˈɔːn',
     shopify: 'ʃˈɒpɪfˌI',

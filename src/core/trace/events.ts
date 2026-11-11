@@ -391,6 +391,8 @@ export const EVENT_DATA = {
   }),
   /** A delivery held back when it was about to sound: the person started talking (Codex 3). */
   'job.held': z.object({ job: z.string(), why: z.string() }),
+  // The person corrected how a word is said (ADR-111). Never the word.
+  'voice.corrected': z.object({ ok: z.boolean(), chars: z.number() }),
   // The host asked for a folder of existing work (ADR-110). Counts only: never a path.
   'folder.asked': z.object({
     shared: z.number(),

@@ -8880,3 +8880,16 @@ button.quiet.danger-quiet {
   color: var(--call-ink-2);
   opacity: 0.55;
 }
+
+/* How Claude says things (ADR-111): the add row's two fields sit side by side. */
+.says-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 8px;
+}
+.mem-group.says {
+  margin-top: 16px;
+}
+.mem-group.says > .set-note {
+  margin-bottom: 4px;
+}

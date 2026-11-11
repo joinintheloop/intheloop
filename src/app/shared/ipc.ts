@@ -942,6 +942,13 @@ export interface GoRequest {
   open?: string[];
 }
 
+/** A word and how Claude's voice says it. */
+export interface SaidLike {
+  word: string;
+  like: string;
+  at: string;
+}
+
 export type Answer =
   | { id: string; kind: 'choice'; optionId: string }
   | { id: string; kind: 'confirm'; yes: boolean }
@@ -1102,6 +1109,17 @@ export interface InLoopApi {
    * Finding past work with Claude (ADR-064). Folders and suggestions travel by id; nothing is
    * read before `read`, and only the folders it names, from the last `list`.
    */
+  /**
+   * How Claude's voice says a word the person corrected (ADR-111). Only the sound: what's
+   * written stays as it is.
+   */
+  says?: {
+    list(): Promise<SaidLike[]>;
+    set(word: string, like: string): Promise<SaidLike[]>;
+    remove(word: string): Promise<SaidLike[]>;
+    /** Says the word aloud, as `like` if given, else as saved. */
+    hear(word: string, like?: string): Promise<void>;
+  };
   /**
    * Folders of existing work the person lets a loop's Claude read (ADR-110). The Mac app only:
    * `choose` opens the Mac's own folder picker, so a path is never typed or sent from elsewhere.

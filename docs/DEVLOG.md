@@ -983,3 +983,18 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** No evals run: the new host tool exists only where there's a folder picker, which the eval channels don't have.
 
 **Next:** Start a loop straight from any folder (the owner's big goal: any existing work into In the Loop); working on files where they live.
+
+## 2026-11-10 (late): Correct the voice once, and buttons that press
+
+**Built:**
+- **"It's pronounced…"** In a meeting, say how a word should sound and the voice uses it from the next sentence, in every loop, for good. There's a list in Settings › Audio and voice to hear, add and remove them. Only the sound changes: the word stays written as it's spelled (ADR-111).
+- **Buttons work with a plain click.** With work on stage, clicking a button, link or field now just uses it; clicking the work itself still points. It used to take ⌘-click, and the owner lost a meeting to it (ADR-112).
+- **From reading his two meetings:** the host now offers the folder picker when the work is waiting on files it can't reach (it had said "I can't read the app's code" and offered nothing), the background worker no longer answers "how do I give access?" with a terminal command, and a stage move refused because the person had already clicked Next no longer gets narrated ("The tool says…").
+
+**Broke:** Corrections applied one after another could land inside each other's replacements; a test caught it and they're now applied in one pass.
+
+**Learned:** The host said "Got it, I'll say it that way from now on" with no way to do it. A model will promise what the product can't do; the fix is to give it the tool, and here my own hand-written guess at the name was wrong too. A person's names come from the person.
+
+**Numbers:** No evals run: the new tool and context lines aren't in the eval channels' path. Speech recognition misheard several words in his meetings; that's in the backlog, not fixed.
+
+**Next:** Hand the recognizer the loop's vocabulary; stop the kickoff re-asking a question; corrections on the iPhone.

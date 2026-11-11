@@ -37,6 +37,7 @@ import { OuterOffer } from './OuterLoop';
 import { ReadLogList } from './PastWork';
 import { PhonePane, Switch } from './Phone';
 import { AudioLine, Bars } from './PreJoin';
+import { SaysList } from './SaysList';
 import { useDialog } from './Sheet';
 import { useTipsSwitch } from './Tips';
 
@@ -870,6 +871,7 @@ function AudioSettings() {
             )}
             <VoiceChoices compact />
             <p className="set-note">{VOICE_PRIVACY}</p>
+            <SaysList />
           </>
         )}
         {voice?.speak === false && (

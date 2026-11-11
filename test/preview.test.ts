@@ -68,6 +68,7 @@ describe('live preview (the stage)', async () => {
       <p class="intro">Fresh <em>sourdough</em> daily</p>
       <a class="order" href="menu.html" style="display:inline-block;padding:10px;border-radius:8px">Order for pickup</a>
       <a class="cta" href="menu.html" style="background:#a34a24;color:#fff;padding:8px">Book</a>
+      <a class="away" href="https://example.invalid/elsewhere">Our supplier</a>
       <button class="buy" onclick="window.bought=true">Buy</button>
       <input class="email" placeholder="Email">
       <div class="choices"><button data-inloop="select" class="opt" onclick="window.chose='a'">Keep the emblem</button></div>
@@ -185,19 +186,40 @@ describe('live preview (the stage)', async () => {
       await page.close();
     }, 30_000);
 
-    it('pointing at a link shows the hint and does not follow it; cmd-click uses it', async () => {
+    it('a plain click on a link or button uses it; ⌥-click points at it instead', async () => {
       const { page, frame, got, ring, inFrame } = await open();
-      await frame.locator('a.order').click();
+      // ⌥-click: your ring lands on the link, and the page stays where it is.
+      await frame.locator('a.order').click({ modifiers: ['Alt'] });
       await page.waitForTimeout(150);
-      expect((await ring('you'))?.hint).toBe('⌘-click to open it');
+      expect(await ring('you')).toBeTruthy();
+      expect((await got()).some((m) => m.type === 'inloop:pointed')).toBe(true);
       expect(await inFrame(() => location.pathname)).toBe('/index.html');
-      // A link drawn as a button reads as one.
-      await frame.locator('a.cta').click();
-      await page.waitForTimeout(150);
-      expect((await ring('you'))?.hint).toBe('⌘-click to press it');
-      await frame.locator('a.order').click({ modifiers: ['Meta'] });
+      // A plain click follows it, as on any page, and the window hears it was used.
+      await frame.locator('a.order').click();
       await frame.locator('text=Menu').waitFor();
       expect((await got()).some((m) => m.type === 'inloop:used')).toBe(true);
+      await page.close();
+    }, 30_000);
+
+    it('a plain click on a link to another site points at it: the work stays on stage', async () => {
+      const { page, frame, got, inFrame } = await open();
+      await frame.locator('a.away').click();
+      await page.waitForTimeout(200);
+      expect(await inFrame(() => location.pathname)).toBe('/index.html');
+      const pointed = (await got()).filter((m) => m.type === 'inloop:pointed');
+      expect(pointed.at(-1)?.selector).toBe('a.away');
+      expect((await got()).some((m) => m.type === 'inloop:used')).toBe(false);
+      await page.close();
+    }, 30_000);
+
+    it('a click on the work itself still points, and ⌘-click still uses whatever is under it', async () => {
+      const { page, frame, got, inFrame } = await open();
+      await frame.locator('h1.title').click();
+      await page.waitForTimeout(150);
+      expect((await got()).some((m) => m.type === 'inloop:pointed')).toBe(true);
+      await frame.locator('a.order').click({ modifiers: ['Meta'] });
+      await frame.locator('text=Menu').waitFor();
+      expect(await inFrame(() => location.pathname)).not.toBe('/index.html');
       await page.close();
     }, 30_000);
 
@@ -217,17 +239,22 @@ describe('live preview (the stage)', async () => {
       await page.close();
     }, 30_000);
 
-    it('a click on a field or button points instead of using it', async () => {
+    it('a field or button works with a plain click; ⌥-click points at it without using it', async () => {
       const { page, frame, got, inFrame } = await open();
-      await frame.locator('input.email').click();
-      await frame.locator('button.buy').click();
+      // ⌥-click: pointed at, not typed in or pressed.
+      await frame.locator('input.email').click({ modifiers: ['Alt'] });
+      await frame.locator('button.buy').click({ modifiers: ['Alt'] });
       await page.waitForTimeout(100);
       expect(await inFrame(() => document.activeElement?.tagName)).not.toBe('INPUT');
       expect(await inFrame(() => (window as unknown as { bought?: boolean }).bought)).toBeFalsy();
       const pointed = (await got()).filter((m) => m.type === 'inloop:pointed');
       expect(pointed.map((m) => m.selector)).toEqual(['input.email', 'button.buy']);
-      await frame.locator('button.buy').click({ modifiers: ['Meta'] });
+      // A plain click: the field takes the cursor and the button is pressed, with no new point.
+      await frame.locator('input.email').click();
+      expect(await inFrame(() => document.activeElement?.tagName)).toBe('INPUT');
+      await frame.locator('button.buy').click();
       expect(await inFrame(() => (window as unknown as { bought?: boolean }).bought)).toBe(true);
+      expect((await got()).filter((m) => m.type === 'inloop:pointed')).toHaveLength(2);
       await page.close();
     }, 30_000);
 

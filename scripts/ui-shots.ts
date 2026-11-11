@@ -2760,6 +2760,16 @@ function mockBridge(args: {
       ].map((x) => ({ ...x, ...args.cards[x.id] })),
     // The loop charter (ADR-055): half filled, as in the middle of a kickoff.
     // Past work (ADR-064): a made-up Mac's Claude Code folders, and what Claude made of them.
+    // How Claude says things (ADR-111): two corrections already made.
+    says: {
+      list: async () => [
+        { word: 'Julianne', like: 'Julian', at: '2026-11-10T10:00:00.000Z' },
+        { word: 'Kroger', like: 'KROH-ger', at: '2026-11-10T10:00:00.000Z' },
+      ],
+      set: async () => [],
+      remove: async () => [],
+      hear: async () => {},
+    },
     // Folders shared with a loop (ADR-110): none at first; "landing-folders" has two.
     folders: {
       list: async () =>
@@ -3809,6 +3819,15 @@ const STEPS: Step[] = [
     go: [SETTINGS, '[data-pane="audio"]', 'text=Change how Claude appears'],
   },
   { name: 'settings-about', scenario: 'home-ready', go: [SETTINGS, '[data-pane="about"]'] },
+  // How Claude says things (ADR-111), under Claude's voice.
+  {
+    name: 'settings-says',
+    scenario: 'home-ready',
+    go: [SETTINGS, '[data-pane="audio"]'],
+    act: async (page: Page) => {
+      await page.locator('.mem-group.says').scrollIntoViewIfNeeded();
+    },
+  },
   // The companion phone: Settings › Your phone, Approve, and the meeting on the phone.
   { name: 'phone-unpaired', scenario: 'phone-unpaired', go: [SETTINGS, '[data-pane="phone"]'] },
   {

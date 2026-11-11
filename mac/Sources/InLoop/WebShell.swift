@@ -68,6 +68,12 @@ let bridgeScript = """
       add: (id, opts) => call('pastwork:add', id, opts ?? {}),
       log: () => call('pastwork:log'),
     },
+    says: {
+      list: () => call('says:list'),
+      set: (word, like) => call('says:set', word, like),
+      remove: (word) => call('says:remove', word),
+      hear: (word, like) => call('says:hear', word, like ?? null),
+    },
     folders: {
       list: (p) => call('folders:list', p),
       choose: (p, via) => call('folders:choose', p, via ?? 'picker'),

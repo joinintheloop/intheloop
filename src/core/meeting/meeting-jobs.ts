@@ -322,6 +322,8 @@ export class MeetingJobs {
         : []),
       ...(store.standard() ? ['<standard>', store.standard(), '</standard>'] : []),
       ...(readRoots.length ? [sharedFoldersContext(readRoots)] : []),
+      // The person isn't technical: access to their files is given in the app, never by a command.
+      'If the answer involves Claude reading files on their Mac that are outside this loop: they share a folder with the loop (read only) from the loop’s page, under Your folders › Add a folder, or the host can put up a folder picker in the meeting. Never suggest a terminal command, Claude Code, or editing settings.',
       '<meeting-so-far>',
       c.transcript.slice(-40).join('\n'),
       '</meeting-so-far>',

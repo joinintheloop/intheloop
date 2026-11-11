@@ -162,6 +162,14 @@ import {
   type TextToSpeech,
   WhisperCppSTT,
 } from '../core/voice/providers.js';
+import {
+  checkSayAs,
+  readSayAs,
+  removeSayAs,
+  SaidRight,
+  sayAsReader,
+  setSayAs,
+} from '../core/voice/say-as.js';
 import { type LibraryResult, workLibrary } from '../core/work/library.js';
 import { listWork } from '../core/work/list.js';
 import type { WorkKind } from '../core/work/render.js';
@@ -991,6 +999,39 @@ export class InLoopService {
         return testHost(this.hostKeys, loadConfig(), a, {
           ...(this.opts.hostFetch && { fetch: this.opts.hostFetch }),
         });
+      // How Claude says a word (ADR-111): the list in Settings, and hearing one.
+      case 'says:list':
+        return readSayAs(inloopHome());
+      case 'says:set': {
+        const v = setSayAs(inloopHome(), a, b);
+        if (!v.ok) throw new Error(v.reason);
+        return readSayAs(inloopHome());
+      }
+      case 'says:remove':
+        removeSayAs(inloopHome(), a);
+        return readSayAs(inloopHome());
+      case 'says:hear': {
+        // The word said as typed (`like`), or as saved; never over a meeting.
+        const word = str(a, 60) ?? '';
+        const saved = readSayAs(inloopHome()).find(
+          (e) => e.word.toLowerCase() === word.trim().toLowerCase(),
+        );
+        const v = b === undefined || b === null ? undefined : checkSayAs(word, b);
+        if (v && !v.ok) throw new Error(v.reason);
+        const entry = v?.ok ? v.entry : saved;
+        if (!entry) throw new Error('Write how it sounds first.');
+        if (this.channel) throw new Error('A meeting is running.');
+        this.previewSpeech?.abort();
+        const preview = new AbortController();
+        this.previewSpeech = preview;
+        const config = loadConfig();
+        if (isNaturalVoice(config.voice.claude)) await warmKokoro().catch(() => undefined);
+        if (preview.signal.aborted) return undefined;
+        // This one correction alone, on the bare voice: what's heard is what saving it gives.
+        const tts = new SaidRight(this.voiceFor(config), () => [entry]);
+        await tts.speak(`${entry.word}.`, preview.signal);
+        return undefined;
+      }
       case 'voice:preview': {
         const id = CLAUDE_VOICES.find((v) => v.id === a)?.id;
         if (!id) throw new Error('not a voice');
@@ -2425,10 +2466,17 @@ export class InLoopService {
    * the Mac voice speaking until the model is ready; or the Mac voice alone.
    */
   private speechFor(config: ReturnType<typeof loadConfig>): TextToSpeech {
+    // Words the person corrected are said their way; what's shown is untouched (ADR-111).
+    return new SaidRight(this.voiceFor(config), this.saidLike);
+  }
+  private saidLike = sayAsReader(inloopHome());
+  /** The voice itself, before any corrections. */
+  private voiceFor(config: ReturnType<typeof loadConfig>): TextToSpeech {
     const mac = this.opts.tts ? this.opts.tts(config) : new MacSayTTS(config.voice.ttsVoice);
     const fallback = mac ?? new MacSayTTS(config.voice.ttsVoice);
-    if (!isNaturalVoice(config.voice.claude)) return fallback;
-    return new KokoroTTS(config.voice.claude, this.opts.audioOut ?? new AfplayOut(), fallback);
+    return isNaturalVoice(config.voice.claude)
+      ? new KokoroTTS(config.voice.claude, this.opts.audioOut ?? new AfplayOut(), fallback)
+      : fallback;
   }
 
   /**

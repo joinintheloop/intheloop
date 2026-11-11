@@ -684,7 +684,8 @@ function Meeting(props: {
   const { name: myName, appearance } = useMe();
   const myColor = appearance.color;
   const [hearing, setHearing] = useState(false);
-  // Pointing is the default while work is on stage (#20): a click points, ⌘-click uses the page.
+  // Pointing is the default while work is on stage (#20): a click on the work points, and
+  // buttons, links and fields work with a plain click (⌥-click points at one of those).
   // The Point button turns it off for a stretch (filling in a form, say).
   const [pointing, setPointing] = useState(true);
   const [pointed, setPointed] = useState<Look | null>(null);
@@ -1240,7 +1241,7 @@ function Meeting(props: {
         return;
       }
       if (d.type === 'inloop:used') {
-        // A real ⌘-click on a link or button: three of these and the hint retires.
+        // A button, link or field was used: three of these and the first-point hint retires.
         countCmdClick(localStorage);
         sendPointMode();
         return;
@@ -2450,14 +2451,14 @@ function Meeting(props: {
               !stage?.url
                 ? 'Point: nothing on stage to point at'
                 : pointing
-                  ? 'Pointing. ⌘-click to use the page'
+                  ? 'Click to point. Buttons and links work as usual'
                   : 'Using the page. Click to point instead'
             }
             data-tip={
               !stage?.url
                 ? 'Nothing on stage to point at'
                 : pointing
-                  ? 'Pointing. ⌘-click to use the page'
+                  ? 'Click to point. Buttons and links work as usual'
                   : 'Using the page. Click to point instead'
             }
             onClick={() => {

@@ -84,16 +84,26 @@ export const loopCursorSvg = (color: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="4"/><circle cx="12" cy="12" r="9" fill="${color}" fill-opacity=".08" stroke="${color}" stroke-width="2"/></svg>`;
 export const LOOP_CURSOR_SVG = loopCursorSvg(YOU_TEAL);
 
-/** Things that are themselves interactive, where ⌘-click means "use it". */
+/**
+ * Things that are themselves interactive: a plain click uses them, as on any page (the owner,
+ * Nov 10: "the clicks require cmd + click to work, is that the best way?"). ⌥-click points at
+ * one instead, to talk about it without pressing it.
+ */
 const INTERACTIVE =
   'a[href],button,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[role=checkbox],[contenteditable=""],[contenteditable=true],[onclick]';
 /** Things meant to be chosen: a click selects them, with no ring (#20). `data-select` is #38's. */
 const SELECT = '[data-inloop="select"],[data-select]';
 
+/** Fields you type in: the text cursor, not the pointing one. */
+const TEXT_FIELDS =
+  'textarea,input:not([type]),input[type=text],input[type=search],input[type=email],input[type=url],input[type=tel],input[type=number],input[type=password],[contenteditable=""],[contenteditable=true]';
+
 /**
  * Runs inside the previewed page. Plain JS, no dependencies. The ring itself is ring.ts.
- * In point mode a click points (your ring lands, and the app hears what you pointed at); ⌘-click
- * uses the page; a click on a choice selects it. Hover previews where a point would land.
+ * In point mode a click on the work points (your ring lands, and the app hears what you pointed
+ * at), while a click on a button, link or field just works; ⌥-click points at one of those, and
+ * ⌘-click uses whatever is under it. A click on a choice selects it. Hover previews where a
+ * point would land.
  */
 export const STAGE_CLIENT = `${RING_CLIENT}
 ${ORB_CLIENT}
@@ -113,7 +123,7 @@ ${ORB_CLIENT}
       post({ type: 'inloop:reload', x: scrollX, y: scrollY, href: location.pathname + location.search + location.hash });
     else location.reload();
   });
-  let pointing = false, meta = false, hints = { first: false, cmd: false }, pinned = null;
+  let pointing = false, meta = false, alt = false, hints = { first: false, cmd: false }, pinned = null;
   // The cursor and the ring are in the person's colour, which the window sends with the mode.
   let you = '${YOU_TEAL}';
   const cursorSvg = ${JSON.stringify(loopCursorSvg('{c}'))};
@@ -121,6 +131,9 @@ ${ORB_CLIENT}
   const style = document.createElement('style');
   const css = () => 'html.__inloop-point,html.__inloop-point *{cursor:' + cursorFor(you) + '!important}'
     + 'html.__inloop-point :is(${SELECT}),html.__inloop-point :is(${SELECT}) *{cursor:pointer!important}'
+    // Buttons, links and fields work with a plain click, so they look the way they do anywhere.
+    + 'html.__inloop-point:not(.__inloop-alt) :is(${INTERACTIVE}),html.__inloop-point:not(.__inloop-alt) :is(${INTERACTIVE}) *{cursor:pointer!important}'
+    + 'html.__inloop-point:not(.__inloop-alt) :is(${TEXT_FIELDS}){cursor:text!important}'
     + 'html.__inloop-embedded :is(${SELECT}){transition:translate .15s ease,filter .15s ease}'
     + 'html.__inloop-embedded :is(${SELECT}):hover{translate:0 -1px;filter:drop-shadow(0 6px 10px rgb(0 0 0 / .18))}';
   style.textContent = css();
@@ -145,7 +158,7 @@ ${ORB_CLIENT}
   const pick = (t) => {
     let el = elOf(t);
     if (!el) return null;
-    const use = el.closest(INTERACTIVE);
+    const use = control(el);
     if (use) return use;
     while (el.parentElement && el !== document.body && !isMedia(el) && !/^(IMG|svg)$/.test(el.tagName) && getComputedStyle(el).display === 'inline') el = el.parentElement;
     return el;
@@ -160,12 +173,6 @@ ${ORB_CLIENT}
     const b = el.getBoundingClientRect();
     if (b.width * b.height >= 0.8 * innerWidth * innerHeight) return true;
     return b.width >= innerWidth * 0.95 && [...el.children].some((c) => getComputedStyle(c).display !== 'inline');
-  };
-  /** A link drawn as a button (a filled or bordered box) is pressed, not opened. */
-  const looksLikeButton = (el) => {
-    const s = getComputedStyle(el);
-    const clear = s.backgroundColor === 'transparent' || s.backgroundColor === 'rgba(0, 0, 0, 0)';
-    return !clear || parseFloat(s.borderTopWidth) > 0;
   };
   // Where your ring landed, told once per point (not while scrolling), so the captions pick a
   // side when it lands and hold it until it clears.
@@ -185,8 +192,7 @@ ${ORB_CLIENT}
     pinned = el;
     R.place('you', el, at);
     post({ type: 'inloop:pointed', selector: selectorFor(el), text: label(el), page: page(), scroll: depth(), ...(at && { at }) });
-    if (hints.first) { hints.first = false; R.hint('Talk about it, or \\u2318-click to use', 7000); }
-    else if (hints.cmd && el.matches(INTERACTIVE)) R.hint(el.matches('a[href]') && !looksLikeButton(el) ? '\\u2318-click to open it' : '\\u2318-click to press it');
+    if (hints.first) { hints.first = false; R.hint('Talk about it. Buttons still work', 7000); }
     reportLow();
     orbRefresh();
   };
@@ -196,11 +202,37 @@ ${ORB_CLIENT}
     if (!pointing || meta) { clearTimeout(previewTimer); R.clear('preview'); }
   };
   const setMeta = (v) => { if (v !== meta) { meta = v; sync(); } };
+  // \u2325 held: buttons and links can be pointed at, so they show the pointing cursor again.
+  const setAlt = (v) => { if (v !== alt) { alt = v; document.documentElement.classList.toggle('__inloop-alt', alt); } };
   // Pointing swallows the press too, so a click on a field or a drag handle doesn't reach the page.
+  /**
+   * The button, link or field a click lands on, if any. Not a page-wide wrapper that happens to
+   * carry a handler (\`<body onclick>\`): that would make everything in it unpointable.
+   */
+  const control = (t) => {
+    const c = t.closest(INTERACTIVE);
+    if (!c || c === document.body || c === document.documentElement) return null;
+    const b = c.getBoundingClientRect();
+    return b.width * b.height >= 0.5 * innerWidth * innerHeight ? null : c;
+  };
+  /** A link to another site: followed, it would replace the work on stage with no way back. */
+  const leaves = (c) => {
+    const a = c.closest('a[href]');
+    try { return Boolean(a) && new URL(a.href, location.href).origin !== location.origin; } catch { return true; }
+  };
+  /**
+   * A click that uses the page: ⌘ held, or a plain click on a button, link or field. A plain
+   * click on a link to another site points at it instead.
+   */
+  const uses = (e, t) => {
+    if (e.metaKey) return true;
+    const c = e.altKey ? null : control(t);
+    return Boolean(c) && !leaves(c);
+  };
   const swallow = (e) => {
-    if (!pointing || e.metaKey || e.button !== 0) return;
+    if (!pointing || e.button !== 0) return;
     const t = elOf(e.target);
-    if (!t || t.closest(SELECT)) return;
+    if (!t || t.closest(SELECT) || uses(e, t)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
   };
@@ -214,11 +246,11 @@ ${ORB_CLIENT}
       post({ type: 'inloop:selected', selector: selectorFor(choice), text: label(choice), page: page() });
       return;
     }
-    if (e.metaKey) {
-      if (pointing && t.closest(INTERACTIVE)) post({ type: 'inloop:used' });
+    if (uses(e, t)) {
+      if (pointing && control(t)) post({ type: 'inloop:used' });
       // ⌘-click would open a new tab, which the stage doesn't have: open it here instead.
       const a = t.closest('a[href]');
-      if (embedded && a) {
+      if (embedded && a && e.metaKey) {
         const u = new URL(a.href, location.href);
         if (u.origin === location.origin) { e.preventDefault(); location.assign(u.href); }
       }
@@ -243,7 +275,9 @@ ${ORB_CLIENT}
     const t = elOf(e.target);
     previewTimer = setTimeout(() => {
       if (!pointing || meta || !t) return;
-      const el = t.closest(SELECT) ? null : pick(t);
+      // Nothing previews over a button or link: a click there presses it (⌥ held points).
+      const over = alt ? null : control(t);
+      const el = t.closest(SELECT) || (over && !leaves(over)) ? null : pick(t);
       if (!el || isEmpty(el) || isMedia(el) || el === pinned) R.clear('preview');
       else if (R.target('preview') !== el) R.place('preview', el);
     }, 120);
@@ -281,7 +315,9 @@ ${ORB_CLIENT}
   };
   // Losing focus mid-hold (the app switched away) lets go of push-to-talk.
   const letGo = () => { if (hostKeys.on) post({ type: 'inloop:key', phase: 'up', key: ' ', code: 'Space' }); };
-  addEventListener('blur', () => { setMeta(false); letGo(); });
+  addEventListener('blur', () => { setMeta(false); setAlt(false); letGo(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Alt') setAlt(true); }, true);
+  addEventListener('keyup', (e) => { if (e.key === 'Alt') setAlt(false); }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   addEventListener('keyup', (e) => { if (e.key === 'Meta') setMeta(false); forward(e, 'up'); }, true);
   addEventListener('keydown', (e) => {
@@ -321,7 +357,7 @@ ${ORB_CLIENT}
     lastActive = t;
     post({ type: 'inloop:active' });
   };
-  addEventListener('mousemove', (e) => { setMeta(e.metaKey); look(e.target); active(); }, { capture: true, passive: true });
+  addEventListener('mousemove', (e) => { setMeta(e.metaKey); setAlt(e.altKey); look(e.target); active(); }, { capture: true, passive: true });
   addEventListener('scroll', () => { look(document.elementFromPoint(innerWidth / 2, innerHeight / 2)); active(); }, { passive: true });
   addEventListener('keydown', active, { capture: true, passive: true });
   // Which page this is, so the app restores your point only on the page it was made on (the
