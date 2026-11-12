@@ -1025,9 +1025,6 @@ blockquote {
 }
 
 /* ── Pricing ─────────────────────────────────────────────────── */
-.pricing {
-  padding-bottom: clamp(72px, 10vw, 136px) !important;
-}
 .price-card {
   max-width: 760px;
   margin: 0 auto;
@@ -1055,6 +1052,168 @@ blockquote {
   color: var(--ink);
   font-size: 15px;
   font-weight: 500;
+}
+
+/* ── Watch ───────────────────────────────────────────────────── */
+.watch-head {
+  max-width: 44em;
+  margin-bottom: 28px;
+}
+.watch-head p {
+  margin-top: 12px;
+  color: var(--ink-2);
+}
+.watch-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  background: var(--night);
+  box-shadow: 0 0 0 1px var(--hair), 0 24px 60px -30px rgba(20, 27, 25, 0.45);
+}
+
+/* ── Get it ──────────────────────────────────────────────────── */
+.get-steps {
+  margin: 0 0 32px;
+  padding-left: 1.3em;
+  color: var(--ink-2);
+}
+.get-steps li {
+  margin-top: 10px;
+  padding-left: 4px;
+}
+.get-steps b {
+  color: var(--ink);
+}
+.get-steps a,
+.faq a,
+.doc a {
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.get-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+
+/* ── Questions ───────────────────────────────────────────────── */
+.faq {
+  max-width: calc(760px + 2 * var(--pad));
+  margin: 0 auto;
+  padding-bottom: clamp(72px, 10vw, 136px) !important;
+}
+.faq-list {
+  margin-top: 20px;
+  border-top: 1px solid var(--hair);
+}
+.faq details {
+  border-bottom: 1px solid var(--hair);
+}
+.faq summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 18px 36px 18px 0;
+  position: relative;
+  font-weight: 600;
+  color: var(--ink);
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.2s var(--ease);
+}
+.faq details[open] summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+.faq details p {
+  padding: 0 36px 20px 0;
+  color: var(--ink-2);
+  max-width: 44em;
+}
+
+/* ── Plain pages: setup, privacy, not found ──────────────────── */
+.doc {
+  max-width: calc(720px + 2 * var(--pad));
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 88px) var(--pad) clamp(72px, 10vw, 128px);
+}
+.doc h1 {
+  font-size: clamp(36px, 5vw, 56px);
+}
+.doc h2 {
+  font-size: clamp(24px, 3vw, 30px);
+  margin-top: 48px;
+}
+.doc p,
+.doc ul,
+.doc ol {
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+.doc b {
+  color: var(--ink);
+}
+.doc-lede {
+  font-size: clamp(18px, 2vw, 21px);
+  color: var(--ink) !important;
+}
+.doc-date {
+  font-size: 15px;
+  color: var(--ink-3) !important;
+}
+.doc ul,
+.doc ol {
+  padding-left: 1.3em;
+}
+.doc li {
+  margin-top: 12px;
+}
+.doc-steps li p {
+  margin-top: 4px;
+}
+.doc-note {
+  margin-top: 28px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+.doc-note p {
+  margin-top: 8px;
+}
+.doc pre {
+  margin-top: 10px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--night);
+  color: var(--night-ink);
+  overflow-x: auto;
+  font-size: 15px;
+}
+.doc code,
+.doc kbd {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+.doc kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--room-2);
+  box-shadow: 0 0 0 1px var(--hair);
 }
 
 /* ── Footer ──────────────────────────────────────────────────── */

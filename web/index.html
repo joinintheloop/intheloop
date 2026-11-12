@@ -4,7 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>In the Loop: work with Claude in meetings, not chat</title>
-  <meta name="description" content="A Mac app for big things that take more than one sitting. You and Claude meet on a schedule. It works in between, shows you what it made, and you decide.">
+  <meta name="description" content="A free, open source Mac app for big things that take more than one sitting. You and Claude meet on a schedule. It works in between, shows you what it made, and you decide.">
+  <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="In the Loop: work with Claude in meetings, not chat">
+  <meta property="og:description" content="Book a meeting. Claude works in between, then shows you what it made. You point, talk and decide. A free, open source Mac app.">
+  <meta property="og:image" content="assets/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon-ios.svg">
   <link rel="stylesheet" href="styles.css">
@@ -19,9 +26,9 @@
       <a href="#how">How a meeting works</a>
       <a href="#iphone">iPhone</a>
       <a href="starting-points.html">Starting points</a>
-      <a href="#pricing">Pricing</a>
+      <a href="#questions">Questions</a>
     </nav>
-    <a class="btn btn-small" href="#pricing">Get the preview</a>
+    <a class="btn btn-small" href="#get">Get it for Mac</a>
   </header>
 
   <main id="main">
@@ -31,10 +38,10 @@
         <h1>Work with Claude in meetings, not chat.</h1>
         <p class="lede">Book a meeting. Claude works on it in between, then shows you what it made, on screen. You point at things, say what you think, and decide. Then it gets back to work.</p>
         <div class="cta">
-          <a class="btn" href="#pricing">Get the preview for Mac</a>
-          <a class="quiet" href="#how">See how a meeting works</a>
+          <a class="btn" href="#get">Get it for Mac</a>
+          <a class="quiet" href="#watch">Watch it work, 52 seconds</a>
         </div>
-        <p class="fine">Runs on your own Claude plan. Free while it’s in preview.</p>
+        <p class="fine">Free and open source. Runs on the Claude plan you already have.</p>
       </div>
 
       <figure class="meeting" aria-label="A meeting in In the Loop: Claude shows two versions of a price list and asks which one you want.">
@@ -102,6 +109,16 @@
           <p>Everything lives in a folder on your Mac as plain files. The voice and the listening run on your Mac too.</p>
         </div>
       </div>
+    </section>
+
+    <section class="watch" id="watch" aria-labelledby="watch-title">
+      <div class="watch-head">
+        <h2 id="watch-title">Watch it work</h2>
+        <p>Three big things, each a few meetings in: a swim school getting ready to open, a first guitar lesson, a 40th birthday. Everything on screen is real work from the app.</p>
+      </div>
+      <video class="watch-video" controls playsinline preload="none" poster="media/in-the-loop-wide.jpg" width="1920" height="1080" aria-label="A 52 second video of In the Loop: Claude’s orb presents work it made between meetings.">
+        <source src="media/in-the-loop-wide.mp4" type="video/mp4">
+      </video>
     </section>
 
     <section class="how" id="how">
@@ -224,17 +241,40 @@
       </div>
     </section>
 
-    <section class="pricing" id="pricing">
+    <section class="pricing" id="get">
       <div class="price-card">
-        <h2>Free while it’s in preview</h2>
-        <p>In the Loop runs on your own Claude. You’ll need a paid Claude plan, or an Anthropic API key if you’d rather pay as you go. On a plan, the app shows how much of it you’ve used. With a key, it shows what you’ve spent.</p>
-        <p>We haven’t set a price for later. When we do, you’ll hear it here first, and everything you’ve made stays in its folder on your Mac either way.</p>
+        <h2>Free and open source</h2>
+        <p>In the Loop runs on your own Claude, so there’s nothing else to pay for. You’ll need a paid Claude plan, or an Anthropic API key if you’d rather pay as you go. The app shows how much of your plan you’ve used.</p>
         <ul class="needs">
-          <li>A Mac</li>
+          <li>A Mac with Apple silicon, on macOS 14 or later</li>
           <li>A Claude plan or API key</li>
           <li>An iPhone, if you’d like one</li>
         </ul>
-        <a class="btn" href="#">Get the preview for Mac</a>
+        <ol class="get-steps">
+          <li><b>Set up Claude on your Mac.</b> A one-time step, about ten minutes. <a href="setup.html">The guide walks you through it</a>. Skip it if you already use Claude Code.</li>
+          <li><b>Download In the Loop</b> and drag it to Applications.</li>
+          <li><b>Have your first meeting.</b> Claude asks a few questions, and you book the next one together.</li>
+        </ol>
+        <div class="get-ctas">
+          <a class="btn" href="https://github.com/jackinthesandbox/intheloop/releases/latest">Download for Mac</a>
+          <a class="quiet" href="https://github.com/jackinthesandbox/intheloop">See the code on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq" id="questions" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions people ask</h2>
+      <div class="faq-list">
+        <details><summary>Do I need to know how to code?</summary><p>No. You talk, point at things and decide. Claude does the making. Setting up Claude for the first time means pasting two lines into Terminal, and <a href="setup.html">the setup guide</a> walks you through it.</p></details>
+        <details><summary>What does it cost?</summary><p>The app is free. It runs on the Claude plan you already pay for. The work Claude does counts towards your plan’s limits, like using Claude anywhere else, and the app shows how much of them you’ve used.</p></details>
+        <details><summary>Do I have to talk out loud?</summary><p>Meetings are made for talking, like a call. You can also type, and you can turn Claude’s voice off and read its replies instead.</p></details>
+        <details><summary>What happens between meetings?</summary><p>Claude works through what you agreed, on your Mac. That keeps going as long as the app is open, and stops when your Mac is off or asleep. When the work is ready before the booked time, you can meet early.</p></details>
+        <details><summary>Can Claude see or change other things on my Mac?</summary><p>Each piece of work has its own folder, and that is where Claude makes changes. It can read another folder only when you choose one to share, and you can take that back at any time. Every change is saved as a step in the folder’s history, so an earlier version is never lost.</p></details>
+        <details><summary>Where do my words and my work go?</summary><p>Your work stays in a folder on your Mac. Listening to you and speaking happen on your Mac too. What you say is sent to Claude as text, through your own Claude account, so it can answer and build. There are no analytics in the app. <a href="privacy.html">The privacy page</a> lists everything.</p></details>
+        <details><summary>Can I start from work I already have?</summary><p>Yes. Share the folder it lives in and Claude reads it before your first meeting, or begin from <a href="starting-points.html">a starting point</a> someone else made.</p></details>
+        <details><summary>Does it work with ChatGPT or other models?</summary><p>Claude does the building, so you need a Claude plan or key. In Settings you can let Gemini, or any OpenAI-compatible model, including one running on your own Mac, host the meetings instead.</p></details>
+        <details><summary>Does it work on Windows, or on an older Mac?</summary><p>Not yet. It needs a Mac with Apple silicon (an M1 chip or newer) on macOS Sonoma (14) or later.</p></details>
+        <details><summary>Who makes it?</summary><p>One person, in the open. In the Loop is an independent project and isn’t made or endorsed by Anthropic. The code, the decisions behind it and the work log are all <a href="https://github.com/jackinthesandbox/intheloop">on GitHub</a>.</p></details>
       </div>
     </section>
   </main>
@@ -244,7 +284,8 @@
       <img src="assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="made">Made in Wisconsin.</p>
       <p class="privacy">The voice, the listening and the screenshots run on your Mac. What you say goes to Claude so it can answer you, and your work stays in plain files you can open.</p>
-      <p class="links"><a href="starting-points.html">Starting points</a><a href="#">Privacy</a><a href="#">Security</a><span>Your work stays yours: plain files on your Mac.</span></p>
+      <p class="links"><a href="starting-points.html">Starting points</a><a href="setup.html">Set up Claude</a><a href="privacy.html">Privacy</a><a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="privacy">In the Loop is free and open source, and an independent project. Claude is a trademark of Anthropic.</p>
     </div>
   </footer>
 </body>

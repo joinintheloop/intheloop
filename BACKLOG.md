@@ -56,11 +56,18 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 | B15 | **Uninstall note** for testers: what's left behind (`~/Library/Application Support/In the Loop/models`, the log, the Keychain item) and that `~/InTheLoop` is theirs to keep. In the DMG or README. | S | todo |
 | B16 | **The week's "now" label is cut off** at the bottom edge of Home's calendar late in the day (`home-ready` in ui-shots at 5 PM). | S | todo |
 | B17 | **Speech with no on-device recognizer:** block joining by voice at the pre-join when the speech check says unavailable, instead of a note after the first sentence. | M | todo |
+| B28 | **Launch: a public release and the Download button.** Notarized arm64 DMG as GitHub release `v0.1.0`; the site's button points at `releases/latest` (`docs/PUBLIC-RELEASE.md`). Unblocks B10. | S | blocked (Jack: license, where the repo lives) |
+| B29 | **Launch: README, CONTRIBUTING and issue templates for strangers,** with the video up top; decide what in DEVLOG, owner-notes and BACKLOG moves private. | M | todo |
+| B30 | **A sample meeting on first run,** before any setup: a recorded loop the person can click through in under five minutes, so the app shows what it is before asking for Claude Code. Every launch studied (Gamma, Show HN's rules) says the first minutes decide it. | L | todo |
+| B31 | **Something to share after a meeting:** a recap card (what changed, before and after, what was decided) saved as a picture, with the mark. NotebookLM spread on an output people wanted to post. | M | todo |
+| B32 | **A real recorded meeting, 60 to 90 seconds,** for Show HN, Product Hunt and the README: the owner's voice, Claude showing work, a decision. The current video is animated from real screens, not a recording. | M | todo (needs Jack's voice) |
+| B33 | **Site: real screenshots or example work per loop** on the home page (the nine loops aren't shown since the gallery was retired), and a dark theme. | M | todo |
 
 ---
 
 ## Done
 
+- The public site, in `web/`: open source and download card, 52-second video, questions, setup guide, privacy page; launch checklist active again (ADR-062 amended).
 - Pronunciation corrections (ADR-111), plain clicks on stage (ADR-112), the host offers the folder picker when access is the blocker.
 - Shared folders (ADR-110), names from the CMU dictionary, real waiting words (#138), Tell me now cuts in.
 - #137 Ship-readiness pass: first run can't dead-end, meeting failures say so, interrupted builds resume, the installed app's quit/close/settings/log behaviour (ADR-109).

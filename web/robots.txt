@@ -1,0 +1,3 @@
+# LAUNCH: change to "Allow: /" when the site is announced (docs/PUBLIC-RELEASE.md).
+User-agent: *
+Disallow: /

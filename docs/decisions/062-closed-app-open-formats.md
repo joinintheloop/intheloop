@@ -37,3 +37,9 @@ The owner, after weighing the closed app: "i think i will be open source, but ke
 
 ## Amendment, 2026-11-02: private for now
 The owner asked to keep the repository private, then, asked whether that meant for now or for good, said "private for now". The repository stays private and the going-public checklist (`docs/PUBLIC-RELEASE.md`) is paused. The options above stay as written, so open source can be picked again later without redoing this ADR; nothing here changes the license file or the open formats.
+
+## Amendment, 2026-11-11: launching open source
+The owner set the goal of launching open source. The checklist is active again and rewritten for today (`docs/PUBLIC-RELEASE.md`).
+- **The license is still not picked.** `LICENSE` and `package.json` stay as they are until he chooses; the site says "free and open source" and names no license.
+- **The site moved into this repo** (`web/`), deployed by `web/deploy.sh`. The 2026-10-29 plan kept it in the private companion repo so drafts and large files stayed out of public history; with the app open, the site is part of what a contributor can fix, and the one large file, the promo video, is copied in at deploy time instead of committed. The private repo keeps the launch plan, the video's source and the campaign drafts; its generated site and its six-hourly deploy are retired.
+- **Subscription login:** unchanged from the 2026-11-01 amendment. Researched again on 2026-11-11: Anthropic's legal page lets an end user sign in to the unmodified Claude Code with their own plan, and forbids third parties from offering Claude login or routing plan credentials. The app does the first and never the second, but "unless previously approved" still stands, so asking is on the checklist.

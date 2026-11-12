@@ -1,0 +1,13 @@
+// The public site: an assets-only Cloudflare Worker (no script), so every request is a static file
+// from the CDN, free and unmetered. Deploy with web/deploy.sh from a Mac that has run
+// `npx wrangler login`.
+{
+  "name": "intheloop-site",
+  "compatibility_date": "2026-10-06",
+  "assets": {
+    "directory": ".",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true
+}

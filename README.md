@@ -77,4 +77,4 @@ npm run typecheck && npm test && npm run lint
 npm run redteam      # live guardrail test against the real builder (spends tokens)
 ```
 
-All rights reserved for now; open source is planned for launch, and the license is picked then (ADR-062). Your work stays yours: every loop, plan, charter and moodboard is a plain file in `~/InTheLoop` that you can open and take with you. What ships with the app, and under which licences, is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). To report a security problem, see [`SECURITY.md`](SECURITY.md).
+All rights reserved until launch: the app launches open source, and the license is picked then (ADR-062, `docs/PUBLIC-RELEASE.md`). Your work stays yours: every loop, plan, charter and moodboard is a plain file in `~/InTheLoop` that you can open and take with you. What ships with the app, and under which licences, is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). To report a security problem, see [`SECURITY.md`](SECURITY.md).

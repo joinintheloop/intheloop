@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · In the Loop</title>
+  <meta name="description" content="What In the Loop keeps on your Mac, what leaves it, and what it collects: nothing.">
+  <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/app-icon-ios.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/open-o.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="In the Loop, home"><img src="/assets/wordmark-paper.svg" alt="in the loop" width="168" height="36"></a>
+    <nav aria-label="The site">
+      <a href="/#how">How a meeting works</a>
+      <a href="/starting-points.html">Starting points</a>
+      <a href="/#questions">Questions</a>
+    </nav>
+    <a class="btn btn-small" href="/#get">Get it for Mac</a>
+  </header>
+
+  <main id="main">
+    <article class="doc">
+      <h1>Privacy</h1>
+      <p class="doc-lede">In the Loop has no account, no server of its own and no analytics. Your work stays on your Mac, and the app only talks to the services listed here.</p>
+      <p class="doc-date">Last updated 11 November 2026.</p>
+
+      <h2>What stays on your Mac</h2>
+      <ul>
+        <li><b>Your work.</b> Every loop is a folder of plain files on your Mac, with its plan, its notes, what was said in each meeting and a history of every change. You can open, copy or delete it like any other folder.</li>
+        <li><b>Your voice.</b> Turning what you say into text happens on your Mac, using Apple’s on-device speech recognition. Claude’s voice is made on your Mac too. No audio is sent anywhere.</li>
+        <li><b>Your camera.</b> If you turn it on, the picture stays on your Mac and only you see it.</li>
+        <li><b>Keys.</b> A key you add for another model is kept in the macOS Keychain.</li>
+      </ul>
+
+      <h2>What leaves your Mac</h2>
+      <ul>
+        <li><b>What Claude needs to answer and to build.</b> The words of a meeting as text, the files in a loop, anything on screen you point at, and the folders you choose to share go to Anthropic through your own Claude account or API key, the same as using Claude anywhere else. <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a> covers what happens to them there.</li>
+        <li><b>One-time downloads.</b> The voice model comes from Hugging Face and a list of how names are said comes from GitHub. These are ordinary downloads; nothing of yours is sent with them.</li>
+        <li><b>Starting points.</b> If you start from someone’s public GitHub repository, the app downloads that repository. Nothing you change is sent back.</li>
+      </ul>
+
+      <h2>Only if you turn it on</h2>
+      <ul>
+        <li><b>Another model as host.</b> If you connect Gemini or an OpenAI-compatible model in Settings, the meeting’s words and what is on screen go to that provider on your own key. The app says exactly what before you agree.</li>
+        <li><b>iPhone away from home (Connect).</b> On your home network, your iPhone talks straight to your Mac. Away from home, messages pass through Google’s Firebase, sealed on your devices so that Google and we can’t read them. It uses an anonymous account id and nothing else about you. Turning Connect off deletes what it stored.</li>
+        <li><b>Shared loops (beta).</b> A shared loop lives in a private GitHub repository that you own, under your GitHub account.</li>
+        <li><b>Calendar.</b> Adding a meeting to your calendar opens your own calendar with the details filled in.</li>
+      </ul>
+
+      <h2>What we collect</h2>
+      <p>Nothing. The app has no analytics, no crash reporting and no advertising, and this site sets no cookies. The app’s logs stay on your Mac, in <code>~/Library/Logs/In the Loop</code>.</p>
+
+      <h2>Check it yourself</h2>
+      <p>In the Loop is open source, so every claim on this page can be checked against <a href="https://github.com/jackinthesandbox/intheloop">the code</a>. If you find something that sends your words, files or audio anywhere this page doesn’t list, please <a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">report it privately</a>.</p>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
+      <p class="made">Made in Wisconsin.</p>
+      <p class="privacy">Your work stays yours: plain files on your Mac.</p>
+      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/privacy.html">Privacy</a><a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+    </div>
+  </footer>
+</body>
+</html>

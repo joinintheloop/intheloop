@@ -998,3 +998,18 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** No evals run: the new tool and context lines aren't in the eval channels' path. Speech recognition misheard several words in his meetings; that's in the backlog, not fixed.
 
 **Next:** Hand the recognizer the loop's vocabulary; stop the kickoff re-asking a question; corrections on the iPhone.
+
+## 2026-11-11: Getting ready to launch in the open
+
+**Built:**
+- **The site, ready to show.** The designed site in `web/` replaces the older generated one. It now says what the app costs (nothing), that it's open source, and what you need; it has a 52-second video, ten questions people ask, a step-by-step guide to setting up Claude, and a privacy page that lists everything that leaves your Mac. Every button goes somewhere.
+- **The launch checklist is live again** (`docs/PUBLIC-RELEASE.md`): what's done, what's left, and the six things only the owner can decide.
+
+**Broke:** Nothing in the app. The old site had been telling visitors the app was MIT-licensed while the repo said all rights reserved, and its download button led to a page they couldn't open.
+
+**Learned:** OpenClaw's rename (its first name was too close to "Claude") cost it its handles to a scammer within seconds. So: no "Claude" in the name or the domain, plain-text "works with Claude" only, and ask Anthropic about the plan login before launch rather than after.
+
+**Numbers:** History re-scanned for secrets and personal emails: `main` and every pushed branch are clean.
+
+**Next:** Pick the license and the domain; a real recorded meeting for the launch posts; five to ten people through a first meeting before anything is posted.
+
