@@ -1013,3 +1013,10 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Next:** Pick the license and the domain; a real recorded meeting for the launch posts; five to ten people through a first meeting before anything is posted.
 
+## 2026-11-11: The site says AI, the license is MIT, and a page on how it was built
+
+**Built:** The owner reframed the launch: a showcase of end-to-end work with AI, offered as an open source tool and a download, "an interface for the rest of us". The site's headline is now "Work with AI in meetings, not chat" and the body says "your AI" where it said Claude. A new section, "Use the AI you already pay for", says which plans work: a Claude plan today, a ChatGPT plan not yet, a key or a model on your own Mac for hosting. A new page, `web/built.html`, tells how the app was made and checked. The license is MIT. "Made in Wisconsin" is gone; it was never true.
+
+**Learned:** The first site draft told people a ChatGPT plan was "coming soon" as a throwaway line. Written out as its own card, the honest version is harder to dodge: nothing on a ChatGPT plan works today, so the card says "Not yet" and the backlog has a row for it (B34).
+
+**Next:** B34 (ChatGPT plans), B35 (setup without Terminal), the owner's name on the build page (B36), a first release so the Download button works.

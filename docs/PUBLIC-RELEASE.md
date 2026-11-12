@@ -5,12 +5,12 @@
 Checked on 2026-11-11; re-check anything dated if more than a few weeks pass.
 
 ## Needs the owner
-- [ ] **The license.** MIT, source-available (FSL) or open core (ADR-062). `LICENSE` is still "all rights reserved" and `package.json` UNLICENSED; change both, the README's last paragraph and the site's "Free and open source" card in one PR once it's picked. MIT can't be taken back once code is out.
-- [ ] **Ask Anthropic about the Claude login.** The app drives the person's own, unmodified Claude Code install and never touches their sign-in, which their legal page allows for end users. But the Agent SDK docs say third-party products may not "offer claude.ai login or rate limits" unless approved, and the policy changed four times in 2026. Email them before the public app defaults to the plan login (ADR-062); until an answer, the site says a Claude plan *or an API key*.
-- [ ] **The headline names Claude.** "Work with Claude in meetings, not chat." Anthropic's trademark guidelines allow plain-text statements that a product works with Claude, not uses that imply endorsement. No "Claude" in the app name, the domain or any logo. The fallback headline is "Work with AI the way you work with people."
+- [x] **The license: MIT** (2026-11-11). The owner's goal is a showcase project offered as an open source tool and a download, so the simplest, most recognised licence fits. `LICENSE`, `package.json`, the README and the site say MIT. It binds nobody while the repo is private; once code is out it can't be taken back.
+- [x] **Asking Anthropic about the Claude login: not doing it** (owner, 2026-11-11: "don't ask, offer it as open source tool or download"). The app drives the person's own, unmodified Claude Code install and never touches their sign-in, which Anthropic's legal page allows for end users. The risk that stays: their Agent SDK docs say third-party products may not "offer claude.ai login or rate limits" unless approved, and the policy changed four times in 2026. If it changes again, the API-key path already works.
+- [x] **The headline says AI, not Claude** (owner, 2026-11-11): "Work with AI in meetings, not chat." Claude is named in plain text where it explains which plan works. No "Claude" in the app name, the domain or any logo.
 - [ ] **A domain.** `joinintheloop.com` was unregistered on 2026-11-11 (so were `.app`, `.ai`, `.co`, `.dev`). Register it at Cloudflare, add it to the `intheloop-site` Worker as a custom domain, and set up Email Routing for a contact address. Until then the site is on a `workers.dev` address that carries the account name.
 - [ ] **Where the repo lives.** `jackinthesandbox/intheloop`, or a new organisation. Every site link and the app's starting points use the first. Decide before the flip; moving after breaks links in other people's posts.
-- [ ] **Who publishes it.** The Developer ID company name is in every signed build. The privacy page says "we"; it should name the person or company.
+- [ ] **Who publishes it, and by name.** The Developer ID company name is in every signed build. The privacy page says "we", and `web/built.html` says "one person": the build page should carry the owner's name and a link to him. He hasn't said which name or link to use.
 
 ## Done
 - [x] **No secrets in history.** Re-scanned on 2026-11-11 (all of `main`, every key shape): only test fixtures and the Firebase client keys, which are public by design. Restrict those keys to the app's bundle ids in the Google Cloud console before the flip.
@@ -20,7 +20,7 @@ Checked on 2026-11-11; re-check anything dated if more than a few weeks pass.
 - [x] **Notarized build.** `scripts/package-mac.sh arm64 --notarize inloop`; last built Nov 10 (`dist-mac/build-86`). Rebuild from `main` on launch day.
 - [x] **No Claude Code in the DMG** (ADR-021).
 - [x] **`SECURITY.md`.**
-- [x] **The site** (`web/`): home with the 52-second video, questions, setup guide, privacy page, starting points, share image. `web/deploy.sh` deploys it. It is `noindex` until launch.
+- [x] **The site** (`web/`): home with the 52-second video, questions, setup guide, which AI plans work, privacy page, how it was built, starting points, share image. `web/deploy.sh` deploys it. It is `noindex` until launch.
 
 ## Before the flip
 - [ ] **Read the docs as a stranger.** `docs/DEVLOG.md`, `docs/brain/owner-notes.md` and `BACKLOG.md` quote the owner and his meetings. Decide what moves to the private repo.

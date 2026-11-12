@@ -216,6 +216,19 @@ main > section {
   align-items: center;
   gap: 16px 28px;
 }
+.eyebrow {
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pine);
+}
+.fine a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .fine {
   margin-top: 20px;
   font-size: 15px;
@@ -550,6 +563,63 @@ main > section {
 .facts p {
   margin-top: 8px;
   color: var(--ink-2);
+}
+
+/* ── Which AI plan ───────────────────────────────────────────── */
+.plans-head {
+  max-width: 44em;
+}
+.plans-head p {
+  margin-top: 16px;
+  font-size: 19px;
+  color: var(--ink-2);
+}
+.plan-list {
+  margin-top: clamp(32px, 4vw, 56px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.plan-list > div {
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  padding: 26px 26px 28px;
+}
+.plan-list h3 {
+  margin-top: 14px;
+}
+.plan-list p {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.plan-list .plan-state {
+  display: inline-block;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+.plan-list .plan-state.is-on {
+  background: var(--pine-wash);
+  color: var(--pine);
+}
+.plans-note {
+  margin-top: 24px;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+.plans-note a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+@media (max-width: 1020px) {
+  .plan-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ── How a meeting works ─────────────────────────────────────── */
