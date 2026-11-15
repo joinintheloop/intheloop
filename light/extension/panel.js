@@ -1,0 +1,533 @@
+// Loupe's side panel. It finds the Claude Code sessions started with `loupe` (each listens on a
+// port on this Mac), sends them what the person pinned, and shows what Claude says back.
+// The panel keeps no history of its own: the session replays its thread when the panel connects.
+
+const PORT_FIRST = 47100;
+const PORT_COUNT = 20;
+const MAX_PINS = 12;
+const $ = (id) => document.getElementById(id);
+// The session only answers requests that carry this header; a web page can't send it cross-site.
+const HEADERS = { 'x-loupe': 'extension', 'content-type': 'application/json' };
+const fixedTab = Number(new URLSearchParams(location.search).get('tab')) || null;
+
+const state = {
+  sessions: [],
+  port: null,
+  stream: null,
+  connectedAt: 0,
+  events: [],
+  pins: [],
+  pinCount: 0,
+  pid: null,
+  pointing: false,
+  tab: null,
+  sending: false,
+  lastSentTab: null,
+};
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const base = (port = state.port) => `http://127.0.0.1:${port}`;
+const current = () => state.sessions.find((session) => session.port === state.port) ?? null;
+
+// --- The tab being reviewed -------------------------------------------------------------------
+async function activeTab() {
+  try {
+    if (fixedTab) return await chrome.tabs.get(fixedTab);
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    return tab ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const originOf = (url) => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+};
+
+async function refreshTab() {
+  const tab = await activeTab();
+  const changed = tab?.id !== state.tab?.id || tab?.url !== state.tab?.url;
+  state.tab = tab;
+  let host = '';
+  try {
+    host = tab?.url ? new URL(tab.url).host : '';
+  } catch {
+    // Not a page with a host.
+  }
+  $('page').textContent = host;
+  if (changed) await followRoute();
+}
+
+// A page's origin remembers which project it was last sent to, so with several terminals open the
+// right session is already selected when you switch tabs.
+async function followRoute() {
+  // A draft belongs to the session it was pinned for; don't move it to another project.
+  if (state.pins.length > 0 || $('note').value.trim()) return;
+  const origin = originOf(state.tab?.url);
+  if (!origin) return;
+  const { routes = {} } = await chrome.storage.local.get('routes');
+  const session = state.sessions.find((candidate) => candidate.cwd === routes[origin]);
+  if (session && session.port !== state.port) connect(session.port);
+}
+
+async function rememberRoute() {
+  const origin = originOf(state.tab?.url);
+  const session = current();
+  if (!origin || !session) return;
+  const { routes = {} } = await chrome.storage.local.get('routes');
+  routes[origin] = session.cwd;
+  await chrome.storage.local.set({ routes });
+}
+
+// --- Sessions ---------------------------------------------------------------------------------
+async function hello(port) {
+  try {
+    const res = await fetch(`${base(port)}/hello`, {
+      headers: HEADERS,
+      signal: AbortSignal.timeout(700),
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return body.app === 'loupe' ? body : null;
+  } catch {
+    return null;
+  }
+}
+
+async function scan() {
+  const ports = Array.from({ length: PORT_COUNT }, (_, index) => PORT_FIRST + index);
+  state.sessions = (await Promise.all(ports.map(hello))).filter(Boolean);
+  const here = current();
+  if (here && state.pid !== null && here.pid !== state.pid) {
+    // The same port, a new session: its thread starts again from the top.
+    connect(here.port);
+  } else if (!here) {
+    disconnect();
+    if (state.sessions.length > 0) {
+      await followRoute();
+      if (!current()) connect(state.sessions[0].port);
+    }
+  }
+  render();
+}
+
+function disconnect() {
+  state.stream?.abort();
+  state.stream = null;
+  state.port = null;
+  state.events = [];
+}
+
+function onEvent(event) {
+  if (state.events.some((seen) => seen.id === event.id)) return;
+  state.events.push(event);
+  if (event.type === 'reply' && event.reload && event.at > state.connectedAt) reloadPage();
+  render();
+}
+
+// The session's event stream (server-sent events, read by hand because EventSource can't send the
+// header the session asks for). It replays the thread on connect and resumes after a drop.
+async function connect(port) {
+  disconnect();
+  const stream = new AbortController();
+  state.stream = stream;
+  state.port = port;
+  state.connectedAt = Date.now();
+  state.pid = current()?.pid ?? null;
+  // A reply from this session reloads a tab only once something has been sent to it from one.
+  state.lastSentTab = null;
+  render();
+  let lastId = 0;
+  while (state.stream === stream) {
+    try {
+      const res = await fetch(`${base(port)}/events`, {
+        headers: { ...HEADERS, 'last-event-id': String(lastId) },
+        signal: stream.signal,
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        let end = buffer.indexOf('\n\n');
+        while (end >= 0) {
+          const data = buffer
+            .slice(0, end)
+            .split('\n')
+            .find((line) => line.startsWith('data: '));
+          buffer = buffer.slice(end + 2);
+          if (data) {
+            const event = JSON.parse(data.slice(6));
+            lastId = Math.max(lastId, event.id);
+            onEvent(event);
+          }
+          end = buffer.indexOf('\n\n');
+        }
+      }
+    } catch {
+      // Dropped, or the session ended; the next scan decides which.
+    }
+    if (state.stream !== stream) return;
+    await wait(1000);
+    const again = await hello(port);
+    if (again?.pid !== state.pid) {
+      if (state.stream === stream) scan();
+      return;
+    }
+  }
+}
+
+async function reloadPage() {
+  if (!$('reload').checked) return;
+  const id = state.lastSentTab ?? state.tab?.id;
+  if (id == null) return;
+  try {
+    await chrome.tabs.reload(id);
+  } catch {
+    // The tab was closed.
+  }
+}
+
+// --- Pointing ---------------------------------------------------------------------------------
+async function toTab(message) {
+  if (state.tab?.id == null) return;
+  try {
+    await chrome.tabs.sendMessage(state.tab.id, message);
+  } catch {
+    // No picker in this tab yet.
+  }
+}
+
+async function setPointing(on) {
+  showError('');
+  if (on) {
+    await refreshTab();
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: state.tab.id, allFrames: true },
+        files: ['picker.js'],
+      });
+    } catch {
+      showError("Loupe can't point on this page. Try it on your site or an artifact.");
+      on = false;
+    }
+  }
+  state.pointing = on;
+  await toTab({ type: 'loupe:mode', on });
+  render();
+}
+
+async function capture() {
+  if (!state.tab) return null;
+  try {
+    const raw = await chrome.tabs.captureVisibleTab(state.tab.windowId, {
+      format: 'jpeg',
+      quality: 85,
+    });
+    const image = await createImageBitmap(await (await fetch(raw)).blob());
+    const scale = Math.min(1, 1400 / image.width);
+    const canvas = new OffscreenCanvas(
+      Math.round(image.width * scale),
+      Math.round(image.height * scale),
+    );
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.72 });
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function onPicked(item, sendNow) {
+  // The picker has drawn the numbered pin by the time this runs; give it a frame, hide the hover
+  // outline, and take the picture Claude will look at.
+  await toTab({ type: 'loupe:hide-hover' });
+  await wait(140);
+  const pin = state.pins.find((candidate) => candidate.id === item.id);
+  if (pin) pin.shot = await capture();
+  await toTab({ type: 'loupe:captured' });
+  if (sendNow) await send();
+}
+
+function syncNumbers() {
+  const numbers = Object.fromEntries(state.pins.map((pin) => [pin.id, pin.n]));
+  toTab({ type: 'loupe:numbers', numbers });
+}
+
+// --- Sending ----------------------------------------------------------------------------------
+async function send() {
+  const note = $('note').value.trim();
+  if (state.sending || !current() || (!note && state.pins.length === 0)) return;
+  state.sending = true;
+  render();
+  showError('');
+  try {
+    const payload = {
+      note,
+      url: state.tab?.url ?? '',
+      title: state.tab?.title ?? '',
+      viewport: state.tab?.width ? { width: state.tab.width, height: state.tab.height } : null,
+      items: state.pins.map(({ id, ...item }) => item),
+      shot: state.pins.length === 0 ? await capture() : null,
+    };
+    const res = await fetch(`${base()}/feedback`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    state.lastSentTab = state.tab?.id ?? null;
+    state.pins = [];
+    state.pinCount = 0;
+    $('note').value = '';
+    await toTab({ type: 'loupe:clear' });
+    await rememberRoute();
+    if (state.pointing) await setPointing(false);
+  } catch {
+    showError("That didn't reach the session. Is the terminal still open?");
+    scan();
+  }
+  state.sending = false;
+  render();
+}
+
+async function answer(requestId, behavior) {
+  try {
+    await fetch(`${base()}/permission`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({ requestId, behavior }),
+    });
+  } catch {
+    showError("That didn't reach the session.");
+  }
+}
+
+// --- Rendering --------------------------------------------------------------------------------
+function showError(text) {
+  $('error').textContent = text;
+  $('error').hidden = !text;
+}
+
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+const clock = (at) =>
+  new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+
+function renderThread() {
+  const thread = $('thread');
+  const atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+  const answered = new Map(
+    state.events.filter((e) => e.type === 'permission_answered').map((e) => [e.requestId, e]),
+  );
+  const lastReply = state.events.findLast((e) => e.type === 'reply')?.id ?? 0;
+  const nodes = [];
+  for (const event of state.events) {
+    if (event.type === 'feedback') {
+      const msg = el('div', 'msg mine');
+      for (const [index, item] of event.items.entries()) {
+        const line = el('div', 'pinline');
+        line.append(el('span', 'num', String(item.n ?? index + 1)));
+        const body = el('span');
+        body.append(document.createTextNode(item.note || 'This one'));
+        body.append(el('span', 'el', [item.tag, item.text].filter(Boolean).join(' · ')));
+        line.append(body);
+        msg.append(line);
+      }
+      if (event.note) msg.append(el('div', 'overall', event.note));
+      nodes.push(msg);
+    } else if (event.type === 'reply') {
+      const msg = el('div', 'msg claude', event.text);
+      msg.append(el('span', 'meta', `Claude · ${clock(event.at)}`));
+      nodes.push(msg);
+    } else if (event.type === 'permission') {
+      const done = answered.get(event.requestId);
+      const card = el('div', 'ask');
+      card.append(el('h2', null, `Claude wants to use ${event.tool}`));
+      if (event.description) card.append(el('div', null, event.description));
+      if (done) {
+        card.append(
+          el('div', 'done', done.behavior === 'allow' ? 'You allowed it.' : 'You said no.'),
+        );
+      } else if (event.id < lastReply) {
+        card.append(el('div', 'done', 'Answered in the terminal.'));
+      } else {
+        if (event.preview) card.append(el('pre', null, event.preview));
+        const row = el('div', 'row');
+        const deny = el('button', 'deny', 'Not now');
+        const allow = el('button', 'allow', 'Allow');
+        deny.type = 'button';
+        allow.type = 'button';
+        deny.onclick = () => answer(event.requestId, 'deny');
+        allow.onclick = () => answer(event.requestId, 'allow');
+        row.append(deny, allow);
+        card.append(row);
+      }
+      nodes.push(card);
+    }
+  }
+  thread.replaceChildren(...nodes);
+  if (atBottom) thread.scrollTop = thread.scrollHeight;
+}
+
+function renderPins() {
+  const list = $('pins');
+  // Keep the inputs the person is typing in: only rebuild when the set of pins changed.
+  const ids = state.pins.map((pin) => pin.id).join(',');
+  if (list.dataset.ids === ids) return;
+  list.dataset.ids = ids;
+  list.replaceChildren(
+    ...state.pins.map((pin) => {
+      const row = el('li');
+      const input = el('input');
+      input.value = pin.note;
+      input.placeholder = 'What should change?';
+      input.oninput = () => {
+        pin.note = input.value;
+      };
+      const remove = el('button', 'remove', '×');
+      remove.type = 'button';
+      remove.title = 'Remove this pin';
+      remove.onclick = () => {
+        state.pins = state.pins.filter((candidate) => candidate.id !== pin.id);
+        if (state.pins.length === 0) state.pinCount = 0;
+        syncNumbers();
+        render();
+      };
+      row.append(
+        el('span', 'num', String(pin.n)),
+        el('span', 'what', [pin.tag, pin.text].filter(Boolean).join(' · ')),
+        remove,
+        input,
+      );
+      return row;
+    }),
+  );
+}
+
+function render() {
+  const session = current();
+  $('empty').hidden = Boolean(session);
+  $('thread').hidden = !session;
+  $('composer').hidden = !session;
+  $('session').hidden = !session;
+  if (!session) {
+    $('session-menu').hidden = true;
+    return;
+  }
+  $('session-name').textContent = session.name;
+  $('session').title = session.cwd;
+  renderThread();
+  renderPins();
+  $('point').setAttribute('aria-pressed', String(state.pointing));
+  $('point-text').textContent = state.pointing ? 'Click anything' : 'Point';
+  $('send').disabled = state.sending || (!$('note').value.trim() && state.pins.length === 0);
+  const last = state.events.findLast((e) => e.type === 'feedback' || e.type === 'reply');
+  const waiting = last?.type === 'feedback' && Date.now() - last.at < 15 * 60 * 1000;
+  $('status').hidden = !waiting;
+}
+
+function renderMenu() {
+  const menu = $('session-menu');
+  menu.replaceChildren(
+    ...state.sessions.map((session) => {
+      const button = el('button');
+      button.type = 'button';
+      button.setAttribute('aria-current', String(session.port === state.port));
+      button.append(el('b', null, session.name), el('small', null, session.cwd));
+      button.onclick = () => {
+        menu.hidden = true;
+        if (session.port !== state.port) connect(session.port);
+      };
+      return button;
+    }),
+  );
+}
+
+// --- Wiring -----------------------------------------------------------------------------------
+$('session').onclick = () => {
+  renderMenu();
+  $('session-menu').hidden = !$('session-menu').hidden;
+};
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('#session, #session-menu')) $('session-menu').hidden = true;
+});
+$('point').onclick = () => setPointing(!state.pointing);
+$('send').onclick = () => send();
+$('note').oninput = () => render();
+$('note').onkeydown = (event) => {
+  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    send();
+  }
+};
+$('copy').onclick = async () => {
+  await navigator.clipboard.writeText('loupe');
+  $('copied').textContent = 'copied';
+  setTimeout(() => {
+    $('copied').textContent = 'copy';
+  }, 1500);
+};
+$('reload').onchange = () => chrome.storage.local.set({ reload: $('reload').checked });
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message.type === 'loupe:toggle-point') {
+    setPointing(!state.pointing);
+  } else if (message.type === 'loupe:stop') {
+    if (sender.tab?.id === state.tab?.id) setPointing(false);
+  } else if (message.type === 'loupe:picked') {
+    if (sender.tab?.id !== state.tab?.id || !current()) return;
+    // The session takes twelve pins in one go; say so here, not after Send.
+    if (state.pins.length >= MAX_PINS) {
+      respond({ full: true });
+      return;
+    }
+    // A pin keeps its number even if an earlier one is removed, because the number is already
+    // drawn in the screenshots taken so far.
+    state.pinCount += 1;
+    state.pins.push({ ...message.item, n: state.pinCount });
+    respond({ n: state.pinCount });
+    render();
+    onPicked(message.item, message.sendNow);
+  }
+});
+
+chrome.tabs.onActivated.addListener(async () => {
+  if (state.pointing) await setPointing(false);
+  await refreshTab();
+});
+chrome.tabs.onUpdated.addListener(async (tabId, change) => {
+  if (tabId !== state.tab?.id) return;
+  if (change.status === 'loading' && state.pointing) {
+    // The page reloaded, so its picker and pins are gone.
+    state.pointing = false;
+    state.pins = [];
+    state.pinCount = 0;
+    render();
+  }
+  if (change.url || change.status === 'complete') await refreshTab();
+});
+
+const stored = await chrome.storage.local.get('reload');
+$('reload').checked = stored.reload !== false;
+await refreshTab();
+await scan();
+setInterval(() => {
+  scan();
+  render();
+}, 4000);

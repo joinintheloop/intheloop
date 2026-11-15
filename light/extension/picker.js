@@ -1,0 +1,345 @@
+// Loupe's picker. Injected into every frame of the tab when the person presses Point: hover
+// outlines what is under the pointer, a click pins it and asks for a note, right there on the page.
+// Everything it draws lives in a closed shadow root, so the page's styles and ours never mix.
+(() => {
+  if (window.__loupePicker) return;
+  window.__loupePicker = true;
+
+  const SAGE = '#2f6f62';
+  const AMBER = '#e0a422';
+  const INK = '#17201d';
+  const PAPER = '#fffdf9';
+
+  let active = false;
+  let hovered = null;
+  let editing = null;
+  // True from the moment a pin is placed until the panel has taken its picture, so the picture
+  // shows the pin and nothing else of ours.
+  let capturing = false;
+  const pins = new Map();
+
+  const host = document.createElement('loupe-ui');
+  host.style.cssText =
+    'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block;';
+  const root = host.attachShadow({ mode: 'closed' });
+  root.innerHTML = `
+    <style>
+      * { box-sizing: border-box; }
+      .hover { position: fixed; border: 2px solid ${SAGE}; background: rgb(47 111 98 / 0.1);
+        border-radius: 4px; display: none; transition: all 60ms ease-out; }
+      .label { position: fixed; display: none; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif;
+        color: ${PAPER}; background: ${SAGE}; padding: 5px 7px; border-radius: 6px;
+        white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+      .pin { position: fixed; border: 2px solid ${AMBER}; border-radius: 4px;
+        box-shadow: 0 0 0 1px rgb(23 32 29 / 0.35); }
+      .badge { position: absolute; top: -12px; left: -12px; min-width: 24px; height: 24px;
+        padding: 0 6px; border-radius: 12px; background: ${AMBER}; color: ${INK};
+        font: 700 13px/24px ui-sans-serif, system-ui, sans-serif; text-align: center;
+        box-shadow: 0 1px 4px rgb(23 32 29 / 0.4); }
+      .note { position: fixed; width: 300px; max-width: calc(100vw - 16px); pointer-events: auto;
+        background: ${PAPER}; color: ${INK}; border-radius: 14px; padding: 12px;
+        box-shadow: 0 12px 40px rgb(23 32 29 / 0.28), 0 0 0 1px rgb(23 32 29 / 0.1);
+        font: 14px/1.4 ui-sans-serif, system-ui, sans-serif; display: none; }
+      .note .what { font-size: 11px; font-weight: 600; color: ${SAGE}; margin-bottom: 8px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .note textarea { width: 100%; min-height: 64px; resize: none; border: 1px solid #d5dbd4;
+        border-radius: 9px; padding: 8px 10px; font: inherit; color: inherit; background: #fff;
+        outline: none; display: block; }
+      .note textarea:focus { border-color: ${SAGE}; box-shadow: 0 0 0 3px rgb(47 111 98 / 0.18); }
+      .note .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+      .note .hint { flex: 1; font-size: 11px; color: #66726d; }
+      .note button { font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; border: 0;
+        border-radius: 8px; padding: 8px 11px; cursor: pointer; }
+      .note .add { background: #e7efe9; color: ${INK}; }
+      .note .send { background: ${SAGE}; color: ${PAPER}; }
+      .note .error { color: #a23b2a; font-size: 12px; margin-top: 8px; display: none; }
+    </style>
+    <div class="hover"></div>
+    <div class="label"></div>
+    <div class="pins"></div>
+    <div class="note">
+      <div class="what"></div>
+      <textarea placeholder="What should change?"></textarea>
+      <div class="error">Open the Loupe side panel first.</div>
+      <div class="row">
+        <span class="hint">↵ pin it · ⌘↵ send now</span>
+        <button class="add" type="button">Pin</button>
+        <button class="send" type="button">Send</button>
+      </div>
+    </div>`;
+  const hoverBox = root.querySelector('.hover');
+  const label = root.querySelector('.label');
+  const pinLayer = root.querySelector('.pins');
+  const note = root.querySelector('.note');
+  const noteWhat = root.querySelector('.what');
+  const noteText = root.querySelector('textarea');
+  const noteError = root.querySelector('.error');
+
+  const mount = () => {
+    if (!host.isConnected) document.documentElement.appendChild(host);
+  };
+
+  const clip = (value, max) => {
+    const text = String(value ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return text.length > max ? `${text.slice(0, max)}…` : text;
+  };
+
+  const plainClass = (name) => /^[A-Za-z_][\w-]*$/.test(name);
+
+  function cssPath(el) {
+    const parts = [];
+    let node = el;
+    while (node && node.nodeType === 1 && node !== document.documentElement && parts.length < 6) {
+      if (node.id && plainClass(node.id)) {
+        try {
+          if (document.querySelectorAll(`#${CSS.escape(node.id)}`).length === 1) {
+            parts.unshift(`#${node.id}`);
+            break;
+          }
+        } catch {
+          // Fall through to the tag.
+        }
+      }
+      let part = node.localName;
+      const classes = [...node.classList].filter(plainClass).slice(0, 2);
+      if (classes.length) part += `.${classes.join('.')}`;
+      const parent = node.parentElement;
+      if (parent) {
+        const same = [...parent.children].filter((child) => child.localName === node.localName);
+        if (same.length > 1) part += `:nth-of-type(${same.indexOf(node) + 1})`;
+      }
+      parts.unshift(part);
+      node = parent;
+    }
+    return parts.join(' > ');
+  }
+
+  // What the person sees, which is what they'll call it: rendered text, not hidden markup.
+  // biome-ignore lint/performance/useDomNodeTextContent: textContent includes text that isn't shown
+  const shownText = (el) => el.innerText ?? '';
+
+  function shortName(el) {
+    const classes = [...el.classList].filter(plainClass).slice(0, 2);
+    return el.localName + (classes.length ? `.${classes.join('.')}` : '');
+  }
+
+  function describe(el) {
+    const rect = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const hints = [];
+    for (const name of ['id', 'data-testid', 'data-component', 'role', 'aria-label', 'name']) {
+      const value = el.getAttribute(name);
+      if (value) hints.push(`${name}="${clip(value, 60)}"`);
+    }
+    for (const name of ['href', 'src', 'alt', 'placeholder']) {
+      const value = el.getAttribute(name);
+      if (value) hints.push(`${name}="${clip(value, 100)}"`);
+    }
+    const owner = el.parentElement?.closest('[data-testid],[data-component],[id]');
+    if (owner) hints.push(`inside ${shortName(owner)}${owner.id ? `#${owner.id}` : ''}`);
+    return {
+      tag: el.localName,
+      text: clip(shownText(el) || el.value || el.getAttribute('alt') || '', 160),
+      selector: cssPath(el),
+      url: location.href,
+      rect: {
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      },
+      styles: [
+        `font ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily.split(',')[0].trim()}`,
+        `color ${cs.color}`,
+        `background ${cs.backgroundColor}`,
+        `padding ${cs.padding}`,
+        `radius ${cs.borderRadius}`,
+        `display ${cs.display}`,
+      ].join('; '),
+      hints: hints.join(' '),
+      html: clip(el.cloneNode(false).outerHTML, 400),
+    };
+  }
+
+  const place = (box, rect) => {
+    box.style.left = `${rect.left}px`;
+    box.style.top = `${rect.top}px`;
+    box.style.width = `${rect.width}px`;
+    box.style.height = `${rect.height}px`;
+  };
+
+  function showHover(el) {
+    hovered = el;
+    if (!el) {
+      hoverBox.style.display = 'none';
+      label.style.display = 'none';
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    place(hoverBox, rect);
+    hoverBox.style.display = 'block';
+    label.textContent = `${shortName(el)}  ${Math.round(rect.width)}×${Math.round(rect.height)}`;
+    label.style.display = 'block';
+    label.style.left = `${Math.max(4, rect.left)}px`;
+    label.style.top = `${rect.top > 30 ? rect.top - 26 : rect.bottom + 6}px`;
+  }
+
+  function drawPins() {
+    for (const pin of pins.values()) {
+      if (!pin.el.isConnected) {
+        pin.box.style.display = 'none';
+        continue;
+      }
+      pin.box.style.display = 'block';
+      place(pin.box, pin.el.getBoundingClientRect());
+    }
+  }
+
+  function addPin(id, el, n) {
+    const box = document.createElement('div');
+    box.className = 'pin';
+    const badge = document.createElement('div');
+    badge.className = 'badge';
+    badge.textContent = String(n);
+    box.appendChild(badge);
+    pinLayer.appendChild(box);
+    pins.set(id, { el, box, badge });
+    drawPins();
+  }
+
+  function openNote(el) {
+    editing = el;
+    showHover(null);
+    place(hoverBox, el.getBoundingClientRect());
+    hoverBox.style.display = 'block';
+    const shown = clip(shownText(el), 40);
+    noteWhat.textContent = shortName(el) + (shown ? ` · ${shown}` : '');
+    noteText.value = '';
+    noteError.style.display = 'none';
+    note.style.display = 'block';
+    const rect = el.getBoundingClientRect();
+    const height = note.offsetHeight;
+    const left = Math.min(Math.max(8, rect.left), window.innerWidth - note.offsetWidth - 8);
+    const below = rect.bottom + 10;
+    const top =
+      below + height < window.innerHeight
+        ? below
+        : Math.max(8, Math.min(rect.top - height - 10, window.innerHeight - height - 8));
+    note.style.left = `${left}px`;
+    note.style.top = `${top}px`;
+    noteText.focus();
+  }
+
+  function closeNote() {
+    editing = null;
+    note.style.display = 'none';
+    hoverBox.style.display = 'none';
+  }
+
+  function submit(sendNow) {
+    const el = editing;
+    if (!el) return;
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    const item = { id, note: noteText.value.trim(), ...describe(el) };
+    chrome.runtime.sendMessage({ type: 'loupe:picked', item, sendNow }, (answer) => {
+      if (chrome.runtime.lastError || !answer?.n) {
+        noteError.textContent = answer?.full
+          ? 'Twelve pins is a full batch. Send these first.'
+          : 'Open the Loupe side panel first.';
+        noteError.style.display = 'block';
+        return;
+      }
+      closeNote();
+      addPin(id, el, answer.n);
+      capturing = true;
+      setTimeout(() => {
+        capturing = false;
+      }, 1500);
+    });
+  }
+
+  root.querySelector('.add').addEventListener('click', () => submit(false));
+  root.querySelector('.send').addEventListener('click', () => submit(true));
+  noteText.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      submit(event.metaKey || event.ctrlKey);
+    } else if (event.key === 'Escape') {
+      closeNote();
+    }
+  });
+  for (const type of ['keyup', 'keypress', 'input']) {
+    noteText.addEventListener(type, (event) => event.stopPropagation());
+  }
+
+  const ours = (event) => event.composedPath().includes(host);
+  const target = (event) => {
+    const el = event.composedPath()[0];
+    return el instanceof Element ? el : null;
+  };
+
+  const onMove = (event) => {
+    if (!active || editing || capturing || ours(event)) return;
+    const el = target(event);
+    if (el && el !== hovered) showHover(el);
+  };
+  const onClick = (event) => {
+    if (!active || ours(event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type !== 'click' || capturing) return;
+    const el = target(event);
+    if (el) openNote(el);
+  };
+  const onKey = (event) => {
+    if (!active || event.key !== 'Escape' || ours(event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (editing) closeNote();
+    else {
+      // Stop here first: if the panel has closed there is nobody to tell, and the page must get
+      // its clicks back.
+      setActive(false);
+      chrome.runtime.sendMessage({ type: 'loupe:stop' }).catch(() => {});
+    }
+  };
+
+  function setActive(on) {
+    active = on;
+    if (on) mount();
+    else {
+      closeNote();
+      showHover(null);
+    }
+  }
+
+  window.addEventListener('mousemove', onMove, true);
+  for (const type of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'auxclick']) {
+    window.addEventListener(type, onClick, true);
+  }
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('scroll', drawPins, true);
+  window.addEventListener('resize', drawPins);
+
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'loupe:mode') setActive(message.on);
+    else if (message.type === 'loupe:hide-hover') showHover(null);
+    else if (message.type === 'loupe:captured') capturing = false;
+    else if (message.type === 'loupe:clear') {
+      for (const pin of pins.values()) pin.box.remove();
+      pins.clear();
+    } else if (message.type === 'loupe:numbers') {
+      for (const [id, pin] of pins) {
+        const n = message.numbers[id];
+        if (n) pin.badge.textContent = String(n);
+        else {
+          pin.box.remove();
+          pins.delete(id);
+        }
+      }
+    }
+  });
+})();

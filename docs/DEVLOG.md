@@ -1020,3 +1020,15 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Learned:** The first site draft told people a ChatGPT plan was "coming soon" as a throwaway line. Written out as its own card, the honest version is harder to dodge: nothing on a ChatGPT plan works today, so the card says "Not yet" and the backlog has a row for it (B34).
 
 **Next:** B34 (ChatGPT plans), B35 (setup without Terminal), the owner's name on the build page (B36), a first release so the Download button works.
+
+## 2026-11-15: Loupe, a light version that lives in Chrome
+
+**Built:** The owner asked for the smallest form of In the Loop: stay on the website, point at what's wrong, and have that go to the Claude Code session in the terminal that's building it. That is Loupe, in `light/` (ADR-113). A Chrome side panel finds the session, you press Point, click a button or a headline, say what should change, and send. Claude gets your note, the element and a screenshot with the pin numbered on it, makes the change, answers in the panel, and the page reloads. Permission prompts show in the panel too. It wears the same mark and colours as the app.
+
+**Broke:** The first handshake checked the browser's Origin header, and Chrome doesn't send one on an extension's ordinary requests, so the panel never found a session. It now asks for a custom header, which a web page can't send to another site without announcing itself; a test tries the ways a page might get in.
+
+**Learned:** What makes this possible is a preview feature of Claude Code called channels: a small program that can drop a message into a session that's sitting idle. Nothing else can wake one. The price is a warning at every start, which only Anthropic's approved list removes.
+
+**Numbers:** In a live session, a pinned note became an edit and a reply in 16 seconds; a typed note, 13 seconds. The extension's end-to-end check has 11 steps and costs nothing to run.
+
+**Next:** Try it on a real dev server and a claude.ai artifact in the owner's own Chrome (B37); settle the name; ask Anthropic about the approved list (B40).

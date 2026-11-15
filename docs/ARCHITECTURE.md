@@ -425,6 +425,9 @@ Kokoro's phonemes come from misaki's dictionaries; a word they lack is looked up
 ## Clicking the work on stage (ADR-112)
 `STAGE_CLIENT` (`src/core/preview/live.ts`) runs inside the previewed page. A plain click on something interactive (a link, button, field) uses it; a plain click anywhere else points (your ring, told to the host with your next turn); ⌥-click points at something interactive; ⌘-click uses whatever is under it; `data-select` choices select.
 
+## Loupe, the light version (ADR-113)
+`light/` is a separate small product that shares nothing with `src/` but the brand: a Chrome side panel for pointing at a page and telling a Claude Code session in a terminal what should change. `light/bin/loupe.mjs` starts `claude` with `light/server/channel.mjs` loaded as a channel (an MCP server that can push a message into the running session); the server listens on 127.0.0.1 (47100–47119, one port per session) for `light/extension/`, whose picker turns a click into a pin (note, selector, text, styles, screenshot). Claude answers with the server's `reply` tool, shown in the panel, and permission prompts are relayed to it. Only the extension's Origin, or a request with an `x-loupe` header and no Origin, is answered. `test/light-channel.test.ts` and `scripts/light-smoke.ts` cover it. Details: `light/README.md`.
+
 ## The meeting state machine
 `opening → review ⇄ feedback → close ⇄ feedback → schedule → ended`
 

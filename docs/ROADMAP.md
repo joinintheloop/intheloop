@@ -55,6 +55,14 @@ Which community loops ship inside the app, as against living only on the site, i
 ### Community
 GitHub is the registry and a pull request is the submission; the author line in the picker is the credit. GitHub Discussions with three categories (Show your loop, Ideas, Help), no Discord: a solo founder shipping many products shouldn't moderate a chat server. Revisit when there are more loops than fit on one page.
 
+### Loupe: the light version
+A Chrome side panel that sends what you point at on a page to the Claude Code session building it (ADR-113, `light/`). It works today from this repo. It may launch on its own, beside the app:
+1. **Now:** load the extension unpacked, start with `loupe`. For the owner and a few testers.
+2. **Installable:** an npm package for the command and a Chrome Web Store listing (the store assigns its own extension ID, which the server must also trust). Needs the name settled.
+3. **Past the warning:** every start shows Claude Code's development-channel warning. The way past it is Anthropic's approved channel list; ask before a public launch.
+4. **Into the app:** the same pins from the app's stage between meetings (ADR-112 already points during one), so feedback given in a browser lands in the loop.
+*Seam:* `light/` imports nothing from `src/`; the pin format is the part worth sharing.
+
 ### Other model providers
 Codex on the person's own ChatGPT plan, as a second agent for the host, builder and prep (PR #17, ADR-026).
 *Seam:* the `AgentRuntime` interface and a provider-neutral trace schema (ADR-001).

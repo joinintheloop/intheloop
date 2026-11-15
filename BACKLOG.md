@@ -65,6 +65,13 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 | B34 | **A ChatGPT plan as well as a Claude plan:** Codex on the person's own ChatGPT subscription as a second builder and host (ROADMAP, Other model providers). The site says "coming next"; until it ships, only Claude builds. | M | todo |
 | B35 | **Setup without Terminal:** the app installs and signs in to Claude Code itself (a button, the browser sign-in, done), so "consumer easy" doesn't stop at pasting two commands. | M | todo |
 | B36 | **Credit: the owner's name and a link on `web/built.html` and the README,** plus a short write-up or talk-through video of how it was built. Needs him to say which name and link. | M | todo |
+| B37 | **Loupe: try it on a claude.ai artifact and on a real dev server (Vite, Next) in the owner's Chrome.** The smoke test covers a plain page in Chromium; artifact pages render inside a sandboxed frame, where the picker and the screenshot haven't been tried. Fix what breaks. | S | todo (needs Jack's Chrome) |
+| B38 | **Loupe: say which file.** In dev builds, read the component's source file and line (React and Vue dev data, `data-source` attributes) from a main-world script and add it to the pin, so Claude doesn't search for the element. | S | todo |
+| B39 | **Loupe: a real install.** `npm i -g` (or `npx`) for the `loupe` command, and a Chrome Web Store listing; the server must also trust the store's extension ID. | M | blocked (Jack: the name, and whether it launches alone) |
+| B40 | **Loupe: the startup warning.** Each start shows Claude Code's development-channel warning. Ask Anthropic what it takes to be an approved channel; until then the README says to expect it. | S | blocked (Jack: ask Anthropic) |
+| B41 | **Loupe: busy or idle.** The panel shows "Claude is on it" from its own last send only. Read the session's real state (hooks: prompt submitted, stopped) so it also shows work started in the terminal. | S | todo |
+| B42 | **Loupe: more ways to point.** Drag a region, select text, and hold a key to say the note aloud (the app's voice pipeline is Mac-only; Chrome's own speech recognition first). | M | todo |
+| B43 | **Loupe in the app:** pins from the app's stage between meetings, in the same format, landing in the loop's inbox for the next build. | M | parked (after Loupe has been used for a week) |
 
 ---
 

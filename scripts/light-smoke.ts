@@ -1,0 +1,252 @@
+// Drives Loupe (light/) end to end in a real Chromium with the extension loaded, with this script
+// standing in for Claude Code on the channel server's stdio:
+//   empty state → a session appears → Point → click an element → note → Send
+//   → the channel event Claude would read → reply with reload → the page reloads
+//   → a permission request → Allow in the panel.
+// Free (no model). Screenshots go to scratch/lightshots/.
+//
+//   npx tsx scripts/light-smoke.ts
+
+import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { chromium } from 'playwright';
+
+const root = resolve(import.meta.dirname, '..');
+const extension = join(root, 'light/extension');
+const shots = join(root, 'scratch/lightshots');
+const work = mkdtempSync(join(tmpdir(), 'inloop-light-smoke-'));
+mkdirSync(shots, { recursive: true });
+
+type Message = { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown };
+const received: Message[] = [];
+let failed = false;
+const check = (ok: unknown, what: string) => {
+  console.log(`${ok ? '  ok ' : 'FAIL '} ${what}`);
+  if (!ok) failed = true;
+};
+// The extension API, as far as this script calls it inside the browser.
+declare const chrome: {
+  tabs: { query(q: { url: string }): Promise<{ id: number }[]> };
+  windows: { create(o: Record<string, unknown>): Promise<unknown> };
+};
+
+const until = async <T>(
+  what: string,
+  probe: () => T | undefined | Promise<T | undefined>,
+  ms = 10_000,
+): Promise<T> => {
+  const end = Date.now() + ms;
+  for (;;) {
+    const value = await probe();
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+};
+
+const site = createServer((_req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html' });
+  res.end(readFileSync(join(root, 'light/demo/index.html')));
+});
+await new Promise<void>((r) => site.listen(0, '127.0.0.1', r));
+const siteUrl = `http://127.0.0.1:${(site.address() as AddressInfo).port}/`;
+
+let channel: ChildProcessWithoutNullStreams | null = null;
+const say = (message: Message) =>
+  channel?.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
+
+// Extensions need the full Chromium, not the headless shell. LOUPE_CHROMIUM points at a build to
+// use when Playwright's current one isn't downloaded (`npx playwright install chromium` gets it).
+const context = await chromium
+  .launchPersistentContext(join(work, 'profile'), {
+    ...(process.env.LOUPE_CHROMIUM
+      ? { executablePath: process.env.LOUPE_CHROMIUM }
+      : { channel: 'chromium' }),
+    headless: true,
+    viewport: { width: 1280, height: 800 },
+    args: [
+      ...(process.env.LOUPE_CHROMIUM ? ['--headless=new'] : []),
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+    ],
+  })
+  .catch((error) => {
+    // No browser, no run: don't leave the work folder or the site behind.
+    site.close();
+    rmSync(work, { recursive: true, force: true });
+    throw error;
+  });
+
+try {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  const extensionId = new URL(worker.url()).host;
+  const { EXTENSION_ID } = await import(join(root, 'light/server/channel.mjs'));
+  check(
+    extensionId === EXTENSION_ID,
+    `the extension's ID is the one the server trusts (${extensionId})`,
+  );
+
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(siteUrl);
+  const tabId = await worker.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url: `${url}*` });
+    return tab?.id;
+  }, siteUrl);
+
+  // The panel opens as its own window here, so the site stays the visible tab of its window, as it
+  // is beside a real side panel.
+  const [panel] = await Promise.all([
+    context.waitForEvent('page'),
+    worker.evaluate(
+      (id) =>
+        chrome.windows.create({
+          url: `panel.html?tab=${id}`,
+          type: 'popup',
+          width: 380,
+          height: 760,
+        }),
+      tabId,
+    ),
+  ]);
+  await panel.setViewportSize({ width: 380, height: 760 });
+  await panel.waitForSelector('#empty:not([hidden])');
+  await panel.screenshot({ path: join(shots, '1-no-session.png') });
+  check(true, 'with no session, the panel says how to start one');
+
+  channel = spawn(process.execPath, [join(root, 'light/server/channel.mjs')], {
+    env: { ...process.env, LOUPE_STATE_DIR: join(work, 'state'), LOUPE_CWD: '/Users/you/crumb' },
+  });
+  createInterface({ input: channel.stdout }).on('line', (line) => received.push(JSON.parse(line)));
+  channel.stderr.on('data', () => {});
+  say({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
+  await until('initialize', () => received.find((m) => m.id === 1));
+
+  await panel.waitForSelector('#session:not([hidden])', { timeout: 12_000 });
+  check((await panel.textContent('#session-name')) === 'crumb', 'the panel finds the session');
+
+  // Point at the button and say what's wrong with it.
+  await panel.click('#point');
+  await page.bringToFront();
+  await page.hover('.cta');
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: join(shots, '2-pointing.png') });
+  await page.click('.cta');
+  await page.waitForTimeout(150);
+  await page.keyboard.type('Too small and grey. Make it bigger, and green.');
+  await page.screenshot({ path: join(shots, '3-note.png') });
+  await page.keyboard.press('Enter');
+  await panel.waitForSelector('#pins li');
+  check(true, 'a click and a note become pin 1 in the panel');
+
+  // A click while the pin's picture is being taken is swallowed, so keep clicking until it lands.
+  await page.waitForTimeout(700);
+  await page.click('h1');
+  await page.waitForTimeout(150);
+  await page.keyboard.type('Shorter headline');
+  await page.keyboard.press('Enter');
+  await until('two pins', async () => (await panel.locator('#pins li').count()) === 2);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(shots, '4-pinned.png') });
+  await panel.fill('#note', 'Keep the warm colours.');
+  await panel.screenshot({ path: join(shots, '5-ready-to-send.png') });
+  await panel.click('#send');
+
+  const event = await until('the channel event', () =>
+    received.find((m) => m.method === 'notifications/claude/channel'),
+  );
+  const content = String(event.params?.content);
+  console.log(content.replace(/^/gm, '      '));
+  check(
+    content.includes('Note: Too small and grey. Make it bigger, and green.'),
+    'the note arrives',
+  );
+  check(/Selector: .*button\.cta/.test(content), 'with the element it was pinned to');
+  check(content.includes('Note: Keep the warm colours.'), 'and the overall note');
+  const shot = /Screenshot: (.+)/.exec(content)?.[1];
+  check(shot && existsSync(shot), 'and a screenshot Claude can read');
+  if (shot) {
+    copyFileSync(shot, join(shots, '6-what-claude-sees.jpg'));
+  }
+  await panel.waitForSelector('#status:not([hidden])');
+
+  // Claude asks to run something; the person allows it from the panel.
+  say({
+    method: 'notifications/claude/channel/permission_request',
+    params: {
+      request_id: 'abcde',
+      tool_name: 'Edit',
+      description: 'Edit src/Hero.tsx',
+      input_preview: '{"file_path":"src/Hero.tsx"}',
+    },
+  });
+  await panel.waitForSelector('.ask .allow');
+  await panel.screenshot({ path: join(shots, '7-permission.png') });
+  await panel.click('.ask .allow');
+  const verdict = await until('the verdict', () =>
+    received.find((m) => m.method === 'notifications/claude/channel/permission'),
+  );
+  check(
+    verdict.params?.request_id === 'abcde' && verdict.params?.behavior === 'allow',
+    'Allow in the panel reaches Claude Code',
+  );
+
+  // Claude replies and asks for a reload.
+  await page.evaluate(() => {
+    (window as unknown as { stale: boolean }).stale = true;
+  });
+  say({
+    id: 2,
+    method: 'tools/call',
+    params: {
+      name: 'reply',
+      arguments: {
+        text: 'The button is green and bigger now, and the headline is shorter.',
+        reload: true,
+      },
+    },
+  });
+  await panel.waitForSelector('.msg.claude');
+  await until('the reload', () =>
+    page.evaluate(() => !(window as unknown as { stale?: boolean }).stale).catch(() => false),
+  );
+  check(true, "Claude's reply shows in the panel and the page reloads");
+  await panel.waitForSelector('#status', { state: 'hidden' });
+  await panel.screenshot({ path: join(shots, '8-reply.png') });
+
+  // A web page must not be able to post feedback of its own.
+  const port =
+    Number(JSON.parse(readFileSync(join(work, 'state/47100.json'), 'utf8')).port ?? 0) || 47100;
+  const blocked = await page.evaluate(async (p) => {
+    try {
+      await fetch(`http://127.0.0.1:${p}/feedback`, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: '{"note":"x"}',
+      });
+    } catch {
+      // Blocked outright is fine too.
+    }
+    return true;
+  }, port);
+  await new Promise((r) => setTimeout(r, 300));
+  check(
+    blocked && received.filter((m) => m.method === 'notifications/claude/channel').length === 1,
+    "a web page's own request to the session is refused",
+  );
+} catch (error) {
+  failed = true;
+  console.error(error);
+} finally {
+  await context.close();
+  channel?.kill();
+  site.close();
+  if (!failed) rmSync(work, { recursive: true, force: true });
+  else console.log(`kept ${work}`);
+}
+console.log(failed ? 'light-smoke: FAILED' : `light-smoke: passed, screenshots in ${shots}`);
+process.exit(failed ? 1 : 0);

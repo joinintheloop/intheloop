@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Loupe",
+  "version": "0.1.0",
+  "description": "Point at anything on your site and tell Claude Code what should change. Your feedback goes to the terminal session doing the work.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnnJs6uO3FKm/F45R7tbf9LkXR2r9w5SlkvAPkF+7b8y4NOGPSmxTsGYisuKX0q5GTOp5ln+16Z2k7GY+H9yyzI8TdMftvon3bXpKH26BeGCFu82Yd3IQARD7ZR2MDr0qLR1ZnJThgmKpYj9hs489VXrCNLHh7h9X0muULLM4c3L8CPvo5phnsjZ4XjaFl58LUZjR08FUdivQKuO3F8Jg92+QAqPIaw3WeAB2P+ewV6cRQmylNC6JqIJirAcfXKfrj8XjR03yB5WrRulZnvNpK5mduuaWocWBftYGyCJsNQ9iYTPC8q9bGzkWBjC5VhW857z+f6U4UnViadEiEQnpgQIDAQAB",
+  "permissions": ["sidePanel", "scripting", "tabs", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "action": { "default_title": "Open Loupe" },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "background.js" },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "commands": {
+    "point": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Point at something on the page"
+    }
+  }
+}

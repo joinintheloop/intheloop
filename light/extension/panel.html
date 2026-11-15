@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loupe</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+          <path class="ring" d="M84 50.3A34 34 0 1 1 49.7 16" />
+          <circle class="dot" cx="74.1" cy="25.9" r="10.4" />
+        </svg>
+        <span class="word">loupe</span>
+      </div>
+      <button class="session" id="session" type="button" hidden>
+        <span class="live"></span>
+        <span id="session-name"></span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
+      </button>
+      <div class="menu" id="session-menu" hidden></div>
+    </header>
+
+    <main id="thread" class="thread" aria-live="polite"></main>
+
+    <section id="empty" class="empty" hidden>
+      <h1>Point at it.<br /><em>Say it.</em></h1>
+      <p>
+        Loupe sends what you point at on a page to the Claude Code session that's building it.
+      </p>
+      <ol>
+        <li>
+          <span>In your project's terminal</span>
+          <button class="code" id="copy" type="button" title="Copy">
+            <code>loupe</code><span id="copied">copy</span>
+          </button>
+        </li>
+        <li><span>Open your site or artifact in this window</span></li>
+        <li><span>Press Point, click anything, say what should change</span></li>
+      </ol>
+      <p class="waiting"><span class="pulse"></span>Looking for a session…</p>
+    </section>
+
+    <footer class="composer" id="composer" hidden>
+      <div class="status" id="status" hidden>
+        <svg class="mark spin" viewBox="0 0 100 100" aria-hidden="true">
+          <path class="ring" d="M84 50.3A34 34 0 1 1 49.7 16" />
+          <circle class="dot" cx="74.1" cy="25.9" r="10.4" />
+        </svg>
+        <span id="status-text">Claude is on it</span>
+      </div>
+      <div class="card">
+        <ul class="pins" id="pins"></ul>
+        <textarea id="note" rows="2" placeholder="Say what should change, or point at it"></textarea>
+        <div class="actions">
+          <button class="point" id="point" type="button" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 3.5 15.5 9l-5 1.6L8.6 16z" />
+            </svg>
+            <span id="point-text">Point</span>
+          </button>
+          <span class="page" id="page"></span>
+          <button class="send" id="send" type="button" disabled>
+            Send <kbd>⌘↵</kbd>
+          </button>
+        </div>
+      </div>
+      <label class="option">
+        <input type="checkbox" id="reload" checked />
+        Reload the page when Claude's done
+      </label>
+      <p class="error" id="error" hidden></p>
+    </footer>
+    <script src="panel.js" type="module"></script>
+  </body>
+</html>
