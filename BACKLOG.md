@@ -72,6 +72,13 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 | B41 | **Loupe: busy or idle.** The panel shows "Claude is on it" from its own last send only. Read the session's real state (hooks: prompt submitted, stopped) so it also shows work started in the terminal. | S | todo |
 | B42 | **Loupe: more ways to point.** Drag a region, select text, and hold a key to say the note aloud (the app's voice pipeline is Mac-only; Chrome's own speech recognition first). | M | todo |
 | B43 | **Loupe in the app:** pins from the app's stage between meetings, in the same format, landing in the loop's inbox for the next build. | M | parked (after Loupe has been used for a week) |
+| B44 | **Loupe: what each turn used.** Under each reply in the panel, the turn's tokens and how much of the 5-hour and weekly plan is left (from the session's transcript in `~/.claude/projects/` and the status line's data); plan usage, never dollars, on a subscription. | S | todo |
+| B45 | **Loupe: the morning review.** Off hours, read the day's sessions (what was asked, tool errors, retries, corrections like "no, I meant", permission stops) and write one page: where things went wrong, what the prompt was, and a proposed CLAUDE.md line or test for each. Keep / Adjust / Undo on each, like the running review. | M | todo |
+| B46 | **Loupe: "do it later" and the last-day queue.** A pin or note can be sent as Later; queued items run unattended when the session is idle, and on the last day before the weekly reset the queue runs up to a set floor of plan usage (the `/buildout` idea, for anyone). Each finished item gets a before and after. | M | blocked (Jack: how much it may do unattended) |
+| B47 | **Loupe: undo and before/after.** A checkpoint commit per feedback, a before and after picture under Claude's reply, and an Undo button that puts that one change back. | M | todo |
+| B48 | **Loupe: what the page already knows.** Attach console errors and failed requests since the last reload to a pin, and a phone-width screenshot beside the desktop one. | S | todo |
+| B49 | **Loupe: a review link for someone else.** A client or teammate opens a link, points and notes with no terminal, and their pins arrive in the builder's session marked as theirs. Needs a relay, so it gets a cost estimate and an ADR first. | L | blocked (Jack: cost and scope) |
+| B50 | **The name: `loop` as the command** (added as an alias on the owner's Mac, 2026-11-15) and whether the product is "Loop" or stays "Loupe". "Loop" ties to In the Loop but is hard to search for and to own; settle before a store listing (B39). | S | blocked (Jack: the name) |
 
 ---
 
