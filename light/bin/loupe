@@ -1,0 +1,29 @@
+#!/bin/sh
+# `loupe` (or `loop`): start Claude Code in this folder with the Loupe channel on, so feedback from
+# the Chrome side panel lands in this session. It replaces itself with `claude` (exec), so the
+# terminal sees Claude Code itself: same tab title, same signals, nothing in between. Every
+# argument goes to `claude` (`loupe --continue` picks your last conversation back up).
+
+self="$0"
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case "$target" in
+    /*) self="$target" ;;
+    *) self="$(dirname "$self")/$target" ;;
+  esac
+done
+here=$(cd "$(dirname "$self")" && pwd)
+
+case "$1" in
+  help | --help | -h | extension | sessions | send) exec node "$here/loupe.mjs" "$@" ;;
+esac
+
+# The channel is registered for this run only, through --mcp-config: nothing is written into the
+# project, and Claude sessions started without `loupe` never start the server.
+dir="${LOUPE_STATE_DIR:-$HOME/.loupe}"
+mkdir -p "$dir"
+printf '{"mcpServers":{"loupe":{"command":"%s","args":["%s"]}}}\n' \
+  "$(command -v node)" "$(cd "$here/../server" && pwd)/channel.mjs" >"$dir/mcp.json"
+
+exec "${LOUPE_CLAUDE:-claude}" --mcp-config "$dir/mcp.json" \
+  --dangerously-load-development-channels server:loupe "$@"

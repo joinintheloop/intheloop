@@ -46,7 +46,12 @@ const post = (
 
 beforeAll(async () => {
   server = spawn(process.execPath, [resolve('light/server/channel.mjs')], {
-    env: { ...process.env, LOUPE_STATE_DIR: join(work, 'state'), LOUPE_CWD: '/Users/you/crumb' },
+    env: {
+      ...process.env,
+      LOUPE_STATE_DIR: join(work, 'state'),
+      LOUPE_CWD: '/Users/you/crumb',
+      LOUPE_PORT_FIRST: '47940',
+    },
   });
   createInterface({ input: server.stdout }).on('line', (line) => received.push(JSON.parse(line)));
   say({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });

@@ -1,16 +1,13 @@
 #!/usr/bin/env node
-// `loupe`: start Claude Code in this folder with the Loupe channel on, so feedback from the
-// Chrome side panel lands in this session. Every other argument goes straight to `claude`
-// (`loupe --continue` picks your last conversation back up).
+// Loupe's small commands (help, sessions, send, extension). Starting Claude Code itself is the
+// shell script beside this file, `loupe`.
 
-import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const channel = resolve(here, '../server/channel.mjs');
 const extension = resolve(here, '../extension');
 const stateDir = process.env.LOUPE_STATE_DIR || join(homedir(), '.loupe');
 const [command, ...rest] = process.argv.slice(2);
@@ -65,31 +62,10 @@ and pick that folder. Then click the Loupe icon to open the side panel.`);
   console.log(res.ok ? `Sent to ${session.cwd}` : `Failed: ${res.status}`);
   process.exit(res.ok ? 0 : 1);
 } else {
-  // The channel is registered for this one run through --mcp-config, so nothing is written into
-  // the project and other Claude sessions never start the server.
-  const config = join(tmpdir(), `loupe-mcp-${process.pid}.json`);
-  writeFileSync(
-    config,
-    JSON.stringify({ mcpServers: { loupe: { command: process.execPath, args: [channel] } } }),
+  // Starting Claude Code is `light/bin/loupe`, a shell script that execs `claude` so the terminal
+  // sees Claude Code itself. This file holds the small commands.
+  console.error(
+    'Run `loupe` (light/bin/loupe) to start Claude Code with Loupe on; `loupe help` lists the rest.',
   );
-  const args = [
-    '--mcp-config',
-    config,
-    '--dangerously-load-development-channels',
-    'server:loupe',
-    ...process.argv.slice(2),
-  ];
-  const child = spawn(process.env.LOUPE_CLAUDE || 'claude', args, { stdio: 'inherit' });
-  const cleanUp = () => rmSync(config, { force: true });
-  child.on('exit', (code) => {
-    cleanUp();
-    process.exit(code ?? 0);
-  });
-  child.on('error', (error) => {
-    cleanUp();
-    console.error(`Could not start claude: ${error.message}`);
-    process.exit(1);
-  });
-  // The terminal sends these to claude as well; wait for it to finish so the tidy-up above runs.
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => {});
+  process.exit(1);
 }

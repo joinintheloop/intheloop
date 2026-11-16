@@ -8,7 +8,15 @@
 //   npx tsx scripts/light-smoke.ts
 
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -105,7 +113,7 @@ try {
     worker.evaluate(
       (id) =>
         chrome.windows.create({
-          url: `panel.html?tab=${id}`,
+          url: `panel.html?tab=${id}&port=47900`,
           type: 'popup',
           width: 380,
           height: 760,
@@ -119,7 +127,13 @@ try {
   check(true, 'with no session, the panel says how to start one');
 
   channel = spawn(process.execPath, [join(root, 'light/server/channel.mjs')], {
-    env: { ...process.env, LOUPE_STATE_DIR: join(work, 'state'), LOUPE_CWD: '/Users/you/crumb' },
+    env: {
+      ...process.env,
+      LOUPE_STATE_DIR: join(work, 'state'),
+      LOUPE_CWD: '/Users/you/crumb',
+      // Its own port range, so a real session on this Mac is never part of the test.
+      LOUPE_PORT_FIRST: '47900',
+    },
   });
   createInterface({ input: channel.stdout }).on('line', (line) => received.push(JSON.parse(line)));
   channel.stderr.on('data', () => {});
@@ -218,9 +232,20 @@ try {
   await panel.waitForSelector('#status', { state: 'hidden' });
   await panel.screenshot({ path: join(shots, '8-reply.png') });
 
+  // The thread must sit still between scans: the same nodes, not rebuilt copies.
+  await panel.evaluate(() => {
+    (document.querySelector('.msg.claude') as HTMLElement).dataset.kept = 'yes';
+  });
+  await panel.waitForTimeout(4500);
+  check(
+    await panel.evaluate(
+      () => (document.querySelector('.msg.claude') as HTMLElement | null)?.dataset.kept === 'yes',
+    ),
+    "the thread isn't rebuilt while nothing changes",
+  );
+
   // A web page must not be able to post feedback of its own.
-  const port =
-    Number(JSON.parse(readFileSync(join(work, 'state/47100.json'), 'utf8')).port ?? 0) || 47100;
+  const port = Number(readdirSync(join(work, 'state'))[0]?.replace('.json', '')) || 47900;
   const blocked = await page.evaluate(async (p) => {
     try {
       await fetch(`http://127.0.0.1:${p}/feedback`, {

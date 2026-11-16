@@ -14,7 +14,7 @@ for people who already work in Claude Code. The name is a working name.
 2. **Start Claude Code with Loupe on,** in your project's folder:
 
    ```sh
-   node /path/to/intheloop/light/bin/loupe.mjs          # or: loupe --continue
+   /path/to/intheloop/light/bin/loupe          # or: loupe --continue
    ```
 
    Every argument goes to `claude`. Claude Code shows a warning about development channels each
@@ -37,7 +37,7 @@ Chrome                                   your Mac
 └──────────┴───────────┘  replies (SSE) └────────────────────┘  reply tool   └─────────────┘
 ```
 
-- **`bin/loupe.mjs`** starts `claude` with the channel server registered for that one run
+- **`bin/loupe`** starts `claude` with the channel server registered for that one run
   (`--mcp-config` and `--dangerously-load-development-channels server:loupe`). Nothing is written
   into the project, and other Claude sessions don't start the server.
 - **`server/channel.mjs`** is a Claude Code [channel](https://code.claude.com/docs/en/channels):

@@ -390,7 +390,9 @@ export function start({
 
   const ready = (async () => {
     sweepOldShots();
-    for (let candidate = PORT_FIRST; candidate < PORT_FIRST + PORT_COUNT; candidate++) {
+    // LOUPE_PORT_FIRST moves the range, for tests that must not meet a real session.
+    const first = Number(process.env.LOUPE_PORT_FIRST) || PORT_FIRST;
+    for (let candidate = first; candidate < first + PORT_COUNT; candidate++) {
       try {
         await listen(candidate);
         port = candidate;
@@ -400,7 +402,7 @@ export function start({
       }
     }
     if (!port) {
-      log(`no free port between ${PORT_FIRST} and ${PORT_FIRST + PORT_COUNT - 1}`);
+      log(`no free port between ${first} and ${first + PORT_COUNT - 1}`);
       return { port: 0 };
     }
     try {

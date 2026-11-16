@@ -22,7 +22,7 @@ What exists (checked 2026-11-15, Claude Code 2.1.325):
 
 ## Choice
 1, in `light/`, with no dependencies and no imports from `src/`, so it can ship alone.
-- `light/bin/loupe.mjs` starts `claude` with the channel registered for that run (`--mcp-config`), so nothing is written into the project.
+- `light/bin/loupe` starts `claude` with the channel registered for that run (`--mcp-config`), so nothing is written into the project.
 - `light/server/channel.mjs`: MCP over stdio by hand, and HTTP on 127.0.0.1 (first free port, 47100–47119) for the extension. One per session.
 - `light/extension/`: a side panel (session, thread, pins, Point, Send) and a picker injected on Point. A pin carries the note, the element (selector, text, size, styles) and a screenshot.
 - Requests are accepted from this extension's Origin, or with an `x-loupe` header and no Origin (Chrome sends no Origin on an extension's GET), never from a web page.

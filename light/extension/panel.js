@@ -2,13 +2,15 @@
 // port on this Mac), sends them what the person pinned, and shows what Claude says back.
 // The panel keeps no history of its own: the session replays its thread when the panel connects.
 
-const PORT_FIRST = 47100;
+const params = new URLSearchParams(location.search);
+// `?port=` moves the range the panel scans, so a test's session can't be mistaken for a real one.
+const PORT_FIRST = Number(params.get('port')) || 47100;
 const PORT_COUNT = 20;
 const MAX_PINS = 12;
 const $ = (id) => document.getElementById(id);
 // The session only answers requests that carry this header; a web page can't send it cross-site.
 const HEADERS = { 'x-loupe': 'extension', 'content-type': 'application/json' };
-const fixedTab = Number(new URLSearchParams(location.search).get('tab')) || null;
+const fixedTab = Number(params.get('tab')) || null;
 
 const state = {
   sessions: [],
@@ -185,6 +187,8 @@ async function connect(port) {
 
 async function reloadPage() {
   if (!$('reload').checked) return;
+  // A reload would wipe pins that haven't been sent yet; Claude's reply says to reload instead.
+  if (state.pins.length > 0 || state.pointing) return;
   const id = state.lastSentTab ?? state.tab?.id;
   if (id == null) return;
   try {
@@ -329,8 +333,19 @@ const el = (tag, className, text) => {
 const clock = (at) =>
   new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 
+// The thread is rebuilt only when its events change, and only messages that are new since the last
+// build rise in. It used to be rebuilt on every scan (each 4 s), which replayed the entrance of
+// every message: the thread looked like it kept reloading.
+const drawn = { key: '', maxId: 0 };
+
 function renderThread() {
   const thread = $('thread');
+  const key = `${state.port}:${state.pid}:${state.events.map((e) => e.id).join(',')}`;
+  if (key === drawn.key) return;
+  const sameThread = drawn.key.startsWith(`${state.port}:${state.pid}:`);
+  const seenUpTo = sameThread ? drawn.maxId : Number.POSITIVE_INFINITY;
+  drawn.key = key;
+  drawn.maxId = state.events.reduce((max, e) => Math.max(max, e.id), 0);
   const atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
   const answered = new Map(
     state.events.filter((e) => e.type === 'permission_answered').map((e) => [e.requestId, e]),
@@ -340,6 +355,7 @@ function renderThread() {
   for (const event of state.events) {
     if (event.type === 'feedback') {
       const msg = el('div', 'msg mine');
+      msg.dataset.id = event.id;
       for (const [index, item] of event.items.entries()) {
         const line = el('div', 'pinline');
         line.append(el('span', 'num', String(item.n ?? index + 1)));
@@ -353,11 +369,13 @@ function renderThread() {
       nodes.push(msg);
     } else if (event.type === 'reply') {
       const msg = el('div', 'msg claude', event.text);
+      msg.dataset.id = event.id;
       msg.append(el('span', 'meta', `Claude · ${clock(event.at)}`));
       nodes.push(msg);
     } else if (event.type === 'permission') {
       const done = answered.get(event.requestId);
       const card = el('div', 'ask');
+      card.dataset.id = event.id;
       card.append(el('h2', null, `Claude wants to use ${event.tool}`));
       if (event.description) card.append(el('div', null, event.description));
       if (done) {
@@ -382,6 +400,9 @@ function renderThread() {
     }
   }
   thread.replaceChildren(...nodes);
+  for (const node of nodes) {
+    if (Number(node.dataset.id) > seenUpTo) node.classList.add('fresh');
+  }
   if (atBottom) thread.scrollTop = thread.scrollHeight;
 }
 
