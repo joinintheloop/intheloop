@@ -42,7 +42,7 @@
           <a class="btn" href="#get">Get it for Mac</a>
           <a class="quiet" href="#watch">Watch it work, 52 seconds</a>
         </div>
-        <p class="fine">Free and open source. Runs on the Claude plan you already pay for. <a href="#plans">ChatGPT plans come next</a>.</p>
+        <p class="fine">Free and open source. Bring the Claude plan you already have. <a href="#plans">ChatGPT is next</a>.</p>
       </div>
 
       <figure class="meeting" aria-label="A meeting in In the Loop: the AI shows two versions of a price list and asks which one you want.">
@@ -117,7 +117,7 @@
         <h2 id="watch-title">Watch it work</h2>
         <p>Three big things, each a few meetings in: a swim school getting ready to open, a first guitar lesson, a 40th birthday. Everything on screen is real work from the app.</p>
       </div>
-      <video class="watch-video" controls playsinline preload="none" poster="media/in-the-loop-wide.jpg" width="1920" height="1080" aria-label="A 52 second video of In the Loop: the AI presents work it made between meetings.">
+      <video class="watch-video" controls muted playsinline preload="metadata" poster="media/in-the-loop-wide.jpg" width="1920" height="1080" aria-label="A 52 second video of In the Loop: the AI presents work it made between meetings.">
         <source src="media/in-the-loop-wide.mp4" type="video/mp4">
       </video>
     </section>
@@ -185,10 +185,10 @@
         <div class="share" aria-hidden="true">
           <p class="share-h">Share</p>
           <div class="share-row">
-            <span class="app"><i class="ic ic-msg"></i>Messages</span>
-            <span class="app"><i class="ic ic-mail"></i>Mail</span>
+            <span class="app"><svg class="ic ic-msg" viewBox="0 0 54 54"><path d="M27 13c-9.4 0-17 6-17 13.5 0 4.3 2.5 8.1 6.400 10.6-.4 2-1.5 3.800-3 5.1 3.3-.2 6.3-1.3 8.6-3 1.6.4 3.3.6 5 .6 9.400 0 17-6 17-13.3S36.400 13 27 13z"/></svg>Messages</span>
+            <span class="app"><svg class="ic ic-mail" viewBox="0 0 54 54"><rect x="10" y="16" width="34" height="23" rx="4.5"/><path d="m12 19.5 15 11.5 15-11.5"/></svg>Mail</span>
             <span class="app is-us"><img src="assets/app-icon-ios.svg" alt="">In the Loop</span>
-            <span class="app"><i class="ic ic-notes"></i>Notes</span>
+            <span class="app"><svg class="ic ic-notes" viewBox="0 0 54 54"><path class="top" d="M0 0h54v15H0z"/><path d="M12 25h30M12 33h30M12 41h19"/></svg>Notes</span>
           </div>
         </div>
       </div>
@@ -201,11 +201,48 @@
       </div>
       <div class="mb-wrap">
         <div class="board" aria-label="An example moodboard for a farm stand website">
-          <figure class="pin p-photo"><span class="tape"></span><div class="photo field"></div><figcaption>The stand at 7am. This light.</figcaption></figure>
-          <figure class="pin p-swatch"><span class="tape"></span><div class="swatches"><i style="background:#2f4a2c"></i><i style="background:#efe6d2"></i><i style="background:#e8b23a"></i><i style="background:#9c4a2f"></i></div><figcaption>Colours off the old sign</figcaption></figure>
-          <figure class="pin p-quote"><span class="tape"></span><blockquote>“Feels like a Saturday morning.”</blockquote><figcaption>What a customer said</figcaption></figure>
-          <figure class="pin p-link"><span class="tape"></span><p class="link-t">A cafe menu I liked</p><p class="link-u">from a cafe in Madison</p><figcaption>Prices you can read from the car</figcaption></figure>
-          <figure class="pin p-photo2"><span class="tape"></span><div class="photo jars"></div><figcaption>Our honey, on the porch</figcaption></figure>
+          <figure class="pin p-photo"><span class="tape"></span>
+            <svg class="photo" viewBox="0 0 320 240" role="img" aria-label="A roadside farm stand at sunrise">
+              <defs>
+                <linearGradient id="mb-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d9a0"/><stop offset=".55" stop-color="#f3c98a"/><stop offset="1" stop-color="#e9b877"/></linearGradient>
+                <radialGradient id="mb-sun" cx=".72" cy=".42" r=".5"><stop offset="0" stop-color="#fff6d8"/><stop offset=".25" stop-color="#ffe9b0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient>
+              </defs>
+              <rect width="320" height="240" fill="url(#mb-sky)"/>
+              <rect width="320" height="240" fill="url(#mb-sun)"/>
+              <path d="M0 128c40-14 78-10 120-2s96 6 200-10v40H0z" fill="#8a9a5b"/>
+              <path d="M0 140c60-8 110 2 170 0s100-10 150-6v106H0z" fill="#5f7a3f"/>
+              <path d="M0 176c80-10 200-6 320 0v64H0z" fill="#b99a6b"/>
+              <path d="M20 60l8-10 5 12 9-16 6 18 8-9 4 13z" fill="#55703a" opacity=".85" transform="translate(4 62)"/>
+              <path d="M70 196V96h168v100" fill="none" stroke="#4a3626" stroke-width="5"/>
+              <path d="M60 98l14-30h160l14 30z" fill="#efe6d2"/>
+              <path d="M74 68l-7 30h18l5-30zm32 0l-3 30h18l1-30zm34 0l1 30h18l-3-30zm34 0l5 30h18l-7-30zm30 0l9 30h18l-14-30z" fill="#2f4a2c"/>
+              <rect x="112" y="106" width="84" height="26" rx="2" fill="#2f4a2c"/>
+              <text x="154" y="124" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="14" fill="#f1d27a">Hartwell’s</text>
+              <rect x="74" y="150" width="160" height="8" fill="#6b4d35"/>
+              <g>
+                <rect x="80" y="134" width="44" height="18" rx="2" fill="#a5774c"/><circle cx="90" cy="134" r="6" fill="#c8402f"/><circle cx="101" cy="133" r="6.5" fill="#d24a33"/><circle cx="113" cy="134" r="6" fill="#bf3a2a"/>
+                <rect x="132" y="134" width="44" height="18" rx="2" fill="#a5774c"/><path d="M137 136l5-12 4 12zm11 0l5-14 4 14zm11 0l5-12 4 12z" fill="#e8b23a"/><path d="M139 130l3-9m9 7l3-10m8 12l3-9" stroke="#6f8f3f" stroke-width="2.5"/>
+                <rect x="184" y="134" width="44" height="18" rx="2" fill="#a5774c"/><circle cx="195" cy="133" r="7" fill="#5e8a3a"/><circle cx="209" cy="133" r="7" fill="#6c9a43"/><circle cx="221" cy="134" r="6" fill="#557f35"/>
+              </g>
+              <rect x="80" y="160" width="148" height="36" fill="#7a5a3e"/>
+              <path d="M80 172h148M80 184h148" stroke="#6b4d35" stroke-width="1.5"/>
+              <path d="M252 200v-44" stroke="#4a3626" stroke-width="3"/><rect x="238" y="140" width="30" height="20" rx="2" fill="#efe6d2"/><text x="253" y="154" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#2f4a2c">OPEN</text>
+              <path d="M0 214c100-8 220-8 320 0" stroke="#a88a5c" stroke-width="2" fill="none" opacity=".6"/>
+            </svg>
+            <figcaption>The stand at 7am. This light.<small>From Photos · Sat 6:58 AM</small></figcaption></figure>
+          <figure class="pin p-swatch"><span class="tape"></span><div class="swatches"><i style="background:#2f4a2c"><b>#2F4A2C</b></i><i style="background:#efe6d2"><b class="on-light">#EFE6D2</b></i><i style="background:#e8b23a"><b class="on-light">#E8B23A</b></i><i style="background:#9c4a2f"><b>#9C4A2F</b></i></div><figcaption>Colours off the old sign</figcaption></figure>
+          <figure class="pin p-quote"><span class="tape"></span><div class="msgs"><p class="msg-name">Dana (Saturday regular)</p><p class="bubble">Got the last of the corn!! Your stand feels like a Saturday morning 🌽</p><p class="bubble">Don’t ever change the sign</p></div><figcaption>What a customer texted</figcaption></figure>
+          <figure class="pin p-link"><span class="tape"></span>
+            <svg class="link-img" viewBox="0 0 200 104" role="img" aria-label="A chalkboard cafe menu"><rect width="200" height="104" fill="#26302b"/><text x="16" y="26" font-family="Georgia, serif" font-size="15" fill="#f3efe4">Today</text><g font-family="Georgia, serif" font-size="11" fill="#e6e0d0"><text x="16" y="48">Egg sandwich</text><text x="184" y="48" text-anchor="end">7</text><text x="16" y="66">Tomato soup</text><text x="184" y="66" text-anchor="end">6</text><text x="16" y="84">Peach pie, slice</text><text x="184" y="84" text-anchor="end">5</text></g><path d="M16 32h168" stroke="#e8b23a" stroke-width="1.5"/></svg>
+            <p class="link-t">Lunch menu</p><p class="link-u"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 4 6.8 6.8 4 8l1.2-2.8z" fill="currentColor"/></svg>Saved from Safari</p><figcaption>Prices you can read from the car</figcaption></figure>
+          <figure class="pin p-photo2"><span class="tape"></span>
+            <svg class="photo jars" viewBox="0 0 200 200" role="img" aria-label="Three jars of honey on a porch rail"><rect width="200" height="200" fill="#d9c7a3"/><rect y="0" width="200" height="120" fill="#cfd8c4"/><path d="M0 40h200M0 80h200" stroke="#bfcab3" stroke-width="2"/><rect y="132" width="200" height="68" fill="#8c6843"/><path d="M0 132h200" stroke="#6f5134" stroke-width="4"/><path d="M0 156h200M0 180h200" stroke="#7b5a39" stroke-width="1.5"/>
+              <g><rect x="24" y="74" width="44" height="60" rx="8" fill="#e2a02a"/><rect x="24" y="74" width="14" height="60" rx="7" fill="#f0bb4e" opacity=".7"/><rect x="28" y="62" width="36" height="14" rx="3" fill="#d8cdb6"/><rect x="31" y="94" width="30" height="22" rx="2" fill="#f6f0df"/><text x="46" y="108" text-anchor="middle" font-family="Georgia, serif" font-size="8" fill="#5a4326">honey</text></g>
+              <g><rect x="80" y="62" width="50" height="72" rx="9" fill="#cf8a1c"/><rect x="80" y="62" width="15" height="72" rx="7" fill="#e7ab3f" opacity=".7"/><rect x="85" y="49" width="40" height="15" rx="3" fill="#d8cdb6"/><rect x="88" y="86" width="34" height="26" rx="2" fill="#f6f0df"/><text x="105" y="99" text-anchor="middle" font-family="Georgia, serif" font-size="8" fill="#5a4326">honey</text><text x="105" y="108" text-anchor="middle" font-family="Georgia, serif" font-size="6" fill="#8a6d44">$12</text></g>
+              <g><rect x="142" y="84" width="38" height="50" rx="7" fill="#ebb23c"/><rect x="142" y="84" width="12" height="50" rx="6" fill="#f6cc6a" opacity=".7"/><rect x="146" y="73" width="30" height="13" rx="3" fill="#d8cdb6"/><rect x="148" y="100" width="26" height="18" rx="2" fill="#f6f0df"/></g>
+            </svg>
+            <figcaption>Our honey, on the porch</figcaption></figure>
+          <figure class="pin p-note"><p>No chalk fonts.<br>Big prices.<br>Fewer words.</p><figcaption>Note to self</figcaption></figure>
         </div>
         <aside class="says">
           <p class="says-h">What this moodboard says</p>
@@ -285,6 +322,22 @@
           <a class="btn" href="https://github.com/jackinthesandbox/intheloop/releases/latest">Download for Mac</a>
           <a class="quiet" href="https://github.com/jackinthesandbox/intheloop">See the code on GitHub</a>
         </div>
+        <form class="waitlist" action="/waitlist" method="post">
+          <p class="waitlist-h"><b>Not on an Apple silicon Mac?</b> Leave your email and you’ll hear when In the Loop runs on your computer.</p>
+          <div class="waitlist-row">
+            <select name="on" aria-label="What you use">
+              <option value="windows">Windows</option>
+              <option value="intel-mac">An Intel Mac</option>
+              <option value="older-macos">An older macOS</option>
+              <option value="other">Something else</option>
+            </select>
+            <input type="email" name="email" required placeholder="you@example.com" aria-label="Your email" autocomplete="email">
+            <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button class="btn" type="submit">Tell me</button>
+          </div>
+          <p class="waitlist-fine">We keep your email and what you use, only to write to you about this. No newsletter, never shared. <a href="privacy.html#waitlist">More</a>, including how to be taken off.</p>
+          <p class="waitlist-done" role="status" hidden></p>
+        </form>
       </div>
     </section>
 
@@ -314,5 +367,60 @@
       <p class="privacy">In the Loop is free and open source (MIT), and an independent project. Claude is a trademark of Anthropic. ChatGPT is a trademark of OpenAI.</p>
     </div>
   </footer>
+  <script>
+    // The waitlist: one request, and the form says what happened.
+    (() => {
+      const form = document.querySelector('.waitlist');
+      if (!form) return;
+      const done = form.querySelector('.waitlist-done');
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button');
+        button.disabled = true;
+        let ok = false;
+        let status = 0;
+        try {
+          const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+          ok = res.ok;
+          status = res.status;
+        } catch {}
+        button.disabled = false;
+        done.hidden = false;
+        done.textContent = ok
+          ? 'Got it. You’ll hear from us when it’s ready.'
+          : status === 400
+            ? 'That email doesn’t look right. Check it and try again.'
+            : 'That didn’t save. Please try again in a minute.';
+        if (ok) form.querySelector('.waitlist-row').hidden = true;
+      });
+    })();
+  </script>
+  <script>
+    // The video loads as its section comes near and plays, muted, while it is on screen.
+    (() => {
+      const video = document.querySelector('.watch-video');
+      if (!video || !('IntersectionObserver' in window)) return;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const saving = navigator.connection && navigator.connection.saveData;
+      if (saving) return;
+      let stopped = false; // true once the person pauses it themselves
+      let ours = false;
+      video.addEventListener('pause', () => { if (!ours) stopped = true; });
+      video.addEventListener('play', () => { stopped = false; });
+      new IntersectionObserver(([near]) => {
+        if (near.isIntersecting) video.preload = 'auto';
+      }, { rootMargin: '800px 0px' }).observe(video);
+      if (calm) return;
+      new IntersectionObserver(([seen]) => {
+        if (seen.isIntersecting && video.paused && !stopped && !video.ended) {
+          video.play().catch(() => {});
+        } else if (!seen.isIntersecting && !video.paused) {
+          ours = true;
+          video.pause();
+          setTimeout(() => { ours = false; }, 0);
+        }
+      }, { threshold: 0.5 }).observe(video);
+    })();
+  </script>
 </body>
 </html>

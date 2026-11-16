@@ -1,13 +1,24 @@
-// The public site: an assets-only Cloudflare Worker (no script), so every request is a static file
-// from the CDN, free and unmetered. Deploy with web/deploy.sh from a Mac that has run
+// The public site. Pages and files are static assets served from the CDN, free and unmetered.
+// The Worker in worker/index.js runs only for requests that match no file: it takes the waitlist
+// form (POST /waitlist → the D1 database below) and hands everything else back to the assets,
+// which answer with the 404 page. Deploy with web/deploy.sh from a Mac that has run
 // `npx wrangler login`.
 {
   "name": "intheloop-site",
+  "main": "worker/index.js",
   "compatibility_date": "2026-10-06",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
+  "d1_databases": [
+    {
+      "binding": "WAITLIST",
+      "database_name": "intheloop-waitlist",
+      "database_id": "85208f38-0aa9-479f-8ed5-d9b9e2198d65"
+    }
+  ],
   "workers_dev": true
 }

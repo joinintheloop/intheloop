@@ -1032,3 +1032,16 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** In a live session, a pinned note became an edit and a reply in 16 seconds; a typed note, 13 seconds. The extension's end-to-end check has 11 steps and costs nothing to run.
 
 **Next:** Try it on a real dev server and a claude.ai artifact in the owner's own Chrome (B37); settle the name; ask Anthropic about the approved list (B40).
+
+## 2026-11-15, later: Reviewing the site by pointing at it, and a waitlist
+
+**Built:** The owner used Loupe on the project's own site: he opened it in Chrome, pointed at five things and said what should change, and each note arrived in the terminal session, which made the change and answered in the panel. From that review: a plainer line about ChatGPT, a video that loads as you reach it and plays muted, real-looking icons in the share sheet, a moodboard example with lifelike pins, and a waitlist for people whose computer can't run the app yet. The waitlist is the site's first server code: a form, one small program on Cloudflare, and a database holding an email, the kind of computer and the date (ADR-114). The privacy page says exactly that, and how to be taken off.
+
+**Broke:** In its first real use Loupe's panel looked like it kept reloading a message (it redrew the whole thread every four seconds), and the terminal tab said "node". Both fixed the same hour (#145). My own check of his changes reloaded his browser tab while he was pinning; the panel now won't reload a page that has unsent pins, and I check in a tab of my own.
+
+**Learned:** The privacy page said "What we collect: nothing". Adding a waitlist meant changing that sentence first and writing the form's small print from it, so the promise and the code say the same thing.
+
+**Numbers:** Five notes in one sitting, each done in a few minutes. The waitlist costs nothing to run.
+
+**Next:** Real photos for the moodboard example (the owner's own); ChatGPT plans before launch (B34).
+

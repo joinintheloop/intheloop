@@ -17,3 +17,4 @@ dist-mac/
 .swiftpm/
 # The site's promo video is copied in at deploy time (web/deploy.sh).
 /web/media/
+/web/.wrangler/
