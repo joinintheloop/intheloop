@@ -1,8 +1,8 @@
 #!/bin/sh
-# `loupe` (or `loop`): start Claude Code in this folder with the Loupe channel on, so feedback from
+# `loop`: start Claude Code in this folder with the In the Loop channel on, so feedback from
 # the Chrome side panel lands in this session. It replaces itself with `claude` (exec), so the
 # terminal sees Claude Code itself: same tab title, same signals, nothing in between. Every
-# argument goes to `claude` (`loupe --continue` picks your last conversation back up).
+# argument goes to `claude` (`loop --continue` picks your last conversation back up).
 
 self="$0"
 while [ -L "$self" ]; do
@@ -15,15 +15,15 @@ done
 here=$(cd "$(dirname "$self")" && pwd)
 
 case "$1" in
-  help | --help | -h | extension | sessions | send) exec node "$here/loupe.mjs" "$@" ;;
+  help | --help | -h | extension | sessions | send) exec node "$here/loop.mjs" "$@" ;;
 esac
 
 # The channel is registered for this run only, through --mcp-config: nothing is written into the
-# project, and Claude sessions started without `loupe` never start the server.
-dir="${LOUPE_STATE_DIR:-$HOME/.loupe}"
+# project, and Claude sessions started without `loop` never start the server.
+dir="${LOOP_STATE_DIR:-$HOME/.intheloop}"
 mkdir -p "$dir"
-printf '{"mcpServers":{"loupe":{"command":"%s","args":["%s"]}}}\n' \
+printf '{"mcpServers":{"loop":{"command":"%s","args":["%s"]}}}\n' \
   "$(command -v node)" "$(cd "$here/../server" && pwd)/channel.mjs" >"$dir/mcp.json"
 
-exec "${LOUPE_CLAUDE:-claude}" --mcp-config "$dir/mcp.json" \
-  --dangerously-load-development-channels server:loupe "$@"
+exec "${LOOP_CLAUDE:-claude}" --mcp-config "$dir/mcp.json" \
+  --dangerously-load-development-channels server:loop "$@"

@@ -1,4 +1,4 @@
-// Loupe's side panel. It finds the Claude Code sessions started with `loupe` (each listens on a
+// In the Loop for Chrome's side panel. It finds the Claude Code sessions started with `loop` (each listens on a
 // port on this Mac), sends them what the person pinned, and shows what Claude says back.
 // The panel keeps no history of its own: the session replays its thread when the panel connects.
 
@@ -9,7 +9,7 @@ const PORT_COUNT = 20;
 const MAX_PINS = 12;
 const $ = (id) => document.getElementById(id);
 // The session only answers requests that carry this header; a web page can't send it cross-site.
-const HEADERS = { 'x-loupe': 'extension', 'content-type': 'application/json' };
+const HEADERS = { 'x-loop': 'extension', 'content-type': 'application/json' };
 const fixedTab = Number(params.get('tab')) || null;
 
 const state = {
@@ -94,7 +94,7 @@ async function hello(port) {
     });
     if (!res.ok) return null;
     const body = await res.json();
-    return body.app === 'loupe' ? body : null;
+    return body.app === 'loop' ? body : null;
   } catch {
     return null;
   }
@@ -218,12 +218,12 @@ async function setPointing(on) {
         files: ['picker.js'],
       });
     } catch {
-      showError("Loupe can't point on this page. Try it on your site or an artifact.");
+      showError("In the Loop can't point on this page. Try it on your site or an artifact.");
       on = false;
     }
   }
   state.pointing = on;
-  await toTab({ type: 'loupe:mode', on });
+  await toTab({ type: 'loop:mode', on });
   render();
 }
 
@@ -255,17 +255,17 @@ async function capture() {
 async function onPicked(item, sendNow) {
   // The picker has drawn the numbered pin by the time this runs; give it a frame, hide the hover
   // outline, and take the picture Claude will look at.
-  await toTab({ type: 'loupe:hide-hover' });
+  await toTab({ type: 'loop:hide-hover' });
   await wait(140);
   const pin = state.pins.find((candidate) => candidate.id === item.id);
   if (pin) pin.shot = await capture();
-  await toTab({ type: 'loupe:captured' });
+  await toTab({ type: 'loop:captured' });
   if (sendNow) await send();
 }
 
 function syncNumbers() {
   const numbers = Object.fromEntries(state.pins.map((pin) => [pin.id, pin.n]));
-  toTab({ type: 'loupe:numbers', numbers });
+  toTab({ type: 'loop:numbers', numbers });
 }
 
 // --- Sending ----------------------------------------------------------------------------------
@@ -294,7 +294,7 @@ async function send() {
     state.pins = [];
     state.pinCount = 0;
     $('note').value = '';
-    await toTab({ type: 'loupe:clear' });
+    await toTab({ type: 'loop:clear' });
     await rememberRoute();
     if (state.pointing) await setPointing(false);
   } catch {
@@ -498,7 +498,7 @@ $('note').onkeydown = (event) => {
   }
 };
 $('copy').onclick = async () => {
-  await navigator.clipboard.writeText('loupe');
+  await navigator.clipboard.writeText('loop');
   $('copied').textContent = 'copied';
   setTimeout(() => {
     $('copied').textContent = 'copy';
@@ -507,11 +507,11 @@ $('copy').onclick = async () => {
 $('reload').onchange = () => chrome.storage.local.set({ reload: $('reload').checked });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message.type === 'loupe:toggle-point') {
+  if (message.type === 'loop:toggle-point') {
     setPointing(!state.pointing);
-  } else if (message.type === 'loupe:stop') {
+  } else if (message.type === 'loop:stop') {
     if (sender.tab?.id === state.tab?.id) setPointing(false);
-  } else if (message.type === 'loupe:picked') {
+  } else if (message.type === 'loop:picked') {
     if (sender.tab?.id !== state.tab?.id || !current()) return;
     // The session takes twelve pins in one go; say so here, not after Send.
     if (state.pins.length >= MAX_PINS) {

@@ -1,6 +1,6 @@
 # 113: Loupe, a light version: point at the page, tell the terminal
 
-- **Status:** accepted (an experiment; the name is a working name)
+- **Status:** accepted. Renamed 2026-11-16 to **In the Loop for Chrome**, with `loop` as the command (ADR-115); read "Loupe" and `loupe` below as those. The "what exists" list covers Anthropic's own tools only: at least six third-party tools did the same thing by then (`docs/brain/research/2026-11-16-point-and-tell-tools.md`).
 - **Date:** 2026-11-15
 - **Works with:** ADR-112 (clicking the work on stage), ADR-060 (the identity)
 

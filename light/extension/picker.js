@@ -1,9 +1,9 @@
-// Loupe's picker. Injected into every frame of the tab when the person presses Point: hover
+// In the Loop for Chrome's picker. Injected into every frame of the tab when the person presses Point: hover
 // outlines what is under the pointer, a click pins it and asks for a note, right there on the page.
 // Everything it draws lives in a closed shadow root, so the page's styles and ours never mix.
 (() => {
-  if (window.__loupePicker) return;
-  window.__loupePicker = true;
+  if (window.__loopPicker) return;
+  window.__loopPicker = true;
 
   const SAGE = '#2f6f62';
   const AMBER = '#e0a422';
@@ -18,7 +18,7 @@
   let capturing = false;
   const pins = new Map();
 
-  const host = document.createElement('loupe-ui');
+  const host = document.createElement('loop-ui');
   host.style.cssText =
     'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block;';
   const root = host.attachShadow({ mode: 'closed' });
@@ -60,7 +60,7 @@
     <div class="note">
       <div class="what"></div>
       <textarea placeholder="What should change?"></textarea>
-      <div class="error">Open the Loupe side panel first.</div>
+      <div class="error">Open the In the Loop side panel first.</div>
       <div class="row">
         <span class="hint">↵ pin it · ⌘↵ send now</span>
         <button class="add" type="button">Pin</button>
@@ -243,11 +243,11 @@
     if (!el) return;
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
     const item = { id, note: noteText.value.trim(), ...describe(el) };
-    chrome.runtime.sendMessage({ type: 'loupe:picked', item, sendNow }, (answer) => {
+    chrome.runtime.sendMessage({ type: 'loop:picked', item, sendNow }, (answer) => {
       if (chrome.runtime.lastError || !answer?.n) {
         noteError.textContent = answer?.full
           ? 'Twelve pins is a full batch. Send these first.'
-          : 'Open the Loupe side panel first.';
+          : 'Open the In the Loop side panel first.';
         noteError.style.display = 'block';
         return;
       }
@@ -303,7 +303,7 @@
       // Stop here first: if the panel has closed there is nobody to tell, and the page must get
       // its clicks back.
       setActive(false);
-      chrome.runtime.sendMessage({ type: 'loupe:stop' }).catch(() => {});
+      chrome.runtime.sendMessage({ type: 'loop:stop' }).catch(() => {});
     }
   };
 
@@ -325,13 +325,13 @@
   window.addEventListener('resize', drawPins);
 
   chrome.runtime.onMessage.addListener((message) => {
-    if (message.type === 'loupe:mode') setActive(message.on);
-    else if (message.type === 'loupe:hide-hover') showHover(null);
-    else if (message.type === 'loupe:captured') capturing = false;
-    else if (message.type === 'loupe:clear') {
+    if (message.type === 'loop:mode') setActive(message.on);
+    else if (message.type === 'loop:hide-hover') showHover(null);
+    else if (message.type === 'loop:captured') capturing = false;
+    else if (message.type === 'loop:clear') {
       for (const pin of pins.values()) pin.box.remove();
       pins.clear();
-    } else if (message.type === 'loupe:numbers') {
+    } else if (message.type === 'loop:numbers') {
       for (const [id, pin] of pins) {
         const n = message.numbers[id];
         if (n) pin.badge.textContent = String(n);

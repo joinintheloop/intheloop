@@ -1,4 +1,4 @@
-// Drives Loupe (light/) end to end in a real Chromium with the extension loaded, with this script
+// Drives In the Loop for Chrome (light/) end to end in a real Chromium with the extension loaded, with this script
 // standing in for Claude Code on the channel server's stdio:
 //   empty state → a session appears → Point → click an element → note → Send
 //   → the channel event Claude would read → reply with reload → the page reloads
@@ -68,17 +68,17 @@ let channel: ChildProcessWithoutNullStreams | null = null;
 const say = (message: Message) =>
   channel?.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
 
-// Extensions need the full Chromium, not the headless shell. LOUPE_CHROMIUM points at a build to
+// Extensions need the full Chromium, not the headless shell. LOOP_CHROMIUM points at a build to
 // use when Playwright's current one isn't downloaded (`npx playwright install chromium` gets it).
 const context = await chromium
   .launchPersistentContext(join(work, 'profile'), {
-    ...(process.env.LOUPE_CHROMIUM
-      ? { executablePath: process.env.LOUPE_CHROMIUM }
+    ...(process.env.LOOP_CHROMIUM
+      ? { executablePath: process.env.LOOP_CHROMIUM }
       : { channel: 'chromium' }),
     headless: true,
     viewport: { width: 1280, height: 800 },
     args: [
-      ...(process.env.LOUPE_CHROMIUM ? ['--headless=new'] : []),
+      ...(process.env.LOOP_CHROMIUM ? ['--headless=new'] : []),
       `--disable-extensions-except=${extension}`,
       `--load-extension=${extension}`,
     ],
@@ -129,10 +129,10 @@ try {
   channel = spawn(process.execPath, [join(root, 'light/server/channel.mjs')], {
     env: {
       ...process.env,
-      LOUPE_STATE_DIR: join(work, 'state'),
-      LOUPE_CWD: '/Users/you/crumb',
+      LOOP_STATE_DIR: join(work, 'state'),
+      LOOP_CWD: '/Users/you/crumb',
       // Its own port range, so a real session on this Mac is never part of the test.
-      LOUPE_PORT_FIRST: '47900',
+      LOOP_PORT_FIRST: '47900',
     },
   });
   createInterface({ input: channel.stdout }).on('line', (line) => received.push(JSON.parse(line)));

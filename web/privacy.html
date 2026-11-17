@@ -58,6 +58,9 @@
       <p>From the app, nothing. It has no analytics, no crash reporting and no advertising. Its logs stay on your Mac, in <code>~/Library/Logs/In the Loop</code>. This site sets no cookies.</p>
       <p id="waitlist"><b>The waitlist is the one exception, and only if you fill it in.</b> If In the Loop doesn’t run on your computer yet, you can leave your email on the home page. We keep that email, which kind of computer you chose, and the date, in a database on Cloudflare. We don’t keep your IP address. It’s used to write to you about In the Loop reaching your computer, and perhaps a short follow-up; there is no newsletter, and the list is never shared or sold. To be taken off, <a href="https://github.com/jackinthesandbox/intheloop/issues/new?title=Take%20me%20off%20the%20waitlist">open an issue</a> or reply to any email from us, and it’s deleted.</p>
 
+      <h2 id="chrome">In the Loop for Chrome</h2>
+      <p>The Chrome extension collects nothing, and we receive nothing from it. When you point at something, the extension sends your note, that element’s text and HTML, the page’s address and a screenshot of the tab to a small server on your own computer (<code>127.0.0.1</code>), which your Claude Code session started. From there it goes into that session, which sends it to Anthropic as it would anything you typed. The screenshot is a temporary file, removed when the session ends. The extension remembers which project each site was last sent to, in Chrome’s storage on your computer. It has no analytics and calls no other address.</p>
+
       <h2>Check it yourself</h2>
       <p>In the Loop is open source, so every claim on this page can be checked against <a href="https://github.com/jackinthesandbox/intheloop">the code</a>. If you find something that sends your words, files or audio anywhere this page doesn’t list, please <a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">report it privately</a>.</p>
     </article>

@@ -55,12 +55,13 @@ Which community loops ship inside the app, as against living only on the site, i
 ### Community
 GitHub is the registry and a pull request is the submission; the author line in the picker is the credit. GitHub Discussions with three categories (Show your loop, Ideas, Help), no Discord: a solo founder shipping many products shouldn't moderate a chat server. Revisit when there are more loops than fit on one page.
 
-### Loupe: the light version
-A Chrome side panel that sends what you point at on a page to the Claude Code session building it (ADR-113, `light/`). It works today from this repo. It may launch on its own, beside the app:
-1. **Now:** load the extension unpacked, start with `loupe`. For the owner and a few testers.
-2. **Installable:** an npm package for the command and a Chrome Web Store listing (the store assigns its own extension ID, which the server must also trust). Needs the name settled.
-3. **Past the warning:** every start shows Claude Code's development-channel warning. The way past it is Anthropic's approved channel list; ask before a public launch.
-4. **Into the app:** the same pins from the app's stage between meetings (ADR-112 already points during one), so feedback given in a browser lands in the loop.
+### In the Loop for Chrome: the way in
+A Chrome side panel that sends what you point at on a page to the Claude Code session building it (ADR-113, `light/`). It launches on its own, first, as the on-ramp to the meeting app (ADR-115):
+1. **Done:** the name, the `loop` command, an npm package (`intheloop`), the store zip and listing text, a standalone repository cut by `light/tools/export.mjs`, a page on the site.
+2. **Needs the owner's accounts:** the `joinintheloop` organisation and domain, `npm publish`, the Chrome Web Store developer account and first upload (which gives the ID for `STORE_EXTENSION_ID`).
+3. **Past the warning:** every start shows Claude Code's development-channel warning. The way past it is Anthropic's approved channel list; the launch says so plainly until then.
+4. **What sets it apart,** since pointing alone is common now: say which file (B38), undo with a before and after (B47), a review link for someone with no terminal (B49).
+5. **Into the app:** the same pins from the app's stage between meetings (ADR-112 already points during one), so feedback given in a browser lands in the loop.
 *Seam:* `light/` imports nothing from `src/`; the pin format is the part worth sharing.
 
 ### Other model providers

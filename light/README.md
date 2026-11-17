@@ -1,45 +1,60 @@
-# Loupe
+# In the Loop for Chrome
 
-Point at anything on your site and tell Claude Code what should change. Loupe is a Chrome side
-panel that sends what you point at to the Claude Code session doing the work. The work stays in
-your terminal; you stay on the page.
+Point at anything on your site and tell Claude Code what should change. In the Loop for Chrome
+is a side panel that sends what you point at to the Claude Code session doing the work. The work
+stays in your terminal; you stay on the page.
 
-Loupe is In the Loop's light version (ADR-113): the same idea, see the work and react to it,
-for people who already work in Claude Code. The name is a working name.
+It is the smallest piece of [In the Loop](https://github.com/joinintheloop): see the work, react
+to it. If you like working this way, the Mac app does the same thing as a short voice meeting.
 
-## Try it
+Free and open source (MIT). Nothing leaves your computer: the panel talks to a small server on
+127.0.0.1 that Claude Code starts, and to nothing else.
 
-1. **Load the extension, once.** Open `chrome://extensions`, turn on Developer mode, choose
-   **Load unpacked**, and pick `light/extension`. Pin Loupe to the toolbar.
-2. **Start Claude Code with Loupe on,** in your project's folder:
+## Install
+
+You need Chrome, Node 20 or newer, and a recent [Claude Code](https://claude.com/claude-code) (checked on 2.1.326)
+on a Mac or Linux.
+
+1. **The command.**
 
    ```sh
-   /path/to/intheloop/light/bin/loupe          # or: loupe --continue
+   npm install -g intheloop
    ```
 
-   Every argument goes to `claude`. Claude Code shows a warning about development channels each
-   time; choose "I am using this for local development".
-3. **Open your site or artifact in Chrome and click the Loupe icon.** The panel finds the session
-   and shows its folder's name.
-4. **Press Point, click something, say what should change.** ↵ pins it (pin as many as you like),
-   ⌘↵ sends at once. Or type a note with no pin. Claude makes the change, tells you in the panel,
-   and the page reloads.
+   This adds one command, `loop`.
+2. **The extension, once.** Run `loop extension`: it prints the extension's folder. Open
+   `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, pick that folder, and
+   pin In the Loop to the toolbar. (A Chrome Web Store listing is on the way; this step goes away
+   when it is approved.)
 
-`light/demo/index.html` is a page to try it on.
+## Use it
+
+1. **Start Claude Code with `loop`** in your project's folder, where you would have typed
+   `claude`. Every argument goes to `claude`, so `loop --continue` picks your last conversation
+   back up. Claude Code shows a warning about development channels each time; choose "I am using
+   this for local development". [Why](#limits-today).
+2. **Open your site in Chrome and click the In the Loop icon.** The panel finds the session and
+   shows its folder's name.
+3. **Press Point, click something, say what should change.** ↵ pins it (pin as many as you
+   like), ⌘↵ sends at once. Or type a note with no pin. Claude makes the change, tells you in the
+   panel, and the page reloads.
+
+`demo/index.html` is a page to try it on. `loop help` lists the other commands (`sessions`,
+`send`, `extension`).
 
 ## How it works
 
 ```
-Chrome                                   your Mac
+Chrome                                   your computer
 ┌──────────┬───────────┐   127.0.0.1    ┌────────────────────┐  stdio (MCP)  ┌─────────────┐
 │ the page │ side      │ ─────────────▶ │ server/channel.mjs │ ────────────▶ │ Claude Code │
 │ picker.js│ panel     │ ◀───────────── │ one per session    │ ◀──────────── │ in terminal │
 └──────────┴───────────┘  replies (SSE) └────────────────────┘  reply tool   └─────────────┘
 ```
 
-- **`bin/loupe`** starts `claude` with the channel server registered for that one run
-  (`--mcp-config` and `--dangerously-load-development-channels server:loupe`). Nothing is written
-  into the project, and other Claude sessions don't start the server.
+- **`bin/loop`** starts `claude` with the channel server registered for that one run
+  (`--mcp-config` and `--dangerously-load-development-channels server:loop`). Nothing is written
+  into the project, and Claude sessions started without `loop` never start the server.
 - **`server/channel.mjs`** is a Claude Code [channel](https://code.claude.com/docs/en/channels):
   an MCP server that can push a message into a running session. It takes the first free port
   from 47100 to 47119, so each terminal has its own. No dependencies.
@@ -49,33 +64,41 @@ Chrome                                   your Mac
 - **What Claude gets** for each pin: your note, the element (tag, text, a CSS selector, size,
   key styles), the page address, and a screenshot with the pin numbered on it, saved to a
   temporary file that is removed when the session ends.
-- **Permission prompts** from Claude Code show in the panel with Allow and Not now; the terminal's
-  own prompt stays live, and whichever answer comes first counts.
+- **Permission prompts** from Claude Code show in the panel with Allow and Not now; the
+  terminal's own prompt stays live, and whichever answer comes first counts.
 
 ## Who can talk to your session
 
-The server listens on this Mac only. A request that names an Origin must name this extension's;
-a request with no Origin must carry an `x-loupe` header, which a web page can't send to another
-site without a preflight that names its Origin. So a page you visit can't post feedback into your
-session. Programs you run on your Mac can, as they can already type into your terminal.
+The server listens on this computer only. A request that names an Origin must name this
+extension's; a request with no Origin must carry an `x-loop` header, which a web page can't send
+to another site without a preflight that names its Origin. So a page you visit can't post
+feedback into your session. Programs you run on your computer can, as they can already type into
+your terminal.
 
 Page text travels with a pin (the element's text and HTML). Claude is told that only the lines
 marked "Note" are yours and the rest is data from the page.
 
-## Checks
-
-- `npx vitest run test/light-channel.test.ts`: the server, with the test playing Claude Code.
-- `npx tsx scripts/light-smoke.ts`: the extension in a real Chromium, end to end, with
-  screenshots in `scratch/lightshots/`. Free. It needs Playwright's full Chromium
-  (`npx playwright install chromium`), or `LOUPE_CHROMIUM=<path to one>`.
-
 ## Limits today
 
 - Channels are a research preview in Claude Code: the flag and the protocol may change, and the
-  warning at startup can't be turned off for a channel that isn't on Anthropic's list.
-- At startup Claude Code prints "server:loupe · no MCP server configured with that name" under
+  warning at startup can't be turned off for a channel that isn't on Anthropic's approved list.
+  The flag's name is Claude Code's; what it loads is the one server in this repository.
+- At startup Claude Code prints "server:loop · no MCP server configured with that name" under
   the channel notice. It is wrong: the channel is on, as the line above it says.
-- A session has to be started with `loupe`; a terminal that's already running can't be joined
-  (quit it and run `loupe --continue`).
+- A session has to be started with `loop`; a terminal that's already running can't be joined
+  (quit it and run `loop --continue`).
 - Feedback sent while Claude is working waits for the end of that turn.
 - The picker can't run on `chrome://` pages or the Chrome Web Store.
+- No Windows yet (the command is a shell script).
+
+## Working on it
+
+- `npm test`: the server, with the test playing Claude Code.
+- `node tools/pack.mjs`: the zip for the Chrome Web Store, in `dist/`.
+- `STORE.md`: the store listing's text and the reason for each permission.
+
+In the monorepo this folder is `light/` (it imports nothing from the app and has no
+dependencies), the server's test is `test/light-channel.test.ts`, and
+`npx tsx scripts/light-smoke.ts` drives the extension in a real Chromium end to end with
+screenshots in `scratch/lightshots/`. `node light/tools/export.mjs <dir>` cuts the standalone
+repository.

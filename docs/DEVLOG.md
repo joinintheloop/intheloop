@@ -1045,3 +1045,15 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Next:** Real photos for the moodboard example (the owner's own); ChatGPT plans before launch (B34).
 
+## 2026-11-16: One brand, and the side panel goes first
+
+**Built:** The owner asked whether anything like the Chrome side panel already exists. It does: at least six tools send what you click on a page to Claude Code, and Claude Code's own desktop app can do it in its preview. So the plan changed shape. The side panel is no longer a second product with its own name; it is the front door. Loupe is now **In the Loop for Chrome**, the command is `loop`, and it can be installed on its own: an npm package, a zip for the Chrome Web Store with the listing written out, a script that cuts a small standalone repository, and a page on the site. The Mac app follows two to three weeks later, with Product Hunt once for the whole family (ADR-115).
+
+**Broke:** The new page's main button was invisible: the card borrowed the document style for its code blocks, and that style colours every link green, including a green button's label. Caught in the screenshot, not in any check.
+
+**Learned:** The decision record for the side panel said nothing else did this. That was true of Anthropic's own tools and wrong about everyone else's; a ten-minute search the day it was written would have said so. The research note now lists what exists and what none of them seem to have yet: undo with a before and after, and a review link for someone with no terminal.
+
+**Numbers:** The extension is a 196 KB zip and the npm package is 169 KB, with no dependencies. Its end-to-end check still passes after the rename.
+
+**Next:** Three accounts only the owner can make (the GitHub organisation, npm, the Chrome Web Store), then say which file, undo, and a 30-second clip before the Show HN.
+

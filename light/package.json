@@ -1,0 +1,39 @@
+{
+  "name": "intheloop",
+  "version": "0.1.0",
+  "description": "In the Loop for Chrome: point at anything on your site and tell Claude Code what should change. The `loop` command starts Claude Code so a Chrome side panel can reach it.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "loop": "bin/loop"
+  },
+  "files": [
+    "bin",
+    "server",
+    "extension",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "homepage": "https://github.com/joinintheloop/chrome#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joinintheloop/chrome.git"
+  },
+  "keywords": [
+    "claude-code",
+    "chrome-extension",
+    "feedback",
+    "side-panel",
+    "mcp"
+  ],
+  "scripts": {
+    "pack:store": "node tools/pack.mjs"
+  }
+}

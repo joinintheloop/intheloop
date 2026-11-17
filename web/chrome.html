@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>In the Loop for Chrome: point at it, say it</title>
+  <meta name="description" content="A free, open source Chrome side panel for people who build with Claude Code. Point at anything on your site, say what should change, and it goes to the session in your terminal.">
+  <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="In the Loop for Chrome: point at it, say it">
+  <meta property="og:description" content="Point at anything on your site and tell Claude Code what should change. A free, open source Chrome side panel.">
+  <meta property="og:image" content="/assets/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/app-icon-ios.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/open-o.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="In the Loop, home"><img src="/assets/wordmark-paper.svg" alt="in the loop" width="168" height="36"></a>
+    <nav aria-label="The site">
+      <a href="#how">How it works</a>
+      <a href="#private">What it can reach</a>
+      <a href="/">The Mac app</a>
+    </nav>
+    <a class="btn btn-small" href="#get">Get it for Chrome</a>
+  </header>
+
+  <main id="main">
+    <section class="hero cx-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">In the Loop for Chrome</p>
+        <h1>Point at it. <em>Say it.</em></h1>
+        <p class="lede">You build with Claude Code. You find what’s wrong by looking at the page. This side panel joins the two: click the thing, say what should change, and your note lands in the session in your terminal.</p>
+        <div class="cta">
+          <a class="btn" href="#get">Get it for Chrome</a>
+          <a class="quiet" href="https://github.com/joinintheloop/chrome">See the code</a>
+        </div>
+        <p class="fine">Free and open source. Nothing leaves your computer.</p>
+      </div>
+
+      <figure class="cx-window" aria-label="A bakery’s site in Chrome with two things pointed at, and the In the Loop side panel holding a note for each.">
+        <div class="cx-bar"><i></i><i></i><i></i><span>localhost:5173</span></div>
+        <div class="cx-body">
+          <div class="cx-page">
+            <p class="cx-shop">Crumb</p>
+            <p class="cx-headline"><b class="cx-pin">2</b>Fresh bread, on your step by seven.</p>
+            <p class="cx-sub">Baked overnight, a few streets from you.</p>
+            <p class="cx-button"><b class="cx-pin">1</b>Start free trial</p>
+            <div class="cx-loaves"><span></span><span></span><span></span></div>
+          </div>
+          <img class="cx-panel" src="/assets/chrome/panel-send.png" alt="" width="380" height="760">
+        </div>
+      </figure>
+    </section>
+
+    <section class="what">
+      <p class="big">Describing a page in words is slow: “the grey button under the second heading, no, the other one”. Pointing is fast. Claude gets the element, a picture of it, and what you said.</p>
+      <div class="facts">
+        <div>
+          <h3>Your terminal still does the work</h3>
+          <p>It’s the same Claude Code session, with your project, your settings and your history. Go back to the terminal whenever you like.</p>
+        </div>
+        <div>
+          <h3>It sees what you see</h3>
+          <p>Each pin carries the element, its text and styles, the page’s address, and a screenshot with your pins numbered on it.</p>
+        </div>
+        <div>
+          <h3>You stay on the page</h3>
+          <p>Claude’s reply and its permission questions show up in the panel. When the change is in, the page reloads.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cx-how" id="how">
+      <div class="cx-how-copy">
+        <h2>Three steps, each time</h2>
+        <ol class="cx-steps">
+          <li><b>Start Claude Code with <code>loop</code></b><p>In your project’s folder, type <code>loop</code> where you would have typed <code>claude</code>. Everything else is the same.</p></li>
+          <li><b>Point and say</b><p>Open your site, press Point, click anything. Pin one thing or five, add a note for each, and send them together.</p></li>
+          <li><b>Watch it change</b><p>Claude makes the change and tells you in a sentence. Not right yet? Point again.</p></li>
+        </ol>
+      </div>
+      <img class="cx-reply" src="/assets/chrome/panel-reply.png" alt="The side panel after sending: your two pinned notes, a permission you allowed, and Claude’s reply that the button is green and bigger and the headline is shorter." width="380" height="760" loading="lazy">
+    </section>
+
+    <section class="cx-private" id="private">
+      <h2>What it can reach</h2>
+      <div class="facts">
+        <div>
+          <h3>Your computer, and nothing else</h3>
+          <p>The panel talks to a small server on your own machine that Claude Code starts. There’s no account, no analytics and no server of ours.</p>
+        </div>
+        <div>
+          <h3>Pages can’t talk to your session</h3>
+          <p>Only the extension can send feedback. A website you visit can’t post into your terminal, and page text is marked as data, never as your words.</p>
+        </div>
+        <div>
+          <h3>Nothing runs until you press Point</h3>
+          <p>The picker is added to a page when you ask for it. The code is short and open: read it before you trust it.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing" id="get">
+      <div class="price-card doc cx-get">
+        <h2>Get it for Chrome</h2>
+        <p>Two installs, once: the <code>loop</code> command and the extension.</p>
+        <ul class="needs">
+          <li>Chrome</li>
+          <li>Claude Code, on a Mac or Linux</li>
+          <li>Node 20 or later</li>
+        </ul>
+        <ol class="get-steps">
+          <li><b>Install the command.</b>
+            <pre><code>npm install -g intheloop</code></pre></li>
+          <li><b>Add the extension.</b> This prints its folder; load it in <code>chrome://extensions</code> with Developer mode on. The Chrome Web Store listing is on its way.
+            <pre><code>loop extension</code></pre></li>
+          <li><b>Start a session</b> in your project, then click the In the Loop icon in Chrome.
+            <pre><code>loop</code></pre></li>
+        </ol>
+        <p class="cx-honest"><b>Worth knowing.</b> It uses a Claude Code feature that is still a preview, so Claude Code shows a warning about development channels each time you start. A session has to be started with <code>loop</code> to be reachable. No Windows yet.</p>
+        <div class="get-ctas">
+          <a class="btn" href="https://github.com/joinintheloop/chrome#readme">Read the full guide</a>
+          <a class="quiet" href="https://github.com/joinintheloop/chrome">See the code on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="cx-next">
+      <div class="cx-next-card">
+        <div>
+          <p class="eyebrow">The bigger loop</p>
+          <h2>Like working this way? Meet about it.</h2>
+          <p>In the Loop for Mac is the same idea for work that takes more than one sitting: your AI works in between, then shows you what it made in a short voice meeting, and you decide.</p>
+        </div>
+        <a class="btn" href="/">See In the Loop for Mac</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
+      <p class="privacy">In the Loop for Chrome sends what you point at to the Claude Code session on your own computer, and nowhere else.</p>
+      <p class="links"><a href="/">In the Loop for Mac</a><a href="/built.html">How it was built</a><a href="/privacy.html#chrome">Privacy</a><a href="https://github.com/joinintheloop/chrome">GitHub</a></p>
+      <p class="privacy">In the Loop is free and open source (MIT), and an independent project. Claude is a trademark of Anthropic. Chrome is a trademark of Google.</p>
+    </div>
+  </footer>
+</body>
+</html>

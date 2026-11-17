@@ -1,0 +1,76 @@
+# Chrome Web Store listing
+
+What goes in the developer dashboard, kept here so it is reviewed like code. Upload the zip from
+`node tools/pack.mjs`. After the first upload the dashboard shows the item's ID: put it in
+`STORE_EXTENSION_ID` in `server/channel.mjs` and publish the npm package again, or the store's
+copy can't reach a session.
+
+## Listing
+
+- **Name:** In the Loop for Chrome
+- **Summary (132 characters at most):** Point at anything on your site and tell Claude Code what
+  should change. Your feedback goes to the terminal session doing the work.
+- **Category:** Developer Tools
+- **Language:** English
+
+**Description**
+
+Point at it. Say it.
+
+In the Loop for Chrome is a side panel for people who build with Claude Code. Open your site,
+press Point, click the thing that's wrong, and say what should change. Your note goes straight to
+the Claude Code session in your terminal, with the element and a screenshot. Claude makes the
+change, tells you in the panel, and the page reloads.
+
+- Pin as many things as you like, then send them together.
+- Claude's replies and permission prompts show in the panel, so you can stay on the page.
+- Several terminals open? The panel remembers which project each site belongs to.
+- Local only. The panel talks to a small server on your own computer and to nothing else. No
+  account, no analytics.
+- Free and open source (MIT).
+
+You also need the `loop` command, which starts Claude Code so the panel can reach it:
+npm install -g intheloop
+
+In the Loop for Chrome is the smallest piece of In the Loop, an open source way to work with AI by
+seeing the work and reacting to it.
+
+## Privacy tab
+
+- **Single purpose:** Send what the person points at on a web page, with their note, to the
+  Claude Code session running on their own computer.
+- **`sidePanel`:** the extension's whole interface is a side panel.
+- **`scripting`:** injects the picker into the current tab when the person presses Point, so they
+  can choose an element.
+- **`tabs`:** reads the current tab's address to remember which project a site belongs to, and
+  takes the screenshot that goes with a pin.
+- **`storage`:** remembers which session each site was last sent to. Stored locally.
+- **Host permission (`<all_urls>`):** the person can point at any page they are building or
+  reviewing (localhost, a preview deploy, a live site), and the screenshot needs access to that
+  page. Nothing runs on a page until they press Point. The extension also calls
+  `http://127.0.0.1:47100-47119` to find sessions on their computer.
+- **Remote code:** none. Every script is in the package.
+- **Data use:** the extension collects nothing. What the person points at (element text and
+  HTML, the page address, a screenshot) goes to the server on 127.0.0.1 that their own Claude
+  Code session started, and from there into that session. The developer receives none of it.
+  Certify: not sold, not used for unrelated purposes, not used for creditworthiness.
+- **Privacy policy URL:** the site's privacy page (it has a section for the extension).
+
+## Pictures
+
+1280×800, from `npx tsx scripts/light-smoke.ts` in the monorepo (`scratch/lightshots/`), on the
+demo page:
+
+1. The panel beside a page with one element pointed at and the note being typed.
+2. Three pins numbered on the page, listed in the panel.
+3. Claude's reply in the panel after the change, the page updated.
+4. A permission prompt in the panel with Allow and Not now.
+5. The empty panel: "Point at it. Say it." and the three steps.
+
+Small promo tile 440×280: the Open O on the deep green, "Point at it. Say it."
+
+## Review notes
+
+`<all_urls>` and `scripting` together get a slower, manual review (days to a couple of weeks).
+Submit before any launch date is set. If the review asks for a narrower permission, the fallback
+is `activeTab` plus optional host permissions asked per site.
