@@ -15,7 +15,7 @@ import { ErrorNote, messageOf } from './ErrorNote';
 import { ChevronIcon, MicIcon, PlayIcon } from './icons';
 import { cleanError, GIVE_UP_MS, LoadError, Pending, withTimeout } from './Loading';
 import { MenuButton } from './MenuButton';
-import { account, media, useUiEvents } from './media';
+import { account, media, nativeAudio, useUiEvents } from './media';
 import { OuterOffer } from './OuterLoop';
 import { PastWorkDone, PastWorkFlow } from './PastWork';
 import { AudioLine, Bars, DevicePicker } from './PreJoin';
@@ -237,14 +237,33 @@ function MicStep({ onNext }: { onNext: () => void }) {
     void media.devices().then(setDevices);
   };
   const on = status?.mic === 'on';
+  // Refused before (B7): macOS won't ask again, so say where to turn it on, and look again when
+  // they come back from System Settings, as the pre-join does. (The Mac shell also sends a fresh
+  // `audio` event when the app comes back to the front.)
+  const denied = status?.mic === 'denied';
+  useEffect(() => {
+    if (!denied) return;
+    const recheck = () =>
+      void media.preview(true).then((s) => {
+        setStatus(s);
+        // Names and ids can be hidden until access is on: list them again once it is.
+        if (s.mic === 'on') void media.devices().then(setDevices);
+      });
+    window.addEventListener('focus', recheck);
+    return () => window.removeEventListener('focus', recheck);
+  }, [denied]);
 
   return (
     <section className="ob-card">
-      <h1 className="ob-title">{on ? 'Say something' : 'Let Claude hear you'}</h1>
+      <h1 className="ob-title">
+        {on ? 'Say something' : denied ? 'Microphone access is off' : 'Let Claude hear you'}
+      </h1>
       <p className="ob-lede">
         {on
           ? 'The meter should move when you talk. If it doesn’t, pick another microphone.'
-          : 'Meetings are spoken, so the app needs your microphone. macOS will ask once for it, then once for speech recognition. Your audio is turned into text on this Mac and never stored.'}
+          : denied
+            ? 'Meetings are spoken, but this Mac has microphone access turned off for In the Loop. Turn it on in System Settings › Privacy & Security › Microphone, then come back here. Or type instead.'
+            : 'Meetings are spoken, so the app needs your microphone. macOS will ask once for it, then once for speech recognition. Your audio is turned into text on this Mac and never stored.'}
       </p>
       <div className={`ob-mic${on ? ' live' : ''}`}>
         <span className="ob-mic-icon">
@@ -266,9 +285,17 @@ function MicStep({ onNext }: { onNext: () => void }) {
           onChange={(id) => void media.select('input', id).then(setDevices)}
         />
       )}
-      {status && status.mic !== 'prompt' && <AudioLine status={status} muted={false} />}
+      {status && status.mic !== 'prompt' && !denied && <AudioLine status={status} muted={false} />}
       <div className="ob-actions">
-        {status?.mic === 'prompt' ? (
+        {denied && nativeAudio ? (
+          <button
+            type="button"
+            className="join"
+            onClick={() => void media.openSettings('microphone')}
+          >
+            Open System Settings
+          </button>
+        ) : status?.mic === 'prompt' ? (
           <button type="button" className="join" onClick={() => void allow()}>
             Allow microphone
           </button>
