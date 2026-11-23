@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ProjectSummary } from '../src/app/shared/ipc.js';
-import { parseLink, projectLink } from '../src/core/links.js';
+import { loopLink, parseLink, projectLink } from '../src/core/links.js';
 import {
   buildNotice,
   buildNoticeId,
@@ -142,6 +142,15 @@ describe('build notices', () => {
       at(11),
     );
     expect(none.notice?.body).toBe('Claude stopped before finishing the plan.');
+    // B12: it opens the loop's page, where Try again is, not the pre-join.
+    expect(d.notice?.link).toBe('inloop://loop/crumb');
+    expect(parseLink(d.notice!.link)).toEqual({ kind: 'loop', project: 'crumb' });
+  });
+
+  it('a loop link parses only a clean loop name', () => {
+    expect(parseLink(loopLink('crumb'))).toEqual({ kind: 'loop', project: 'crumb' });
+    for (const bad of ['inloop://loop/Crumb', 'inloop://loop/../etc', 'inloop://loop/crumb/x'])
+      expect(parseLink(bad)).toBeUndefined();
   });
 
   it('stays quiet when a build finished with nothing new', () => {

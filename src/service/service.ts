@@ -2698,6 +2698,11 @@ export class InLoopService {
     if (link.kind === 'start') return { start: { from: link.from } };
     // A notification's project link: that project's pre-join, as starting it from home would.
     if (link.kind === 'project') return this.joinInfo(link.project);
+    // A stopped build's notification: the loop's own page, where Try again is (B12).
+    if (link.kind === 'loop') {
+      openProject(link.project);
+      return { loop: link.project };
+    }
     return this.sessionInfo(link.project, link.meetingId);
   }
 

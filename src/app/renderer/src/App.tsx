@@ -35,7 +35,7 @@ import type {
   VoiceSettings,
   WorkItem,
 } from '../../shared/ipc';
-import { isStartLink } from '../../shared/ipc';
+import { isLoopLink, isStartLink } from '../../shared/ipc';
 import { mergeJob } from '../../shared/job-chip';
 import {
   frameKey,
@@ -261,11 +261,19 @@ export function App() {
   useEffect(() => {
     const show = (link: OpenLinkInfo) => {
       const k = viewRef.current.kind;
-      if (k !== 'lobby' && k !== 'prejoin' && k !== 'onboarding') return;
+      // A loop's page is Home, so it can also leave the Work view or a moodboard (B12).
+      const away = isLoopLink(link) && (k === 'work' || k === 'moodboard');
+      if (k !== 'lobby' && k !== 'prejoin' && k !== 'onboarding' && !away) return;
       // A blog post's starting point (ADR-065): Home opens its review card.
       if (isStartLink(link)) {
         setView({ kind: 'lobby' });
         setStartLink({ link: link.start.from, n: Date.now() });
+        return;
+      }
+      // A stopped build's notification (B12): the loop's own page, with Try again.
+      if (isLoopLink(link)) {
+        setView({ kind: 'lobby' });
+        setHomeLoop(link.loop);
         return;
       }
       setView({ kind: 'prejoin', link });

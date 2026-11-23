@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ElsewhereCard, Notice, ProjectSummary } from '../app/shared/ipc.js';
-import { projectLink, sessionLink } from '../core/links.js';
+import { loopLink, projectLink, sessionLink } from '../core/links.js';
 
 /**
  * What the Mac app puts in Notification Center, decided here (where the projects are) so the
@@ -110,7 +110,8 @@ export function buildNotice(
           project: p.name,
           title,
           body: `Claude stopped before finishing the plan.${o.changes ? ` ${plural(o.changes, 'change')} made so far.` : ''}`,
-          link: projectLink(p.name),
+          // Its page, not the pre-join: Try again is there (B12).
+          link: loopLink(p.name),
         };
   return { notice, day: today };
 }

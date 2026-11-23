@@ -500,9 +500,16 @@ export interface StartLinkInfo {
 }
 
 /** What an `inloop://` link opens. */
-export type OpenLinkInfo = SessionLinkInfo | StartLinkInfo;
+export type OpenLinkInfo = SessionLinkInfo | StartLinkInfo | LoopLinkInfo;
 
 export const isStartLink = (l: OpenLinkInfo): l is StartLinkInfo => 'start' in l;
+
+/** An `inloop://loop/…` link: that loop's own page on Home (B12). */
+export interface LoopLinkInfo {
+  loop: string;
+}
+
+export const isLoopLink = (l: OpenLinkInfo): l is LoopLinkInfo => 'loop' in l;
 
 /** What an `inloop://session/…` link points at, for the pre-join screen. */
 export interface SessionLinkInfo {

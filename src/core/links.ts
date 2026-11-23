@@ -13,6 +13,8 @@ export const SCHEME = 'inloop';
 // Matched against the raw string: URL parsing would quietly normalize `..`, `%2e` and the like.
 const SESSION = /^inloop:\/\/session\/([a-z0-9][a-z0-9-]{0,62})\/(mtg_[0-9a-z_]{6,60})\/?$/;
 const PROJECT = /^inloop:\/\/project\/([a-z0-9][a-z0-9-]{0,62})\/?$/;
+/** A loop's own page (ADR-087), where a stopped build's Try again is (B12). */
+const LOOP = /^inloop:\/\/loop\/([a-z0-9][a-z0-9-]{0,62})\/?$/;
 /**
  * A blog post's "Use this starting point" button (ADR-065): `inloop://start?from=github.com/o/r`,
  * optionally `@<sha>`. It only ever opens the review card; nothing is fetched until the window
@@ -23,6 +25,7 @@ const START = /^inloop:\/\/start\/?\?from=([A-Za-z0-9._\-/%@:]{3,300})$/;
 export type InLoopLink =
   | { kind: 'session'; project: string; meetingId: string }
   | { kind: 'project'; project: string }
+  | { kind: 'loop'; project: string }
   | { kind: 'start'; from: string };
 
 export function sessionLink(project: string, meetingId: string): string {
@@ -31,6 +34,10 @@ export function sessionLink(project: string, meetingId: string): string {
 
 export function projectLink(project: string): string {
   return `${SCHEME}://project/${project}`;
+}
+
+export function loopLink(project: string): string {
+  return `${SCHEME}://loop/${project}`;
 }
 
 export function startLink(repo: string): string {
@@ -55,6 +62,8 @@ export function parseLink(raw: string): InLoopLink | undefined {
   if (raw.length > 200) return undefined;
   const m = SESSION.exec(raw);
   if (m) return { kind: 'session', project: m[1]!, meetingId: m[2]! };
+  const l = LOOP.exec(raw);
+  if (l) return { kind: 'loop', project: l[1]! };
   const p = PROJECT.exec(raw);
   return p ? { kind: 'project', project: p[1]! } : undefined;
 }
