@@ -30,6 +30,18 @@ Claude speaks with **Kokoro**, an open voice model that runs on your Mac (Heart 
 
 Once you agree on a time for the next meeting, add it to your calendar with **Add to Calendar** or **Google Calendar**. The event's link opens the app on that meeting. The next meeting opens with what changed: a screenshot for each change, a before/after you can drag across, and a link to why each change was made.
 
+### Uninstalling
+
+Drag **In the Loop** from Applications to the Trash. That leaves a few things behind, which you can remove too:
+
+- `~/Library/Application Support/In the Loop/` (the voice model, about 170 MB, in `models/`)
+- `~/Library/Logs/In the Loop/` (the app's logs, including `shell.log` and the iPhone's `phone.log`)
+- the API key, if you gave one: in **Keychain Access**, search for `dev.intheloop.mac` and delete that item
+- the app's settings: `~/Library/Preferences/dev.intheloop.mac.plist`, plus anything macOS keeps for it under `~/Library/Caches/` and `~/Library/WebKit/` named `dev.intheloop.mac`
+- the Microphone and Speech Recognition permissions: remove **In the Loop** in System Settings › Privacy & Security
+
+`~/InTheLoop/` is yours: your projects, their history and your notes live there, so keep it. Delete it only if you want all of that gone. Claude Code is your own install and stays as it is.
+
 ## Try it (CLI)
 
 Requires macOS, Node 22+, and Claude Code installed and logged in (or an API key; see [Auth](#auth)).
