@@ -24,7 +24,7 @@ import {
 } from '../app/shared/ipc.js';
 import { toAppearance } from '../core/appearance.js';
 import { readBrainLink } from '../core/brain-link.js';
-import { runBuilder } from '../core/builder/builder.js';
+import { runBuilder, stepTotal } from '../core/builder/builder.js';
 import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
 import { closeBrowser, screenshotSite } from '../core/builder/screenshot.js';
 import { inviteFor } from '../core/calendar/invite.js';
@@ -2253,7 +2253,7 @@ export class InLoopService {
       finished: Promise.resolve(),
       kind: 'building' as 'building' | 'planning',
       done: 0,
-      total: open.length,
+      total: stepTotal(open.length, store.role().step),
       current: undefined as string | undefined,
     };
     this.jobs.set(project, job);
@@ -2274,6 +2274,13 @@ export class InLoopService {
         this.builds.set(project, 'done');
         emit({ type: 'projects-changed' });
         return;
+      }
+      // The pull may have changed the plan or the step: count from what the builder will read.
+      if (shared) {
+        const pulled = allTasks(store.readPlan()).filter(
+          (t) => t.status === 'todo' || t.status === 'doing',
+        );
+        job.total = stepTotal(pulled.length, store.role().step);
       }
       try {
         emit({

@@ -243,6 +243,14 @@ async function execute(
 }
 
 /**
+ * How many tasks one build means to finish, for "1 of N done" (B11): a small step does one task by
+ * design, so its total is one, not every open task.
+ */
+export function stepTotal(open: number, step: Step = 'day'): number {
+  return step === 'small' ? Math.min(1, open) : open;
+}
+
+/**
  * How much one build does before the next meeting, from the step size the person chose (ADR-055):
  * one piece, a day's work (the plan's open tasks), or on to a whole first version.
  */
