@@ -175,8 +175,11 @@ export interface Channel {
   rate(
     onChange?: (rating: { score: number; note: string }) => void,
   ): Promise<{ score: number; note: string } | null>;
-  /** App notices for the person: builder finished, the cost meter, etc. */
-  note(text: string): void;
+  /**
+   * App notices for the person: builder finished, the cost meter, etc. `show` puts it on screen
+   * as a toast where the channel has one, not only in the log.
+   */
+  note(text: string, opts?: { show?: boolean }): void;
   /**
    * Live channels that nudge once after a quiet stretch (ADR-102): called when the app said its
    * own line over a waiting card, so the transcript and the trace have it. (A nudge after the

@@ -1728,8 +1728,8 @@ export class AppChannel implements Channel {
     return !!x && x.kind === 'rate' && typeof x.id === 'string' && x.id === this.rated?.id;
   }
 
-  note(text: string): void {
-    this.send({ type: 'note', text });
+  note(text: string, opts?: { show?: boolean }): void {
+    this.send({ type: 'note', text, ...(opts?.show && { show: true }) });
   }
 }
 

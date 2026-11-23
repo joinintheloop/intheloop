@@ -186,6 +186,7 @@ export async function runMeeting(
     meetingId,
   });
   if (opts.onEvent) trace.onEvent(opts.onEvent);
+  trace.onEvent(stallNotes(channel));
   const store = baseStore.withTrace(trace);
   const root = canonicalize(store.dir);
   const baseCommit = await head(root);
@@ -1670,4 +1671,18 @@ export function liveScreenNote(frames: Pick<LiveFrame, 'id' | 'why'>[], quiet = 
 export function screenNote(s: { id: string; width?: number; height?: number }): string {
   const size = s.width && s.height ? `, ${s.width}×${s.height}` : '';
   return ` (they sent a screenshot of their phone's screen; it's on stage now as "Your screen", id ${s.id}${size}. Say what you see that matters to the work. To point at part of it, show_on_stage {"kind":"screen","id":"${s.id}","box":{"x":…,"y":…,"w":…,"h":…}} with fractions of the picture from its top left.)`;
+}
+
+/** What the person sees when the host has said nothing for a while (B8). */
+export const STALL_NOTE = 'Still waiting on Claude. Your connection may be slow.';
+
+/**
+ * A dropped or slow connection mid-meeting only showed "Thinking…" (B8). When the host stalls
+ * (`host.stall`: no words and no tool call for `noOutputMs`), say so on screen. The provider
+ * records one stall per input, so this is at most one note per stuck input.
+ */
+export function stallNotes(channel: Channel) {
+  return (e: { type: string }) => {
+    if (e.type === 'host.stall') channel.note(STALL_NOTE, { show: true });
+  };
 }
