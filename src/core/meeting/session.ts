@@ -201,6 +201,7 @@ export async function runMeeting(
     mode: channel.mode,
     status: 'in_progress' as const,
     started_at: startedAt,
+    pid: process.pid,
     agenda: script.segments.map((s) => s.title),
     prep_status: script.prepStatus,
     run_id: runId,

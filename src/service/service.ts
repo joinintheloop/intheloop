@@ -64,6 +64,7 @@ import {
 import { JobBook, WORKING } from '../core/meeting/jobs.js';
 import { kickoffLines, loadPrepared, prepareMeeting } from '../core/meeting/prepare.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
+import { repairInterrupted } from '../core/meeting/repair.js';
 import { ScreenAssembler, saveScreen, screenPath } from '../core/meeting/screens.js';
 import { runMeeting } from '../core/meeting/session.js';
 import type { StageItem } from '../core/meeting/stage.js';
@@ -502,6 +503,20 @@ export class InLoopService {
    * The app's own service: shared loops sync while the beta is on. With it off this does
    * nothing: no timers, no network, no files.
    */
+  /**
+   * Closes out meetings a hard quit left `in_progress` (B13), in every loop. Called once at
+   * start, before any meeting of this service's own can begin.
+   */
+  repairInterrupted(): string[] {
+    const repaired: string[] = [];
+    for (const n of this.projectNames()) {
+      try {
+        repaired.push(...repairInterrupted(openProject(n)));
+      } catch {}
+    }
+    return repaired;
+  }
+
   startSharing(): void {
     this.sharingAllowed = true;
     if (this.sharedLoopsOn) this.sharingOn();

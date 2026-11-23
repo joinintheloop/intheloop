@@ -307,6 +307,7 @@ app.whenReady().then(async () => {
   service = new InLoopService({ emit: send, allowPromote: !app.isPackaged });
   service.startMoodboards();
   service.startVisuals();
+  service.repairInterrupted();
   service.startSharing();
   registerIpc();
   createWindow();

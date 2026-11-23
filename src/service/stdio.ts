@@ -194,6 +194,8 @@ const service = new InLoopService({
   // Moodboards (ADR-056): saves in the inbox are filed while the app is open.
   service.startMoodboards();
   service.startVisuals();
+  // Meetings a hard quit left in progress are closed out (B13).
+  service.repairInterrupted();
   // Shared loops (ADR-091): only while the beta is on in Settings; otherwise nothing runs.
   service.startSharing();
   void phone.start().catch((err: Error) => console.error(`[phone] ${err.message}`));

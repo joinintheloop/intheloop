@@ -46,7 +46,7 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 | B27 | **A reply whose stage move was refused** (the person had already clicked Next) should end silently; the wording now tells the host so, but the app could drop the rest of that reply itself. | S | todo |
 | B11 | **Small-step loops read "1 of 5 done" and stop.** `service.ts` sets `total: open.length`; a small step does one task by design. Show the step's own total. | S | todo |
 | B12 | **The "build stopped" notification opens the pre-join**, which has no Try again. Link it to the loop's page (`notices.ts`, `projectLink`). | S | todo |
-| B13 | **A meeting left `in_progress` by a hard quit is never repaired.** At service start, mark leftover `in_progress` meetings held (with their transcript if it was written). | S | todo |
+| B13 | **A meeting left `in_progress` by a hard quit is never repaired.** At service start, mark leftover `in_progress` meetings held (with their transcript if it was written). | S | done (#150) |
 
 ## P2: polish and platform
 
