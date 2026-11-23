@@ -804,7 +804,12 @@ final class AppModel: ObservableObject {
       }
       reply(.success(NSNull()))
     case "account:status":
-      reply(.success(Account.status()))
+      // Off the main thread: it asks Claude Code whether it's signed in (B4).
+      DispatchQueue.global(qos: .userInitiated).async {
+        let status = Account.status()
+        DispatchQueue.main.async { reply(.success(status)) }
+      }
+      return
     case "account:set-key":
       let key = (params.first as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       Account.validate(key) { [weak self] problem in

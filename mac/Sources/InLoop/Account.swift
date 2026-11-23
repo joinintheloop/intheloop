@@ -39,12 +39,44 @@ enum Account {
     return [
       "mode": mode == .none ? "none" : mode == .apiKey ? "api-key" : "login",
       "keyHint": key.map { "…" + $0.suffix(4) } ?? "",
-      // A hint only: the app never reads Claude Code's credentials.
-      "loginLikely": FileManager.default.fileExists(
-        atPath: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude").path),
+      // A hint only: the app never reads Claude Code's credentials; Claude Code says itself.
+      "loginLikely": claudeCodeSignedIn(),
       // Every mode runs the person's own Claude Code (ADR-021); dev builds use the SDK's copy.
       "claudeCode": Service.Launch.packaged() == nil || claudeCode() != nil,
     ]
+  }
+
+  /// Whether the person's Claude Code is signed in, from its own `claude auth status --json`
+  /// (`"loggedIn": true|false`). The app never reads Claude Code's credentials itself. If Claude
+  /// Code is missing, too old to have the command, or doesn't answer in a few seconds, falls back
+  /// to "~/.claude exists", the old hint. Takes about 0.2 s: call it off the main thread.
+  static func claudeCodeSignedIn() -> Bool {
+    let fallback = FileManager.default.fileExists(
+      atPath: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude").path)
+    guard let bin = claudeCode() else { return fallback }
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: bin)
+    p.arguments = ["auth", "status", "--json"]
+    let out = Pipe()
+    p.standardOutput = out
+    p.standardError = FileHandle.nullDevice
+    let done = DispatchSemaphore(value: 0)
+    p.terminationHandler = { _ in done.signal() }
+    do {
+      try p.run()
+    } catch {
+      return fallback
+    }
+    if done.wait(timeout: .now() + 5) == .timedOut {
+      p.terminate()
+      return fallback
+    }
+    let data = out.fileHandleForReading.readDataToEndOfFile()
+    // Only a real answer counts; a usage error from an older Claude Code isn't "signed out".
+    guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let loggedIn = json["loggedIn"] as? Bool
+    else { return fallback }
+    return loggedIn
   }
 
   /// Where the person's Claude Code is. Keep in step with `claudeCodeCandidates` in
