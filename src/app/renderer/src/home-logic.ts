@@ -13,6 +13,7 @@ export type Tone = 'ready' | 'busy' | 'quiet';
 
 /** A plain line about where a project stands, and its tone. */
 export function statusLine(p: ProjectSummary): { text: string; tone: Tone } {
+  if (p.unreadable) return { text: 'Couldn’t read this loop', tone: 'quiet' };
   // A build that stopped says so, in the end screen's words (build-state.ts, Codex 24).
   if (p.lastBuild?.status === 'failed' && (p.status === 'waiting' || p.status === 'idle'))
     return { text: presentBuild(fromSummary(NO_BUILD, p)).label, tone: 'quiet' };
@@ -44,10 +45,9 @@ export const SOON_MS = 3 * 60 * 60_000;
  * first, then the soonest booking in the next three hours, and otherwise whatever is readiest
  * (ready, then busy, then the soonest booking).
  */
-export function focusProject(
-  projects: ProjectSummary[],
-  now = Date.now(),
-): ProjectSummary | undefined {
+export function focusProject(all: ProjectSummary[], now = Date.now()): ProjectSummary | undefined {
+  // A loop that couldn't be read (B5) is listed, never offered as the one to join.
+  const projects = all.filter((p) => !p.unreadable);
   const live = projects.find((p) => p.status === 'in-meeting');
   if (live) return live;
   const at = (p: ProjectSummary) => (p.nextMeeting ? Date.parse(p.nextMeeting) : Infinity);

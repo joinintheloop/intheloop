@@ -1655,8 +1655,14 @@ export class InLoopService {
     if (existsSync(homeBrainDir())) refreshLoopIndex();
     const names = this.projectNames();
     // A loop with no picture yet (an older one, or one made elsewhere) gets Claude's first.
-    for (const n of names) this.kickVisual(n, true);
-    return Promise.all(names.map((n) => this.summary(n)));
+    for (const n of names) {
+      try {
+        this.kickVisual(n, true);
+      } catch {}
+    }
+    // One loop whose files can't be read (a corrupt sessions.json, say) mustn't blank Home for
+    // every other loop: it shows as that one loop, unreadable.
+    return Promise.all(names.map((n) => this.summary(n).catch(() => unreadableSummary(n))));
   }
 
   /** What Claude remembers across projects, for the About me sheet. */
@@ -2801,4 +2807,21 @@ function stoppedText(raw: string, changes: number): string {
   if (why.kind === 'sign-in' || why.kind === 'offline')
     return `${why.line} The build stopped ${after}.`;
   return `The build stopped ${after}.`;
+}
+
+/** Home's card for a loop whose files couldn't be read: its folder name and that it's unreadable. */
+function unreadableSummary(name: string): ProjectSummary {
+  return {
+    name,
+    title: name,
+    goal: 'Couldn’t read this loop',
+    unreadable: true,
+    loop: '',
+    openTasks: 0,
+    doneTasks: 0,
+    status: 'idle',
+    workCount: 0,
+    changes: 0,
+    openQuestions: 0,
+  };
 }

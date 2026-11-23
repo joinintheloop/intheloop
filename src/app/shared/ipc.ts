@@ -137,6 +137,8 @@ export interface ProjectSummary {
    * "done on Sam's Mac" card. Absent for a loop only on this Mac.
    */
   shared?: SharedLoopView;
+  /** Its files couldn't be read (a corrupt sessions.json, say); Home says so on its card. */
+  unreadable?: boolean;
 }
 
 /** A loop you can start a project from, with its suggested defaults (ADR-017, ADR-024). */

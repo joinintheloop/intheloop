@@ -23,7 +23,7 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 | B2 | **Remove or archive a loop, and move or cancel a booking, outside a meeting.** There is no `project:delete`/`archive` or `meeting:cancel` in `service.ts`; an abandoned loop stays in the sidebar for good. Add "Remove from Home" (archive, files kept) on the loop's page and "Pick a new time" on a missed booking. Done when both work from Home and have tests. Decided 2026-11-22: Archive and Delete in the loop page menu; Delete removes the loop record only, never files in the user's folders. Cancel or move a booking from the loop page. | M | todo |
 | B3 | **A new Anthropic key with no credit passes the key check.** `Account.swift` validates against `/v1/models`. Confirm what it returns at zero balance; if 200, say "add credit" at the key field when the first real call fails with a billing error (the error line exists: `errors.ts` `billing`). | S | todo |
 | B4 | **"Use my Claude Code login" when Claude Code isn't signed in.** `loginLikely` is only "~/.claude exists". Find a check that doesn't read credentials (e.g. `claude auth status` if the CLI has one) and use it in `Account.status()`. | S | todo |
-| B5 | **One loop with an unreadable `sessions.json` blanks Home for every loop.** `service.ts` `listProjects` uses `Promise.all(summary)`. Catch per loop and show that one as "Couldn't read this loop". Test with a corrupt file. | S | todo |
+| B5 | **One loop with an unreadable `sessions.json` blanks Home for every loop.** `service.ts` `listProjects` uses `Promise.all(summary)`. Catch per loop and show that one as "Couldn't read this loop". Test with a corrupt file. | S | done (#148) |
 
 ## P1: build-out (more of what works)
 
