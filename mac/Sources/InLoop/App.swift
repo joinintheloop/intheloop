@@ -781,6 +781,18 @@ final class AppModel: ObservableObject {
     case "app:restart-service":
       restartAfterLoss()
       reply(.success(NSNull()))
+    case "app:login-item":
+      reply(.success(LoginItem.state()))
+    case "app:set-login-item":
+      do {
+        let state = try LoginItem.set(params.first as? Bool ?? false)
+        reply(.success(state))
+      } catch {
+        reply(.failure(error))
+      }
+    case "app:login-item-settings":
+      LoginItem.openSettings()
+      reply(.success(NSNull()))
     case "app:tip":
       // A tip's moment (ADR-092): shown, dismissed, showMe or noMore, by tip id. Fire and
       // forget; this log is where which tips help is read, on this Mac only.

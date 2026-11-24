@@ -40,6 +40,7 @@ import type {
 import type { FeaturedCard, ReviewWarning, StartingReview } from '../../core/starting/card.js';
 import type { RunGroup, RunInfo, TimelineItem, Why } from '../../core/trace/explore-types.js';
 import type { LoopVisual, VisualChange, VisualView } from '../../core/visual/shared.js';
+import type { LoginItemState } from './login-item.js';
 
 export type {
   PastFolderView,
@@ -1330,6 +1331,12 @@ export interface InLoopApi {
     serviceState?(): Promise<{ state: ServiceState; detail?: string }>;
     /** Starts the background service again after it was lost. */
     restartService?(): Promise<void>;
+    /** Open at login (B9): whether macOS opens the app when the person logs in. */
+    loginItem?(): Promise<LoginItemState>;
+    /** Turns Open at login on or off; rejects with what to do in System Settings instead. */
+    setLoginItem?(on: boolean): Promise<LoginItemState>;
+    /** System Settings › General › Login Items, where macOS asks for approval. */
+    openLoginItems?(): Promise<void>;
     /** Keeps the window's unsent text with the shell, which outlives the page. */
     stashDrafts?(drafts: Draft[]): void;
     /** Once, after the shell reloaded the window to recover; otherwise null. */

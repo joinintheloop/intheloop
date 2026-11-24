@@ -21,6 +21,7 @@ import type {
   SharingAccount,
   VoiceSettings,
 } from '../../shared/ipc';
+import { type LoginItemState, loginItemChecked, loginItemNote } from '../../shared/login-item';
 import { DeviceChip, SpeakerChip, useAudioDevices, useVoicePreview } from './AudioControls';
 import { deviceMenu, fallbackNotice } from './audio-state';
 import { setBeta, useBeta } from './beta';
@@ -1272,6 +1273,7 @@ function AboutApp() {
         plain files in the InTheLoop folder in your home folder.
       </p>
       <TipsSwitch />
+      <OpenAtLogin />
       {about?.version && <p className="set-note">Version {about.version}</p>}
       {about?.developer && (
         <p className="set-note">
@@ -1279,6 +1281,59 @@ function AboutApp() {
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Open at login (B9), off until turned on: builds carry on after the Mac restarts without
+ * opening the app by hand. The native app only; macOS keeps the setting.
+ */
+function OpenAtLogin() {
+  const app = api().app;
+  const [state, setState] = useState<LoginItemState | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!app?.loginItem) return;
+    const check = () =>
+      void app
+        .loginItem?.()
+        .then(setState)
+        .catch(() => undefined);
+    check();
+    // Back from System Settings, where it may have been allowed or removed.
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, [app]);
+  if (!app?.loginItem || !app.setLoginItem || !state) return null;
+  const set = (on: boolean) => {
+    setError('');
+    app
+      .setLoginItem?.(on)
+      .then(setState)
+      .catch((err) => setError(messageOf(err)));
+  };
+  return (
+    <section className="set-section" aria-labelledby="login-item-title">
+      <div className="connect-row">
+        <div>
+          <h3 id="login-item-title">Open at login</h3>
+          <p className="set-note">
+            {loginItemNote(state)}{' '}
+            {state.approval && app.openLoginItems && (
+              <button type="button" className="link" onClick={() => void app.openLoginItems?.()}>
+                Open Login Items
+              </button>
+            )}
+          </p>
+          {error && (
+            <p className="set-note warn" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <Switch checked={loginItemChecked(state)} label="Open at login" onChange={set} />
+      </div>
+    </section>
   );
 }
 
