@@ -52,7 +52,7 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 
 | ID | Ticket | Size | Status |
 |---|---|---|---|
-| B14 | **An Open Terminal button** beside the install line in Connect Claude (needs an `app:open-terminal` call in `App.swift`). | S | todo |
+| B14 | **An Open Terminal button** beside the install line in Connect Claude (needs an `app:open-terminal` call in `App.swift`). | S | done (#161) |
 | B15 | **Uninstall note** for testers: what's left behind (`~/Library/Application Support/In the Loop/models`, the log, the Keychain item) and that `~/InTheLoop` is theirs to keep. In the DMG or README. | S | done (#156) |
 | B16 | **The week's "now" label is cut off** at the bottom edge of Home's calendar late in the day (`home-ready` in ui-shots at 5 PM). | S | todo |
 | B17 | **Speech with no on-device recognizer:** block joining by voice at the pre-join when the speech check says unavailable, instead of a note after the first sentence. | M | todo |

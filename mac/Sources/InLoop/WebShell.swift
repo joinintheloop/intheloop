@@ -193,6 +193,7 @@ let bridgeScript = """
       setLoginItem: (on) => call('app:set-login-item', on),
       openLoginItems: () => call('app:login-item-settings'),
       restartService: () => call('app:restart-service'),
+      openTerminal: () => call('app:open-terminal'),
       stashDrafts: (drafts) => post({ id: 0, method: 'app:stash', params: [drafts] }),
       recovery: () => call('app:recovery'),
       fullScreen: (on) => call('app:fullscreen', on),

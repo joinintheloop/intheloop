@@ -781,6 +781,20 @@ final class AppModel: ObservableObject {
     case "app:restart-service":
       restartAfterLoss()
       reply(.success(NSNull()))
+    case "app:open-terminal":
+      // Connect Claude's install line goes into Terminal (B14). Opened, never typed into.
+      let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+      NSWorkspace.shared.openApplication(at: terminal, configuration: NSWorkspace.OpenConfiguration()) {
+        _, error in
+        DispatchQueue.main.async {
+          if let error {
+            Log.write("[app] Terminal didn't open: \(error.localizedDescription)")
+            reply(.failure(Service.Failure(message: "Couldn't open Terminal. Find it with ⌘ Space.")))
+          } else {
+            reply(.success(NSNull()))
+          }
+        }
+      }
     case "app:login-item":
       reply(.success(LoginItem.state()))
     case "app:set-login-item":

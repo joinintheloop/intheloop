@@ -3448,6 +3448,16 @@ button.ob-choose.chosen {
   user-select: all;
   overflow-wrap: anywhere;
 }
+.ob-command-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.ob-command-actions .ob-guide-copy {
+  margin: 0;
+}
 .ob-guide ol {
   margin: 0;
   padding-left: 1.3em;

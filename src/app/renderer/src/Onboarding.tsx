@@ -57,6 +57,30 @@ function CopyLine({ text }: { text: string }) {
   );
 }
 
+/** Opens Terminal beside the install line (B14); says so if it couldn't. */
+function OpenTerminal({ open }: { open: () => Promise<void> }) {
+  const [error, setError] = useState('');
+  return (
+    <>
+      <button
+        type="button"
+        className="quiet small"
+        onClick={() => {
+          setError('');
+          open().catch((e) => setError(messageOf(e)));
+        }}
+      >
+        Open Terminal
+      </button>
+      {error && (
+        <span className="ob-guide-copy" role="alert">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
 /**
  * First run: how meetings work, connecting Claude, the microphone (explained before macOS asks),
  * choosing Claude's voice by hearing each one, and, when Claude Code has worked on this Mac,
@@ -432,7 +456,10 @@ export function AccountPanel({
             paste it into Terminal and press Return, then come back:
           </p>
           <code className="ob-command">{CLAUDE_CODE_INSTALL}</code>
-          <CopyLine text={CLAUDE_CODE_INSTALL} />
+          <div className="ob-command-actions">
+            <CopyLine text={CLAUDE_CODE_INSTALL} />
+            {api.app?.openTerminal && <OpenTerminal open={api.app.openTerminal} />}
+          </div>
           <p className="ob-guide-copy">
             Terminal is an app on every Mac: press ⌘ Space, type Terminal, and press Return.
           </p>

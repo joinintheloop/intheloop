@@ -1340,6 +1340,8 @@ export interface InLoopApi {
     serviceState?(): Promise<{ state: ServiceState; detail?: string }>;
     /** Starts the background service again after it was lost. */
     restartService?(): Promise<void>;
+    /** Opens Terminal, for Connect Claude's install line (B14). */
+    openTerminal?(): Promise<void>;
     /** Open at login (B9): whether macOS opens the app when the person logs in. */
     loginItem?(): Promise<LoginItemState>;
     /** Turns Open at login on or off; rejects with what to do in System Settings instead. */
