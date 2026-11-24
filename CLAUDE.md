@@ -1,4 +1,7 @@
 test: `npm run check`
+deploy: the site by hand with `web/deploy.sh` (Cloudflare Worker `intheloop-site`); the Mac app ships as a signed DMG from `scripts/package-mac.sh`, never on merge
+live: for site changes, load https://joinintheloop.com and the page you changed; for the Mac app, `scripts/mac-smoke.ts` on the built app
+jack: a real spoken meeting (mic and speakers), the iPhone app on a device, and notarizing a release
 
 # In the Loop: developing this repo
 
