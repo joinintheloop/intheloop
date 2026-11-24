@@ -61,7 +61,7 @@ mac/Sources/InLoop/Chrome.swift   the web view's window behaviour: drag regions,
 mac/Sources/InLoop/Service.swift  runs src/service/stdio.ts and speaks its JSON-RPC
 mac/Sources/InLoop/Voice.swift    AVAudioEngine mic (voice processing when the devices allow it), voice detector, speech
 mac/Sources/InLoop/Devices.swift  CoreAudio device list, selection, the system defaults, and device-change events
-mac/Sources/InLoop/Account.swift  the API key in the Keychain, or the person's own Claude Code login (ADR-002)
+mac/Sources/InLoop/Account.swift  the API key in the Keychain, or the person's own Claude Code login (ADR-002); a new key is checked against the models list, then with a one-token request, since the models list answers 200 at a zero balance (B3: saved anyway, with "no credit" at the key field)
 mac/Sources/InLoop/Transcriber.swift  on-device speech recognition
 mac/Sources/InLoop/Screenshotter.swift  offscreen WebKit screenshots for the builder and the opening
 ```

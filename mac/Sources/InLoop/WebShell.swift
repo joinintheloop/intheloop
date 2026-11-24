@@ -201,6 +201,7 @@ let bridgeScript = """
     account: {
       status: () => call('account:status'),
       setKey: (key) => call('account:set-key', key),
+      checkCredit: () => call('account:credit'),
       chooseLogin: () => call('account:use-login'),
       forgetKey: () => call('account:forget-key'),
       openKeyPage: () => call('account:get-key-page'),

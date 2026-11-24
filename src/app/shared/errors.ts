@@ -36,6 +36,16 @@ const LINES: Record<Exclude<ErrorKind, 'said' | 'unknown'>, string> = {
 
 export const UNKNOWN_LINE = 'Something went wrong. Try again.';
 
+/**
+ * At the key field, when the key works but its account has no credit (B3): Anthropic's models
+ * list answers 200 at a zero balance, so the key check asks for one token to find out.
+ */
+export const NO_CREDIT_KEY_LINE =
+  'This key works, but its Anthropic account has no credit, so Claude can’t build or meet yet. Add some in the Anthropic Console, under Billing.';
+
+/** Where credit is added. */
+export const BILLING_URL = 'https://console.anthropic.com/settings/billing';
+
 // Most specific first: a timed-out sign-in is a sign-in problem to fix, not a wait.
 const RULES: [Exclude<ErrorKind, 'said' | 'unknown'>, RegExp][] = [
   // Before sign-in: a key with no credit is a valid key.

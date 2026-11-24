@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BILLING_URL, NO_CREDIT_KEY_LINE } from '../../shared/errors';
 import {
   type AccountStatus,
   type AudioDevices,
@@ -343,6 +344,9 @@ export function AccountPanel({
   const [error, setError] = useState('');
   const [showLogin, setShowLogin] = useState(false);
   const [statusError, setStatusError] = useState('');
+  // The key just saved works, but its account has no credit (B3). Kept over the focus re-check,
+  // which can't tell; cleared when the key is replaced or removed.
+  const [noCredit, setNoCredit] = useState(false);
   const check = () => {
     setStatusError('');
     if (!account) return;
@@ -358,6 +362,17 @@ export function AccountPanel({
     window.addEventListener('focus', check);
     return () => window.removeEventListener('focus', check);
   }, []);
+  // Back from Billing with the line up: look again, so it goes once credit is added.
+  useEffect(() => {
+    const recheck = account?.checkCredit;
+    if (!noCredit || !recheck) return;
+    const again = () =>
+      void recheck()
+        .then((r) => setNoCredit(r.noCredit))
+        .catch(() => undefined);
+    window.addEventListener('focus', again);
+    return () => window.removeEventListener('focus', again);
+  }, [noCredit]);
   const acct = account;
   if (!acct) return null;
 
@@ -372,7 +387,9 @@ export function AccountPanel({
     setBusy(true);
     setError('');
     try {
-      setStatus(await acct.setKey(key));
+      const s = await acct.setKey(key);
+      setStatus(s);
+      setNoCredit(s.noCredit === true);
       setKey('');
     } catch (e) {
       setError(messageOf(e));
@@ -386,7 +403,10 @@ export function AccountPanel({
     <button
       type="button"
       className={inSettings ? 'quiet' : 'link'}
-      onClick={() => void acct.forgetKey().then(setStatus)}
+      onClick={() => {
+        setNoCredit(false);
+        void acct.forgetKey().then(setStatus);
+      }}
     >
       Remove the key
     </button>
@@ -427,6 +447,14 @@ export function AccountPanel({
       {status?.mode === 'api-key' && (
         <p className="ob-found" role="status">
           Connected with your API key ({status.keyHint}).
+        </p>
+      )}
+      {status?.mode === 'api-key' && noCredit && (
+        <p className="ob-note warn" role="alert">
+          {NO_CREDIT_KEY_LINE}{' '}
+          <a href={BILLING_URL} target="_blank" rel="noreferrer">
+            Open Billing
+          </a>
         </p>
       )}
       {status?.mode === 'login' && block !== 'sign-in' && (

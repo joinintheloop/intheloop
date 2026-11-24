@@ -146,4 +146,33 @@ enum Account {
       DispatchQueue.main.async { done(message) }
     }.resume()
   }
+
+  /// Whether the key's account is out of credit (B3). The models list answers 200 at a zero
+  /// balance, so this asks for one token from the smallest model: a fraction of a thousandth of
+  /// a cent when there is credit, and a 400 that says "credit balance" when there isn't. Anything
+  /// else (offline, a retired model, an outage) counts as fine: the key already passed `validate`.
+  static func outOfCredit(_ key: String, done: @escaping (Bool) -> Void) {
+    var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
+    req.httpMethod = "POST"
+    req.setValue(key, forHTTPHeaderField: "x-api-key")
+    req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+    req.setValue("application/json", forHTTPHeaderField: "content-type")
+    req.timeoutInterval = 15
+    req.httpBody = try? JSONSerialization.data(withJSONObject: [
+      "model": "claude-haiku-5-5", "max_tokens": 1,
+      "messages": [["role": "user", "content": "Hi"]],
+    ])
+    URLSession.shared.dataTask(with: req) { data, resp, _ in
+      let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+      let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+      let empty = noCredit(status: code, body: body)
+      if empty { Log.write("[account] the key's account has no credit") }
+      DispatchQueue.main.async { done(empty) }
+    }.resume()
+  }
+
+  /// Anthropic's answer to a request from an account with no credit (`errors.ts` `billing`).
+  static func noCredit(status: Int, body: String) -> Bool {
+    status == 400 && body.range(of: "credit balance", options: .caseInsensitive) != nil
+  }
 }

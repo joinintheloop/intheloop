@@ -2826,12 +2826,13 @@ function visualChange(v: unknown): VisualChange {
 }
 
 /** Why a build stopped early, in a line a person can act on. */
-function stoppedText(raw: string, changes: number): string {
+export function stoppedText(raw: string, changes: number): string {
   const after = `after ${changes} change${changes === 1 ? '' : 's'}`;
   const why = friendlyError(raw);
   if (why.kind === 'limit')
     return `Claude reached its usage limit and stopped ${after}. Try again in a little while.`;
-  if (why.kind === 'sign-in' || why.kind === 'offline')
+  // A key with no credit passes the key check (B3), so this is often where it's first seen.
+  if (why.kind === 'sign-in' || why.kind === 'offline' || why.kind === 'billing')
     return `${why.line} The build stopped ${after}.`;
   return `The build stopped ${after}.`;
 }

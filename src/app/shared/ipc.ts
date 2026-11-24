@@ -921,12 +921,16 @@ export interface AccountStatus {
   loginLikely: boolean;
   /** The person's own Claude Code is installed, which every mode runs on (ADR-021). */
   claudeCode: boolean;
+  /** Only from `setKey`: the key was saved, but its account has no credit (B3). */
+  noCredit?: boolean;
 }
 
 export interface AccountApi {
   status(): Promise<AccountStatus>;
   /** Checks the key with Anthropic, then saves it in the Keychain. Rejects with a reason. */
   setKey(key: string): Promise<AccountStatus>;
+  /** Whether the saved key's account still has no credit (B3); asks Anthropic for one token. */
+  checkCredit?(): Promise<{ noCredit: boolean }>;
   chooseLogin(): Promise<AccountStatus>;
   forgetKey(): Promise<AccountStatus>;
   openKeyPage(): Promise<void>;

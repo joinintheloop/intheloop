@@ -831,11 +831,23 @@ final class AppModel: ObservableObject {
           try Account.saveKey(key)
           Account.mode = .apiKey
           _ = self.restartService()
-          reply(.success(Account.status()))
         } catch {
-          reply(.failure(Service.Failure(message: "Couldn't save the key in the Keychain.")))
+          return reply(.failure(Service.Failure(message: "Couldn't save the key in the Keychain.")))
+        }
+        // Kept even with no credit, so adding some in the Console is all that's left (B3).
+        Account.outOfCredit(key) { empty in
+          var status = Account.status()
+          if empty { status["noCredit"] = true }
+          reply(.success(status))
         }
       }
+      return
+    case "account:credit":
+      // Back from Billing with the no-credit line up: look again (B3).
+      guard Account.mode == .apiKey, let key = Account.apiKey() else {
+        return reply(.success(["noCredit": false]))
+      }
+      Account.outOfCredit(key) { empty in reply(.success(["noCredit": empty])) }
       return
     case "account:use-login":
       Account.mode = .login

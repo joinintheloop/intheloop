@@ -3328,6 +3328,9 @@ button.leave svg {
 .ob-note {
   color: var(--ink-2);
 }
+.ob-note.warn {
+  color: var(--warn-ink);
+}
 .ob-actions {
   display: flex;
   align-items: center;
