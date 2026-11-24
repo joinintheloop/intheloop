@@ -22,6 +22,7 @@ import type {
   VoiceSettings,
 } from '../../shared/ipc';
 import { type LoginItemState, loginItemChecked, loginItemNote } from '../../shared/login-item';
+import { RELEASES_URL } from '../../shared/releases';
 import { DeviceChip, SpeakerChip, useAudioDevices, useVoicePreview } from './AudioControls';
 import { deviceMenu, fallbackNotice } from './audio-state';
 import { setBeta, useBeta } from './beta';
@@ -1274,7 +1275,13 @@ function AboutApp() {
       </p>
       <TipsSwitch />
       <OpenAtLogin />
-      {about?.version && <p className="set-note">Version {about.version}</p>}
+      <p className="set-note">
+        {about?.version && <>Version {about.version}. </>}
+        {/* The latest build's page on GitHub, in the browser (B10); an updater comes later. */}
+        <a href={RELEASES_URL} target="_blank" rel="noreferrer">
+          Check for a newer version
+        </a>
+      </p>
       {about?.developer && (
         <p className="set-note">
           For developers: the trace of every meeting and build is in Window › Trace (⌘⇧D).
