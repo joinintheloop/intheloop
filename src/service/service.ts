@@ -22,6 +22,7 @@ import {
   type UiEvent,
   type VoiceSettings,
 } from '../app/shared/ipc.js';
+import { formatWhen } from '../app/shared/when.js';
 import { toAppearance } from '../core/appearance.js';
 import { readBrainLink } from '../core/brain-link.js';
 import { runBuilder, stepTotal } from '../core/builder/builder.js';
@@ -144,7 +145,7 @@ import {
   why,
   withLiveness,
 } from '../core/trace/explore.js';
-import { billingMode, lastPlanUsage } from '../core/usage.js';
+import { billingMode, lastPlanUsage, limitResetAt } from '../core/usage.js';
 import { VisualKeeper } from '../core/visual/keeper.js';
 import { type Rasterize, rasterize } from '../core/visual/raster.js';
 import type { VisualChange } from '../core/visual/shared.js';
@@ -322,6 +323,9 @@ export class InLoopService {
     if (this.ledger?.home !== home) this.ledger = { home, builds: new BuildLedger(home) };
     return this.ledger.builds;
   }
+
+  /** A build the usage limit stopped, waiting for the reset to try again (B6). */
+  private limitTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(private opts: ServiceOptions) {
     const model = opts.noSpeech ? undefined : findWhisperModel(loadConfig().voice.whisperModel);
@@ -2365,19 +2369,26 @@ export class InLoopService {
         const status = b.outcome.isError && !(atLimit && n > 0) ? 'failed' : 'done';
         const notice = await this.buildNotice(project, status, n, q).catch(() => undefined);
         // "Claude is ready" only for a build that finished (Codex 24).
+        const raw = b.outcome.errors.join(' ');
+        const retryAt = status === 'failed' ? this.limitRetryAt(raw) : undefined;
         const text =
           status === 'done'
             ? `Claude is ready: ${n} change${n === 1 ? '' : 's'} to show${q ? `, ${q} question${q === 1 ? '' : 's'} for you` : ''}. You can meet before the booked time.`
-            : stoppedText(b.outcome.errors.join(' '), n);
-        if (status === 'failed') this.builds.set(project, 'failed', text);
+            : stoppedText(raw, n, retryAt);
+        if (status === 'failed') {
+          this.builds.set(project, 'failed', text, retryAt);
+          if (retryAt !== undefined) this.scheduleLimitRetry(project, retryAt);
+        }
         emit({ type: 'build', project, status, text, ...(notice && { notice }) });
         // The work has taken shape (a logo, a clearer goal): the picture may follow it.
         this.kickVisual(project);
         emit(this.usageEvent());
       } catch (err) {
         const notice = await this.buildNotice(project, 'failed', 0, 0).catch(() => undefined);
-        const text = stoppedText((err as Error).message, 0);
-        this.builds.set(project, 'failed', text);
+        const retryAt = this.limitRetryAt((err as Error).message);
+        const text = stoppedText((err as Error).message, 0, retryAt);
+        this.builds.set(project, 'failed', text, retryAt);
+        if (retryAt !== undefined) this.scheduleLimitRetry(project, retryAt);
         emit({
           type: 'build',
           project,
@@ -2434,6 +2445,63 @@ export class InLoopService {
     }
     if (waiting) setTimeout(() => void this.resumeBuilds().catch(() => undefined), 60_000).unref();
     return resumed;
+  }
+
+  /**
+   * When a build that stopped tries again by itself (B6): only when the plan's usage limit stopped
+   * it and the last plan report says when that limit resets.
+   */
+  private limitRetryAt(raw: string): number | undefined {
+    if (friendlyError(raw).kind !== 'limit') return undefined;
+    // A key's rate limit has no reset to wait for; a plan's windows do.
+    if (billingMode(loadConfig()) !== 'subscription') return undefined;
+    return limitResetAt(lastPlanUsage());
+  }
+
+  /**
+   * One try again, a minute after the limit resets. Nothing happens if the build was started
+   * some other way first (Try again, a meeting): the ledger no longer holds this time. A meeting
+   * then running holds it off a minute at a time. Kept on disk, so a restart schedules it again.
+   */
+  private scheduleLimitRetry(project: string, at: number): void {
+    clearTimeout(this.limitTimers.get(project));
+    const timer = setTimeout(
+      () => {
+        this.limitTimers.delete(project);
+        const e = this.builds.get(project);
+        if (e?.state !== 'failed' || !e.retryAt || Date.parse(e.retryAt) !== at) return;
+        if (this.busy || this.channel || this.jobs.has(project)) {
+          // Its time has passed, so this looks again in a minute.
+          this.scheduleLimitRetry(project, at);
+          return;
+        }
+        void (async () => {
+          const store = openProject(project);
+          // Stopped mid-task: drop the half-done change, and a task marked done without its
+          // commit, as a restart does, so the build sees that task as open again.
+          await discardChanges(store.dir, COMMIT_PATHS).catch(() => undefined);
+          if (this.busy || this.channel || this.jobs.has(project)) {
+            this.scheduleLimitRetry(project, at);
+            return;
+          }
+          console.error(`[build] trying again after the usage limit reset: ${project}`);
+          this.buildInBackground(project, store, loadConfig());
+        })().catch(() => {
+          // The loop is gone: nothing to retry.
+          this.builds.set(project, 'done');
+        });
+      },
+      Math.max(0, at - Date.now()) + 60_000,
+    );
+    timer.unref?.();
+    this.limitTimers.set(project, timer);
+  }
+
+  /** At launch: the tries again a quit or restart cut off (B6). */
+  scheduleLimitRetries(): string[] {
+    const due = this.builds.retries();
+    for (const r of due) this.scheduleLimitRetry(r.project, r.at);
+    return due.map((r) => r.project);
   }
 
   /** The notification a finished build earns, within the nudge limit (notices.ts). */
@@ -2633,6 +2701,8 @@ export class InLoopService {
 
   /** Leaving the app mid-meeting: end it cleanly. */
   shutdown(): void {
+    for (const t of this.limitTimers.values()) clearTimeout(t);
+    this.limitTimers.clear();
     // Jobs still running are recorded as lost, so the next meeting files them (ADR-093).
     this.supervisor?.shutdown();
     this.keeper?.stop();
@@ -2826,11 +2896,13 @@ function visualChange(v: unknown): VisualChange {
 }
 
 /** Why a build stopped early, in a line a person can act on. */
-export function stoppedText(raw: string, changes: number): string {
+export function stoppedText(raw: string, changes: number, retryAt?: number): string {
   const after = `after ${changes} change${changes === 1 ? '' : 's'}`;
   const why = friendlyError(raw);
   if (why.kind === 'limit')
-    return `Claude reached its usage limit and stopped ${after}. Try again in a little while.`;
+    return retryAt === undefined
+      ? `Claude reached its usage limit and stopped ${after}. Try again in a little while.`
+      : `Claude reached its usage limit and stopped ${after}. It tries again ${formatWhen(retryAt, { midSentence: true })}, when the limit resets.`;
   // A key with no credit passes the key check (B3), so this is often where it's first seen.
   if (why.kind === 'sign-in' || why.kind === 'offline' || why.kind === 'billing')
     return `${why.line} The build stopped ${after}.`;

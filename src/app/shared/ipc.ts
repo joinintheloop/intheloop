@@ -128,7 +128,12 @@ export interface ProjectSummary {
   /** Claude has written the plan for the next meeting (ADR-016). */
   prepared?: { story?: string; segments: number; sections: string[] };
   /** The last build stopped or paused, and nothing has run since (build-state.ts). */
-  lastBuild?: { status: 'failed' | 'paused'; text: string };
+  lastBuild?: {
+    status: 'failed' | 'paused';
+    text: string;
+    /** Stopped by the plan's usage limit: it tries again by itself then (ISO, B6). */
+    retryAt?: string;
+  };
   /** It began as a starting point (ADR-065): its name and repo. */
   startedFrom?: { name?: string; repo: string };
   /** Its picture (ADR-080): Claude's drawing, the person's emoji or photo, or the pattern. */

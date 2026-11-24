@@ -29,7 +29,7 @@ Anything that needs Jack's taste, login, money or a product call is `blocked (Ja
 
 | ID | Ticket | Size | Status |
 |---|---|---|---|
-| B6 | **Say when a build is waiting on the plan's usage limit, and retry at the reset.** Builds don't read `lastPlanUsage`; a limit stop now says so (`stoppedText`) but Try again just fails until the reset. Schedule one retry at the reset time and say the time on Home. | M | todo |
+| B6 | **Say when a build is waiting on the plan's usage limit, and retry at the reset.** Builds don't read `lastPlanUsage`; a limit stop now says so (`stoppedText`) but Try again just fails until the reset. Schedule one retry at the reset time and say the time on Home. | M | done (#160) |
 | B7 | **The microphone step when access was already refused.** `Onboarding.tsx` `MicStep` still says "macOS will ask once"; show "Microphone access is off" with Open System Settings and re-check on focus, as the pre-join does. | S | done (#155) |
 | B8 | **A dropped connection mid-meeting only shows "Thinking…".** When `host.stall` fires (`providers/claude.ts`), send a note with `show: true`: "Still waiting on Claude. Your connection may be slow." | S | done (#154) |
 | B9 | **Open at login**, as a switch in Settings › About (`SMAppService.mainApp`), so builds carry on after a restart of the Mac without opening the app. Decided 2026-11-22: Off by default, a switch in Settings > About. S, can run tonight. | S | done (#157) |

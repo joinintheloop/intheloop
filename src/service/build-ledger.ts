@@ -8,7 +8,8 @@ import { join } from 'node:path';
  *
  * - `building`: a build is running, or was when the app went away.
  * - `paused`: stopped for a meeting; it picks up after.
- * - `failed`: it stopped early; `text` says why, and Home offers Try again.
+ * - `failed`: it stopped early; `text` says why, and Home offers Try again. Stopped by the plan's
+ *   usage limit, `retryAt` is when it tries again by itself, once the limit resets (B6).
  * - `done`: it finished its step. Open tasks may remain by design (a small step does one).
  *
  * `building` or `paused` with no build running means one should be: `interrupted()`.
@@ -19,6 +20,8 @@ interface Entry {
   state: BuildMark;
   text?: string;
   at: string;
+  /** ISO time: a build the usage limit stopped starts again then (B6). */
+  retryAt?: string;
 }
 
 export class BuildLedger {
@@ -34,9 +37,15 @@ export class BuildLedger {
     return this.entries[project];
   }
 
-  set(project: string, state: BuildMark, text?: string): void {
+  set(project: string, state: BuildMark, text?: string, retryAt?: number): void {
     this.entries ??= this.load();
-    this.entries[project] = { state, ...(text && { text }), at: new Date().toISOString() };
+    this.entries[project] = {
+      state,
+      ...(text && { text }),
+      at: new Date().toISOString(),
+      ...(retryAt !== undefined &&
+        state === 'failed' && { retryAt: new Date(retryAt).toISOString() }),
+    };
     try {
       // Whole file or nothing: a half-written ledger would forget every loop's build.
       const tmp = `${this.file}.tmp`;
@@ -48,11 +57,22 @@ export class BuildLedger {
   }
 
   /** What Home says about a build that isn't running: it stopped early, or it's paused. */
-  last(project: string): { status: 'failed' | 'paused'; text: string } | undefined {
+  last(
+    project: string,
+  ): { status: 'failed' | 'paused'; text: string; retryAt?: string } | undefined {
     const e = this.get(project);
     if (e && (e.state === 'failed' || e.state === 'paused') && e.text)
-      return { status: e.state, text: e.text };
+      return { status: e.state, text: e.text, ...(e.retryAt && { retryAt: e.retryAt }) };
     return undefined;
+  }
+
+  /** Builds the usage limit stopped that start again by themselves, and when (B6). */
+  retries(): { project: string; at: number }[] {
+    this.entries ??= this.load();
+    return Object.entries(this.entries).flatMap(([project, e]) => {
+      const at = e.state === 'failed' && e.retryAt ? Date.parse(e.retryAt) : Number.NaN;
+      return Number.isNaN(at) ? [] : [{ project, at }];
+    });
   }
 
   /** Loops whose build should be running and isn't: cut off, or never started. */

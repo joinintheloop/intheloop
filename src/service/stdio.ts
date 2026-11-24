@@ -201,6 +201,11 @@ const service = new InLoopService({
   void phone.start().catch((err: Error) => console.error(`[phone] ${err.message}`));
   // Builds the last run left unfinished (quit or crashed mid-build) pick up again, once the app
   // has settled. Not under a test harness's throwaway home unless asked.
+  if (process.env.INLOOP_RESUME_BUILDS !== '0') {
+    // Builds the plan's usage limit stopped try again when it resets (B6), restart or not.
+    const waiting = service.scheduleLimitRetries();
+    if (waiting.length) log(`[build] waiting on the usage limit: ${waiting.join(', ')}`);
+  }
   if (process.env.INLOOP_RESUME_BUILDS !== '0')
     setTimeout(() => {
       void service

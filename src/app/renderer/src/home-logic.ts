@@ -15,6 +15,8 @@ export type Tone = 'ready' | 'busy' | 'quiet';
 export function statusLine(p: ProjectSummary): { text: string; tone: Tone } {
   if (p.unreadable) return { text: 'Couldn’t read this loop', tone: 'quiet' };
   // A build that stopped says so, in the end screen's words (build-state.ts, Codex 24).
+  if (waitsForLimit(p) && (p.status === 'waiting' || p.status === 'idle'))
+    return { text: 'Waiting for the usage limit', tone: 'quiet' };
   if (p.lastBuild?.status === 'failed' && (p.status === 'waiting' || p.status === 'idle'))
     return { text: presentBuild(fromSummary(NO_BUILD, p)).label, tone: 'quiet' };
   switch (p.status) {
@@ -188,8 +190,25 @@ export function heroFor(p: ProjectSummary, now = Date.now()): Hero {
   return missed ? { ...hero, missed, ...(hero.join && { join: 'Meet now' }) } : hero;
 }
 
+/** The plan's usage limit stopped the last build, and it tries again by itself at the reset (B6). */
+function waitsForLimit(p: ProjectSummary, now = Date.now()): boolean {
+  return (
+    p.lastBuild?.status === 'failed' &&
+    Boolean(p.lastBuild.retryAt) &&
+    Date.parse(p.lastBuild.retryAt ?? '') > now - 5 * 60_000
+  );
+}
+
 function heroOf(p: ProjectSummary, now: number): Hero {
   const early = Boolean(p.nextMeeting && Date.parse(p.nextMeeting) - now > 15 * 60_000);
+  // Stopped by the usage limit, with a try again booked for the reset: Try again now would only
+  // fail, so the story says when it goes on by itself.
+  if (waitsForLimit(p, now) && (p.status === 'waiting' || p.status === 'idle'))
+    return {
+      chip: { text: 'Waiting for the limit', tone: 'quiet' },
+      join: 'Join now',
+      story: p.lastBuild?.text ?? '',
+    };
   // Nothing is running, and the last build stopped early: say that, with a way to start it again.
   if (p.lastBuild?.status === 'failed' && (p.status === 'waiting' || p.status === 'idle'))
     return {

@@ -30,6 +30,11 @@ export interface PlanUsage {
   fiveHour?: PlanWindow;
   week?: PlanWindow;
   status?: string;
+  /**
+   * The limit that refused work, with its reset (B6): any of the plan's limits (a model's own
+   * weekly one too), and reported even without a utilization.
+   */
+  refused?: { type?: string; resetsAt: number };
   at: string;
 }
 
@@ -51,13 +56,46 @@ export function planUsageFromEvent(info: unknown): PlanUsage | undefined {
       : { utilization: x.utilization, ...(x.resetsAt && { resetsAt: x.resetsAt }) };
   const fiveHour = win(w?.five_hour) ?? (i?.rateLimitType === 'five_hour' ? win(i) : undefined);
   const week = win(w?.seven_day) ?? (i?.rateLimitType === 'seven_day' ? win(i) : undefined);
-  if (!fiveHour && !week) return undefined;
+  const refused =
+    i?.status === 'rejected' && typeof i.resetsAt === 'number'
+      ? { ...(i.rateLimitType && { type: i.rateLimitType }), resetsAt: i.resetsAt }
+      : undefined;
+  if (!fiveHour && !week && !refused) return undefined;
   return {
     ...(fiveHour && { fiveHour }),
     ...(week && { week }),
     ...(i.status && { status: i.status }),
+    ...(refused && { refused }),
     at: new Date().toISOString(),
   };
+}
+
+/** Used up: the plan's own report rounds, so a window at 98% has stopped work before. */
+const FULL = 0.98;
+/** The weekly window is the longest; a reset further off than that is a bad report. */
+const LONGEST = 8 * 86_400_000;
+
+/**
+ * When a plan limit that stopped a build lifts (B6), in epoch milliseconds: the reset of the
+ * window that's used up, or the later one when both are. Undefined when the last report shows
+ * neither used up (and the plan didn't refuse), or its reset is past or more than a week off.
+ */
+export function limitResetAt(u: PlanUsage | undefined, now = Date.now()): number | undefined {
+  if (!u) return undefined;
+  // The plan said which limit refused, and when it resets: that's the one to wait for.
+  const r = u.refused?.resetsAt ? u.refused.resetsAt * 1000 : 0;
+  if (r > now && r - now <= LONGEST) return r;
+  const windows = [u.fiveHour, u.week].flatMap((w) =>
+    w?.resetsAt && w.resetsAt * 1000 > now && w.resetsAt * 1000 - now <= LONGEST
+      ? [{ utilization: w.utilization, at: w.resetsAt * 1000 }]
+      : [],
+  );
+  const full = windows.filter((w) => w.utilization >= FULL);
+  if (full.length) return Math.max(...full.map((w) => w.at));
+  // Refused with neither window reported full: the fullest one is what stopped it.
+  if (u.status === 'rejected' && windows.length)
+    return windows.reduce((a, b) => (b.utilization > a.utilization ? b : a)).at;
+  return undefined;
 }
 
 export function savePlanUsage(u: PlanUsage): void {
