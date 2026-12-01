@@ -9,6 +9,8 @@
  *   npm run app:build && npx tsx scripts/ui-shots.ts [out-dir]
  *   UISHOTS_ONLY=meeting-point npx tsx scripts/ui-shots.ts   (only the steps whose name has it;
  *   a,b for either)
+ *   UISHOTS_NOW=2026-12-01T17:40 …   (the page's clock stopped at that local time: the calendar
+ *   at a given time of day, e.g. its now label late in the day, B16)
  */
 import {
   createReadStream,
@@ -4833,6 +4835,7 @@ for (const size of SIZES.filter(
         },
       }),
     });
+    if (process.env.UISHOTS_NOW) await page.clock.setFixedTime(new Date(process.env.UISHOTS_NOW));
     page.on('pageerror', (e) => problems.push(`${step.name}@${size.tag}: ${e.message}`));
     page.on('console', (m) => {
       if (m.type() === 'error') problems.push(`${step.name}@${size.tag}: console: ${m.text()}`);

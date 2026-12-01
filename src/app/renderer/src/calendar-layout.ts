@@ -97,6 +97,9 @@ export function layoutOverlaps<T extends Span>(items: T[], minMs = 0): (T & Plac
 
 const minuteOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
+/** How far from the bottom edge the now line must sit for its time label to show whole. */
+const NOW_EDGE_MIN = 30;
+
 /**
  * The minute of the day the week opens at, so the useful part is in view instead of empty early
  * hours. In the current week: the next meeting and now together when both fit in the
@@ -118,7 +121,8 @@ export function openingMinute(
     .filter((d) => d.getTime() >= from && d.getTime() < to)
     .sort((x, y) => x.getTime() - y.getTime());
   if (now >= from && now < to) {
-    const byNow = Math.max(0, minuteOfDay(new Date(now)) - 60);
+    const nowMin = minuteOfDay(new Date(now));
+    const byNow = Math.max(0, nowMin - 60);
     const next = meetings.find((d) => d.getTime() >= now);
     if (!next) return byNow;
     const before = Math.max(0, minuteOfDay(next) - 30);
@@ -132,7 +136,14 @@ export function openingMinute(
       const m = minuteOfDay(d);
       return d.getTime() >= from && d.getTime() < to && m >= byNow && m < byNow + visibleMinutes;
     });
-    return nearNow ? byNow : before;
+    if (nearNow) return byNow;
+    // Now lands at the bottom edge of that view, where its time label is cut in half (B16, 5 PM
+    // with the next meeting tomorrow morning): open a little lower so it shows whole, as long as
+    // the meeting's start stays on screen.
+    const bottom = before + visibleMinutes;
+    if (nowMin > bottom - NOW_EDGE_MIN && nowMin < bottom + NOW_EDGE_MIN)
+      return Math.min(nowMin + NOW_EDGE_MIN - visibleMinutes, minuteOfDay(next));
+    return before;
   }
   if (!meetings.length) return 8 * 60;
   return Math.max(0, Math.min(...meetings.map(minuteOfDay)) - 30);

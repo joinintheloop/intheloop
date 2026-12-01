@@ -156,6 +156,25 @@ describe('openingMinute', () => {
     expect(openingMinute(monday, busy, now, 5 * 60)).toBe(16 * 60);
   });
 
+  it('keeps the now label whole when now lands at the bottom of the view (B16)', () => {
+    // Home at 1440×900 shows about 8 hours. 5:40 PM, next meeting tomorrow at 10: the view
+    // opens on the meeting (9:30 to 5:30), which put 5:40 just under the edge, its label cut.
+    const events = [{ start: at(4, 10, 0), kind: 'meeting' }];
+    const late = new Date(2026, 9, 29, 17, 40).getTime();
+    const top = openingMinute(monday, events, late, 8 * 60);
+    // Lower by as much as it can go with the meeting's start still on screen: 10:00 to 6 PM.
+    expect(top).toBe(10 * 60);
+    // With a little more room, now sits half an hour above the bottom edge.
+    expect(openingMinute(monday, events, late, 8.5 * 60)).toBe(17 * 60 + 40 + 30 - 8.5 * 60);
+    // Well inside the view, or far below it: unchanged.
+    expect(openingMinute(monday, events, new Date(2026, 9, 29, 16, 0).getTime(), 8 * 60)).toBe(
+      9 * 60 + 30,
+    );
+    expect(openingMinute(monday, events, new Date(2026, 9, 29, 21, 0).getTime(), 8 * 60)).toBe(
+      9 * 60 + 30,
+    );
+  });
+
   it('opens just before the earliest meeting in another week, ignoring builds', () => {
     const now = new Date(2026, 10, 10, 9).getTime();
     const events = [
