@@ -26,7 +26,14 @@ export interface Presented {
   goesOn?: boolean;
 }
 
-export type UnsaidWhy = 'repeat' | 'second_ask' | 'after_words' | 'cut_words' | 'after_asking';
+export type UnsaidWhy =
+  | 'repeat'
+  | 'second_ask'
+  | 'after_words'
+  | 'cut_words'
+  | 'after_asking'
+  /** A stage move was refused because the person had moved on: the rest of the reply ends. */
+  | 'moved_on';
 
 const STOP = new Set(
   (
@@ -202,6 +209,7 @@ function isQuiet(tool: string, args: unknown): boolean {
 export class Floor {
   private asked = false;
   private closed = false;
+  private movedOnBy = false;
 
   /** The host finished a message whose said words were `text`. */
   spoke(text: string): void {
@@ -220,14 +228,34 @@ export class Floor {
     this.open();
   }
 
+  /**
+   * A stage move was refused because the person had already moved the meeting on (they clicked
+   * Next, or stopped the reply). The tool's result tells the host to end its reply there, but a
+   * fast model still adds "Sorry, I couldn't show that": nothing more of this response is said,
+   * whatever runs after it, until the response ends.
+   */
+  movedOn(): void {
+    this.movedOnBy = true;
+  }
+
+  get silenced(): boolean {
+    return this.movedOnBy;
+  }
+
   open(): void {
     this.asked = false;
     this.closed = false;
   }
 
+  /** The response ended: the next one starts with the floor open. */
+  end(): void {
+    this.open();
+    this.movedOnBy = false;
+  }
+
   /** What the host writes now isn't said. */
   get theirs(): boolean {
-    return this.closed;
+    return this.closed || this.movedOnBy;
   }
 }
 

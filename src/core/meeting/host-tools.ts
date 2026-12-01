@@ -89,6 +89,8 @@ export interface MeetingState {
     said?: string;
     /** The person cut prepared words off: this reply answers them and doesn't carry on. */
     cut?: CutOff;
+    /** A stage move was refused because the person moved on: the rest of the reply isn't said. */
+    movedOn?: boolean;
   };
   /** The segment whose stage is up, when a segment put it there. */
   stageSegment?: string;
@@ -360,7 +362,10 @@ export async function showOnStage(
   if (item.kind === 'screen' && !ctx.state.screens?.has(item.id)) return NO_SCREEN;
   // The person outranks the host: while they have the floor, it stays as they left it.
   const at = ctx.state.position.move({ kind: 'show', item }, 'host');
-  if (!at) return MOVED_ON;
+  if (!at) {
+    ctx.state.turn.movedOn = true;
+    return MOVED_ON;
+  }
   // The explainer is a detour, not the meeting's opening: it doesn't count as the agenda.
   if (item.kind !== 'explainer') ctx.state.facts.agendaShown = true;
   ctx.trace.emit('stage.show', { item, reason: why });
@@ -501,7 +506,10 @@ export function hostTools(ctx: HostContext) {
         )
           return ok(`Already on stage: ${seg.title}.`);
         const at = state.position.move({ kind: 'show', item: seg.stage, segment: seg.id }, 'host');
-        if (!at) return ok(MOVED_ON);
+        if (!at) {
+          state.turn.movedOn = true;
+          return ok(MOVED_ON);
+        }
         markShown(state, seg.id);
         state.facts.agendaShown = true;
         trace.emit('stage.show', { item: seg.stage, segment: seg.id, reason: args.reason });
@@ -701,6 +709,9 @@ export function hostTools(ctx: HostContext) {
         reason,
       },
       async (args) => {
+        // The person already moved the meeting on in this reply (a refused stage move): the
+        // reply has ended, so no card is asked and nothing said for it.
+        if (state.turn.movedOn) return ok(MOVED_ON);
         // A planned decision on stage, still open, is asked as planned when the host words it
         // again its own way: two cards for one question read as two asks (ADR-049).
         const onStage = state.position.get().item;

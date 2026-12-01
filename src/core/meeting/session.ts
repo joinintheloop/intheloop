@@ -922,7 +922,7 @@ export async function runMeeting(
   const floor = new Floor();
   const whysFor = (sentences: string[]): (UnsaidWhy | undefined)[] =>
     floor.theirs
-      ? sentences.map(() => 'after_asking')
+      ? sentences.map(() => (floor.silenced ? 'moved_on' : 'after_asking'))
       : responseWhys(sentences, state.turn.presented, state.turn.said ?? '', state.turn.cut);
   const ahead = new SentenceStream((sentence) => {
     // After words the app said for the host, only one handing-back question is said, and nothing
@@ -1013,6 +1013,8 @@ export async function runMeeting(
       case 'tool-result':
         markBusy();
         if (e.isError) floor.refused();
+        // A stage move refused because the person moved on (host-tools.ts): the reply ends here.
+        if (state.turn.movedOn) floor.movedOn();
         return;
       case 'response-activity':
         markBusy();
@@ -1040,7 +1042,7 @@ export async function runMeeting(
         return;
       case 'response-end': {
         responding = false;
-        floor.open();
+        floor.end();
         // The next response starts clean. Cleared here, at the end, not as the next one starts:
         // a tool can run before its message reaches us.
         state.turn = {};
@@ -1115,7 +1117,7 @@ export async function runMeeting(
       events.interrupt();
       const alreadySaid = [state.turn.said, ...aheadSentences].filter(Boolean).join(' ').trim();
       responding = false;
-      floor.open();
+      floor.end();
       aheadSentences = [];
       ahead.reset();
       state.turn = {};
