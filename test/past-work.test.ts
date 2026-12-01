@@ -27,6 +27,7 @@ import {
 import { folderPrompt, ideaPrompt, summarizeFolders } from '../src/core/pastwork/suggest.js';
 import { FROM_CLAUDE_AI, keepInAboutMe } from '../src/core/project/brain.js';
 import { isDraftCharter } from '../src/core/project/charter.js';
+import { sharedFolderViews } from '../src/core/project/folders.js';
 import { openProject } from '../src/core/project/scaffold.js';
 import { ISOLATED_PREVIEW, previewPolicy } from '../src/core/starting/preview-policy.js';
 import { tmp } from './helpers.js';
@@ -532,6 +533,10 @@ describe('adding a loop from a suggestion', () => {
       goals: 'A site people order from',
     });
     expect(store.notes()[0]!.text).toContain('read only, never change or move it');
+    // The folder it came from is shared with the loop, read only (B21), and listed as from here.
+    expect(sharedFolderViews(store.dir, f.paths.home)).toMatchObject([
+      { name: 'crumb-and-co', via: 'past-work', missing: false },
+    ]);
     const pins = readItems(name, f.paths.inloopHome);
     expect(pins).toHaveLength(1);
     expect(pins[0]!.text).toContain('sourdough bakery');

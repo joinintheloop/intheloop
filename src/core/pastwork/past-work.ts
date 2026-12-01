@@ -5,6 +5,7 @@ import type { MoodModel } from '../moodboard/model.js';
 import { addItem } from '../moodboard/store.js';
 import { keepInAboutMe, readAboutMe, SHARED_MEMORY, sharedMemoryList } from '../project/brain.js';
 import { CHARTER_FIELDS, CHARTER_PARTS, pastWorkNote } from '../project/charter.js';
+import { shareFolder } from '../project/folders.js';
 import { listLoops } from '../project/loops.js';
 import { ROLE_INFO } from '../project/role-info.js';
 import { createProject, openProject } from '../project/scaffold.js';
@@ -278,7 +279,9 @@ export class PastWork {
    * Makes a loop from a suggestion the person clicked Add on: its charter drafted from the
    * summary (marked as from past work until they save it themselves), the role it suggested,
    * a note saying where it came from, and, if they asked, the folder's notes on its moodboard.
-   * The original folder is only named, never written.
+   * The folder it came from is shared with the loop (read only, ADR-110), so its Claude can
+   * read the work it starts from; it's listed under Your folders, where it can be stopped. The
+   * original folder is never written.
    */
   async add(id: unknown, opts: { pinNotes?: unknown } = {}): Promise<string> {
     const s = typeof id === 'string' ? this.suggestions.get(id) : undefined;
@@ -319,6 +322,16 @@ export class PastWork {
         : `Suggested by Claude from what it knew about them${s.why ? `: ${s.why}` : ''}. The charter is a draft, so check it with them.`,
       source: 'past work',
     });
+    // B21: it was named in the loop's notes but not shared, so Claude couldn't read it. A folder
+    // that can't be shared (moved since the read, or refused) leaves the loop as it is: it can
+    // still be added from Your folders.
+    if (s.folder)
+      try {
+        shareFolder(store.dir, s.folder.path, 'past-work', {
+          home: this.paths.home,
+          inloopHome: this.home,
+        });
+      } catch {}
     const read = s.folder && this.reads.get(s.folder.id);
     if (opts.pinNotes === true && read) {
       const text = notesExcerpt(read);

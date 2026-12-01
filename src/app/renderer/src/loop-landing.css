@@ -590,6 +590,8 @@ button.landing-pins:focus-visible {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* Its buttons (Find it…, Stop sharing) sit together at the end. */
+  margin-right: auto;
 }
 .landing-folder-list li > span > small {
   overflow: hidden;

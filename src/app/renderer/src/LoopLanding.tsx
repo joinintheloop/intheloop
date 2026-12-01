@@ -557,6 +557,26 @@ export function FoldersCard({ project }: { project: string }) {
       setBusy(false);
     }
   };
+  // A shared folder that moved (B21): the picker finds it where it is now, and the old place
+  // stops being shared once the new one is.
+  const find = async (path: string) => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await folders.choose(project, 'picker');
+      if (!r) return;
+      setList(r.folders);
+      if (r.refused) setNote({ text: r.refused, bad: true });
+      else if (r.added) {
+        if (r.added !== path) setList(await folders.remove(project, path));
+        setNote({ text: 'Found. Claude can read it from the next build or meeting.' });
+      }
+    } catch (e) {
+      setNote({ text: cleanError(e), bad: true });
+    } finally {
+      setBusy(false);
+    }
+  };
   const remove = async (path: string) => {
     setNote(null);
     try {
@@ -588,6 +608,17 @@ export function FoldersCard({ project }: { project: string }) {
                   {f.where}
                 </small>
               </span>
+              {f.missing && (
+                <button
+                  type="button"
+                  className="link"
+                  disabled={busy}
+                  aria-label={`Find ${f.name} where it is now`}
+                  onClick={() => find(f.path)}
+                >
+                  Find it…
+                </button>
+              )}
               <button
                 type="button"
                 className="link"
