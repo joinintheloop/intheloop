@@ -46,6 +46,7 @@ import {
 } from '../core/project/roles.js';
 import type { ProjectStore } from '../core/project/store.js';
 import type { VisualView } from '../core/visual/shared.js';
+import type { SayAs } from '../core/voice/say-as.js';
 import type {
   BoardSnapshot,
   CatalogSnapshot,
@@ -551,12 +552,13 @@ export class PhoneParity {
   // ── settings ───────────────────────────────────────────────────────────────────────────
 
   async settings(mac: string): Promise<SettingsSnapshot> {
-    const [me, about, brain, voice, phones] = await Promise.all([
+    const [me, about, brain, voice, phones, says] = await Promise.all([
       this.service.call('me:get', []) as Promise<{ name: string }>,
       this.service.call('brain:get', []) as Promise<string>,
       this.service.call('brain:view', []) as Promise<BrainView>,
       this.service.call('voice:get', []) as Promise<VoiceSettings>,
       (this.service.call('phone:list', []) as Promise<PhoneStatus>).catch(() => undefined),
+      (this.service.call('says:list', []) as Promise<SayAs[]>).catch(() => [] as SayAs[]),
     ]);
     return {
       mac: clip(mac, 80),
@@ -597,6 +599,10 @@ export class PhoneParity {
             blurb: clip(`${h.model}, on your own key. Set up on the Mac.`, 80),
           })),
         ],
+        // ADR-111: the phone's own voice says these words the corrected way too.
+        says: (Array.isArray(says) ? says : [])
+          .slice(0, 200)
+          .map((e) => ({ word: clip(e.word, 60), like: clip(e.like, 80) })),
       },
       // The list only: pairing codes and approvals stay on the Mac.
       phones: (phones?.phones ?? []).slice(0, 20).map(

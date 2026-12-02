@@ -55,6 +55,12 @@
             "name": "Sonnet",
             "blurb": "About 5 s, clearer on decisions. Uses more of your plan."
           }
+        ],
+        "says": [
+          {
+            "word": "Julianne",
+            "like": "Julian"
+          }
         ]
       },
       "phones": [

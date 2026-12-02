@@ -251,6 +251,7 @@ describe('the phone’s new reads and writes, on a scratch home (ADR-067)', () =
     );
     expect(set.mac).toBe('Test Mac');
     expect(set.phones).toEqual([]);
+    expect(set.voice.says).toEqual([]);
     expect(JSON.stringify(set)).not.toContain('inloop://pair');
     const stale = resultOf(await hub.handle(call('brain:set', ['New words.', 'not-the-rev'])));
     expect(stale.ok).toBe(false);
@@ -368,6 +369,28 @@ describe('keeping the phone’s copies fresh (Codex review)', () => {
     const end = Date.now() + 5000;
     while (!ok() && Date.now() < end) await new Promise((r) => setTimeout(r, 20));
   };
+
+  it('carries the words the person corrected, and a new one sends a fresh copy (ADR-111, B22)', async () => {
+    const got: PhoneEnvelope[] = [];
+    const h = new PhoneHub({ service, ledger: new CommandLedger(), mac: 'M', snapshotDelayMs: 10 });
+    h.subscribe((e) => got.push(e));
+    events.splice(0);
+    await service.call('says:set', ['Julianne', 'Julian']);
+    await until(() => events.some((e) => e.type === 'settings-changed'));
+    for (const e of events.splice(0)) h.publish(e as never);
+    await until(() => got.some((e) => e.body.kind === 'snapshot'));
+    const snap = got.find((e) => e.body.kind === 'snapshot')?.body;
+    if (snap?.kind !== 'snapshot' || snap.name !== 'settings') throw new Error('no settings');
+    expect(SettingsSnapshot.parse(snap.data).voice.says).toEqual([
+      { word: 'Julianne', like: 'Julian' },
+    ]);
+    // Removing it is a change too; removing one that isn't there isn't.
+    await service.call('says:remove', ['Julianne']);
+    await service.call('says:remove', ['Nobody']);
+    await until(() => events.some((e) => e.type === 'settings-changed'));
+    expect(events.splice(0).filter((e) => e.type === 'settings-changed')).toHaveLength(1);
+    h.close();
+  });
 
   it('a charter or settings edit made on the Mac sends the phone a fresh copy', async () => {
     const got: PhoneEnvelope[] = [];

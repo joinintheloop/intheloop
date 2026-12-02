@@ -37,6 +37,10 @@ public struct PhoneEvent: Codable, Sendable, Hashable {
         case speaking(Bool)
         /// A background job's latest revision (ADR-095): the meeting's job chip.
         case job(PhoneJob)
+        /// The words the person corrected and how each is said (ADR-111): sent with a meeting's
+        /// first reply on the phone and again ahead of any reply after a change, so this phone's
+        /// own voice says them that way.
+        case says([SayAs])
         case error(String)
         case other(String)
     }
@@ -97,6 +101,12 @@ extension PhoneEvent.Kind {
             guard let job = e["job"].flatMap(PhoneJob.init) else { self = .other(type); return }
             self = .job(job)
         case "error": self = .error(e["message"]?.string ?? "Something went wrong on the Mac.")
+        case "says":
+            guard let list = e["says"]?.array else { self = .other(type); return }
+            self = .says(list.compactMap { v in
+                guard let word = v["word"]?.string, let like = v["like"]?.string else { return nil }
+                return SayAs(word: word, like: like)
+            })
         default: self = .other(type)
         }
     }

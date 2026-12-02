@@ -7,6 +7,7 @@ import { isRole, ROLE_INFO } from '../core/project/role-info.js';
 import { openProject } from '../core/project/scaffold.js';
 import type { ProjectStore } from '../core/project/store.js';
 import { isNaturalVoice } from '../core/voice/kokoro.js';
+import { type SayAs, sayAsReader } from '../core/voice/say-as.js';
 import { CommandLedger, LEDGER_MAX_AGE_MS } from './ledger.js';
 import { PhoneParity, type Route, type Stale } from './parity.js';
 import { MeetingBook, PhoneLogSink } from './phone-log.js';
@@ -763,6 +764,20 @@ export class PhoneHub {
     return this.voice;
   }
 
+  /** The corrections list (ADR-111), read again only when its file changed. */
+  private says: (() => SayAs[]) | undefined;
+  /** What this meeting's phone was last sent, as JSON; cleared when a meeting ends or moves. */
+  private saysSent: string | undefined;
+  /** The list to send the phone now, or undefined when it already has this one. */
+  private saysToSend(): { word: string; like: string }[] | undefined {
+    this.says ??= sayAsReader(inloopHome());
+    const list = this.says().map((e) => ({ word: e.word, like: e.like }));
+    const json = JSON.stringify(list);
+    if (json === this.saysSent) return undefined;
+    this.saysSent = json;
+    return list;
+  }
+
   private get meetingOnPhone(): boolean {
     return this.opts.service.liveMeeting()?.channel === 'phone';
   }
@@ -807,12 +822,21 @@ export class PhoneHub {
     }
     if (!this.subscribers.size) return;
     // Claude's reply starts being made in its voice now, before the phone has even heard it.
-    if (e.type === 'host' && this.meetingOnPhone) this.speaker.prepare(e.text);
+    if (e.type === 'host' && this.meetingOnPhone) {
+      this.speaker.prepare(e.text);
+      // The phone's own voice says corrected words their way too (ADR-111): the list goes
+      // in the same batch, just ahead of the reply, with the meeting's first reply and again
+      // whenever it changed (`say_it_like` mid-meeting), over the Wi-Fi or Connect alike.
+      const says = this.saysToSend();
+      if (says) this.queue({ type: 'says', says } as PhoneEvent);
+    }
     // A bridge line (ADR-088): its sound made now, so the phone's fetch finds it ready.
     if (e.type === 'bridge' && this.meetingOnPhone) this.speaker.prepareLine(e.text);
     // Over, or moved on: nothing made ahead waits in the queue for nobody.
-    if ((e.type === 'meeting-ended' || e.type === 'phone-meeting') && this.voice)
-      this.voice.discard();
+    if (e.type === 'meeting-ended' || e.type === 'phone-meeting') {
+      this.voice?.discard();
+      this.saysSent = undefined;
+    }
     if (HOME_CHANGES.has(e.type)) this.homeChanged();
     // ADR-067: the moodboards list follows any moodboard change (each board says when its pins
     // changed, so a phone, or Connect, reads the boards that did); the phones list is Settings.

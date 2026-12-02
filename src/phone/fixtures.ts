@@ -612,6 +612,7 @@ export const FIXTURES: Record<string, PhoneEnvelope> = {
           voices: [{ id: 'af_heart', name: 'Heart', blurb: 'Warm, American' }],
           host: 'claude-haiku-5-5',
           hosts: HOST_MODELS.map((m) => ({ id: m.id, name: m.name, blurb: m.blurb })),
+          says: [{ word: 'Julianne', like: 'Julian' }],
         },
         phones: [
           {

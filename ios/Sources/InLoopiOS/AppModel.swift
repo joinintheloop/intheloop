@@ -300,6 +300,7 @@ final class AppModel {
         audio.onDelivered = { [weak self] text in self?.lineDelivered(text) }
         audio.onFloor = { [weak self] hearing in self?.floorChanged(hearing) }
         audio.onVoiceSwitched = { [weak self] in self?.dispatch(.noted(MeetingVoice.switchNote)) }
+        audio.sayAs = { [weak self] in self?.state.says ?? self?.state.settings?.value.voice.says ?? [] }
         // Closing the picture-in-picture window from another app is leaving the meeting (ADR-081).
         pip.onClosedAway = { [weak self] in self?.pauseForAway(locked: false) }
         // ADR-081: the App Intent finds this model; the share sheet rings it.

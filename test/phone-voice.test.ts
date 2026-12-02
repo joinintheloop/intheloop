@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { UiEvent } from '../src/app/shared/ipc.js';
+import { type SayAs, setSayAs } from '../src/core/voice/say-as.js';
 import { PhoneBridge } from '../src/phone/bridge.js';
 import { CAPABILITIES, PhoneHub, type PhoneService } from '../src/phone/hub.js';
 import { CommandLedger } from '../src/phone/ledger.js';
@@ -17,7 +18,13 @@ import { tmp } from './helpers.js';
 
 /** A voice whose "model" makes a few samples per character, and remembers what it was asked. */
 function fakeVoice(
-  opts: { voice?: 'af_heart' | undefined; loaded?: boolean; fail?: boolean; warms?: boolean } = {},
+  opts: {
+    voice?: 'af_heart' | undefined;
+    loaded?: boolean;
+    fail?: boolean;
+    warms?: boolean;
+    sayAs?: () => SayAs[];
+  } = {},
 ) {
   const asked: string[] = [];
   const voices: string[] = [];
@@ -28,6 +35,7 @@ function fakeVoice(
     warm: async () => {
       if (opts.warms) loaded = true;
     },
+    ...(opts.sayAs && { sayAs: opts.sayAs }),
     make: (text, v) => {
       if (!loaded) return undefined;
       asked.push(text);
@@ -66,6 +74,18 @@ describe("Claude's voice for a meeting on the phone (ADR-070)", () => {
     expect(wav?.toString('ascii', 0, 4)).toBe('RIFF');
     expect(wav?.readUInt32LE(24)).toBe(24000);
     // Asked again (the phone fetching what was prepared): not made twice.
+    expect(asked).toHaveLength(2);
+  });
+
+  it('says a corrected word the corrected way, and a new correction is never played stale (ADR-111)', async () => {
+    let list: SayAs[] = [];
+    const { voice, asked } = fakeVoice({ sayAs: () => list });
+    await voice.sentence('Julianne is here.');
+    list = [{ word: 'Julianne', like: 'Julian', at: '2026-12-02T00:00:00Z' }];
+    // The phone asks by the sentence as written; the voice is handed it corrected.
+    await voice.sentence('Julianne is here.');
+    expect(asked).toEqual(['Julianne is here.', 'Julian is here.']);
+    await voice.sentence('Julianne is here.');
     expect(asked).toHaveLength(2);
   });
 
@@ -142,6 +162,56 @@ describe("Claude's voice for a meeting on the phone (ADR-070)", () => {
     expect(onMac.asked).toEqual([]);
     expect(macHub.speech('Hi.')).toBeUndefined();
     macHub.close();
+  });
+
+  it('sends the phone the corrections with the first reply, and again only when they change (B22)', async () => {
+    const saved = process.env.INLOOP_HOME;
+    const home = tmp();
+    process.env.INLOOP_HOME = home;
+    try {
+      setSayAs(home, 'Kroger', 'KROH-ger');
+      const got: { type: string; says?: unknown; text?: string }[] = [];
+      const hub = new PhoneHub({
+        service: service('phone'),
+        voice: fakeVoice().voice,
+        coalesceMs: 5,
+      });
+      hub.subscribe((env) => {
+        if (env.body.kind === 'events') got.push(...(env.body.events as typeof got));
+      });
+      const host = (text: string) => hub.publish({ type: 'host', text } as UiEvent);
+      host('Hi.');
+      host('Who is coming?');
+      setSayAs(home, 'Julianne', 'Julian');
+      host('Julianne is.');
+      hub.flush();
+      // Ahead of the reply it's for, in the same batch.
+      expect(got.map((e) => e.type)).toEqual(['says', 'host', 'host', 'says', 'host']);
+      expect(got[0]?.says).toEqual([{ word: 'Kroger', like: 'KROH-ger' }]);
+      expect(got[3]?.says).toEqual([
+        { word: 'Kroger', like: 'KROH-ger' },
+        { word: 'Julianne', like: 'Julian' },
+      ]);
+      // The next meeting's first reply carries it again (a phone may have missed the last).
+      got.length = 0;
+      hub.publish({ type: 'meeting-ended' } as UiEvent);
+      host('Hello again.');
+      hub.flush();
+      expect(got.map((e) => e.type)).toEqual(['meeting-ended', 'says', 'host']);
+      hub.close();
+    } finally {
+      if (saved === undefined) delete process.env.INLOOP_HOME;
+      else process.env.INLOOP_HOME = saved;
+    }
+  });
+
+  it('keeps a corrected sentence within the length the voice is kept to', async () => {
+    const long = 'Kroger '.repeat(80).trim();
+    const { voice, asked } = fakeVoice({
+      sayAs: () => [{ word: 'Kroger', like: 'KROH-ger and KROH-ger again', at: '' }],
+    });
+    await voice.sentence(long);
+    expect(asked).toEqual([long]);
   });
 
   describe("the phone's Voice lab (ADR-073)", () => {

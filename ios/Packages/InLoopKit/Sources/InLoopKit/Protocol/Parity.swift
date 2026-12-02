@@ -521,6 +521,9 @@ public struct SettingsSnapshot: Codable, Sendable, Hashable {
         /// which can't take `host` in `voice:set`, so the phone offers the choice only with them.
         public var host: String?
         public var hosts: [Option]?
+        /// ADR-111: words the person corrected and how each is said; this phone's own voice
+        /// swaps them in (`SaidRight`). Absent from an older Mac.
+        public var says: [SayAs]?
 
         public struct Option: Codable, Sendable, Hashable, Identifiable {
             public var id: String

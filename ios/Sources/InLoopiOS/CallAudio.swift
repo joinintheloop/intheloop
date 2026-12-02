@@ -56,6 +56,10 @@ final class CallAudio: NSObject {
     /// One sentence in the Mac's voice, as a WAV, or nil when the Mac can't (ADR-070). Set while
     /// the Mac is on this Wi-Fi and its hello says `phone-voice`.
     @ObservationIgnored var macVoice: (@Sendable (String) async -> Data?)?
+    /// The words the person corrected (ADR-111), from the meeting's events or else Settings: this
+    /// phone's own voice says them that way too. The Mac's voice already has them; captions
+    /// never change.
+    @ObservationIgnored var sayAs: () -> [SayAs] = { [] }
     /// Sentences asked of the Mac, by their words: fetched ahead, while the one before plays.
     @ObservationIgnored private var fetched: [String: Task<Data?, Never>] = [:]
     /// The sentence playing from the Mac's voice now, and what `finished` knows it by.
@@ -970,6 +974,9 @@ final class CallAudio: NSObject {
     // MARK: Speaking
 
     private func speak(_ sentence: String) {
+        // The echo guard hears the corrected words as the voice says them (ADR-111).
+        let list = sayAs()
+        if voice.sayAs != list { voice.sayAs = list }
         let u = AVSpeechUtterance(string: sentence)
         current = u
         if simulated {
@@ -1088,8 +1095,12 @@ final class CallAudio: NSObject {
         }
     }
 
-    /// The phone's own voice.
-    private func speakHere(_ u: AVSpeechUtterance) {
+    /// The phone's own voice, with corrected words said the person's way (ADR-111). A swap
+    /// makes a new utterance, which becomes the one the synthesizer's callbacks are matched to.
+    private func speakHere(_ asked: AVSpeechUtterance) {
+        let said = SaidRight.apply(asked.speechString, sayAs())
+        let u = said == asked.speechString ? asked : AVSpeechUtterance(string: said)
+        if u !== asked, asked === current { current = u }
         u.voice = Self.chosenVoice() ?? voiceChoice ?? Self.bestVoice
         u.rate = Self.speechRate
         u.postUtteranceDelay = 0.12

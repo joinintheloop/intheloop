@@ -9,6 +9,7 @@ import {
   warmKokoro,
   wavFromFloat,
 } from '../core/voice/kokoro.js';
+import { applySayAs, type SayAs, sayAsReader } from '../core/voice/say-as.js';
 import type { VoiceRating } from './protocol.js';
 
 /**
@@ -41,6 +42,11 @@ export interface PhoneVoiceOptions {
    * on a Mac that hasn't spoken yet). Resolves when it's loaded or gave up.
    */
   warm?: () => Promise<void>;
+  /**
+   * The words the person corrected (ADR-111): each sentence is made with them said their way.
+   * The phone asks by the sentence as written, so what it shows never changes.
+   */
+  sayAs?: () => SayAs[];
 }
 
 /** A sentence longer than this isn't one: the phone splits replies before it asks. */
@@ -145,10 +151,11 @@ export class PhoneVoice {
   async sample(text: string, voice: NaturalVoiceId): Promise<Buffer | undefined> {
     const key = speechKey(text);
     if (!key || key.length > MAX_SPEECH_TEXT) return undefined;
-    let making = this.opts.make(key, voice);
+    const said = this.said(key);
+    let making = this.opts.make(said, voice);
     if (!making && this.opts.warm) {
       await this.opts.warm();
-      making = this.opts.make(key, voice);
+      making = this.opts.make(said, voice);
     }
     const made = making && (await making.promise);
     return made ? wavFromFloat(made.audio, made.sampling_rate) : undefined;
@@ -163,13 +170,15 @@ export class PhoneVoice {
     if (!key || key.length > MAX_SPEECH_TEXT) return undefined;
     const voice = this.opts.voice();
     if (!voice) return undefined;
-    const id = `${voice}\n${key}`;
+    // Kept by what the voice is handed, so a word corrected since is never played the old way.
+    const said = this.said(key);
+    const id = `${voice}\n${said}`;
     const kept = this.made.get(id);
     if (kept && this.now() - kept.at < KEEP_MS) {
       kept.asked ||= asked;
       return kept.wav;
     }
-    const making = this.opts.make(key, voice);
+    const making = this.opts.make(said, voice);
     if (!making) return undefined;
     const wav = making.promise.then((m) =>
       m ? wavFromFloat(m.audio, m.sampling_rate) : undefined,
@@ -181,6 +190,13 @@ export class PhoneVoice {
     this.made.set(id, { at: this.now(), wav, cancel: making.cancel, asked, ...(line && { line }) });
     this.trim();
     return wav;
+  }
+
+  /** The sentence as the voice should read it: corrected words swapped (ADR-111). */
+  private said(key: string): string {
+    const said = this.opts.sayAs ? applySayAs(key, this.opts.sayAs()) : key;
+    // Respellings can be longer than the words: never past the limit the voice is kept to.
+    return said.length > MAX_SPEECH_TEXT ? key : said;
   }
 
   private trim(): void {
@@ -206,6 +222,7 @@ export function macPhoneVoice(): PhoneVoice {
       }
     },
     make: (text, voice) => naturalSpeech(text, voice),
+    sayAs: sayAsReader(inloopHome()),
     // A first load on a Mac whose model is already downloaded takes a few seconds; a download
     // takes longer than anyone waits on a phone, so the lab gives up after this and says so.
     warm: () =>

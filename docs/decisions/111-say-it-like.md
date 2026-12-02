@@ -29,4 +29,5 @@ The same day the app had gained a names dictionary and a hand-fixed list (`SAID_
 ## Consequences
 - **Data model (ADDITIVE).** `<home>/pronunciations.json`: `[{ word, like, at }]`, at most 200. The trace gains `voice.corrected` (no words). `InLoopApi.says` is optional.
 - Speech made ahead for a line is keyed by the text the voice was handed, so a new correction never plays stale audio.
-- **Not done:** the iPhone says Claude's lines itself and doesn't apply the list yet (BACKLOG). A respelling the voice still reads oddly needs another try; Hear it is there for that.
+- **Since (B22, 2026-12-02):** a meeting on the iPhone applies the list too. The Mac's voice made for the phone swaps the words in before making each sentence (kept by the swapped text, so a new correction is never played stale), and the phone's own voice swaps them in (`SaidRight` in InLoopKit, the same cases as `say-as.test.ts`). The list goes to the phone as a `says` meeting event ahead of the first reply and of any reply after a change, not only in the Settings snapshot: the phone fetches Settings only when a You screen opens, and over Connect it isn't re-read mid-meeting (Codex and Claude review). The phone's own voice doesn't use the CMU names layer; Apple's voices bring their own names.
+- A respelling the voice still reads oddly needs another try; Hear it is there for that.

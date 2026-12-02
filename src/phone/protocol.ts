@@ -615,6 +615,14 @@ export const SettingsSnapshot = z.object({
       .array(z.object({ id: z.string().max(40), name: text(40), blurb: text(80) }))
       .max(6)
       .optional(),
+    /**
+     * ADR-111: words the person corrected, and how each is said. The phone's own voice swaps
+     * them in as the Mac's does; what's shown keeps the word as written. Absent from an older Mac.
+     */
+    says: z
+      .array(z.object({ word: text(60), like: text(80) }))
+      .max(200)
+      .optional(),
   }),
   phones: z.array(PhoneListed).max(20),
   connect: z.object({ on: z.boolean(), running: z.boolean(), lastSync: iso.optional() }),

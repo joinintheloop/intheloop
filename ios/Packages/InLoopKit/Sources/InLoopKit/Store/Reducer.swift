@@ -247,6 +247,10 @@ private func apply(event: PhoneEvent, at: Date, to state: inout AppState) -> [Ef
             state.meeting = m
         }
         return status == "done" || status == "failed" ? [.refreshHome] : []
+    case let .says(list):
+        // Not about one meeting: kept for the next too, until the Mac sends a newer list.
+        state.says = list
+        return []
     case .other, .error:
         if case let .error(message) = event.kind { state.meeting?.problem = message }
         // ADR-074: the Mac's last word before it sleeps or In the Loop quits.

@@ -81,6 +81,8 @@ struct ParityTests {
         #expect(x.phones.first?.renamed == true)
         #expect(x.phones.first?.nickname == "Jack’s iPhone")
         #expect(x.voice.voices.first?.id == "af_heart")
+        // ADR-111: the words the person corrected, for this phone's own voice.
+        #expect(x.voice.says == [SayAs(word: "Julianne", like: "Julian")])
         #expect(x.connect.on)
     }
 

@@ -19,6 +19,9 @@ public struct AppState: Sendable, Equatable {
     public var boards: [String: Stamped<BoardSnapshot>] = [:]
     public var catalog: Stamped<CatalogSnapshot>?
     public var settings: Stamped<SettingsSnapshot>?
+    /// The words the person corrected (ADR-111), as the meeting's events last sent them. Newer
+    /// than Settings' copy during a meeting: a correction made in it arrives here first.
+    public var says: [SayAs]?
     /// This phone as the Mac knows it (`phone:hello`'s answer): its name there.
     public var welcome: PhoneWelcome?
     public var meeting: LiveMeeting?

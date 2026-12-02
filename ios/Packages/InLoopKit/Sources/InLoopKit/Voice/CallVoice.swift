@@ -60,6 +60,9 @@ public struct CallVoice: Sendable, Equatable {
     /// Said aloud lately, to tell Claude's own voice coming back through the mic from yours.
     /// Only while Claude speaks and a moment after (`echoSettled` clears it).
     public var recent: [String] = []
+    /// The words the person corrected (ADR-111): Claude's voice says "KROH-ger" where the
+    /// sentence reads "Kroger", so its echo is told apart by both forms.
+    public var sayAs: [SayAs] = []
     /// The utterance the recognizer is on began as Claude's voice coming back (heard while
     /// Claude spoke, or just after): `recent` is kept until it has finished, however long the
     /// recognizer takes, so its final words are still told apart from yours (the owner, Nov 1:
@@ -438,7 +441,7 @@ private func step(_ v: inout CallVoice, _ event: VoiceEvent) -> [VoiceEffect] {
         var effects: [VoiceEffect] = []
         // Claude's own voice, heard back through the speaker, isn't a line from the person. A
         // held mic is deliberate: it's always theirs.
-        if !t.isEmpty, held || !isEcho(t, of: v.recent + [v.saying].compactMap { $0 } + v.queue) {
+        if !t.isEmpty, held || !isEcho(t, of: v.recent + saidForms(v, v.saying) + v.queue) {
             effects += bargeIn(&v)
             effects.append(.send(t))
             caption(&v, CallCaption(who: .you, text: t))
@@ -756,8 +759,15 @@ private func caption(_ v: inout CallVoice, _ c: CallCaption) {
 }
 
 private func remember(_ v: inout CallVoice, _ sentence: String) {
-    v.recent.append(sentence)
+    v.recent += saidForms(v, sentence)
     if v.recent.count > 8 { v.recent.removeFirst(v.recent.count - 8) }
+}
+
+/// A sentence as written and, when a corrected word changes it, as the voice says it.
+private func saidForms(_ v: CallVoice, _ sentence: String?) -> [String] {
+    guard let sentence else { return [] }
+    let said = SaidRight.apply(sentence, v.sayAs)
+    return said == sentence ? [sentence] : [sentence, said]
 }
 
 /// Words, not a cough: at least two of them, and not Claude's own voice coming back.
@@ -765,7 +775,7 @@ func isRealSpeech(_ text: String, over v: CallVoice) -> Bool {
     let words = wordsOf(text)
     guard words.count >= 2 else { return false }
     if v.heldUtterance { return true }
-    return !isEcho(text, of: v.recent + [v.saying].compactMap { $0 })
+    return !isEcho(text, of: v.recent + saidForms(v, v.saying))
 }
 
 /// Most of what was heard is in what Claude just said: the speaker leaking into the mic. Echo

@@ -1024,10 +1024,13 @@ export class InLoopService {
       case 'says:set': {
         const v = setSayAs(inloopHome(), a, b);
         if (!v.ok) throw new Error(v.reason);
+        // The phone's own voice reads the list from its Settings snapshot (B22).
+        queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
         return readSayAs(inloopHome());
       }
       case 'says:remove':
-        removeSayAs(inloopHome(), a);
+        if (removeSayAs(inloopHome(), a))
+          queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
         return readSayAs(inloopHome());
       case 'says:hear': {
         // The word said as typed (`like`), or as saved; never over a meeting.
