@@ -23,7 +23,7 @@
       "repo": "jackinthesandbox/inloop-event-finder",
       "bundled": {
         "dir": "examples/starting-points/event-finder",
-        "contentHash": "0217149b8ee2cdeac614e9daa75d556134d57bde3e3888ad6dd952f4ddfd8a84"
+        "contentHash": "6424889b7966d4059c6d4e88b942c5dc4279a9eb46219ca10c9ed4247ecd0b6d"
       },
       "card": {
         "name": "Weekend event finder",
@@ -33,7 +33,7 @@
       },
       "reviewed": {
         "by": "In the Loop",
-        "date": "2026-10-31"
+        "date": "2026-12-03"
       }
     }
   ]

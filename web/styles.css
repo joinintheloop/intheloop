@@ -1532,6 +1532,9 @@ blockquote {
 .foot {
   background: var(--night);
   color: var(--night-ink-2);
+  /* On a page shorter than the window (done, 404) the footer's colour carries on to the bottom
+     edge, so it doesn't end in a strip of page colour. Paint only: it adds no scrolling. */
+  box-shadow: 0 100vh 0 100vh var(--night);
 }
 .foot-in {
   max-width: calc(var(--max) + 2 * var(--pad));
