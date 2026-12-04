@@ -34,7 +34,9 @@ const test = readFileSync(join(root, '../test/light-channel.test.ts'), 'utf8');
 mkdirSync(join(target, 'test'), { recursive: true });
 writeFileSync(
   join(target, 'test/channel.test.ts'),
-  test.replaceAll('light/server/channel.mjs', 'server/channel.mjs'),
+  test
+    .replaceAll('light/server/channel.mjs', 'server/channel.mjs')
+    .replaceAll('light/bin/hook.mjs', 'bin/hook.mjs'),
 );
 writeFileSync(join(target, '.gitignore'), 'node_modules/\ndist/\n.DS_Store\n');
 console.log(`Wrote the standalone repository to ${target}`);

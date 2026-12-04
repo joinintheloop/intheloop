@@ -57,6 +57,10 @@ Chrome                                   your computer
 - **`bin/loop`** starts `claude` with the channel server registered for that one run
   (`--mcp-config` and `--dangerously-load-development-channels server:loop`). Nothing is written
   into the project, and Claude sessions started without `loop` never start the server.
+- **Busy or idle.** For the same run, `--settings` adds three hooks (prompt submitted, turn
+  stopped, idle) that run `bin/hook.mjs`. It tells the session's server which event happened, and
+  nothing else, so the panel shows when Claude is working, also on work you started in the
+  terminal. Your own settings and hooks are left as they are.
 - **`server/channel.mjs`** is a Claude Code [channel](https://code.claude.com/docs/en/channels):
   an MCP server that can push a message into a running session. It takes the first free port
   from 47100 to 47119, so each terminal has its own. No dependencies.
@@ -96,7 +100,7 @@ page.
   the channel notice. It is wrong: the channel is on, as the line above it says.
 - A session has to be started with `loop`; a terminal that's already running can't be joined
   (quit it and run `loop --continue`).
-- Feedback sent while Claude is working waits for the end of that turn.
+- Feedback sent while Claude is working waits for the end of that turn. The panel says so.
 - The picker can't run on `chrome://` pages or the Chrome Web Store.
 - No Windows yet (the command is a shell script).
 

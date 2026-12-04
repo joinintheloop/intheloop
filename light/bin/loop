@@ -19,11 +19,14 @@ case "$1" in
 esac
 
 # The channel is registered for this run only, through --mcp-config: nothing is written into the
-# project, and Claude sessions started without `loop` never start the server.
+# project, and Claude sessions started without `loop` never start the server. --settings adds a
+# few hooks for this run (it changes none of your own settings): they tell the panel when Claude
+# starts and stops working, including on prompts typed here. LOOP_RUN ties them to this session's
+# server. `loop.mjs files` writes both files.
 dir="${LOOP_STATE_DIR:-$HOME/.intheloop}"
-mkdir -p "$dir"
-printf '{"mcpServers":{"loop":{"command":"%s","args":["%s"]}}}\n' \
-  "$(command -v node)" "$(cd "$here/../server" && pwd)/channel.mjs" >"$dir/mcp.json"
+node "$here/loop.mjs" files "$dir" || exit 1
+LOOP_RUN="$$-$(date +%s)"
+export LOOP_RUN
 
-exec "${LOOP_CLAUDE:-claude}" --mcp-config "$dir/mcp.json" \
+exec "${LOOP_CLAUDE:-claude}" --mcp-config "$dir/mcp.json" --settings "$dir/settings.json" \
   --dangerously-load-development-channels server:loop "$@"

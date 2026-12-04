@@ -174,6 +174,9 @@ export function start({
     ...(process.env.LOOP_EXTENSION_IDS || '').split(','),
   ].filter(Boolean),
   log = (line) => process.stderr.write(`loop: ${line}\n`),
+  // Set by `loop` for Claude Code and so for this server and the session's hooks (bin/hook.mjs),
+  // which find this server by it.
+  run = process.env.LOOP_RUN || '',
 } = {}) {
   const allowedOrigins = new Set(extensionIds.map((id) => `chrome-extension://${id.trim()}`));
   const clients = new Set();
@@ -184,10 +187,25 @@ export function start({
   let stateFile = null;
   let shotDir = null;
   let closed = false;
+  // Whether Claude is working, from the session's hooks (bin/hook.mjs) and from feedback this
+  // server delivers. `by` is what started the work: the panel's feedback or the terminal.
+  // `queued` is feedback that arrived mid-turn, which Claude Code reads when that turn ends.
+  // `known` turns true with the first hook: until then (a session whose hooks didn't load) the
+  // panel goes by its own last send rather than a state that might never be reset.
+  let work = { busy: false, by: null, queued: false, known: false, since: Date.now() };
 
   // --- MCP over stdio -------------------------------------------------------------------------
   const send = (message) => output.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
   const notify = (method, params) => send({ method, params });
+
+  // Sent live and on connect, but not kept in the thread's backlog: only the latest counts.
+  const stateEvent = () => ({ id: 0, type: 'state', at: Date.now(), ...work });
+  const setWork = (next) => {
+    work = { ...work, ...next };
+    if (next.busy !== undefined) work.since = Date.now();
+    const line = `data: ${JSON.stringify(stateEvent())}\n\n`;
+    for (const res of clients) res.write(line);
+  };
 
   const emit = (type, data) => {
     const event = { id: ++seq, type, at: Date.now(), ...data };
@@ -344,6 +362,7 @@ export function start({
       for (const event of backlog) {
         if (event.id > after) res.write(`id: ${event.id}\ndata: ${JSON.stringify(event)}\n\n`);
       }
+      res.write(`data: ${JSON.stringify(stateEvent())}\n\n`);
       res.write(': connected\n\n');
       clients.add(res);
       req.on('close', () => clients.delete(res));
@@ -378,6 +397,9 @@ export function start({
         content: formatFeedback({ ...feedback, items }, shots, cwd),
         meta: { kind: 'feedback', n: String(n), pins: String(items.length) },
       });
+      // A channel event starts a turn when Claude is idle; mid-turn, it waits for the end of it.
+      if (work.busy) setWork({ queued: true });
+      else setWork({ busy: true, by: 'panel', queued: false });
       emit('feedback', {
         n,
         note: clip(feedback.note, 4000),
@@ -391,6 +413,26 @@ export function start({
         })),
       });
       return json(200, { ok: true, n });
+    }
+
+    if (req.method === 'POST' && path === '/state') {
+      let body;
+      try {
+        body = await readBody(req);
+      } catch {
+        return json(400, { error: 'bad request' });
+      }
+      if (body.state === 'busy') {
+        // The panel's own feedback arriving as a prompt is still the panel's work.
+        const by = body.fromPanel || (work.busy && work.by === 'panel') ? 'panel' : 'terminal';
+        setWork({ busy: true, by, queued: false, known: true });
+      } else if (work.queued) {
+        // The turn ended with feedback waiting: Claude Code reads it next.
+        setWork({ busy: true, by: 'panel', queued: false, known: true });
+      } else {
+        setWork({ busy: false, by: null, queued: false, known: true });
+      }
+      return json(200, { ok: true });
     }
 
     if (req.method === 'POST' && path === '/permission') {
@@ -454,7 +496,7 @@ export function start({
     try {
       mkdirSync(stateDir, { recursive: true, mode: 0o700 });
       stateFile = join(stateDir, `${port}.json`);
-      writeFileSync(stateFile, JSON.stringify({ port, cwd, pid: process.pid }));
+      writeFileSync(stateFile, JSON.stringify({ port, cwd, pid: process.pid, run }));
     } catch (error) {
       log(`could not write ${stateDir}: ${error.message}`);
     }

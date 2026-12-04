@@ -23,6 +23,8 @@ const state = {
   pins: [],
   pinCount: 0,
   pid: null,
+  // Whether Claude is working, as the session last said ({ busy, by, queued, known }).
+  work: null,
   pointing: false,
   tab: null,
   sending: false,
@@ -124,9 +126,16 @@ function disconnect() {
   state.stream = null;
   state.port = null;
   state.events = [];
+  state.work = null;
 }
 
 function onEvent(event) {
+  // Whether Claude is working: only the latest counts, and it isn't part of the thread.
+  if (event.type === 'state') {
+    state.work = event;
+    render();
+    return;
+  }
   if (state.events.some((seen) => seen.id === event.id)) return;
   state.events.push(event);
   if (event.type === 'reply' && event.reload && event.at > state.connectedAt) reloadPage();
@@ -507,9 +516,24 @@ function render() {
   $('point').setAttribute('aria-pressed', String(state.pointing));
   $('point-text').textContent = state.pointing ? 'Click anything' : 'Point';
   $('send').disabled = state.sending || (!$('note').value.trim() && state.pins.length === 0);
+  const status = workStatus();
+  $('status').hidden = !status;
+  if (status) $('status-text').textContent = status;
+}
+
+// What the status line under the thread says, or '' when Claude is idle. The session reports
+// its real state (bin/hook.mjs); a session started by an older `loop` doesn't, and then the
+// panel can only go by its own last send.
+function workStatus() {
+  const work = state.work;
+  if (work?.known) {
+    if (!work.busy) return '';
+    if (work.queued) return 'Claude reads yours when it finishes this';
+    return work.by === 'terminal' ? 'Claude is working in the terminal' : 'Claude is on it';
+  }
   const last = state.events.findLast((e) => e.type === 'feedback' || e.type === 'reply');
   const waiting = last?.type === 'feedback' && Date.now() - last.at < 15 * 60 * 1000;
-  $('status').hidden = !waiting;
+  return waiting ? 'Claude is on it' : '';
 }
 
 function renderMenu() {

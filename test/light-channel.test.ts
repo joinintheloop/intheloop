@@ -51,6 +51,7 @@ beforeAll(async () => {
       LOOP_STATE_DIR: join(work, 'state'),
       LOOP_CWD: '/Users/you/crumb',
       LOOP_PORT_FIRST: '47940',
+      LOOP_RUN: 'run-test',
     },
   });
   createInterface({ input: server.stdout }).on('line', (line) => received.push(JSON.parse(line)));
@@ -211,6 +212,69 @@ describe("In the Loop for Chrome's channel server", () => {
       received.find((m) => m.method === 'notifications/claude/channel/permission'),
     );
     expect(verdict.params).toEqual({ request_id: 'abcde', behavior: 'allow' });
+  });
+
+  it("knows whether Claude is working, from the session's hooks and from feedback", async () => {
+    // What the panel sees: the latest state, sent first on connect.
+    const latest = async () => {
+      const controller = new AbortController();
+      const res = await fetch(`${base}/events`, {
+        headers: { 'x-loop': 'test', 'last-event-id': '100000' },
+        signal: controller.signal,
+      });
+      const reader = res.body!.getReader();
+      let text = '';
+      while (!text.includes(': connected')) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        text += new TextDecoder().decode(value);
+      }
+      controller.abort();
+      return JSON.parse(/data: (\{"id":0,"type":"state".*)/.exec(text)?.[1] ?? 'null');
+    };
+    // Claude Code runs bin/hook.mjs on its hooks; it finds this server by LOOP_RUN.
+    const hook = (state: 'busy' | 'idle', input: Record<string, unknown>) =>
+      new Promise<number>((done) => {
+        const child = spawn(process.execPath, [resolve('light/bin/hook.mjs'), state], {
+          env: { ...process.env, LOOP_RUN: 'run-test', LOOP_STATE_DIR: join(work, 'state') },
+        });
+        child.stdin.end(JSON.stringify(input));
+        child.on('exit', (code) => done(code ?? -1));
+      });
+
+    // The tests above sent two batches of feedback with no turn in between: the second waits.
+    // The first turn's end hands it to Claude; the next one's end leaves Claude idle.
+    expect(await hook('idle', { hook_event_name: 'Stop' })).toBe(0);
+    expect(await latest()).toMatchObject({ known: true, busy: true, by: 'panel' });
+    await hook('idle', { hook_event_name: 'Stop' });
+    expect(await latest()).toMatchObject({ busy: false });
+    // A prompt typed in the terminal.
+    await hook('busy', { hook_event_name: 'UserPromptSubmit', prompt: 'add a footer' });
+    expect(await latest()).toMatchObject({ busy: true, by: 'terminal', queued: false });
+    // Feedback from the panel mid-turn waits for the end of the turn, then Claude reads it.
+    await post('/feedback', { note: 'Make the footer green' });
+    expect(await latest()).toMatchObject({ busy: true, by: 'terminal', queued: true });
+    await hook('idle', { hook_event_name: 'Stop' });
+    expect(await latest()).toMatchObject({ busy: true, by: 'panel', queued: false });
+    // That feedback arriving as a prompt is still the panel's.
+    await hook('busy', {
+      hook_event_name: 'UserPromptSubmit',
+      prompt: '<channel source="loop">Note: Make the footer green</channel>',
+    });
+    expect(await latest()).toMatchObject({ busy: true, by: 'panel' });
+    await hook('idle', { hook_event_name: 'Stop' });
+    expect(await latest()).toMatchObject({ busy: false });
+    // Feedback while idle starts a turn.
+    await post('/feedback', { note: 'One more thing' });
+    expect(await latest()).toMatchObject({ busy: true, by: 'panel', queued: false });
+    await hook('idle', { hook_event_name: 'Notification' });
+    expect(await latest()).toMatchObject({ busy: false });
+    // A hook with no session to tell still exits quietly.
+    const lost = spawn(process.execPath, [resolve('light/bin/hook.mjs'), 'busy'], {
+      env: { ...process.env, LOOP_RUN: 'nobody', LOOP_STATE_DIR: join(work, 'state') },
+    });
+    lost.stdin.end('not json');
+    expect(await new Promise((done) => lost.on('exit', done))).toBe(0);
   });
 
   it('says no to methods it does not have, without falling over', async () => {

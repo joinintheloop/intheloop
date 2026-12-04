@@ -2,7 +2,7 @@
 // In the Loop for Chrome's small commands (help, sessions, send, extension). Starting Claude Code itself is the
 // shell script beside this file, `loop`.
 
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const extension = resolve(here, '../extension');
 const stateDir = process.env.LOOP_STATE_DIR || join(homedir(), '.intheloop');
 const [command, ...rest] = process.argv.slice(2);
+// A path as one shell word, for a hook's command line.
+const quote = (text) => `'${String(text).replace(/'/g, `'\\''`)}'`;
 
 const sessions = () => {
   if (!existsSync(stateDir)) return [];
@@ -30,7 +32,40 @@ const sessions = () => {
   return live;
 };
 
-if (command === 'help' || command === '--help' || command === '-h') {
+if (command === 'files') {
+  // For `loop` (the shell script), before it starts Claude Code: the channel server for
+  // --mcp-config, and the hooks for --settings that report when Claude is working.
+  const dir = rest[0] || stateDir;
+  const node = process.execPath;
+  const hook = (state) => ({
+    hooks: [
+      {
+        type: 'command',
+        command: `${quote(node)} ${quote(join(here, 'hook.mjs'))} ${state}`,
+        timeout: 5,
+      },
+    ],
+  });
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileSync(
+    join(dir, 'mcp.json'),
+    `${JSON.stringify({
+      mcpServers: { loop: { command: node, args: [resolve(here, '../server/channel.mjs')] } },
+    })}\n`,
+  );
+  writeFileSync(
+    join(dir, 'settings.json'),
+    `${JSON.stringify({
+      hooks: {
+        UserPromptSubmit: [hook('busy')],
+        Stop: [hook('idle')],
+        StopFailure: [hook('idle')],
+        // An interrupted turn has no Stop; the idle notice a minute later sets it right.
+        Notification: [{ matcher: 'idle_prompt', ...hook('idle') }],
+      },
+    })}\n`,
+  );
+} else if (command === 'help' || command === '--help' || command === '-h') {
   console.log(`loop: point at your site in Chrome, tell Claude Code.
 
   loop [claude args]     start Claude Code here with In the Loop on (try: loop --continue)

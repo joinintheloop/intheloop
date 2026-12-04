@@ -186,6 +186,7 @@ try {
       LOOP_CWD: '/Users/you/crumb',
       // Its own port range, so a real session on this Mac is never part of the test.
       LOOP_PORT_FIRST: '47900',
+      LOOP_RUN: 'smoke',
     },
   });
   createInterface({ input: channel.stdout }).on('line', (line) => received.push(JSON.parse(line)));
@@ -300,6 +301,28 @@ try {
     ),
     "the thread isn't rebuilt while nothing changes",
   );
+
+  // Claude Code's hooks say when Claude works, including on a prompt typed in the terminal.
+  const hook = (state: 'busy' | 'idle', input: Record<string, unknown>) =>
+    new Promise((done) => {
+      const child = spawn(process.execPath, [join(root, 'light/bin/hook.mjs'), state], {
+        env: { ...process.env, LOOP_RUN: 'smoke', LOOP_STATE_DIR: join(work, 'state') },
+      });
+      child.stdin.end(JSON.stringify(input));
+      child.on('exit', done);
+    });
+  await hook('idle', { hook_event_name: 'Stop' });
+  await hook('busy', { hook_event_name: 'UserPromptSubmit', prompt: 'Add a footer' });
+  await panel.waitForSelector('#status:not([hidden])');
+  check(
+    (await panel.textContent('#status-text')) === 'Claude is working in the terminal',
+    'work started in the terminal shows in the panel',
+  );
+  await panel.screenshot({ path: join(shots, '10-working-in-terminal.png') });
+  await page.screenshot({ path: join(shots, '10-working-page.png') });
+  await hook('idle', { hook_event_name: 'Stop' });
+  await panel.waitForSelector('#status', { state: 'hidden' });
+  check(true, 'and the panel goes quiet when the turn ends');
 
   // On a React dev build, the pin says which file and line made the element.
   await page.goto(`${siteUrl}react/`);
