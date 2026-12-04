@@ -25,6 +25,7 @@ change, tells you in the panel, and the page reloads.
 - Pin as many things as you like, then send them together.
 - On a React or Vue dev build, each pin says which file and line made the element.
 - Claude's replies and permission prompts show in the panel, so you can stay on the page.
+- Each change comes with a before and after picture of the page, and Undo puts the files back.
 - Several terminals open? The panel remembers which project each site belongs to.
 - The panel talks only to a small server on your own computer, which hands your note to your
   Claude Code session. Claude Code sends it to Anthropic, as it does anything you type there. No

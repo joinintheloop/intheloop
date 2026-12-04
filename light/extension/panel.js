@@ -29,6 +29,8 @@ const state = {
   tab: null,
   sending: false,
   lastSentTab: null,
+  // The tab each piece of feedback was sent from, by its number: its "after" is taken there.
+  sentTabs: new Map(),
 };
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -138,8 +140,108 @@ function onEvent(event) {
   }
   if (state.events.some((seen) => seen.id === event.id)) return;
   state.events.push(event);
-  if (event.type === 'reply' && event.reload && event.at > state.connectedAt) reloadPage();
+  const live = event.at > state.connectedAt;
+  if (event.type === 'reply' && event.reload && live) reloadPage();
+  // Once Claude's change is on the page, take the "after" picture for that feedback.
+  if (live && event.n && (event.type === 'change' || (event.type === 'reply' && event.reload))) {
+    afterShot(event.n);
+  }
   render();
+}
+
+// --- Before and after -------------------------------------------------------------------------
+// The "before" is taken when the feedback is sent (send). The "after" is taken here, once the page
+// has reloaded (or a dev server has swapped the change in), on the tab the feedback came from.
+const afterTimers = new Map();
+function afterShot(n) {
+  clearTimeout(afterTimers.get(n));
+  afterTimers.set(
+    n,
+    setTimeout(async () => {
+      afterTimers.delete(n);
+      const id = state.sentTabs.get(n) ?? state.lastSentTab;
+      if (id == null || id !== state.tab?.id || state.pointing) return;
+      for (let i = 0; i < 40; i++) {
+        const tab = await chrome.tabs.get(id).catch(() => null);
+        if (!tab) return;
+        if (tab.status === 'complete') break;
+        await wait(250);
+      }
+      await wait(600);
+      if (id !== state.tab?.id || state.pointing) return;
+      const shot = await capture();
+      if (!shot || !current()) return;
+      try {
+        await fetch(`${base()}/after`, {
+          method: 'POST',
+          headers: HEADERS,
+          body: JSON.stringify({ n, shot }),
+        });
+      } catch {
+        // The session ended; the reply still stands.
+      }
+    }, 900),
+  );
+}
+
+// Pictures the session keeps, as object URLs, fetched once each. `version` is the event that
+// last wrote the file: a second "after" replaces the first under the same name.
+const pictures = new Map();
+function picture(name, version) {
+  const key = `${state.port}:${state.pid}:${name}:${version}`;
+  if (!pictures.has(key)) {
+    pictures.set(
+      key,
+      fetch(`${base()}/shots/${name}?v=${version}`, { headers: HEADERS })
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => (blob ? URL.createObjectURL(blob) : null))
+        .catch(() => null),
+    );
+  }
+  return pictures.get(key);
+}
+
+async function undo(n, button) {
+  button.disabled = true;
+  showError('');
+  try {
+    const res = await fetch(`${base()}/undo`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({ n }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      state.lastSentTab ??= state.tab?.id ?? null;
+      await reloadPage();
+      return;
+    }
+    button.disabled = false;
+    if (body.error === 'changed-since') {
+      showError(
+        `${names(body.files)} changed again since, so Undo would lose that. Undo the newer change first, or ask Claude.`,
+      );
+    } else if (body.error === 'write-failed' && body.files?.length) {
+      showError(`${names(body.files)} couldn't be put back. Check them, or ask Claude.`);
+    } else if (body.error === 'read-failed') {
+      showError("Undo couldn't read the old files from git, so nothing was changed.");
+    } else {
+      showError("That couldn't be undone. Is the terminal still open?");
+    }
+  } catch {
+    button.disabled = false;
+    showError("That didn't reach the session. Is the terminal still open?");
+  }
+}
+
+// "style.css and badge.html", "a.css, b.html, c.js and 4 more": file names, not paths.
+function names(files = [], count = files.length) {
+  const short = files.map((file) => file.split('/').pop());
+  const shown = short.slice(0, 3);
+  const more = count - shown.length;
+  if (more > 0) return `${shown.join(', ')} and ${more} more`;
+  if (shown.length < 2) return shown.join('');
+  return `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
 }
 
 // The session's event stream (server-sent events, read by hand because EventSource can't send the
@@ -153,6 +255,7 @@ async function connect(port) {
   state.pid = current()?.pid ?? null;
   // A reply from this session reloads a tab only once something has been sent to it from one.
   state.lastSentTab = null;
+  state.sentTabs.clear();
   render();
   let lastId = 0;
   while (state.stream === stream) {
@@ -314,13 +417,19 @@ async function send() {
   render();
   showError('');
   try {
+    // The page as it is now, without our pins on it: the "before" under Claude's reply.
+    await toTab({ type: 'loop:pins-visible', on: false });
+    await wait(60);
+    const before = await capture();
+    await toTab({ type: 'loop:pins-visible', on: true });
     const payload = {
       note,
       url: state.tab?.url ?? '',
       title: state.tab?.title ?? '',
       viewport: state.tab?.width ? { width: state.tab.width, height: state.tab.height } : null,
       items: state.pins.map(({ id, ...item }) => item),
-      shot: state.pins.length === 0 ? await capture() : null,
+      shot: state.pins.length === 0 ? before : null,
+      before,
     };
     const res = await fetch(`${base()}/feedback`, {
       method: 'POST',
@@ -329,6 +438,8 @@ async function send() {
     });
     if (!res.ok) throw new Error(String(res.status));
     state.lastSentTab = state.tab?.id ?? null;
+    const sent = await res.json().catch(() => ({}));
+    if (sent.n) state.sentTabs.set(sent.n, state.lastSentTab);
     state.pins = [];
     state.pinCount = 0;
     $('note').value = '';
@@ -389,6 +500,14 @@ function renderThread() {
     state.events.filter((e) => e.type === 'permission_answered').map((e) => [e.requestId, e]),
   );
   const lastReply = state.events.findLast((e) => e.type === 'reply')?.id ?? 0;
+  // For each piece of feedback: its last reply, and the latest of each kind of event about it.
+  const about = new Map();
+  for (const event of state.events) {
+    if (!event.n) continue;
+    const entry = about.get(event.n) ?? {};
+    entry[event.type] = event;
+    about.set(event.n, entry);
+  }
   const nodes = [];
   for (const event of state.events) {
     if (event.type === 'feedback') {
@@ -411,6 +530,11 @@ function renderThread() {
       msg.dataset.id = event.id;
       msg.append(el('span', 'meta', `Claude · ${clock(event.at)}`));
       nodes.push(msg);
+      const entry = event.n ? about.get(event.n) : null;
+      if (entry?.reply?.id === event.id) {
+        const card = changeCard(event.n, entry);
+        if (card) nodes.push(card);
+      }
     } else if (event.type === 'permission') {
       const done = answered.get(event.requestId);
       const card = el('div', 'ask');
@@ -455,6 +579,59 @@ function fileLabel(source) {
   const parts = file.split('/');
   if (file.length > 36 && parts.length > 2) file = `…/${parts.slice(-2).join('/')}`;
   return source.line ? `${file}:${source.line}` : file;
+}
+
+// Under the last reply to a piece of feedback: the page before and after, which files changed,
+// and Undo. Each part shows only once there is something to show.
+function changeCard(n, entry) {
+  const beforeName = entry.feedback?.before;
+  const afterName = entry.after?.shot;
+  const change = entry.change?.files?.length ? entry.change : null;
+  const undone = entry.undone;
+  if (!change && !(beforeName && afterName)) return null;
+  const card = el('div', 'change');
+  card.dataset.id = `${entry.reply.id}c`;
+  if (beforeName && afterName) {
+    const shots = el('div', 'shots');
+    for (const [label, name, at] of [
+      ['Before', beforeName, entry.feedback.id],
+      ['After', afterName, entry.after.id],
+    ]) {
+      const figure = el('figure');
+      const link = el('button', 'shot');
+      link.type = 'button';
+      link.title = `Open the ${label.toLowerCase()} picture`;
+      const img = el('img');
+      img.alt = `The page ${label.toLowerCase()} the change`;
+      picture(name, at).then((url) => {
+        if (url) img.src = url;
+      });
+      link.onclick = async () => {
+        const url = await picture(name, at);
+        if (url) chrome.tabs.create({ url });
+      };
+      link.append(img);
+      figure.append(link, el('figcaption', null, label));
+      shots.append(figure);
+    }
+    card.append(shots);
+  }
+  if (change) {
+    const row = el('div', 'row');
+    if (undone) {
+      row.append(el('span', 'files', `Undone. ${names(undone.files, undone.count)} put back.`));
+    } else {
+      const files = el('span', 'files', `Changed ${names(change.files, change.count)}`);
+      files.title = change.files.join('\n');
+      const button = el('button', 'undo', 'Undo');
+      button.type = 'button';
+      button.title = 'Put these files back as they were before this feedback';
+      button.onclick = () => undo(n, button);
+      row.append(files, button);
+    }
+    card.append(row);
+  }
+  return card;
 }
 
 function renderPins() {

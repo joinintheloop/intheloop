@@ -331,7 +331,11 @@
   chrome.runtime.onMessage.addListener((message) => {
     if (message.type === 'loop:mode') setActive(message.on);
     else if (message.type === 'loop:hide-hover') showHover(null);
-    else if (message.type === 'loop:captured') {
+    else if (message.type === 'loop:pins-visible') {
+      // Off for a moment while the panel takes the page's "before" picture.
+      pinLayer.style.display = message.on ? '' : 'none';
+      if (!message.on) showHover(null);
+    } else if (message.type === 'loop:captured') {
       capturing = false;
       // If the lookup couldn't run, the mark must not stay on the page.
       for (const marked of document.querySelectorAll('[data-loop-probe]')) {

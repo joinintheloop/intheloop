@@ -39,7 +39,7 @@ on a Mac or Linux.
    shows its folder's name.
 3. **Press Point, click something, say what should change.** ↵ pins it (pin as many as you
    like), ⌘↵ sends at once. Or type a note with no pin. Claude makes the change, tells you in the
-   panel, and the page reloads.
+   panel, and the page reloads. Under the reply are the page before and after, and Undo.
 
 `demo/index.html` is a page to try it on. `loop help` lists the other commands (`sessions`,
 `send`, `extension`).
@@ -76,6 +76,13 @@ Chrome                                   your computer
   attributes that some build plugins add. For React 19 it reads the page's own source map from
   the same server to find the line. A production build has none of this, and the pin goes
   without.
+- **Before, after and Undo.** Under Claude's reply the panel shows the page before your
+  feedback and after the change, the files it changed, and Undo, which puts exactly those files
+  back and tells Claude. It needs git. When Claude starts on your feedback, the server records the
+  project's files as a git tree, using a throwaway index (never your branch, index or stash), and
+  again when Claude replies. Files git ignores aren't recorded, and Undo won't run if one of the
+  files changed again since. The two pictures stay on your computer, in the session's temporary
+  folder; Claude isn't sent them.
 - **Permission prompts** from Claude Code show in the panel with Allow and Not now; the
   terminal's own prompt stays live, and whichever answer comes first counts.
 

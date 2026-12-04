@@ -7,7 +7,7 @@
 //
 //   npx tsx scripts/light-smoke.ts
 
-import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
+import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
@@ -99,6 +99,16 @@ await build({
   logLevel: 'silent',
 });
 
+// The project Claude works on: the demo page in a git repository, so Undo has something to undo.
+const project = join(work, 'crumb');
+mkdirSync(project);
+const original = readFileSync(join(root, 'light/demo/index.html'), 'utf8');
+writeFileSync(join(project, 'index.html'), original);
+const git = (...args: string[]) => execFileSync('git', args, { cwd: project, encoding: 'utf8' });
+git('init', '-q', '-b', 'main');
+git('add', 'index.html');
+git('-c', 'user.email=smoke@example.com', '-c', 'user.name=Smoke', 'commit', '-q', '-m', 'start');
+
 const site = createServer((req, res) => {
   if (req.url === '/main.js') {
     res.writeHead(200, { 'content-type': 'text/javascript' });
@@ -112,7 +122,7 @@ const site = createServer((req, res) => {
     );
     return;
   }
-  res.end(readFileSync(join(root, 'light/demo/index.html')));
+  res.end(readFileSync(join(project, 'index.html')));
 });
 await new Promise<void>((r) => site.listen(0, '127.0.0.1', r));
 const siteUrl = `http://127.0.0.1:${(site.address() as AddressInfo).port}/`;
@@ -183,7 +193,7 @@ try {
     env: {
       ...process.env,
       LOOP_STATE_DIR: join(work, 'state'),
-      LOOP_CWD: '/Users/you/crumb',
+      LOOP_CWD: project,
       // Its own port range, so a real session on this Mac is never part of the test.
       LOOP_PORT_FIRST: '47900',
       LOOP_RUN: 'smoke',
@@ -267,10 +277,17 @@ try {
     'Allow in the panel reaches Claude Code',
   );
 
-  // Claude replies and asks for a reload.
+  // Claude makes the change and replies, asking for a reload.
   await page.evaluate(() => {
     (window as unknown as { stale: boolean }).stale = true;
   });
+  const changed = original
+    .replace(
+      /\.cta \{[^}]*\}/,
+      '.cta { padding: 12px 22px; border: 0; border-radius: 999px; background: #2f6f62; color: #fff; font-size: 17px; font-weight: 600; }',
+    )
+    .replace('Fresh bread, on your step by seven.', 'Fresh bread by seven.');
+  writeFileSync(join(project, 'index.html'), changed);
   say({
     id: 2,
     method: 'tools/call',
@@ -288,7 +305,19 @@ try {
   );
   check(true, "Claude's reply shows in the panel and the page reloads");
   await panel.waitForSelector('#status', { state: 'hidden' });
+  // Under the reply: the page before and after, the file it changed, and Undo.
+  await panel.waitForFunction(
+    () => document.querySelectorAll('.change img[src]').length === 2,
+    undefined,
+    { timeout: 15_000 },
+  );
+  check(
+    (await panel.textContent('.change .files')) === 'Changed index.html',
+    'the reply shows a before and after picture and the file that changed',
+  );
+  await panel.waitForTimeout(400);
   await panel.screenshot({ path: join(shots, '8-reply.png') });
+  await page.screenshot({ path: join(shots, '8-reply-page.png') });
 
   // The thread must sit still between scans: the same nodes, not rebuilt copies.
   await panel.evaluate(() => {
@@ -301,6 +330,38 @@ try {
     ),
     "the thread isn't rebuilt while nothing changes",
   );
+
+  // Undo is refused, with a clear message, when the file changed again since: it would lose that.
+  writeFileSync(join(project, 'index.html'), changed.replace('Fresh bread by seven.', 'Bread.'));
+  await panel.click('.change .undo');
+  await panel.waitForSelector('#error:not([hidden])');
+  const refusal = (await panel.textContent('#error')) ?? '';
+  check(
+    /index\.html changed again since/.test(refusal) &&
+      readFileSync(join(project, 'index.html'), 'utf8').includes('Bread.') &&
+      !received.some((m) => (m.params?.meta as { kind?: string } | undefined)?.kind === 'undo'),
+    'Undo is refused, and says why, when the file changed again since',
+  );
+  await panel.screenshot({ path: join(shots, '12-undo-refused.png') });
+  writeFileSync(join(project, 'index.html'), changed);
+
+  // Undo puts the file back, tells Claude, and the page shows the old version again.
+  await page.evaluate(() => {
+    (window as unknown as { stale: boolean }).stale = true;
+  });
+  await panel.click('.change .undo');
+  await until('the file put back', () =>
+    readFileSync(join(project, 'index.html'), 'utf8') === original ? true : undefined,
+  );
+  await until('the reload after Undo', () =>
+    page.evaluate(() => !(window as unknown as { stale?: boolean }).stale).catch(() => false),
+  );
+  await panel.waitForSelector('.change .files:text-matches("^Undone")');
+  check(
+    received.some((m) => (m.params?.meta as { kind?: string } | undefined)?.kind === 'undo'),
+    'Undo puts the file back, reloads the page and tells Claude',
+  );
+  await panel.screenshot({ path: join(shots, '11-undone.png') });
 
   // Claude Code's hooks say when Claude works, including on a prompt typed in the terminal.
   const hook = (state: 'busy' | 'idle', input: Record<string, unknown>) =>
@@ -342,10 +403,13 @@ try {
   await page.screenshot({ path: join(shots, '9-which-file-page.png') });
   await page.waitForTimeout(700);
   await panel.click('#send');
-  const sourced = await until(
-    'the second channel event',
-    () => received.filter((m) => m.method === 'notifications/claude/channel')[1],
-  );
+  const feedbacks = () =>
+    received.filter(
+      (m) =>
+        m.method === 'notifications/claude/channel' &&
+        (m.params?.meta as { kind?: string } | undefined)?.kind === 'feedback',
+    );
+  const sourced = await until('the second feedback', () => feedbacks()[1]);
   const sourcedText = String(sourced.params?.content);
   check(
     /Source: \S*src\/Hero\.jsx:5:7 \(from the React dev build\)/.test(sourcedText),
@@ -371,10 +435,7 @@ try {
     return true;
   }, port);
   await new Promise((r) => setTimeout(r, 300));
-  check(
-    blocked && received.filter((m) => m.method === 'notifications/claude/channel').length === 2,
-    "a web page's own request to the session is refused",
-  );
+  check(blocked && feedbacks().length === 2, "a web page's own request to the session is refused");
 } catch (error) {
   failed = true;
   console.error(error);

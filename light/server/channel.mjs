@@ -7,11 +7,20 @@
 // no install can be started from any project.
 
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { checkpoints } from './undo.mjs';
 
 export const VERSION = '0.1.0';
 export const PORT_FIRST = 47100;
@@ -193,6 +202,13 @@ export function start({
   // `known` turns true with the first hook: until then (a session whose hooks didn't load) the
   // panel goes by its own last send rather than a state that might never be reset.
   let work = { busy: false, by: null, queued: false, known: false, since: Date.now() };
+  // Undo (undo.mjs): for each feedback number, the project's files before Claude started on it
+  // and when it replied. `answering` is the feedback Claude is on now; `waiting` is feedback that
+  // arrived mid-turn, whose "before" is taken when that turn ends.
+  const files = checkpoints(cwd);
+  const changes = new Map();
+  let answering = null;
+  let waiting = [];
 
   // --- MCP over stdio -------------------------------------------------------------------------
   const send = (message) => output.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
@@ -239,7 +255,10 @@ export function start({
         return send({ id, error: { code: -32602, message: `unknown tool: ${params?.name}` } });
       }
       const text = clip(params.arguments?.text, 4000);
-      emit('reply', { text, reload: params.arguments?.reload === true });
+      // A reply belongs to the feedback Claude is on, unless the terminal started this turn.
+      const n = work.known && work.by === 'terminal' ? null : answering;
+      emit('reply', { text, reload: params.arguments?.reload === true, n });
+      if (n) record(n);
       const seen = clients.size > 0;
       return send({
         id,
@@ -256,6 +275,44 @@ export function start({
       });
     }
     return send({ id, error: { code: -32601, message: `method not found: ${method}` } });
+  };
+
+  // What the feedback changed so far, sent to the panel when it differs from what it last saw.
+  // One at a time: a reply and the turn's end both record, and an older snapshot finishing last
+  // would leave a stale "after" that makes Undo refuse.
+  let recording = Promise.resolve();
+  const record = (n) => {
+    recording = recording.then(() => recordNow(n)).catch(() => {});
+    return recording;
+  };
+  const recordNow = async (n) => {
+    const change = changes.get(n);
+    if (!change?.before || change.undone) return;
+    const after = await files.snapshot();
+    if (!after || change.undone) return;
+    let list;
+    try {
+      list = await files.changed(change.before, after);
+    } catch {
+      return;
+    }
+    change.after = after;
+    change.files = list;
+    const key = list.join('\0');
+    // Nothing changed yet (a question answered): nothing to show or undo.
+    if (key === (change.sent ?? '')) return;
+    change.sent = key;
+    emit('change', { n, files: list.slice(0, 40), count: list.length });
+  };
+
+  // Take the "before" of feedback that is about to be read.
+  const startOn = async (numbers) => {
+    const before = await files.snapshot();
+    for (const n of numbers) {
+      const change = changes.get(n);
+      if (change) change.before = before;
+    }
+    answering = numbers.at(-1) ?? answering;
   };
 
   const onLine = (line) => {
@@ -393,6 +450,12 @@ export function start({
             saveShot(shotDir, `feedback-${n}-pin-${pinNumber(item, index)}`, item.shot),
           )
         : [saveShot(shotDir, `feedback-${n}`, feedback.shot)];
+      const before = saveShot(shotDir, `feedback-${n}-before`, feedback.before);
+      changes.set(n, { before: null });
+      // Mid-turn, Claude reads this when the turn ends, so the files are recorded then; otherwise
+      // now, before Claude can touch them.
+      if (work.busy && work.known) waiting.push(n);
+      else await startOn([n]);
       notify('notifications/claude/channel', {
         content: formatFeedback({ ...feedback, items }, shots, cwd),
         meta: { kind: 'feedback', n: String(n), pins: String(items.length) },
@@ -402,6 +465,7 @@ export function start({
       else setWork({ busy: true, by: 'panel', queued: false });
       emit('feedback', {
         n,
+        before: before ? basename(before) : undefined,
         note: clip(feedback.note, 4000),
         url: clip(feedback.url, 500),
         items: items.map((item, index) => ({
@@ -426,13 +490,74 @@ export function start({
         // The panel's own feedback arriving as a prompt is still the panel's work.
         const by = body.fromPanel || (work.busy && work.by === 'panel') ? 'panel' : 'terminal';
         setWork({ busy: true, by, queued: false, known: true });
-      } else if (work.queued) {
-        // The turn ended with feedback waiting: Claude Code reads it next.
-        setWork({ busy: true, by: 'panel', queued: false, known: true });
       } else {
-        setWork({ busy: false, by: null, queued: false, known: true });
+        // The turn's last edits count towards the feedback it was on.
+        if (answering && work.by !== 'terminal') await record(answering);
+        if (work.queued) {
+          // The turn ended with feedback waiting: Claude Code reads it next.
+          const next = waiting;
+          waiting = [];
+          await startOn(next);
+          setWork({ busy: true, by: 'panel', queued: false, known: true });
+        } else {
+          setWork({ busy: false, by: null, queued: false, known: true });
+        }
       }
       return json(200, { ok: true });
+    }
+
+    if (req.method === 'POST' && path === '/after') {
+      // The panel's picture of the page once Claude's change shows.
+      let body;
+      try {
+        body = await readBody(req);
+      } catch {
+        return json(400, { error: 'bad request' });
+      }
+      const n = Number(body.n);
+      if (!changes.has(n) || !shotDir) return json(404, { error: 'no such feedback' });
+      const saved = saveShot(shotDir, `feedback-${n}-after`, body.shot);
+      if (!saved) return json(400, { error: 'bad picture' });
+      emit('after', { n, shot: basename(saved), undone: Boolean(changes.get(n).undone) });
+      return json(200, { ok: true });
+    }
+
+    const picture = /^\/shots\/(feedback-\d+-(?:before|after)\.(?:jpg|png))$/.exec(path);
+    if (req.method === 'GET' && picture) {
+      const file = shotDir && join(shotDir, picture[1]);
+      if (!file || !existsSync(file)) return json(404, { error: 'not found' });
+      res.writeHead(200, {
+        'content-type': file.endsWith('.png') ? 'image/png' : 'image/jpeg',
+        'cache-control': 'no-store',
+        ...cors,
+      });
+      return res.end(readFileSync(file));
+    }
+
+    if (req.method === 'POST' && path === '/undo') {
+      let body;
+      try {
+        body = await readBody(req);
+      } catch {
+        return json(400, { error: 'bad request' });
+      }
+      const n = Number(body.n);
+      const change = changes.get(n);
+      if (!change?.after || !change.files?.length) return json(404, { error: 'nothing to undo' });
+      if (change.undone) return json(409, { error: 'already undone' });
+      const result = await files.restore(change.before, change.after, change.files);
+      if (!result.ok) return json(409, { error: result.reason, files: result.files ?? [] });
+      change.undone = true;
+      notify('notifications/claude/channel', {
+        content: [
+          `The person pressed Undo in the side panel on feedback ${n}. These files are back to how`,
+          `they were before it: ${change.files.join(', ')}. Your change to them is gone from disk.`,
+          "Don't make it again unless they ask. No reply is needed.",
+        ].join(' '),
+        meta: { kind: 'undo', n: String(n) },
+      });
+      emit('undone', { n, files: change.files.slice(0, 40), count: change.files.length });
+      return json(200, { ok: true, files: change.files });
     }
 
     if (req.method === 'POST' && path === '/permission') {

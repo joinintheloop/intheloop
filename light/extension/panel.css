@@ -319,6 +319,85 @@ button {
   color: var(--ink-2);
 }
 
+/* Under Claude's reply: the page before and after, what changed, and Undo. */
+.change {
+  align-self: flex-start;
+  width: 92%;
+  margin-top: -4px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.change .shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.change figure {
+  margin: 0;
+  min-width: 0;
+}
+.change .shot {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: zoom-in;
+  aspect-ratio: 16 / 10;
+}
+.change img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.change figcaption {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.change .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.change .shots + .row {
+  margin-top: 10px;
+}
+.change .files {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.change .undo {
+  flex: none;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+.change .undo:hover {
+  background: var(--sage-soft);
+}
+.change .undo:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* The empty state: no session yet. */
 .empty {
   flex: 1;
