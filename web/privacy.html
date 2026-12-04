@@ -45,14 +45,19 @@
       <ul>
         <li><b>What Claude needs to answer and to build.</b> A meeting’s words as text, the loop’s files, what you point at on screen and the folders you share go to Anthropic through your own Claude account or API key. It’s the same as using Claude anywhere else. <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a> covers what happens to them there.</li>
         <li><b>One-time downloads.</b> The voice model comes from Hugging Face and a list of how names are said comes from GitHub. These are ordinary downloads: none of your work goes with them, though like any download Hugging Face and GitHub see your IP address.</li>
+        <li><b>Looking things up in a meeting.</b> When you ask something the meeting can’t answer from the work, the host hands it to Claude to look up. That Claude can search the web and open pages, so its search words and the pages it opens reach those sites. It can read the loop’s files but can’t change anything. The web part is on unless you turn it off: set <code>"meeting": {"workers": {"web": false}}</code> in <code>~/InTheLoop/config.json</code>. To stop the look-ups altogether, use <code>"perMeeting": 0</code> in place of <code>"web": false</code>.</li>
+        <li><b>Link previews.</b> When you save a link to a moodboard, the app opens that page once to show its picture and title, so that site sees the visit.</li>
         <li><b>Starting points.</b> If you start from someone’s public GitHub repository, the app downloads that repository. Nothing you change is sent back.</li>
       </ul>
 
-      <h2>Only if you turn it on</h2>
+      <h2>Only when you use it</h2>
       <ul>
         <li><b>Another model as host.</b> If you connect Gemini or an OpenAI-compatible model in Settings, the meeting’s words and what is on screen go to that provider on your own key. The app says exactly what before you agree.</li>
         <li><b>iPhone away from home (Connect).</b> For In the Loop for iPhone, once it’s out. On your home network, your iPhone talks straight to your Mac. Away from home, messages pass through Google’s Firebase, sealed on your devices so that Google and we can’t read them. It uses an anonymous account id and nothing else about you. Turning Connect off deletes what it stored.</li>
         <li><b>Shared loops (beta).</b> A shared loop lives in a private GitHub repository that you own, under your GitHub account.</li>
+        <li><b>Ideas from your past work.</b> If you ask it to suggest loops from your past work, it reads a little about each project you tick and sends that to Claude: its <code>CLAUDE.md</code> or README, the notes Claude Code keeps for it, and the title and last request of recent sessions. Your own Claude Code instructions go too if you tick them. It hides text that looks like a key or password first, though that check can miss some. It never reads whole conversations.</li>
+        <li><b>Copy to Google.</b> If you copy a piece of work to Google Docs, Sheets or Slides, it goes there through the Google connector you set up in Claude.</li>
+        <li><b>Your Brain notes.</b> If you use the Brain notes app and turn on its search in Settings, Claude can read the notes it finds while it builds, and they go to Anthropic with the work.</li>
         <li><b>Calendar.</b> Adding a meeting to your calendar opens your own calendar with the details filled in.</li>
       </ul>
 

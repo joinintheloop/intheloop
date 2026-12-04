@@ -23,6 +23,7 @@ The site's only server code is `worker/index.js` (ADR-114, ADR-116). It stores a
 - **Back up first:** `npx wrangler d1 export intheloop-waitlist --remote --output <file>` before any schema change, and keep the file outside the repo (it holds real emails).
 - **Schema changes are additive only:** `IF NOT EXISTS`, new tables or nullable columns; never drop or rebuild `waitlist`. Apply with `npx wrangler d1 execute intheloop-waitlist --remote --file worker/schema.sql`.
 - **Abuse:** POSTs must come from the site's own pages, a hidden field catches form-filling programs, bodies are capped at 2 KB, and after `DAILY_CAP` (500) new sign-ups in a day the forms say to try tomorrow. Tests: `test/site-waitlist.test.ts`.
+- **Without JavaScript** a form posts as a page load, which Cloudflare's assets would answer with a blank 405; `run_worker_first` in `wrangler.jsonc` sends `/waitlist` to the Worker first.
 - The privacy page says what is kept; change both together.
 
 ## Launch day
@@ -31,5 +32,6 @@ Each piece has one switch, at the top of `styles.css`. Before launch, the parts 
 - **The Mac app** (after the GitHub release exists and the repository is public): change `.mac-out { display: none !important; }` to `.mac-soon { display: none !important; }`. The home page then shows Download for Mac and See the code, and the footers show Security and GitHub; the "download isn't out yet" sign-up goes away. Then email the `mac` list.
 - **In the Loop for Chrome** (after `npm publish` and the `joinintheloop/chrome` repository): change `.chrome-out` to `.chrome-soon` the same way.
 - **Announcing the site:** remove the `noindex` line from every page and set `robots.txt` to allow (`docs/PUBLIC-RELEASE.md`, The flip). Once there's a domain, make `og:image` an absolute address on it (`https://<domain>/assets/og.jpg`) on each page: link previews need one.
+- **Links that name a repository** say `jackinthesandbox/…` today. If the code moves to another owner on flip day (`docs/FLIP.md`), change them in the same PR; the starting points (`starting-points.html`, `inloop-grocery-list` and `inloop-event-finder`) are created new on that day, so GitHub has no redirect for them. `test/site-pages.test.ts` fails on any GitHub or `inloop://` link that isn't behind a switch.
 - **The share image** shows the pre-launch button; re-render it after the switch: `local-status lock -- node scripts/site-og.mjs web web/assets/og.jpg`.
 - Then `web/deploy.sh`.

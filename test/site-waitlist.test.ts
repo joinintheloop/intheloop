@@ -247,6 +247,14 @@ describe('the site waitlists', () => {
     expect(await res.json()).toEqual({ error: 'unavailable' });
   });
 
+  it('runs before the static files for the form paths, so a form posted without JavaScript arrives', () => {
+    // Found live on 2026-12-03: a plain form POST is a navigation, and Cloudflare's assets answered
+    // it with a blank 405 before the Worker saw it.
+    const config = readFileSync(join(import.meta.dirname, '../web/wrangler.jsonc'), 'utf8');
+    const first = config.match(/"run_worker_first":\s*(\[[^\]]*\])/)?.[1];
+    expect(first && JSON.parse(first)).toEqual(['/waitlist', '/waitlist/*']);
+  });
+
   it('leaves every other request to the static files, and takes only POST', async () => {
     expect(await (await worker.fetch(new Request(`${SITE}/nope`), env)).text()).toBe('asset');
     expect((await worker.fetch(new Request(`${SITE}/waitlist`), env)).status).toBe(405);

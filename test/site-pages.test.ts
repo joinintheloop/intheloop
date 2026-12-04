@@ -8,6 +8,57 @@ const web = join(import.meta.dirname, '../web');
 const pages = readdirSync(web).filter((f) => f.endsWith('.html'));
 const read = (f: string) => readFileSync(join(web, f), 'utf8');
 
+// A small tag walker: each start tag with its attributes and the attributes of every element
+// still open around it, and the text that shows with every *-out part hidden. Enough HTML for
+// these hand-written pages (any case, any quotes, nested elements of one name).
+const VOID = new Set(['meta', 'link', 'img', 'br', 'hr', 'input', 'source', 'track', 'wbr']);
+type Tag = { tag: string; attrs: string; around: string[] };
+function walk(html: string, onText?: (text: string, around: string[]) => void): Tag[] {
+  const tags: Tag[] = [];
+  const open: { tag: string; attrs: string }[] = [];
+  let at = 0;
+  for (const m of html.matchAll(
+    /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g,
+  )) {
+    onText?.(
+      html.slice(at, m.index),
+      open.map((o) => o.attrs),
+    );
+    at = (m.index ?? 0) + m[0].length;
+    if (!m[2]) continue;
+    const tag = m[2].toLowerCase();
+    const attrs = m[3] ?? '';
+    if (m[1]) {
+      const i = open.map((o) => o.tag).lastIndexOf(tag);
+      if (i >= 0) open.length = i;
+      continue;
+    }
+    tags.push({ tag, attrs, around: open.map((o) => o.attrs) });
+    if (tag === 'script' || tag === 'style') {
+      const close = html.toLowerCase().indexOf(`</${tag}`, at);
+      at = close < 0 ? html.length : close;
+    }
+    if (!VOID.has(tag) && !attrs.trimEnd().endsWith('/')) open.push({ tag, attrs });
+  }
+  onText?.(
+    html.slice(at),
+    open.map((o) => o.attrs),
+  );
+  return tags;
+}
+function attr(attrs: string, name: string): string {
+  const m = attrs.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '') : '';
+}
+const classes = (attrs: string) => attr(attrs, 'class').split(/\s+/);
+function shownText(html: string): string {
+  let text = '';
+  walk(html, (t, around) => {
+    if (!around.some((a) => classes(a).some((c) => /^(mac|chrome)-out$/.test(c)))) text += t;
+  });
+  return text.trim();
+}
+
 describe('the public site', () => {
   it('keeps every page out of search engines until launch', () => {
     expect(pages.length).toBeGreaterThan(6);
@@ -23,27 +74,53 @@ describe('the public site', () => {
     expect(css).toContain('.chrome-out { display: none !important; }');
   });
 
-  it('hides every link that only works after launch behind that switch', () => {
-    // A link to a release, a repository or the Chrome repo sits in an element marked *-out, or in
-    // running text that the flip PR changes (#202). Buttons and footer links must be switched.
+  it('hides every link that only works after launch behind its own piece’s switch', () => {
+    // Every GitHub link (a release, the private repository, the Chrome repo, a starting point) is
+    // a 404 for strangers until its piece launches, so the link itself or an element around it is
+    // marked with that piece's *-out: buttons, footers and links inside a sentence alike. Same for
+    // inloop:// links, which need the Mac app. The pieces launch on their own days, so a Chrome
+    // link behind mac-out (or the reverse) would show early.
+    let links = 0;
     for (const page of pages) {
-      const html = read(page);
-      for (const m of html.matchAll(
-        /<a class="(btn|quiet)[^"]*"[^>]*href="https:\/\/github\.com[^"]*"/g,
-      )) {
-        const before = html.slice(Math.max(0, (m.index ?? 0) - 400), m.index);
-        // Marked itself, or inside a block opened with a *-out class that hasn't closed yet.
-        const opened = Math.max(before.lastIndexOf('mac-out'), before.lastIndexOf('chrome-out'));
-        const closed = Math.max(before.lastIndexOf('</div>'), before.lastIndexOf('</p>'));
-        const switched = /(mac|chrome)-out/.test(m[0]) || opened > closed;
-        expect(switched, `${page}: ${m[0]}`).toBe(true);
-      }
-      for (const m of html.matchAll(/<p class="links">.*<\/p>/g)) {
-        for (const a of m[0].matchAll(/<a [^>]*href="https:\/\/github\.com[^"]*"[^>]*>/g)) {
-          expect(a[0], page).toMatch(/class="(mac|chrome)-out"/);
-        }
+      for (const { tag, attrs, around } of walk(read(page))) {
+        const href = attr(attrs, 'href');
+        if (tag !== 'a' || !/^(https:\/\/github\.com\/|inloop:)/i.test(href)) continue;
+        links++;
+        const piece = /github\.com\/joinintheloop\/chrome\b/i.test(href) ? 'chrome' : 'mac';
+        const switched = [...around, attrs].some((a) => classes(a).includes(`${piece}-out`));
+        expect(switched, `${page}: ${href} needs ${piece}-out`).toBe(true);
       }
     }
+    expect(links).toBeGreaterThan(20);
+  });
+
+  it('finds links however the HTML is written, and only behind the right switch', () => {
+    const hrefs = (html: string) =>
+      walk(html)
+        .filter((t) => t.tag === 'a')
+        .map((t) => [attr(t.attrs, 'href'), t.around.some((a) => classes(a).includes('mac-out'))]);
+    expect(
+      hrefs(`<P CLASS='x mac-out'><a HREF = 'https://github.com/a'>a</a></P><a href=b>b</a>`),
+    ).toEqual([
+      ['https://github.com/a', true],
+      ['b', false],
+    ]);
+    expect(
+      hrefs('<div class="mac-out"><div>x</div><a href="https://github.com/c">c</a></div>'),
+    ).toEqual([['https://github.com/c', true]]);
+  });
+
+  it('says the code is open only where the after-launch text is', () => {
+    // The code is private until launch (docs/PUBLIC-RELEASE.md), so "free and open source" as a
+    // flat statement isn't true yet. It belongs in a *-out element; what shows now says "at launch".
+    const flat =
+      /free,? (and )?open source(?! at launch| when it’s out)|is open source|short and open/i;
+    for (const page of pages) {
+      const html = read(page);
+      const metas = [...html.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]);
+      expect(shownText(html) + metas.join(' '), page).not.toMatch(flat);
+    }
+    expect(shownText('<div class="mac-out"><div>a</div>free and open source</div>b')).toBe('b');
   });
 
   it('gives every waitlist form what the Worker needs: a list, an email and the hidden field', () => {

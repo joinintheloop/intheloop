@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>In the Loop for Chrome: point at it, say it</title>
-  <meta name="description" content="A free, open source Chrome side panel for people who build with Claude Code. Point at anything on your site, say what should change, and it goes to the session in your terminal.">
+  <meta name="description" content="A free Chrome side panel for people who build with Claude Code. Point at anything on your site, type what should change, and it goes to the session in your terminal.">
   <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
   <meta name="robots" content="noindex">
   <meta property="og:type" content="website">
   <meta property="og:title" content="In the Loop for Chrome: point at it, say it">
-  <meta property="og:description" content="Point at anything on your site and tell Claude Code what should change. A free, open source Chrome side panel.">
+  <meta property="og:description" content="Point at anything on your site and tell Claude Code what should change. A free Chrome side panel.">
   <meta property="og:image" content="/assets/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -27,7 +27,7 @@
       <a href="#private">What it can reach</a>
       <a href="/">The Mac app</a>
     </nav>
-    <a class="btn btn-small chrome-out" href="#get">Get it for Chrome</a><a class="btn btn-small chrome-soon" href="#how">How it works</a>
+    <a class="btn btn-small chrome-out" href="#get">Get it for Chrome</a><a class="btn btn-small chrome-soon" href="#get">See the setup</a>
   </header>
 
   <main id="main">
@@ -35,12 +35,12 @@
       <div class="hero-copy">
         <p class="eyebrow">In the Loop for Chrome</p>
         <h1>Point at it. <em>Say it.</em></h1>
-        <p class="lede">You build with Claude Code, and you find what’s wrong by looking at the page. Click the thing, say what should change, and your note lands in the session in your terminal.</p>
+        <p class="lede">You build with Claude Code, and you find what’s wrong by looking at the page. Click the thing, type what should change, and your note lands in the session in your terminal.</p>
         <div class="cta">
           <a class="btn chrome-out" href="#get">Get it for Chrome</a><a class="btn chrome-soon" href="#get">See the setup</a>
           <a class="quiet chrome-out" href="https://github.com/joinintheloop/chrome">See the code</a>
         </div>
-        <p class="fine"><span class="chrome-soon">Coming soon. </span>Free and open source. No account, no analytics, no server of ours.</p>
+        <p class="fine"><span class="chrome-soon">Coming soon. Free, and open source when it’s out. </span><span class="chrome-out">Free and open source. </span>No account, no analytics, no server of ours.</p>
       </div>
 
       <figure class="cx-window" aria-label="A bakery’s site in Chrome with two things pointed at, and the In the Loop side panel holding a note for each.">
@@ -81,7 +81,7 @@
         <h2>Three steps, each time</h2>
         <ol class="cx-steps">
           <li><b>Start Claude Code with <code>loop</code></b><p>In your project’s folder, type <code>loop</code> where you would have typed <code>claude</code>. Everything else is the same.</p></li>
-          <li><b>Point and say</b><p>Open your site, press Point, click anything. Pin one thing or five, add a note for each, and send them together.</p></li>
+          <li><b>Point and type</b><p>Open your site, press Point, click anything. Pin one thing or five, add a note for each, and send them together.</p></li>
           <li><b>Watch it change</b><p>Claude makes the change and tells you in a sentence. Not right yet? Point again.</p></li>
         </ol>
       </div>
@@ -101,7 +101,7 @@
         </div>
         <div>
           <h3>Nothing runs until you press Point</h3>
-          <p>The picker is added to a page when you ask for it. The code is short and open: read it before you trust it.</p>
+          <p>The picker is added to a page when you ask for it. <span class="chrome-out">The code is short and open: read it before you trust it.</span><span class="chrome-soon">The code is short, and goes public with the extension so you can read it before you trust it.</span></p>
         </div>
       </div>
     </section>
@@ -110,13 +110,13 @@
       <div class="price-card doc cx-get">
         <h2>Get it for Chrome</h2>
         <p>Two installs, once: the <code>loop</code> command and the extension.</p>
-        <p class="cx-soon chrome-soon"><b>Not published yet.</b> The <code>loop</code> command, the extension and the code go public together, soon. Until then these steps won’t work.</p>
+        <p class="cx-soon chrome-soon"><b>Not published yet.</b> The <code>loop</code> command, the extension and the code go public together, soon. The install steps go here that day.</p>
         <ul class="needs">
           <li>Chrome</li>
           <li>Claude Code, on a Mac or Linux</li>
           <li>Node 20 or later</li>
         </ul>
-        <ol class="get-steps">
+        <ol class="get-steps chrome-out">
           <li><b>Install the command.</b>
             <pre><code>npm install -g intheloop</code></pre></li>
           <li><b>Add the extension.</b> This prints its folder; load it in <code>chrome://extensions</code> with Developer mode on. The Chrome Web Store listing is on its way.
@@ -149,7 +149,7 @@
       <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="privacy">In the Loop for Chrome sends what you point at to the Claude Code session on your own computer. From there it goes to Anthropic, like anything you type into Claude Code.</p>
       <p class="links"><a href="/">In the Loop for Mac</a><a href="/built.html">How it was built</a><a href="/privacy.html#chrome">Privacy</a><a class="chrome-out" href="https://github.com/joinintheloop/chrome">GitHub</a></p>
-      <p class="privacy">In the Loop is free and open source (MIT), and an independent project. Claude is a trademark of Anthropic. Chrome is a trademark of Google.</p>
+      <p class="privacy"><span class="chrome-out">In the Loop is free and open source (MIT), and an independent project.</span><span class="chrome-soon">In the Loop is free, and an independent project. Its code goes public (MIT) at launch.</span> Claude is a trademark of Anthropic. Chrome is a trademark of Google.</p>
     </div>
   </footer>
 </body>
