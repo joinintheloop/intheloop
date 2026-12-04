@@ -7,8 +7,10 @@ stays in your terminal; you stay on the page.
 It is the smallest piece of [In the Loop](https://github.com/joinintheloop): see the work, react
 to it. If you like working this way, the Mac app does the same thing as a short voice meeting.
 
-Free and open source (MIT). Nothing leaves your computer: the panel talks to a small server on
-127.0.0.1 that Claude Code starts, and to nothing else.
+Free and open source (MIT). The panel talks only to a small server on 127.0.0.1 that Claude Code
+starts. That server hands your note, what you pointed at and the screenshot to your Claude Code
+session, and Claude Code sends them to Anthropic, as it does anything you type there. Nothing goes
+to us: no account, no analytics.
 
 ## Install
 

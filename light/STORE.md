@@ -25,7 +25,8 @@ change, tells you in the panel, and the page reloads.
 - Pin as many things as you like, then send them together.
 - Claude's replies and permission prompts show in the panel, so you can stay on the page.
 - Several terminals open? The panel remembers which project each site belongs to.
-- Local only. The panel talks to a small server on your own computer and to nothing else. No
+- The panel talks only to a small server on your own computer, which hands your note to your
+  Claude Code session. Claude Code sends it to Anthropic, as it does anything you type there. No
   account, no analytics.
 - Free and open source (MIT).
 
@@ -50,10 +51,13 @@ seeing the work and reacting to it.
   page. Nothing runs on a page until they press Point. The extension also calls
   `http://127.0.0.1:47100-47119` to find sessions on their computer.
 - **Remote code:** none. Every script is in the package.
-- **Data use:** the extension collects nothing. What the person points at (element text and
-  HTML, the page address, a screenshot) goes to the server on 127.0.0.1 that their own Claude
-  Code session started, and from there into that session. The developer receives none of it.
-  Certify: not sold, not used for unrelated purposes, not used for creditworthiness.
+- **Data use:** declare **website content** (the text and HTML of what the person points at, and
+  a screenshot of the page) and **web history** (the address of the page they are on). Google asks
+  for this even when data is handled locally. Both are handled only while the person is pointing at
+  a page or sending a note, and only to pass them to the server on 127.0.0.1 that their own Claude Code session
+  started, and from there into that session. Claude Code then sends them to Anthropic as the
+  person's own request, like anything typed there. The developer receives none of it and runs no
+  server. Certify: not sold, not used for unrelated purposes, not used for creditworthiness.
 - **Privacy policy URL:** the site's privacy page (it has a section for the extension).
 
 ## Pictures
