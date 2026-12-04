@@ -1,0 +1,306 @@
+// Which file an element comes from, read in the page's own world (a dev build keeps this on the
+// element where the extension's isolated world can't see it). The panel runs `findSource` with
+// chrome.scripting in world MAIN, on the one element the picker marked with data-loop-probe, right
+// after a pin is placed. It must stay self-contained: Chrome sends the function's text, not its
+// module, so it can't call anything outside itself.
+//
+// What it reads, best first:
+// - a `data-source`, `data-inspector-*` or `data-v-inspector` attribute some build plugins add;
+// - React 16 to 18 dev builds: the fiber's `_debugSource` (file, line, column);
+// - React 19 dev builds: the fiber's `_debugStack`, mapped back to the original file and line
+//   through the module's source map (same origin only);
+// - Vue 3 dev builds: the component's `__file` (file, no line);
+// and the names of the components around it. Production builds have none of this, so the pin
+// goes without, as before.
+
+export async function findSource(probe) {
+  const el = document.querySelector(`[data-loop-probe="${CSS.escape(String(probe))}"]`);
+  if (!el) return null;
+  el.removeAttribute('data-loop-probe');
+
+  const LIBRARY =
+    /\/node_modules\/|\/\.vite\/deps\/|react-dom|react_jsx|jsx-dev-runtime|\/next\/dist\/|\[externals\]/;
+  const shorten = (file) =>
+    String(file)
+      .replace(/^webpack:\/\/[^/]*\//, '')
+      .replace(/^webpack-internal:\/\/\/(\([^)]*\)\/)?/, '')
+      .replace(/^turbopack:\/\/\/\[project\]\//, '')
+      .replace(/^\[project\]\//, '')
+      .replace(/^file:\/\//, '')
+      .replace(/^\.\//, '');
+
+  // --- Attributes some build plugins write ------------------------------------------------------
+  function fromAttributes() {
+    const tagged = el.closest('[data-source],[data-inspector-relative-path],[data-v-inspector]');
+    if (!tagged) return null;
+    const v = tagged.getAttribute('data-v-inspector') || tagged.getAttribute('data-source');
+    if (v) {
+      const match = /^(.+?)(?::(\d+))?(?::(\d+))?$/.exec(v.trim());
+      // `data-source` is a common name for other things ("twitter"); only a path with a file
+      // extension counts.
+      if (match && /\.[a-z0-9]+$/i.test(match[1])) {
+        return { file: match[1], line: Number(match[2]) || null, from: 'attribute' };
+      }
+    }
+    const path = tagged.getAttribute('data-inspector-relative-path');
+    if (path) {
+      const line = Number(tagged.getAttribute('data-inspector-line')) || null;
+      return { file: path, line, from: 'attribute' };
+    }
+    return null;
+  }
+
+  // --- Source maps ------------------------------------------------------------------------------
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function decodeVlq(text, start) {
+    const values = [];
+    let value = 0;
+    let shift = 0;
+    for (let i = start; i < text.length; i++) {
+      const digit = B64.indexOf(text[i]);
+      if (digit < 0) break;
+      value += (digit & 31) << shift;
+      if (digit & 32) {
+        shift += 5;
+      } else {
+        values.push(value & 1 ? -(value >>> 1) : value >>> 1);
+        value = 0;
+        shift = 0;
+      }
+    }
+    return values;
+  }
+
+  // The original position of generated line/column (both 0-based), or null. A relative source is
+  // resolved against the map's own address, as the spec says, and given as a path on the site.
+  function lookup(map, line, column, base) {
+    const lines = String(map.mappings || '').split(';');
+    let source = 0;
+    let origLine = 0;
+    let origCol = 0;
+    let best = null;
+    for (let l = 0; l < lines.length && l <= line; l++) {
+      let genCol = 0;
+      for (const segment of lines[l].split(',')) {
+        if (!segment) continue;
+        const v = decodeVlq(segment, 0);
+        genCol += v[0];
+        if (v.length >= 4) {
+          source += v[1];
+          origLine += v[2];
+          origCol += v[3];
+          if (l === line && genCol <= column) best = { source, line: origLine, column: origCol };
+        }
+      }
+    }
+    if (!best) return null;
+    let file = map.sources?.[best.source];
+    if (file == null) return null;
+    if (map.sourceRoot && !/^[a-z]+:|^\//i.test(file)) {
+      file = map.sourceRoot.replace(/\/?$/, '/') + file;
+    }
+    if (!/^[a-z]+:|^\//i.test(file)) {
+      try {
+        const url = new URL(file, base);
+        // More "../" than the map's own address has folders: the map was written relative to a
+        // folder on disk, not on the site, so the path is a file path (the server makes it
+        // relative to the project).
+        const ups = /^(?:\.\.\/)*/.exec(file)[0].length / 3;
+        const depth = new URL(base).pathname.split('/').length - 2;
+        if (ups > depth) file = `/${file.slice(ups * 3)}`;
+        else if (url.origin === location.origin) file = url.pathname.replace(/^\//, '');
+      } catch {
+        // Keep it as the map wrote it.
+      }
+    }
+    return { file, line: best.line + 1, column: best.column + 1 };
+  }
+
+  async function fetchText(url) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(1500), credentials: 'same-origin' });
+    return res.ok ? res.text() : null;
+  }
+
+  // One fetch per module: several owners and frames often point into the same one.
+  const maps = new Map();
+  async function mapped(url, line, column) {
+    if (!maps.has(url)) maps.set(url, loadMap(url));
+    const loaded = await maps.get(url);
+    if (!loaded) return null;
+    const { map, base } = loaded;
+    // Index maps (several maps in one, as Turbopack writes) are flattened by offset.
+    if (Array.isArray(map.sections)) {
+      let pick = null;
+      for (const section of map.sections) {
+        const o = section.offset;
+        if (o.line < line || (o.line === line && o.column <= column)) pick = section;
+      }
+      if (!pick?.map) return null;
+      const dl = line - pick.offset.line;
+      const dc = dl === 0 ? column - pick.offset.column : column;
+      return lookup(pick.map, dl, dc, base);
+    }
+    return lookup(map, line, column, base);
+  }
+
+  async function loadMap(url) {
+    let script;
+    try {
+      script = new URL(url);
+    } catch {
+      return null;
+    }
+    // Only the page's own server: a dev build serves its modules and maps from there.
+    if (script.origin !== location.origin) return null;
+    const code = await fetchText(script.href);
+    if (!code) return null;
+    const at = code.lastIndexOf('sourceMappingURL=');
+    const ref =
+      at > 3 && /\/\/[#@] $/.test(code.slice(at - 4, at))
+        ? /^\S+/.exec(code.slice(at + 17))?.[0]
+        : null;
+    if (!ref) return null;
+    let map;
+    let base = script;
+    if (ref.startsWith('data:')) {
+      const comma = ref.indexOf(',');
+      const body = ref.slice(comma + 1);
+      const text = /;base64$/.test(ref.slice(0, comma))
+        ? new TextDecoder().decode(Uint8Array.from(atob(body), (c) => c.charCodeAt(0)))
+        : decodeURIComponent(body);
+      map = JSON.parse(text);
+    } else {
+      const mapUrl = new URL(ref, script);
+      if (mapUrl.origin !== location.origin) return null;
+      base = mapUrl;
+      const text = await fetchText(mapUrl.href);
+      if (!text) return null;
+      map = JSON.parse(text);
+    }
+    return { map, base };
+  }
+
+  // --- React ------------------------------------------------------------------------------------
+  const fiberKey = Object.keys(el).find(
+    (key) => key.startsWith('__reactFiber$') || key.startsWith('__reactInternalInstance$'),
+  );
+  const nameOf = (type) =>
+    typeof type === 'function' || typeof type === 'object'
+      ? type?.displayName || type?.name || type?.render?.displayName || type?.render?.name || null
+      : null;
+
+  function reactComponents(fiber) {
+    const names = [];
+    for (let f = fiber; f && names.length < 4; f = f.return) {
+      const name = typeof f.type === 'string' ? null : nameOf(f.type);
+      if (name && !names.includes(name) && !/^(Fragment|Suspense|StrictMode)$/.test(name)) {
+        names.unshift(name);
+      }
+    }
+    return names;
+  }
+
+  // "at Button (http://localhost:5173/src/Hero.jsx:3:26)" → each frame that isn't plainly a
+  // library's, top first. In a bundle every frame has the bundle's address, so the source map
+  // decides which are the site's own.
+  function frames(stack) {
+    const list = [];
+    for (const line of String(stack || '').split('\n')) {
+      const match = /\(?((?:https?|webpack-internal|file):\/\/[^\s)]+?):(\d+):(\d+)\)?\s*$/.exec(
+        line,
+      );
+      if (!match || LIBRARY.test(match[1])) continue;
+      if (/react[-_]stack[-_]bottom[-_]frame/.test(line)) break;
+      list.push({ url: match[1], line: Number(match[2]), column: Number(match[3]) });
+    }
+    return list;
+  }
+
+  const sitePath = (address) => {
+    try {
+      const url = new URL(address);
+      return url.origin === location.origin ? url.pathname.replace(/^\//, '') : address;
+    } catch {
+      return address;
+    }
+  };
+
+  async function fromReact() {
+    if (!fiberKey) return null;
+    const fiber = el[fiberKey];
+    const components = reactComponents(fiber);
+    // The element's own JSX first; if that's inside a library component, the nearest owner whose
+    // JSX is in the site's code.
+    let unmapped = null;
+    for (let f = fiber, hops = 0; f && hops < 12; f = f._debugOwner, hops++) {
+      const source = f._debugSource;
+      if (source?.fileName && !LIBRARY.test(source.fileName)) {
+        return {
+          file: source.fileName,
+          line: source.lineNumber ?? null,
+          column: source.columnNumber ?? null,
+          from: 'react',
+          components,
+        };
+      }
+      for (const frame of frames(f._debugStack?.stack)) {
+        let original = null;
+        try {
+          original = await mapped(frame.url, frame.line - 1, frame.column - 1);
+        } catch {
+          // No map, or not one we can read.
+        }
+        if (original && !LIBRARY.test(original.file)) {
+          return { ...original, from: 'react', components };
+        }
+        // Without a map, the module is still worth saying, but without a line: the line in the
+        // served code isn't the line in the file.
+        if (!original && !unmapped) unmapped = sitePath(frame.url);
+      }
+    }
+    if (unmapped) return { file: unmapped, line: null, from: 'react', components };
+    return components.length ? { file: null, line: null, from: 'react', components } : null;
+  }
+
+  // --- Vue --------------------------------------------------------------------------------------
+  function fromVue() {
+    let instance = null;
+    for (let node = el; node && !instance; node = node.parentElement) {
+      instance = node.__vueParentComponent || null;
+    }
+    if (!instance) {
+      // Vue 2 keeps the instance on its root element.
+      const vm = [el, ...ancestors(el)].find((node) => node.__vue__)?.__vue__;
+      if (vm?.$options?.__file) {
+        return { file: vm.$options.__file, line: null, from: 'vue', components: [] };
+      }
+      return null;
+    }
+    const components = [];
+    for (let c = instance; c && components.length < 4; c = c.parent) {
+      const name = c.type?.__name || c.type?.name;
+      if (name && !components.includes(name)) components.unshift(name);
+    }
+    let file = null;
+    for (let c = instance; c && !file; c = c.parent) {
+      if (c.type?.__file && !LIBRARY.test(c.type.__file)) file = c.type.__file;
+    }
+    return file || components.length ? { file, line: null, from: 'vue', components } : null;
+  }
+
+  function ancestors(node) {
+    const list = [];
+    for (let n = node.parentElement; n && list.length < 30; n = n.parentElement) list.push(n);
+    return list;
+  }
+
+  const found = fromAttributes() || (await fromReact()) || fromVue();
+  if (!found) return null;
+  return {
+    file: found.file ? shorten(found.file).slice(0, 400) : null,
+    line: Number.isInteger(found.line) && found.line > 0 ? found.line : null,
+    column: Number.isInteger(found.column) && found.column > 0 ? found.column : null,
+    from: found.from,
+    components: (found.components || []).map((name) => String(name).slice(0, 60)).slice(0, 4),
+  };
+}

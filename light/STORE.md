@@ -23,6 +23,7 @@ the Claude Code session in your terminal, with the element and a screenshot. Cla
 change, tells you in the panel, and the page reloads.
 
 - Pin as many things as you like, then send them together.
+- On a React or Vue dev build, each pin says which file and line made the element.
 - Claude's replies and permission prompts show in the panel, so you can stay on the page.
 - Several terminals open? The panel remembers which project each site belongs to.
 - The panel talks only to a small server on your own computer, which hands your note to your
@@ -42,7 +43,9 @@ seeing the work and reacting to it.
   Claude Code session running on their own computer.
 - **`sidePanel`:** the extension's whole interface is a side panel.
 - **`scripting`:** injects the picker into the current tab when the person presses Point, so they
-  can choose an element.
+  can choose an element. After they click one, it reads which source file and line the page's
+  own development build says made that element (React or Vue dev data), so the note can name
+  it. Both scripts are in the package.
 - **`tabs`:** reads the current tab's address to remember which project a site belongs to, and
   takes the screenshot that goes with a pin.
 - **`storage`:** remembers which session each site was last sent to. Stored locally.
@@ -51,8 +54,8 @@ seeing the work and reacting to it.
   page. Nothing runs on a page until they press Point. The extension also calls
   `http://127.0.0.1:47100-47119` to find sessions on their computer.
 - **Remote code:** none. Every script is in the package.
-- **Data use:** declare **website content** (the text and HTML of what the person points at, and
-  a screenshot of the page) and **web history** (the address of the page they are on). Google asks
+- **Data use:** declare **website content** (the text and HTML of what the person points at, the
+  source file and line a development build gives for it, and a screenshot of the page) and **web history** (the address of the page they are on). Google asks
   for this even when data is handled locally. Both are handled only while the person is pointing at
   a page or sending a note, and only to pass them to the server on 127.0.0.1 that their own Claude Code session
   started, and from there into that session. Claude Code then sends them to Anthropic as the

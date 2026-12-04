@@ -243,8 +243,12 @@
     if (!el) return;
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
     const item = { id, note: noteText.value.trim(), ...describe(el) };
+    // The panel looks up which file this element comes from in the page's own world (source.js),
+    // which finds it by this mark and takes the mark off again.
+    el.setAttribute('data-loop-probe', id);
     chrome.runtime.sendMessage({ type: 'loop:picked', item, sendNow }, (answer) => {
       if (chrome.runtime.lastError || !answer?.n) {
+        el.removeAttribute('data-loop-probe');
         noteError.textContent = answer?.full
           ? 'Twelve pins is a full batch. Send these first.'
           : 'Open the In the Loop side panel first.';
@@ -327,8 +331,13 @@
   chrome.runtime.onMessage.addListener((message) => {
     if (message.type === 'loop:mode') setActive(message.on);
     else if (message.type === 'loop:hide-hover') showHover(null);
-    else if (message.type === 'loop:captured') capturing = false;
-    else if (message.type === 'loop:clear') {
+    else if (message.type === 'loop:captured') {
+      capturing = false;
+      // If the lookup couldn't run, the mark must not stay on the page.
+      for (const marked of document.querySelectorAll('[data-loop-probe]')) {
+        marked.removeAttribute('data-loop-probe');
+      }
+    } else if (message.type === 'loop:clear') {
       for (const pin of pins.values()) pin.box.remove();
       pins.clear();
     } else if (message.type === 'loop:numbers') {

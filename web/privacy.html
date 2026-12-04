@@ -80,7 +80,7 @@
       </form>
 
       <h2 id="chrome">In the Loop for Chrome</h2>
-      <p>We receive nothing from the Chrome extension, and it has no analytics. When you point at something, the extension sends your note and that element’s text and HTML to a small server on your own computer (<code>127.0.0.1</code>). It sends the page’s address and a screenshot of the tab too. Your Claude Code session started that server. From there it goes into that session, which sends it to Anthropic as it would anything you typed. The screenshot is a temporary file, removed when the session ends. The extension remembers which project each site was last sent to, in Chrome’s storage on your computer. It has no analytics and calls no other address.</p>
+      <p>We receive nothing from the Chrome extension, and it has no analytics. When you point at something, the extension sends your note and that element’s text and HTML to a small server on your own computer (<code>127.0.0.1</code>). It sends the page’s address and a screenshot of the tab too, and on a development build, the source file and line the page gives for that element. Your Claude Code session started that server. From there it goes into that session, which sends it to Anthropic as it would anything you typed. The screenshot is a temporary file, removed when the session ends. The extension remembers which project each site was last sent to, in Chrome’s storage on your computer. It has no analytics. The only other address it calls is the page’s own server, to read a development build’s source map for the line number.</p>
 
       <h2>Check it yourself</h2>
       <p class="mac-soon">In the Loop’s code goes public with the Mac app. Then every claim on this page can be checked against it.</p>

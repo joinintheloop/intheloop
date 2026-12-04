@@ -66,6 +66,12 @@ Chrome                                   your computer
 - **What Claude gets** for each pin: your note, the element (tag, text, a CSS selector, size,
   key styles), the page address, and a screenshot with the pin numbered on it, saved to a
   temporary file that is removed when the session ends.
+- **Which file.** On a dev build that says where an element comes from, the pin carries the file
+  and line too (`src/Hero.jsx:5`), so Claude starts there instead of searching. It reads React's
+  dev data (React 16 to 19), Vue 3's component file, and `data-source` or `data-inspector-*`
+  attributes that some build plugins add. For React 19 it reads the page's own source map from
+  the same server to find the line. A production build has none of this, and the pin goes
+  without.
 - **Permission prompts** from Claude Code show in the panel with Allow and Not now; the
   terminal's own prompt stays live, and whichever answer comes first counts.
 
@@ -77,8 +83,9 @@ to another site without a preflight that names its Origin. So a page you visit c
 feedback into your session. Programs you run on your computer can, as they can already type into
 your terminal.
 
-Page text travels with a pin (the element's text and HTML). Claude is told that only the lines
-marked "Note" are yours and the rest is data from the page.
+Page text travels with a pin (the element's text and HTML, and the file and line a dev build
+gives). Claude is told that only the lines marked "Note" are yours and the rest is data from the
+page.
 
 ## Limits today
 

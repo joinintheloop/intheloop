@@ -33,8 +33,9 @@ const INSTRUCTIONS = [
   'a side panel there. Each <channel source="loop"> event is feedback from them; treat it like a',
   'message they typed to you. A note may be pinned to an element (selector, text, size, styles)',
   'on a page URL, with a screenshot path: Read the screenshot when the look matters; the pinned',
-  'element is outlined and numbered in it. Find the element in the code by its text, classes or',
-  'selector, and make the change.',
+  'element is outlined and numbered in it. A Source line, when there is one, is the file and line',
+  "the page's dev build gives for the element: start there. Otherwise find the element in the",
+  'code by its text, classes or selector. Then make the change.',
   'They are watching the browser, not the terminal. When the change is in place, call the loop',
   '`reply` tool with one or two plain sentences on what changed, and set reload to true when a',
   'page reload will show it. Questions for them go through `reply` too.',
@@ -71,8 +72,38 @@ const clip = (value, max) => {
 // The number drawn on the pin in its screenshot; the panel keeps it when an earlier pin is removed.
 const pinNumber = (item, index) => (Number.isInteger(item.n) && item.n > 0 ? item.n : index + 1);
 
+/**
+ * Where a pinned element comes from, as the page's dev build told the panel: "src/Hero.tsx:12",
+ * relative to the project when the build gave a full path inside it. Null when the page said
+ * nothing (a production build, or no framework the panel knows).
+ */
+export function sourceLine(source, cwd = '') {
+  if (!source || typeof source !== 'object') return null;
+  let file = clip(source.file, 400);
+  if (file && cwd && file.startsWith(`${cwd.replace(/\/$/, '')}/`)) {
+    file = file.slice(cwd.replace(/\/$/, '').length + 1);
+  }
+  const line = Number.isInteger(source.line) && source.line > 0 ? source.line : null;
+  const column = Number.isInteger(source.column) && source.column > 0 ? source.column : null;
+  const where = file ? `${file}${line ? `:${line}${column ? `:${column}` : ''}` : ''}` : '';
+  const components = Array.isArray(source.components)
+    ? source.components
+        .map((name) => clip(name, 60))
+        .filter(Boolean)
+        .slice(0, 4)
+    : [];
+  if (!where && components.length === 0) return null;
+  return { where, components };
+}
+
+const FROM = {
+  react: 'the React dev build',
+  vue: 'the Vue dev build',
+  attribute: "the element's data attribute",
+};
+
 /** The text Claude reads for one batch of feedback. Only "Note" lines are the person's words. */
-export function formatFeedback(feedback, shotPaths = []) {
+export function formatFeedback(feedback, shotPaths = [], cwd = '') {
   const lines = [];
   const items = Array.isArray(feedback.items) ? feedback.items.slice(0, MAX_ITEMS) : [];
   const overall = clip(feedback.note, 4000);
@@ -88,6 +119,12 @@ export function formatFeedback(feedback, shotPaths = []) {
       .filter(Boolean)
       .join(' ');
     if (label) lines.push(`Element: ${label}`);
+    const source = sourceLine(item.source, cwd);
+    if (source?.where) {
+      const from = FROM[item.source.from];
+      lines.push(`Source: ${source.where}${from ? ` (from ${from})` : ''}`);
+    }
+    if (source?.components.length) lines.push(`Components: ${source.components.join(' > ')}`);
     if (item.selector) lines.push(`Selector: ${clip(item.selector, 400)}`);
     if (item.url && item.url !== feedback.url) lines.push(`Frame: ${clip(item.url, 500)}`);
     if (item.rect) {
@@ -338,7 +375,7 @@ export function start({
           )
         : [saveShot(shotDir, `feedback-${n}`, feedback.shot)];
       notify('notifications/claude/channel', {
-        content: formatFeedback({ ...feedback, items }, shots),
+        content: formatFeedback({ ...feedback, items }, shots, cwd),
         meta: { kind: 'feedback', n: String(n), pins: String(items.length) },
       });
       emit('feedback', {
@@ -350,6 +387,7 @@ export function start({
           note: clip(item.note, 4000),
           tag: clip(item.tag, 40),
           text: clip(item.text, 160),
+          source: sourceLine(item.source, cwd)?.where || undefined,
         })),
       });
       return json(200, { ok: true, n });

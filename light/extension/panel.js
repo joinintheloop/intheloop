@@ -2,6 +2,8 @@
 // port on this Mac), sends them what the person pinned, and shows what Claude says back.
 // The panel keeps no history of its own: the session replays its thread when the panel connects.
 
+import { findSource } from './source.js';
+
 const params = new URLSearchParams(location.search);
 // `?port=` moves the range the panel scans, so a test's session can't be mistaken for a real one.
 const PORT_FIRST = Number(params.get('port')) || 47100;
@@ -252,14 +254,41 @@ async function capture() {
   }
 }
 
-async function onPicked(item, sendNow) {
+// Which file the element comes from, when the page is a dev build that says (source.js). It runs
+// in the page's own world, in the frame the pin was placed in, and returns plain data or null.
+async function sourceOf(frameId, id) {
+  if (state.tab?.id == null) return null;
+  try {
+    const lookup = chrome.scripting
+      .executeScript({
+        target: { tabId: state.tab.id, frameIds: [frameId ?? 0] },
+        world: 'MAIN',
+        func: findSource,
+        args: [id],
+      })
+      .then(([result]) => result?.result ?? null);
+    // A slow dev server mustn't hold up the pin, or a ⌘↵ send: past 3 s it goes without.
+    return await Promise.race([lookup, wait(3000).then(() => null)]);
+  } catch {
+    return null;
+  }
+}
+
+async function onPicked(item, sendNow, frameId) {
   // The picker has drawn the numbered pin by the time this runs; give it a frame, hide the hover
   // outline, and take the picture Claude will look at.
+  const looking = sourceOf(frameId, item.id);
   await toTab({ type: 'loop:hide-hover' });
   await wait(140);
   const pin = state.pins.find((candidate) => candidate.id === item.id);
-  if (pin) pin.shot = await capture();
+  const shot = await capture();
+  const source = await looking;
+  if (pin) {
+    pin.shot = shot;
+    pin.source = source;
+  }
   await toTab({ type: 'loop:captured' });
+  render();
   if (sendNow) await send();
 }
 
@@ -362,6 +391,7 @@ function renderThread() {
         const body = el('span');
         body.append(document.createTextNode(item.note || 'This one'));
         body.append(el('span', 'el', [item.tag, item.text].filter(Boolean).join(' · ')));
+        if (item.source) body.append(el('span', 'el file', item.source));
         line.append(body);
         msg.append(line);
       }
@@ -406,10 +436,23 @@ function renderThread() {
   if (atBottom) thread.scrollTop = thread.scrollHeight;
 }
 
+// "src/components/Hero.tsx:12" for a pin's row: the path inside the session's folder, shortened
+// from the left when it is long, since the file name is the part people read.
+function fileLabel(source) {
+  if (!source?.file) return '';
+  const cwd = (current()?.cwd ?? '').replace(/\/$/, '');
+  let file = source.file;
+  if (cwd && file.startsWith(`${cwd}/`)) file = file.slice(cwd.length + 1);
+  const parts = file.split('/');
+  if (file.length > 36 && parts.length > 2) file = `…/${parts.slice(-2).join('/')}`;
+  return source.line ? `${file}:${source.line}` : file;
+}
+
 function renderPins() {
   const list = $('pins');
-  // Keep the inputs the person is typing in: only rebuild when the set of pins changed.
-  const ids = state.pins.map((pin) => pin.id).join(',');
+  // Keep the inputs the person is typing in: only rebuild when the set of pins changed, or a
+  // pin's file came back.
+  const ids = state.pins.map((pin) => `${pin.id}${pin.source ? '+' : ''}`).join(',');
   if (list.dataset.ids === ids) return;
   list.dataset.ids = ids;
   list.replaceChildren(
@@ -434,8 +477,14 @@ function renderPins() {
         el('span', 'num', String(pin.n)),
         el('span', 'what', [pin.tag, pin.text].filter(Boolean).join(' · ')),
         remove,
-        input,
       );
+      const file = fileLabel(pin.source);
+      if (file) {
+        const where = el('span', 'file', file);
+        where.title = pin.source.file;
+        row.append(where);
+      }
+      row.append(input);
       return row;
     }),
   );
@@ -524,7 +573,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     state.pins.push({ ...message.item, n: state.pinCount });
     respond({ n: state.pinCount });
     render();
-    onPicked(message.item, message.sendNow);
+    onPicked(message.item, message.sendNow, sender.frameId);
   }
 });
 

@@ -132,6 +132,13 @@ describe("In the Loop for Chrome's channel server", () => {
           selector: 'section.hero > button.cta',
           rect: { x: 77, y: 327, width: 92, height: 26 },
           shot: pixel,
+          source: {
+            file: '/Users/you/crumb/src/Hero.tsx',
+            line: 12,
+            column: 5,
+            from: 'react',
+            components: ['Hero', 'Button'],
+          },
         },
       ],
     });
@@ -145,6 +152,9 @@ describe("In the Loop for Chrome's channel server", () => {
     // A note is one line, so page text can't pose as a second "Note:".
     expect(content).toContain('Note: Too small. Make it bigger.');
     expect(content).toContain('Selector: section.hero > button.cta');
+    // Which file made the element, inside the project, as the page's dev build said.
+    expect(content).toContain('Source: src/Hero.tsx:12:5 (from the React dev build)');
+    expect(content).toContain('Components: Hero > Button');
     // Page text can't close the event's tag and start one of its own.
     expect(content).not.toMatch(/<\/?channel/);
     const shot = /Screenshot: (.+)/.exec(content)?.[1] ?? '';

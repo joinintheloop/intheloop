@@ -465,6 +465,22 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pins .file {
+  grid-column: 2 / 4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font:
+    500 11px / 1.3 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: var(--ink-3);
+}
+.msg .el.file {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
 .pins input {
   grid-column: 2 / 4;
   width: 100%;

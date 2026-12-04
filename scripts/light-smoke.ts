@@ -15,19 +15,24 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { build } from 'esbuild';
 import { chromium } from 'playwright';
 
 const root = resolve(import.meta.dirname, '..');
 const extension = join(root, 'light/extension');
 const shots = join(root, 'scratch/lightshots');
-const work = mkdtempSync(join(tmpdir(), 'inloop-light-smoke-'));
+// The real path: on macOS the temp folder is a symlink, and a source map written across it climbs
+// out of the site's root.
+const work = realpathSync(mkdtempSync(join(tmpdir(), 'inloop-light-smoke-')));
 mkdirSync(shots, { recursive: true });
 
 type Message = { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown };
@@ -57,8 +62,56 @@ const until = async <T>(
   }
 };
 
-const site = createServer((_req, res) => {
+// A page from a real React 19 dev build (bundled here with esbuild, with its source map inline),
+// to check the pin says which file and line made the element.
+mkdirSync(join(work, 'react/src'), { recursive: true });
+writeFileSync(
+  join(work, 'react/src/Hero.jsx'),
+  `export function Hero() {
+  return (
+    <section className="hero">
+      <h1>Fresh bread daily</h1>
+      <button className="cta" type="button">
+        Order now
+      </button>
+    </section>
+  );
+}
+`,
+);
+writeFileSync(
+  join(work, 'react/src/main.jsx'),
+  `import { createRoot } from 'react-dom/client';
+import { Hero } from './Hero.jsx';
+createRoot(document.getElementById('root')).render(<Hero />);
+`,
+);
+await build({
+  entryPoints: [join(work, 'react/src/main.jsx')],
+  outfile: join(work, 'react/main.js'),
+  bundle: true,
+  format: 'esm',
+  jsx: 'automatic',
+  jsxDev: true,
+  sourcemap: 'inline',
+  define: { 'process.env.NODE_ENV': '"development"' },
+  nodePaths: [join(root, 'node_modules')],
+  logLevel: 'silent',
+});
+
+const site = createServer((req, res) => {
+  if (req.url === '/main.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    res.end(readFileSync(join(work, 'react/main.js')));
+    return;
+  }
   res.writeHead(200, { 'content-type': 'text/html' });
+  if (req.url === '/react/') {
+    res.end(
+      '<!doctype html><title>Crumb</title><div id="root"></div><script type="module" src="/main.js"></script>',
+    );
+    return;
+  }
   res.end(readFileSync(join(root, 'light/demo/index.html')));
 });
 await new Promise<void>((r) => site.listen(0, '127.0.0.1', r));
@@ -115,13 +168,13 @@ try {
         chrome.windows.create({
           url: `panel.html?tab=${id}&port=47900`,
           type: 'popup',
-          width: 380,
+          width: 390,
           height: 760,
         }),
       tabId,
     ),
   ]);
-  await panel.setViewportSize({ width: 380, height: 760 });
+  await panel.setViewportSize({ width: 390, height: 760 });
   await panel.waitForSelector('#empty:not([hidden])');
   await panel.screenshot({ path: join(shots, '1-no-session.png') });
   check(true, 'with no session, the panel says how to start one');
@@ -158,12 +211,16 @@ try {
   check(true, 'a click and a note become pin 1 in the panel');
 
   // A click while the pin's picture is being taken is swallowed, so keep clicking until it lands.
-  await page.waitForTimeout(700);
-  await page.click('h1');
-  await page.waitForTimeout(150);
-  await page.keyboard.type('Shorter headline');
-  await page.keyboard.press('Enter');
-  await until('two pins', async () => (await panel.locator('#pins li').count()) === 2);
+  const pinCount = () => panel.locator('#pins li').count();
+  for (let attempt = 0; attempt < 6 && (await pinCount()) < 2; attempt++) {
+    await page.waitForTimeout(700);
+    await page.click('h1');
+    await page.waitForTimeout(150);
+    await page.keyboard.type('Shorter headline');
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 10 && (await pinCount()) < 2; i++) await page.waitForTimeout(150);
+  }
+  await until('two pins', async () => (await pinCount()) === 2);
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, '4-pinned.png') });
   await panel.fill('#note', 'Keep the warm colours.');
@@ -244,6 +301,38 @@ try {
     "the thread isn't rebuilt while nothing changes",
   );
 
+  // On a React dev build, the pin says which file and line made the element.
+  await page.goto(`${siteUrl}react/`);
+  await page.waitForSelector('.cta');
+  await panel.click('#point');
+  await page.bringToFront();
+  await page.click('.cta');
+  await page.waitForTimeout(150);
+  await page.keyboard.type('Say "Order for pickup"');
+  await page.keyboard.press('Enter');
+  await panel.waitForSelector('#pins .file');
+  check(
+    (await panel.textContent('#pins .file')) === 'src/Hero.jsx:5',
+    'a pin on a React dev build shows the file and line it comes from',
+  );
+  await panel.screenshot({ path: join(shots, '9-which-file.png') });
+  await page.screenshot({ path: join(shots, '9-which-file-page.png') });
+  await page.waitForTimeout(700);
+  await panel.click('#send');
+  const sourced = await until(
+    'the second channel event',
+    () => received.filter((m) => m.method === 'notifications/claude/channel')[1],
+  );
+  const sourcedText = String(sourced.params?.content);
+  check(
+    /Source: \S*src\/Hero\.jsx:5:7 \(from the React dev build\)/.test(sourcedText),
+    'and Claude gets the file and line',
+  );
+  check(
+    await page.evaluate(() => document.querySelectorAll('[data-loop-probe]').length === 0),
+    'the lookup leaves no mark on the page',
+  );
+
   // A web page must not be able to post feedback of its own.
   const port = Number(readdirSync(join(work, 'state'))[0]?.replace('.json', '')) || 47900;
   const blocked = await page.evaluate(async (p) => {
@@ -260,7 +349,7 @@ try {
   }, port);
   await new Promise((r) => setTimeout(r, 300));
   check(
-    blocked && received.filter((m) => m.method === 'notifications/claude/channel').length === 1,
+    blocked && received.filter((m) => m.method === 'notifications/claude/channel').length === 2,
     "a web page's own request to the session is refused",
   );
 } catch (error) {
