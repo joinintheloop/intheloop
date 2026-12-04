@@ -39,7 +39,7 @@ Decided per folder (ADR-120).
 | `docs/decisions/062-*.md:47-49` | personal framing | Reworded |
 | `docs/decisions/108-*.md:27` | a private repository named | Reworded |
 | `docs/decisions/111-*.md:8, 10, 20, 22` | a private person's name | Reworded |
-| `docs/PUBLIC-RELEASE.md:8` | personal framing | Reworded |
+| `docs/PUBLIC-RELEASE.md:8`, `:14` | personal framing | Reworded (line 14 in a follow-up, found by the final re-scan) |
 | `docs/brain/field/README.md:3` | link to a private repository (dead for strangers) | Link removed |
 | `scripts/host-bench.ts:443` | owner named in a comment | Reworded |
 | `test/phone-hub.test.ts:269-270` | the owner's account name in a path | Changed to `/Users/sam` |
