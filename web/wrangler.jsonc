@@ -20,5 +20,14 @@
       "database_id": "85208f38-0aa9-479f-8ed5-d9b9e2198d65"
     }
   ],
+  // A few waitlist posts a minute per connection, counted at the edge and never stored (ADR-116).
+  // Free on every plan; worker/index.js skips it when the binding is missing.
+  "ratelimits": [
+    {
+      "name": "RATE",
+      "namespace_id": "1161",
+      "simple": { "limit": 6, "period": 60 }
+    }
+  ],
   "workers_dev": true
 }
