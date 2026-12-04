@@ -123,7 +123,7 @@
         <h2 id="watch-title">Watch it work</h2>
         <p>Three big things, each a few meetings in: a swim school getting ready to open, a first guitar lesson, a 40th birthday. The screens are the app’s own, and the work is from sample loops.</p>
       </div>
-      <video class="watch-video" controls muted playsinline preload="metadata" poster="media/in-the-loop-wide.jpg" width="1920" height="1080" aria-label="A 52 second video of In the Loop: the AI presents work it made between meetings.">
+      <video class="watch-video" controls muted playsinline preload="none" poster="media/in-the-loop-wide.jpg" width="1920" height="1080" aria-label="A 52 second video of In the Loop: the AI presents work it made between meetings.">
         <source src="media/in-the-loop-wide.mp4" type="video/mp4">
         <track kind="captions" src="assets/in-the-loop-wide.vtt" srclang="en" label="English" default>
       </video>
@@ -438,7 +438,8 @@
   </footer>
   <script src="waitlist.js" defer></script>
   <script>
-    // The video loads as its section comes near and plays, muted, while it is on screen.
+    // The video loads as its section comes near and plays, muted, while it is on screen. It starts
+    // as preload="none": with "metadata", phone Chromium fetched all 4 MB on the first screen.
     (() => {
       const video = document.querySelector('.watch-video');
       if (!video || !('IntersectionObserver' in window)) return;

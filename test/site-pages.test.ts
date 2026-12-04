@@ -123,6 +123,16 @@ describe('the public site', () => {
     expect(shownText('<div class="mac-out"><div>a</div>free and open source</div>b')).toBe('b');
   });
 
+  it('loads no video until its section comes near', () => {
+    // Found live on 2026-12-03: with preload="metadata", phone Chromium fetched the whole 4 MB
+    // video on the first screen. The page's script raises it as the section nears.
+    for (const page of pages) {
+      for (const m of read(page).matchAll(/<video\b[^>]*>/g)) {
+        expect(m[0], page).toContain('preload="none"');
+      }
+    }
+  });
+
   it('gives every waitlist form what the Worker needs: a list, an email and the hidden field', () => {
     let forms = 0;
     for (const page of pages) {
