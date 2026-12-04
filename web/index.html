@@ -44,7 +44,8 @@
           <a class="btn mac-soon" href="#mac-list">Join the Mac waitlist</a>
           <a class="quiet" href="#watch">Watch it work, 52 seconds</a>
         </div>
-        <p class="fine"><span class="mac-soon">Not out yet. <a href="#other-list">On Windows or an older Mac?</a> Free, and open source at launch. </span><span class="mac-out">Free and open source. </span>Bring the Claude plan you already have. <a href="#plans">ChatGPT is next</a>.</p>
+        <p class="req">For a Mac with Apple silicon (M1 or newer), on macOS 14 or later. <a href="#other-list">On Windows or an older Mac?</a></p>
+        <p class="fine"><span class="mac-soon">Not out yet. Free, and open source at launch. </span><span class="mac-out">Free and open source. </span>Uses the Claude plan you already have. <a href="#plans">ChatGPT is next</a>.</p>
       </div>
 
       <figure class="meeting" aria-label="A meeting in In the Loop: the AI shows two versions of a price list and asks which one you want.">
@@ -97,7 +98,7 @@
     </section>
 
     <section class="also-chrome" aria-label="In the Loop for Chrome">
-      <a href="chrome.html"><b>Already build with Claude Code?</b><span><span class="chrome-soon">Coming soon. </span><span class="chrome-out">Start in Chrome: </span>Point at your page and type what should change.</span><i>In the Loop for Chrome →</i></a>
+      <a href="chrome.html"><b>For developers</b><span><span class="chrome-soon">Coming soon: </span>point at your page in Chrome and type what should change. It goes to Claude Code.</span><i>In the Loop for Chrome →</i></a>
     </section>
 
     <section class="what">
@@ -161,7 +162,7 @@
           <div class="sample-shot">
             <picture>
               <source media="(max-width: 760px)" srcset="assets/work/party-plan-p.jpg" width="600" height="1000">
-              <img src="assets/work/party-budget.jpg" alt="A 40th birthday garden party: the plan for the day, and a budget of about 1,500 in total, every line marked as an estimate." width="1200" height="750" loading="lazy">
+              <img src="assets/work/party-budget.jpg" alt="A 40th birthday garden party: the plan for the day with its rain plan (a tent for 40, heaters, food under cover), and a budget of about 1,500 in total, every line marked as an estimate." width="1200" height="750" loading="lazy">
             </picture>
           </div>
           <figcaption><b>Plan something big</b><span>A 40th in the garden: the plan for the day, the guest list and a budget.</span></figcaption>
@@ -207,8 +208,8 @@
         </li>
       </ol>
       <figure class="real-meeting">
-        <img src="assets/work/meeting-decision.jpg" alt="A real meeting in the app: a bakery’s home page on the stage, Claude’s clay orb beside it, and a card asking whether to use the Instagram logo or keep the drawn emblem, with Decide later." width="1600" height="1000" loading="lazy">
-        <figcaption>A real meeting in the app. Claude puts the question on the stage, and you click an answer or just say it.</figcaption>
+        <a class="zoom" href="assets/work/meeting-decision.jpg"><img src="assets/work/meeting-decision.jpg" alt="A real meeting in the app: a bakery’s home page on the stage, Claude’s clay orb beside it, and a card asking whether to use the Instagram logo or keep the drawn emblem, with Decide later." width="1600" height="1000" loading="lazy"></a>
+        <figcaption>A real meeting in the app. Claude asks: “Do you want to use your Instagram logo, or keep the drawn emblem?” You click an answer, press its number, or just say it.<span class="phone-only"> Tap the picture to see it full size.</span></figcaption>
       </figure>
     </section>
 
@@ -312,12 +313,13 @@
         <div>
           <p class="plan-state">Coming next</p>
           <h3>A ChatGPT plan</h3>
-          <p>Plus or Pro. Not yet: the building runs on Claude today, and ChatGPT plans are next on the list, with no date. Until then, an OpenAI key can host your meetings.</p>
+          <p>Plus or Pro. Not yet: the work between meetings runs on Claude today, and ChatGPT plans are next on the list, with no date. Until then, an OpenAI key can lead your meetings, while Claude does the work.</p>
         </div>
         <div>
           <p class="plan-state is-on">Supported</p>
           <h3>A key, or a model on your Mac</h3>
-          <p>Pay as you go with an Anthropic key in place of a plan. And the meeting host can be Gemini, any OpenAI-compatible model, or one running on your own Mac with Ollama or LM Studio.</p>
+          <p>Pay as you go with an Anthropic key instead of a plan. Gemini, or a model on your own Mac, can also lead your meetings. Claude still does the work, and looks things up when you ask in a meeting.</p>
+          <details class="more"><summary>Which models?</summary><p>In Settings, the meeting’s host can be Gemini or any OpenAI-compatible server on your own key, including Ollama or LM Studio running on your Mac.</p></details>
         </div>
       </div>
       <p class="plans-note">You sign in with the AI company’s own app, so In the Loop never sees your password or your bill. <a href="setup.html">How to set up Claude</a>.</p>
@@ -409,6 +411,10 @@
       </div>
     </section>
 
+    <section class="also-chrome also-built" aria-label="How In the Loop was built">
+      <a href="built.html"><b>How it was built</b><span>One person and AI, in the same loop the app gives you. The tests, the evaluations and every decision, written down.</span><i>Read how →</i></a>
+    </section>
+
     <section class="faq" id="questions" aria-labelledby="faq-title">
       <h2 id="faq-title">Questions people ask</h2>
       <div class="faq-list">
@@ -419,7 +425,7 @@
         <details><summary>Can the AI see or change other things on my Mac?</summary><p>Each piece of work has its own folder, and that is where it makes changes. It can read another folder only when you choose one to share, and you can take that back at any time. Every change is saved as a step in the folder’s history, so you can go back to an earlier version.</p></details>
         <details><summary>Where do my words and my work go?</summary><p>Your work stays in a folder on your Mac. Listening to you and speaking happen on your Mac too. What you say is sent to Claude as text, through your own Claude account, so it can answer and build. There are no analytics in the app. <a href="privacy.html">The privacy page</a> lists everything.</p></details>
         <details><summary>Can I start from work I already have?</summary><p>Yes. Share the folder it lives in and your AI reads it before your first meeting, or begin from <a href="starting-points.html">a starting point</a> someone else made.</p></details>
-        <details><summary>Does it work with my ChatGPT plan?</summary><p>Not yet. Today the building runs on Claude, so you need a Claude plan or an Anthropic key. ChatGPT plans are next on the list. In Settings you can already let Gemini, an OpenAI key, or a model running on your own Mac host the meetings.</p></details>
+        <details><summary>Does it work with my ChatGPT plan?</summary><p>Not yet. Today the building runs on Claude, so you need a Claude plan or an Anthropic key. ChatGPT plans are next on the list. In Settings you can already let Gemini, an OpenAI key, or a model running on your own Mac lead the meetings.</p></details>
         <details><summary>Which AI is it, exactly?</summary><p>Claude, made by Anthropic, through your own account. In the Loop is the room you meet in: the calendar, the voice, the work on screen and the record of what you decided.</p></details>
         <details><summary>Does it work on Windows, or on an older Mac?</summary><p>Not yet. It needs a Mac with Apple silicon (an M1 chip or newer) on macOS Sonoma (14) or later. <a href="#other-list">Leave your email</a> to hear when it runs on yours.</p></details>
         <details><summary>Is there an iPhone app?</summary><p>Not yet. In the Loop for iPhone is on its way, with no date. It joins the meetings your Mac runs, so you’ll need the Mac app too. <a href="#iphone">Leave your email</a> to hear when it’s out.</p></details>

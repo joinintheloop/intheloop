@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -121,6 +121,46 @@ describe('the public site', () => {
       expect(shownText(html) + metas.join(' '), page).not.toMatch(flat);
     }
     expect(shownText('<div class="mac-out"><div>a</div>free and open source</div>b')).toBe('b');
+  });
+
+  it('keeps the counts on the built page true and close to the repo', () => {
+    // Each count is a floor ("over", "more than") that the repo must meet, and must not fall too
+    // far behind it. A count that drifts fails here, not on the live page (review, 2026-12-04).
+    const html = read('built.html');
+    const repo = join(import.meta.dirname, '..');
+    const claim = (re: RegExp) => Number(html.match(re)?.[1]?.replace(',', '') ?? Number.NaN);
+    const files = (dir: string, re: RegExp) =>
+      readdirSync(join(repo, dir)).filter((f) => re.test(f));
+    const tests = (readdirSync(join(repo, 'test'), { recursive: true }) as string[])
+      .filter((f) => f.endsWith('.test.ts'))
+      .map((f) => readFileSync(join(repo, 'test', f), 'utf8'))
+      .join('\n')
+      .match(/\b(it|test)(\.(each|skipIf|runIf|concurrent|skip)\([^)]*\))?\(['"`]/g)?.length;
+    const checks: [string, number, number, number][] = [
+      ['tests', claim(/Over ([\d,]+) automated tests/), tests ?? 0, 400],
+      [
+        'evaluation cases',
+        claim(/More than (\d+) evaluation cases/),
+        files('evals/cases', /./).filter((d) =>
+          existsSync(join(repo, 'evals/cases', d, 'case.json')),
+        ).length,
+        10,
+      ],
+      [
+        'decision records',
+        claim(/more than (\d+) written decision records/),
+        files('docs/decisions', /^\d+-.*\.md$/).length,
+        30,
+      ],
+    ];
+    for (const [what, said, actual, slack] of checks) {
+      // "Over" and "more than": the repo must have more than the page says.
+      expect(said, `built.html: the ${what} count`).toBeLessThan(actual);
+      expect(
+        actual - said,
+        `built.html: the ${what} count is ${actual - said} behind; raise it`,
+      ).toBeLessThanOrEqual(slack);
+    }
   });
 
   it('loads no video until its section comes near', () => {

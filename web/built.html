@@ -31,7 +31,7 @@
     <article class="doc">
       <h1>How it was built</h1>
       <p class="doc-lede">In the Loop was designed and built by one person working with AI, in the same loop the app gives you: short meetings to look and decide, long stretches of work in between.</p>
-      <p class="doc-date">Started 28 October 2026. Numbers as of 3 December 2026.</p>
+      <p class="doc-date">Started 28 October 2026.</p>
 
       <h2>The idea</h2>
       <p>Most people meet AI as a chat box. That works for a question, and badly for anything that takes more than one sitting: the work scrolls away, nothing is written down, and you end up managing a transcript. People already have a good way to run long work with someone else. You meet, look at the real thing, decide, and let them get on with it. In the Loop is that, for AI. It’s made for people who don’t want to work in a terminal.</p>
@@ -47,15 +47,15 @@
 
       <h2>How the AI work is checked</h2>
       <ul>
-        <li><b>Over 1,600 automated tests</b> run on every change before it merges.</li>
-        <li><b>33 evaluation cases</b> run real meetings and builds and score the results. A prompt change is measured before and after, three times each, before it’s believed.</li>
+        <li><b>Over 1,400 automated tests</b> run on every change before it merges.</li>
+        <li><b>More than 30 evaluation cases</b> run real meetings and builds and score the results. A prompt change is measured before and after, three times each, before it’s believed.</li>
         <li><b>A host lab</b> where one model plays the person, another hosts, and a third judges, so the host’s manner can be improved without guessing.</li>
         <li><b>A second model reviews the code.</b> Its findings are posted on each change, with what was fixed and what was pushed back on.</li>
         <li><b>Timings, not impressions.</b> The gap between finishing a sentence and hearing a reply is measured in milliseconds before and after any change to speech.</li>
       </ul>
 
       <h2>How decisions were made</h2>
-      <p>There are 113 written decision records, one for each place where someone could reasonably have chosen differently, each with the options and the reason. A work log covers every session in plain language, including what went wrong. Both are in the repository, in <code>docs/decisions</code> and <code>docs/DEVLOG.md</code>, which goes public with the Mac app.</p>
+      <p>There are more than 110 written decision records, one for each place where someone could reasonably have chosen differently, each with the options and the reason. A work log covers every session in plain language, including what went wrong. Both are in the repository, in <code>docs/decisions</code> and <code>docs/DEVLOG.md</code>, which goes public with the Mac app.</p>
       <p>The AI did most of the typing. The person set the direction, made the product calls in short review sessions, and steered after the fact with keep, adjust or undo. That’s the app’s own idea, used to build the app.</p>
 
       <h2>What it costs to run</h2>

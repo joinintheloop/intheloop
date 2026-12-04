@@ -2059,3 +2059,121 @@ blockquote {
 .cx-get h2 {
   font-size: clamp(32px, 3.6vw, 48px);
 }
+
+/* ── Site review, round 3 (docs/design/site-launch/review-2) ─── */
+/* What it runs on, right under the main button. */
+.req {
+  margin-top: 22px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.req a {
+  display: inline-block;
+  font-weight: 400;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.req + .fine {
+  margin-top: 6px;
+}
+/* The exact terms, one level down. */
+.plan-list details.more {
+  margin-top: 12px;
+}
+.plan-list details.more summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  list-style: none;
+}
+.plan-list details.more summary::-webkit-details-marker {
+  display: none;
+}
+.plan-list details.more summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s var(--ease);
+}
+.plan-list details.more[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.plan-list details.more p {
+  margin-top: 2px;
+  font-size: 15px;
+}
+.also-built {
+  padding-top: clamp(56px, 7vw, 96px) !important;
+}
+.real-meeting .zoom {
+  display: block;
+  border-radius: 16px;
+}
+.phone-only {
+  display: none;
+}
+@media (max-width: 760px) {
+  .phone-only {
+    display: inline;
+  }
+  /* The sample loops at the width of the phone they were made for, so their words read at
+     about their real size. */
+  .sample:first-child .sample-shot,
+  .sample-shot {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+  }
+  .sample:first-child .sample-shot img {
+    object-position: 50% 78%;
+  }
+  /* The moodboard in three rows of two on a phone. */
+  .board {
+    grid-template-areas:
+      "photo swatch"
+      "quote link"
+      "jars note";
+    gap: 22px 14px;
+  }
+  .p-photo2 {
+    width: auto;
+    justify-self: stretch;
+  }
+  .role-list > div {
+    padding: 12px 0;
+    gap: 2px;
+  }
+  .role-list dt {
+    font-size: 22px;
+  }
+  /* Shorter on a phone, nothing taken away: square sample windows (the words stay at their
+     real size), the drawn iPhone left out (it repeats the hero's farm stand), and the larger
+     type of two blocks brought down a step. */
+  .sample:first-child .sample-shot,
+  .sample-shot {
+    aspect-ratio: 1 / 1;
+  }
+  .iphone .phone {
+    display: none;
+  }
+  .says-body {
+    font-size: 19px;
+  }
+  h2.big {
+    font-size: 24px;
+  }
+  .what {
+    padding-top: 72px !important;
+  }
+}
