@@ -448,7 +448,11 @@
     // as preload="none": with "metadata", phone Chromium fetched all 4 MB on the first screen.
     (() => {
       const video = document.querySelector('.watch-video');
-      if (!video || !('IntersectionObserver' in window)) return;
+      if (!video) return;
+      // The video plays muted, so its captions carry the voiceover. Safari leaves a track marked
+      // "default" off unless the viewer's caption setting is on; turn it on here.
+      for (const track of video.textTracks) if (track.kind === 'captions') track.mode = 'showing';
+      if (!('IntersectionObserver' in window)) return;
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const saving = navigator.connection && navigator.connection.saveData;
       if (saving) return;
