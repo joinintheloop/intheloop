@@ -1100,3 +1100,15 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** forms checked against GitHub's schema (4 issue, 3 discussion), 47 relative links in 342 Markdown files, none broken.
 
 **Next:** the owner's history call, now with what each path keeps and loses.
+
+## 2026-12-04: In the Loop for Chrome with a real Claude Code session
+
+**Built:**
+- `scripts/light-real.ts` drives the side panel against a real Claude Code session started with `loop`, on any dev server: pin, send, wait for the turn, then check the change, the before and after pictures, Undo refused after a further edit, and Undo. Run on a fresh Vite React app and a fresh Next 16.5 app; every step passed on both (`docs/design/251/`).
+- `loop` now allows its own reply tool, so Claude's first reply to the panel doesn't wait on a permission prompt.
+
+**Broke:** the first real run. Claude made the change, then Claude Code asked in the terminal before it could reply to the panel, and the panel looked stuck. Fixed above, with a test.
+
+**Numbers:** about 10 to 15 seconds from Send to the reply for a one-line change, on Sonnet.
+
+**Next:** the same with the reload box off, so the page updates by hot reload alone (#253).

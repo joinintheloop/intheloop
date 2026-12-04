@@ -87,6 +87,20 @@ describe("In the Loop for Chrome's channel server", () => {
     expect(tools.tools.map((tool) => tool.name)).toEqual(['reply']);
   });
 
+  it('lets `loop` sessions use the reply tool without a permission prompt (#251)', async () => {
+    const dir = join(work, 'files');
+    await new Promise((done, fail) =>
+      spawn(process.execPath, [resolve('light/bin/loop.mjs'), 'files', dir]).on('exit', (code) =>
+        code === 0 ? done(code) : fail(new Error(`exit ${code}`)),
+      ),
+    );
+    const settings = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'));
+    const mcp = JSON.parse(readFileSync(join(dir, 'mcp.json'), 'utf8'));
+    // Claude Code names the tool mcp__<server>__<tool>; the server is "loop" in mcp.json.
+    expect(Object.keys(mcp.mcpServers)).toEqual(['loop']);
+    expect(settings.permissions.allow).toEqual(['mcp__loop__reply']);
+  });
+
   it('answers the extension and programs on this Mac, and nobody else', async () => {
     const hello = await fetch(`${base}/hello`, { headers: { 'x-loop': 'extension' } });
     expect(hello.status).toBe(200);

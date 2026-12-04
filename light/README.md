@@ -61,7 +61,8 @@ Chrome                                   your computer
 - **Busy or idle.** For the same run, `--settings` adds three hooks (prompt submitted, turn
   stopped, idle) that run `bin/hook.mjs`. It tells the session's server which event happened, and
   nothing else, so the panel shows when Claude is working, also on work you started in the
-  terminal. Your own settings and hooks are left as they are.
+  terminal. It also allows the session's own reply tool, so Claude's first reply to the panel
+  doesn't wait on a permission prompt. Your own settings and hooks are left as they are.
 - **`server/channel.mjs`** is a Claude Code [channel](https://code.claude.com/docs/en/channels):
   an MCP server that can push a message into a running session. It takes the first free port
   from 47100 to 47119, so each terminal has its own. No dependencies.

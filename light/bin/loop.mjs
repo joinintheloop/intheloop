@@ -56,6 +56,10 @@ if (command === 'files') {
   writeFileSync(
     join(dir, 'settings.json'),
     `${JSON.stringify({
+      // The reply tool only sends a message to the side panel. Without this, Claude Code asks for
+      // permission on the first reply of every session, and the change looks stuck in the panel
+      // until someone answers (seen in a real session, ticket #251).
+      permissions: { allow: ['mcp__loop__reply'] },
       hooks: {
         UserPromptSubmit: [hook('busy')],
         Stop: [hook('idle')],
