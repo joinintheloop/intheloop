@@ -15,7 +15,7 @@ ARCHIVE=jackinthesandbox/intheloop-archive   # private, already exists
 Nothing secret is only in history, but a few personal things are (the audit's "History" section). Two ways:
 
 - **A. Transfer as is** (keeps every issue, pull request, review and link). Before the flip: close pull request #164 unmerged (it is still open, and Support won't purge an open pull request's refs), then ask GitHub Support to remove its refs (support.github.com, "Remove sensitive data", naming `refs/pull/164/head` and `refs/pull/164/merge`; a few days), and delete old revisions of issue #186 and pull request #142 bodies in the web UI (each body's "edited" menu, "Delete revision"). What stays public on this path: the old wording of every reworded line and the whole old `docs/brain/owner-notes.md`, in old commits and in pull request #213's diff; the owner's full name as author on 40 commits on `main` and 58 on other refs, and in one `Co-authored-by` line on `main`; the bodies of #66, #136, #163, #210 and #211 (the audit's "History" section) unless edited and their revisions deleted.
-- **B. Fresh-history export into the new organisation.** A new repository gets `main` only, with the reworded lines and author names rewritten in every commit and commit message; this repository stays private as the archive. What it loses in public: every pull request page, review and comment (the Codex reviews included), closed issues, other branches, and every commit id, so ids quoted in docs and old links no longer match. Open issues move with `gh issue transfer`; pull request pages, reviews and comments stay in the archive, and "(#123)" in old commit titles is rewritten to "(old PR 123)" so GitHub can't link it to a new, unrelated issue. The steps are in "Path B" at the end.
+- **B. Fresh-history export into the new organisation.** A new repository gets `main` only, made by one script (`scripts/export-public.sh`, tested in a dry run on 2026-12-03), with the reworded lines, author names, home paths and the site address rewritten in every commit and commit message; this repository stays private as the archive. What it loses in public: 683 commits on other branches and pull request refs, the pages of 160 pull requests with their reviews and comments (the Codex reviews included), 10 closed issues, and every commit id, so ids quoted in 4 docs and 113 eval records and old links no longer match. The 62 open issues move with `gh issue transfer`; "(#123)" in old commit messages becomes "(old PR 123)" or "(old issue 123)" so GitHub can't link it to a new, unrelated item. The measured list and the steps are in "Path B" at the end.
 
 **Check:** the choice is written in `docs/PUBLIC-RELEASE.md` before step 1.
 
@@ -212,52 +212,62 @@ done
 - Re-run step 1's scans on the public repository.
 - Update `docs/PUBLIC-RELEASE.md` (every box ticked with the date) and append to `docs/DEVLOG.md`.
 
-## Path B: a fresh-history export (instead of step 5)
+## Path B: a fresh-history export (instead of steps 2, 3 and 5)
 
-Needs `git filter-repo` (`brew install git-filter-repo`). GitHub only moves issues between repositories with the same owner, so the export is created under the owner's account first and transferred to the organisation after its issues have moved.
+One script makes the export and checks it: `scripts/export-public.sh`. It clones `main` alone from GitHub into a new folder, rewrites every commit, checks the result and stops with exit 1 if anything is found. It never pushes: it refuses to run inside a checkout or write into one, the export has no remote, and a `pre-push` hook refuses until someone deletes it on purpose (`test/export-public.test.ts` keeps those refusals true). Steps 2 and 3 aren't needed on this path: this repository stays private, with every branch, as the archive.
 
-1. **Write the two maps** (agent), in a scratch folder outside any checkout, say `$TMPDIR/export-maps/`:
-   - `replace.txt`: one `old text==>new text` per line, for every row of the "Passages in the tree" table in the private repo's `launch/public-readiness-detail.md`, plus the history-only lines listed there.
-   - `messages.txt`: the same lines, plus one line per `Co-authored-by:` identity to rewrite (the mailmap doesn't touch message trailers; `git log main --format=%B | grep -i co-authored-by | sort -u` lists them), plus `regex:#([0-9]+)==>old PR \1`, so "(#123)" in a commit message becomes "(old PR 123)" and can't link to a new issue.
-   - `mailmap.txt`: one line per identity in `git log --all --format='%an <%ae>%n%cn <%ce>' | sort -u`, each mapped to the name the owner chose in `docs/PUBLIC-RELEASE.md` ("Who publishes it") and a no-reply address, for example `In the Loop <19190282+jackinthesandbox@users.noreply.github.com> Any Name <any@address>`. filter-repo applies it to authors and committers.
-2. **Export** (agent):
+Needs `brew install git-filter-repo gitleaks`, and the private rules in `~/Documents/intheloop-private/launch/export-maps/` (pull that repo first). The rules are the private list of passages from the audit; the script adds what it can read from the repository itself.
+
+**What it changes, in every commit:**
+- Author and committer: the publishing identity, also on GitHub's squash merges (their "Verified" signature goes; 85 of 125 commits had one).
+- Commit messages: `Co-authored-by` lines for anyone but Claude are dropped (the owner's name once, and 45 placeholder `trial` lines); Claude's stay, since the project says it is built with Claude. `#123` becomes `old PR 123` or `old issue 123` (from the repository's pull request refs), so GitHub can't link it to a new, unrelated item.
+- Every text file: the private passages get today's wording, the home folder path becomes `/Users/sam`, and the `workers.dev` address becomes `--site-host` (default `joinintheloop.com`, so on this path the domain should be live before the flip).
+- `docs/brain/owner-notes.md`: every version before the pointer leaves history; the pointer stays where it is, with no extra commit.
+
+**What it checks** (all objects in the export's store, reachable or not, with `git cat-file --batch-all-objects`): only `main`; no remote; the hook in effect; every author, committer and trailer is the publishing identity or Claude; no phrase from the private list, no identity name or personal email from the old history, no home path, no `workers.dev` account and no line the owner's notes ever had, in any blob, path or message; no email but fixtures; no `#123` left in messages; gitleaks finds nothing that isn't also in `origin/main`'s tree; and the tip is `origin/main`'s tree with the rules applied, byte for byte. The report names rules by file and line, never the words, and lists every path the history ever had in `paths.txt`.
+
+**Dry run, 2026-12-03** (`main` at `2fb7fe3`, a placeholder identity): every check passed. 125 commits before and after. The tip differs from `origin/main` in three files, all from the rules: `CLAUDE.md` and `README.md` (the site address, 6 lines) and one `evals/history` record (a home folder path). gitleaks: 44 findings, 22 values, all also in today's tree. In the exported copy, `npm ci && npm run check` exited 0 (1611 tests passed, 17 skipped). A second search with `git grep` over every commit of the export, outside the script, also found nothing; on an unexported clone the same search finds 907 files.
+
+**What this path loses** (measured 2026-12-03):
+- 683 commits that are only on the 157 other branches and the pull request refs.
+- The pages of 160 pull requests, with their reviews and comments, and 10 closed issues. They stay in the private archive.
+- Commit ids: every id changes. 4 docs quote one (`docs/PREVIEW-2026-10-31.md`, `docs/brain/research/2026-10-31-host-model.md`, `docs/public-readiness-audit.md`, `docs/design/site-launch/scores.md`), and 113 `evals/history` records name the commit they ran on.
+- `#123` in files: 26 files mention one (most in `docs/PREVIEW-2026-10-31.md`, `docs/DEVLOG.md` and `docs/ROADMAP.md`). GitHub doesn't link them in files, so they are just old numbers; 11 links to old pull request and issue pages (10 in the devlog) become plain text in step 6.
+- 62 open issues have to move with `gh issue transfer`. They get new numbers, and a `#123` written inside them then points at the new repository's item 123.
+- No tags or releases exist, so none are lost.
+
+**On flip day, in this order:**
+
+1. **Choose the identity** (owner): the publishing name and a no-reply address, written in `docs/PUBLIC-RELEASE.md` ("Who publishes it"). The domain is live, or pass `--site-host`.
+2. **Export** (agent), from outside any checkout:
 
    ```bash
-   X="$TMPDIR/export"; MAPS="$TMPDIR/export-maps"
-   PUBLIC_NAME="In the Loop"; PUBLIC_EMAIL="19190282+jackinthesandbox@users.noreply.github.com"   # the owner's choice
-   git clone --single-branch --branch main "https://github.com/$OLD.git" "$X"
-   # the owner's notes leave history entirely (they moved private); the pointer comes back as a new commit
-   git -C "$X" filter-repo --path docs/brain/owner-notes.md --invert-paths --force
-   git -C "$X" filter-repo --replace-text "$MAPS/replace.txt" --replace-message "$MAPS/messages.txt" \
-     --mailmap "$MAPS/mailmap.txt" --force
-   git show "origin/main:docs/brain/owner-notes.md" > "$X/docs/brain/owner-notes.md"   # run in the old checkout
-   git -C "$X" add docs/brain/owner-notes.md
-   # the chosen identity from mailmap.txt, not this Mac's git config
-   git -C "$X" -c user.name="$PUBLIC_NAME" -c user.email="$PUBLIC_EMAIL" commit -qm "Owner notes moved to the private repo"
+   PUBLIC_NAME="<the chosen name>"; PUBLIC_EMAIL="<its no-reply address>"   # from step 1
+   git -C ~/Documents/intheloop-private pull --ff-only
+   cd "$TMPDIR" && ~/Documents/intheloop/scripts/export-public.sh --name "$PUBLIC_NAME" --email "$PUBLIC_EMAIL"
+   echo "exit=$?"                                     # must print exit=0
+   X="$TMPDIR/intheloop-export"
    ```
-3. **Scan the export before it goes anywhere** (agent): every check must pass.
 
-   ```bash
-   git -C "$X" for-each-ref                                   # only refs/heads/main
-   git -C "$X" log --all --format='%an <%ae>%n%cn <%ce>' | sort -u   # only the chosen identity and GitHub's
-   sed 's/==>.*//' "$MAPS/replace.txt" > "$MAPS/old.txt"
-   git -C "$X" grep -I -i -F -l -f "$MAPS/old.txt" $(git -C "$X" rev-list --all); echo "exit=$?"   # exit=1: no file in any commit matches
-   git -C "$X" log --all --format='%B' | grep -i -F -c -f "$MAPS/old.txt"           # 0: no commit message matches
-   git -C "$X" log --all --format='%B' | grep -c -E '#[0-9]+'                       # 0: no "#123" left to auto-link
-   git -C "$X" log --all --name-only --format= | sort -u > "$MAPS/paths.txt"         # every path ever: read it
-   gitleaks git --log-opts="--all" --redact "$X"              # only the known fixtures
-   ```
-4. **Publish privately and move the issues** (owner runs the create, agent the rest):
+   Then in `$X`: `npm ci && npm run check; echo "exit=$?"` must print `exit=0`.
+3. **Read what goes public** (owner): `$X.work/report.txt` and `$X.work/paths.txt`, and the audit's kept list. Say in `docs/PUBLIC-RELEASE.md` that the rest may be public.
+4. **Publish privately and check what GitHub holds** (owner runs the create, agent the check). GitHub only moves issues between repositories with the same owner, so the export goes under the owner's account first:
 
    ```bash
    STAGE=jackinthesandbox/intheloop-public
+   rm "$X/.git/hooks/pre-push"                         # the deliberate step
    gh repo create "$STAGE" --private --source "$X" --push
+   git clone "https://github.com/$STAGE.git" "$TMPDIR/stage-check"
+   cd "$TMPDIR" && ~/Documents/intheloop/scripts/export-public.sh --name "$PUBLIC_NAME" --email "$PUBLIC_EMAIL" \
+     --check-clone "$TMPDIR/stage-check"; echo "exit=$?"    # must print exit=0
+   ```
+5. **Move the open issues, then the repository** (agent, then owner):
+
+   ```bash
    gh issue list -R "$OLD" --state open --limit 500 --json number --jq '.[].number' \
      | xargs -I{} gh issue transfer {} "$STAGE" -R "$OLD"
    gh api -X POST "repos/$STAGE/transfer" -f new_owner=joinintheloop -f new_name=intheloop
    ```
-5. Archive `$OLD` (Settings › Archive) and keep it private. Its pull requests, reviews and closed issues stay there.
+6. **Archive the old one** (owner): `$OLD` Settings › Archive, kept private. Its pull requests, reviews and closed issues stay there.
 
-The map only catches what it lists. The owner reads `paths.txt` and the audit's kept list before step 4, and says in `docs/PUBLIC-RELEASE.md` that the rest may be public.
-
-**Check:** a fresh clone of `$NEW` passes step 3's checks again; `gh issue list -R "$NEW"` shows the moved issues; `gh repo view "$NEW" --json visibility` is still `PRIVATE`. Then continue at step 6 **in that fresh clone** (`git clone "https://github.com/$NEW.git"`, check `git remote get-url origin` names `$NEW`, then `npm ci`), not in the old checkout, whose `origin` is the archive. The devlog's links to old pull requests will point at the private archive; step 6 can leave them or drop the links.
+**Check:** `gh issue list -R "$NEW"` shows the moved issues (62 on 2026-12-03); `gh repo view "$NEW" --json visibility` is still `PRIVATE`. Then continue at step 6 **in a fresh clone of `$NEW`** (`git clone "https://github.com/$NEW.git"`, check `git remote get-url origin` names `$NEW`, then `npm ci`), not in the old checkout, whose `origin` is the archive.
