@@ -28,5 +28,21 @@ node "$here/loop.mjs" files "$dir" || exit 1
 LOOP_RUN="$$-$(date +%s)"
 export LOOP_RUN
 
+# Claude Code warns about the flag below every time, and it is the first thing a new person sees.
+# Say what it is before it appears, for the first three starts.
+starts=$(cat "$dir/starts" 2>/dev/null || echo 0)
+case "$starts" in '' | *[!0-9]*) starts=0 ;; esac
+if [ "$starts" -lt 3 ]; then
+  echo "$((starts + 1))" >"$dir/starts"
+  cat >&2 <<NOTE
+loop: Claude Code is about to say "WARNING: Loading development channels". Choose
+      "I am using this for local development". Channels are a preview in Claude Code, and
+      this is how it loads one that isn't on Anthropic's list. It loads one server:
+      $(cd "$here/../server" && pwd)/channel.mjs
+      Why it can't be turned off: $(cd "$here/.." && pwd)/README.md, "Limits today".
+
+NOTE
+fi
+
 exec "${LOOP_CLAUDE:-claude}" --mcp-config "$dir/mcp.json" --settings "$dir/settings.json" \
   --dangerously-load-development-channels server:loop "$@"

@@ -33,8 +33,9 @@ on a Mac or Linux.
 
 1. **Start Claude Code with `loop`** in your project's folder, where you would have typed
    `claude`. Every argument goes to `claude`, so `loop --continue` picks your last conversation
-   back up. Claude Code shows a warning about development channels each time; choose "I am using
-   this for local development". [Why](#limits-today).
+   back up. Claude Code shows "WARNING: Loading development channels" each time; choose "I am
+   using this for local development". `loop` says so before it appears, the first three times.
+   [Why it shows](#limits-today).
 2. **Open your site in Chrome and click the In the Loop icon.** The panel finds the session and
    shows its folder's name.
 3. **Press Point, click something, say what should change.** ↵ pins it (pin as many as you
@@ -100,9 +101,11 @@ page.
 
 ## Limits today
 
-- Channels are a research preview in Claude Code: the flag and the protocol may change, and the
-  warning at startup can't be turned off for a channel that isn't on Anthropic's approved list.
-  The flag's name is Claude Code's; what it loads is the one server in this repository.
+- The warning at startup: channels are a research preview in Claude Code, and
+  `--dangerously-load-development-channels` is how Claude Code loads one that isn't on
+  Anthropic's approved list. The warning can't be turned off for such a channel. The flag's name
+  is Claude Code's; what it loads is the one server in this repository (`server/`,
+  about 800 lines, no dependencies). The flag and the protocol may change.
 - At startup Claude Code prints "server:loop · no MCP server configured with that name" under
   the channel notice. It is wrong: the channel is on, as the line above it says.
 - A session has to be started with `loop`; a terminal that's already running can't be joined
