@@ -1,6 +1,6 @@
 # Third-party notices
 
-In the Loop's own code is MIT licensed (see `LICENSE`). The packaged Mac app also contains, or downloads on first use, the following. `scripts/license-check.mjs` fails any packaged build that would ship GPL, LGPL or AGPL code (ADR-020).
+In the Loop's own code is MIT licensed (see `LICENSE`). The packaged Mac app also contains, or downloads on first use, the following. `scripts/license-check.mjs` fails any packaged build whose shipped `node_modules` declares a GPL, LGPL or AGPL licence (ADR-020); the packages bundled into the app's own code are listed below and were checked by hand.
 
 ## Shipped inside the app
 
@@ -16,6 +16,22 @@ In the Loop's own code is MIT licensed (see `LICENSE`). The packaged Mac app als
 | [Fraunces](https://github.com/undercasetype/Fraunces) and [Figtree](https://github.com/erikdkennedy/figtree) (`templates/work/fonts`, with their `OFL-*.txt`) | SIL Open Font License 1.1 | the type in Claude's decks, documents and sheets (ADR-063) |
 
 Each package's own licence file ships alongside it in the app (`Contents/Resources/service/node_modules`).
+
+## Bundled into the app's own code
+
+The service and the window are each bundled into a few files (esbuild and Vite), so these packages' licence files don't sit next to them in the app. They are listed here instead. Checked against `package-lock.json` on 2026-12-03 from esbuild's list of bundled inputs.
+
+| Component | Licence | What it does |
+|---|---|---|
+| [Firebase JS SDK](https://github.com/firebase/firebase-js-sdk) (`firebase`, `@firebase/app`, `auth`, `firestore` and helpers), with `@grpc/grpc-js`, `@grpc/proto-loader`, `long`, `idb` (ISC) and `re2js` (MIT) | Apache-2.0 | Connect, the iPhone's way in away from home (ADR-041) |
+| [React](https://github.com/facebook/react) (`react`, `react-dom`, `scheduler`) | MIT | the window |
+| [zod](https://github.com/colinhacks/zod), [marked](https://github.com/markedjs/marked), [chokidar](https://github.com/paulmillr/chokidar), [execa](https://github.com/sindresorhus/execa), [ulid](https://github.com/ulid/javascript), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) and their small helpers (`human-signals` is Apache-2.0) | MIT, ISC, 0BSD or Apache-2.0 | settings, documents, file watching, running git, ids, the pairing code |
+
+## Shipped with the app's templates
+
+| Component | Licence | What it does |
+|---|---|---|
+| Anthropic's `frontend-design` skill (`templates/builtin-skills/frontend-design`, with its `LICENSE.txt` and `NOTICE`) | Apache-2.0, © Anthropic PBC | design guidance the builder reads for websites (ADR-085) |
 
 ## Downloaded on first use
 

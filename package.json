@@ -1,7 +1,7 @@
 {
   "name": "intheloop",
   "version": "0.1.0",
-  "description": "Work with Claude in scheduled meetings instead of chat.",
+  "description": "Work with AI in meetings, not chat. A Mac app.",
   "license": "MIT",
   "private": true,
   "type": "module",

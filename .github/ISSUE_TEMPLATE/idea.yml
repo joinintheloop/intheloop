@@ -1,0 +1,21 @@
+name: Idea
+description: Something you wish In the Loop did, or did differently.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you were trying to do
+      description: The situation and what got in the way. This matters more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: Your idea, as rough as you like.
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else
+      description: Other apps that do it well, screenshots, how often it comes up.

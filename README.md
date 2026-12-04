@@ -1,92 +1,109 @@
 # In the Loop
 
-**Work with Claude in scheduled meetings instead of chat.**
+**Work with AI in meetings, not chat.**
 
-Chat ends with output nobody reviews or acts on. In the Loop works the way people already work with each other. You meet. Claude shows what it built since last time, takes your feedback, makes small fixes while you watch, agrees next steps with you, and books the next meeting. Between meetings, it builds.
+In the Loop is a Mac app for work that takes more than one sitting: a website, a business plan, an event, a logo. You and your AI meet on a schedule, it shows you what it made since last time and you decide what's next, and between meetings it does the work.
 
-> **Status: early development (Milestone 6 of 6, getting ready for release).** The Mac app runs voice meetings with a natural local voice, a live stage that shows pages, slide decks, documents and spreadsheets, click-to-pin feedback, notes between meetings, a trace viewer, calendar invites and a "what changed" opening. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+[![A frame from the 52-second video: a meeting in In the Loop, with the bakery website on screen. Click to watch.](docs/media/video-poster.jpg)](https://joinintheloop.com/#watch)
 
-## Try the app
+[Watch the 52-second video](https://joinintheloop.com/#watch)
 
-The app runs on your own [Claude Code](https://code.claude.com), so install that first (`curl -fsSL https://claude.ai/install.sh | bash`). It uses your Anthropic API key, or your Claude Code login if you choose.
+## Get it
 
-```bash
-npm install
-npm run inloop -- doctor --install   # auth, SDK, and headless Chromium
-brew install whisper-cpp             # local speech-to-text
-mkdir -p ~/InTheLoop/.inloop/models && curl -L -o ~/InTheLoop/.inloop/models/ggml-base.en.bin \
-  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
-npm run app:build && mac/build.sh      # the native Mac app (needs Xcode)
-open "mac/build/In the Loop.app"
-```
+**There is no download yet.** The first release will be a signed and notarized app on this repository's [Releases page](https://github.com/jackinthesandbox/intheloop/releases/latest). Until then you can [build it from source](#build-from-source). It is free and MIT licensed.
 
-(`npm run app` runs the older Electron build.)
+You need:
+- **A Mac with Apple silicon** on macOS 14 or later.
+- **An AI plan:** a Claude Pro or Max plan, or an Anthropic API key, through [Claude Code](https://code.claude.com) installed on your Mac. The app runs your own Claude Code; it never sees your password. The site's [setup guide](https://joinintheloop.com/setup) walks through it step by step. A ChatGPT plan doesn't work yet.
+- **A microphone,** or you can type instead.
 
-Pick or create a project, or start from a **loop**: plan an event, start a business, pick up a hobby, or coaching. A loop is one way of working with Claude, as a folder: the first meeting's questions, what gets built in between, and how later meetings run. Write your own in `~/InTheLoop/loops/`, or contribute one (see [`templates/loops/README.md`](templates/loops/README.md)). A loop can change what Claude makes and how meetings run, never which tools Claude has or where it can write. Before every meeting there's a device check, like a video call's: see that your mic hears you, pick your mic and speaker, test the speaker, and optionally turn on your camera (only you see it; video never leaves your Mac). In the meeting it listens the whole time, like a normal call. Mute with ⌘D, or switch to push-to-talk in the side panel. Click **Point at something** and then any part of your site to tie what you say to it. Decisions show up as cards you can click or answer aloud. When the meeting ends, the app keeps building until the next one, as long as it stays open.
+There is also [In the Loop for Chrome](light/), a side panel for people who already build with Claude Code, and an iPhone app that comes later.
 
-Claude presents whatever suits the work: a web page, a slide deck, a document or a spreadsheet, all on the same stage. Between meetings, **See the work** opens everything Claude has made. Pin any part, down to one slide or one cell, and leave a note; Claude gets it with a screenshot and starts on it if it's free.
+## What a meeting is like
 
-Claude speaks with **Kokoro**, an open voice model that runs on your Mac (Heart by default; Michael, Emma or the Mac voice are options). It downloads once, about 170 MB, and nothing you say or hear leaves your Mac for it.
+Start a loop with one sentence ("a website for my bakery", "plan Mia's 40th"), or from a starting point: plan an event, start a business, learn a skill, coaching. The first meeting asks a few questions, writes down the goal with you, and agrees when to meet next, which you can add to your calendar.
 
-Once you agree on a time for the next meeting, add it to your calendar with **Add to Calendar** or **Google Calendar**. The event's link opens the app on that meeting. The next meeting opens with what changed: a screenshot for each change, a before/after you can drag across, and a link to why each change was made.
+Between meetings your AI builds what you agreed: pages, a slide deck, a document, a spreadsheet. When you meet again it opens with what changed, puts the work on screen and walks you through it. You talk, click any part of it to point at it, and decide. Choices come up as cards you can click or answer out loud. It keeps working after the meeting for as long as the app is open.
 
-### Uninstalling
+Your AI speaks with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model that runs on your Mac (about 170 MB, downloaded once). Your voice is turned into text on your Mac by Apple's speech recognition.
 
-Drag **In the Loop** from Applications to the Trash. That leaves a few things behind, which you can remove too:
+## What it can and can't touch on your Mac
 
-- `~/Library/Application Support/In the Loop/` (the voice model, about 170 MB, in `models/`)
-- `~/Library/Logs/In the Loop/` (the app's logs, including `shell.log` and the iPhone's `phone.log`)
-- the API key, if you gave one: in **Keychain Access**, search for `dev.intheloop.mac` and delete that item
-- the app's settings: `~/Library/Preferences/dev.intheloop.mac.plist`, plus anything macOS keeps for it under `~/Library/Caches/` and `~/Library/WebKit/` named `dev.intheloop.mac`
-- the Microphone and Speech Recognition permissions: remove **In the Loop** in System Settings › Privacy & Security
+Everything lives in `~/InTheLoop/`, one folder per loop, as plain files in a git repository you can open, copy or delete.
 
-`~/InTheLoop/` is yours: your projects, their history and your notes live there, so keep it. Delete it only if you want all of that gone. Claude Code is your own install and stays as it is.
+- **Claude writes only inside the loop's `site/` folder.** It reads the rest of the loop folder, but not `.git` or `.env` files. It has no shell, so it can't run commands; the app makes every git commit itself. These rules are enforced in code before every tool call, not by asking the model ([ADR-003](docs/decisions/003-guardrails.md), [`src/core/guards/`](src/core/guards/)).
+- **The meeting host can only use meeting tools:** save feedback, update the plan, ask a question, put something on screen.
+- **Folders you share with a loop are read only,** picked in the Mac's own folder picker. Common key and password files in them (`.env`, SSH and cloud keys, `.pem` and similar) are never read; take any other secrets out before you share a folder ([ADR-110](docs/decisions/110-share-a-folder-of-existing-work.md)).
+- **If you ask it to suggest loops from your past work,** it lists the folders Claude Code has worked in on this Mac. For the ones you tick, it reads their `CLAUDE.md`, Claude Code's notes and the title and last request of recent sessions, capped, and sends that to Claude to suggest loops. It hides text that looks like a key or password first, but that check can miss some. It never reads whole conversations ([ADR-064](docs/decisions/064-onboarding-from-past-work.md)).
 
-## Try it (CLI)
+What leaves your Mac:
+- **To Anthropic, through your own Claude Code:** the words of a meeting as text, the loop's files, what you point at, and folders you share. When the host hands a question to Claude during a meeting, that Claude can search the web and open pages, so its search words and the addresses it opens reach those sites.
+- **One-time downloads:** the voice model from Hugging Face and a pronunciation list from GitHub.
+- **When you start from someone's GitHub repository:** the app asks GitHub about it and downloads it. Nothing of yours is sent.
+- **When you save a link to a moodboard:** the app fetches that page, and its picture, once, to show a preview, so that site sees the request.
+- **Only if you turn it on:** another model as meeting host (Gemini or any OpenAI-compatible server you name, on your own key). Your iPhone away from home (through Firebase, encrypted on your devices). Shared loops (a private GitHub repository you own). Letting Claude search your notes in the Brain notes app while it builds (off by default).
 
-Requires macOS, Node 22+, and Claude Code installed and logged in (or an API key; see [Auth](#auth)).
-
-```bash
-npm install
-npm run inloop -- doctor --install       # checks auth + SDK, installs headless Chromium for screenshots
-npm run inloop -- new bakery             # creates ~/InTheLoop/bakery, its own git repo (--loop event|business|hobby|coaching)
-npm run inloop -- meet bakery            # a live meeting in the terminal (add --voice to hear it)
-#   or replay a recorded meeting:
-npm run inloop -- process bakery fixtures/transcripts/onboarding-bakery.md
-npm run inloop -- status bakery
-npm run inloop -- trace <run_id> --why   # why did the agent do that?
-npm run inloop -- why bakery <sha|fb_id> # why does this change exist? commit → task → feedback → your words
-```
-
-In a meeting, type to talk. Use `/point .hero h1 | make this bigger` to point at part of the site, and `/bye` to leave. When the meeting ends, the builder starts working through the plan, **as long as the process keeps running on your Mac**.
+The app has no account, no server of its own, and no analytics. Its logs stay in `~/Library/Logs/In the Loop/`. The site's [privacy page](https://joinintheloop.com/privacy) has more detail.
 
 ## How it's built
 
-Everything lives in a folder on your Mac, `~/InTheLoop/<project>/`: the plan, your feedback, what Claude learned, the notes, the transcripts and the work itself, all as plain files in a git repo you can open. Two agents work in it, both built on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview):
-- **The host** runs meetings. It can only use meeting tools (capture feedback, update the plan, save a note, ask a decision, show something on stage), and each of those writes to the project's files. The app, not the model, decides when the meeting moves between phases.
-- **The builder** reads the whole project and writes the work in `site/`. The app commits and takes screenshots for it.
+For engineers, the parts worth reading:
 
-Neither has a shell. Nothing goes to any server but Anthropic's, through your own Claude Code; speech recognition, the voice and screenshots all run on the Mac.
+- **Two agents on the [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview).** A fast host runs the meeting and a stronger builder does the work between meetings. Code, not the model, decides when a meeting moves on and what counts as agreement ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
+- **Guardrails that don't trust the model.** Every tool call goes through one guard that checks paths and tools: the Agent SDK's `PreToolUse` hook for Claude, and the app's own dispatcher for other meeting hosts ([ADR-003](docs/decisions/003-guardrails.md), [ADR-097](docs/decisions/097-host-providers-and-gemini-on-test-loops-only.md)). `npm run redteam` tries to break out against the real builder.
+- **Evals.** 33 cases in [`evals/cases/`](evals/cases/) run through the same code a real meeting uses, scored by code checks and a model judge, with every suite run kept in [`evals/history/`](evals/history/) ([ADR-006](docs/decisions/006-eval-design.md)). A host lab has Claude play the person and judge the meeting ([ADR-099](docs/decisions/099-the-host-lab.md)).
+- **Decision records.** More than 100 of them in [`docs/decisions/`](docs/decisions/), each with the options and why one was picked, including where the build left the original [`SPEC.md`](SPEC.md).
+- **Traces.** Every action is written to `runs/*.jsonl` with the agent's stated reason, and commits carry trailers, so `inloop why` (or ⌘⇧D in the app) walks from any change back to the sentence in the meeting that caused it ([ADR-004](docs/decisions/004-trace-format.md), [ADR-009](docs/decisions/009-trace-viewer.md)).
+- **What broke and what we learned,** session by session: [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
-Every action is traced to `runs/*.jsonl` with the agent's stated reason. Commits carry trailers, so any change can be traced back to the sentence in the meeting that caused it. In the app, press ⌘⇧D for the trace viewer: every meeting, live edit and build as a timeline, and a "why" view that walks from any commit back to what you said.
+## Build from source
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how it works
-- [`docs/decisions/`](docs/decisions/): why it works that way, including where the build diverged from the original [`SPEC.md`](SPEC.md)
-- [`docs/DEVLOG.md`](docs/DEVLOG.md): what broke and what we learned
-
-## Usage
-
-On your Claude login, In the Loop shows how much of your plan's 5-hour and weekly limits you've used (`inloop status`), not dollar estimates, because nothing is charged per call. Most usage comes from building between meetings. With an API key it shows estimated spend instead.
-
-## Auth
-
-In the Loop has no login code of its own. By default it uses whatever your own Claude Code install is logged into, which is fine for **your own personal, local use**. Set `"auth": {"mode": "api-key"}` in `~/InTheLoop/config.json` to use `ANTHROPIC_API_KEY` instead. Anthropic doesn't allow third-party products to offer claude.ai login to other people without approval, so don't build a service on top of other people's subscriptions. See [ADR-002](docs/decisions/002-auth-modes.md).
-
-## Development
+You need Node 22 or later, Xcode (for the Mac app), and [Claude Code](https://code.claude.com) installed and signed in. Check what you're installing: the official instructions are on Anthropic's site.
 
 ```bash
-npm run typecheck && npm test && npm run lint
-npm run redteam      # live guardrail test against the real builder (spends tokens)
+npm ci
+npm run inloop -- doctor            # checks Claude Code, the SDK and your sign-in
+npm run app:build && mac/build.sh   # builds the Mac app
+open "mac/build/In the Loop.app"
 ```
 
-In the Loop is MIT licensed (see [`LICENSE`](LICENSE)); the repository goes public at launch (ADR-062, `docs/PUBLIC-RELEASE.md`). Your work stays yours: every loop, plan, charter and moodboard is a plain file in `~/InTheLoop` that you can open and take with you. What ships with the app, and under which licences, is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). To report a security problem, see [`SECURITY.md`](SECURITY.md).
+The app uses whatever your Claude Code is signed in to, for your own personal use. To use an API key instead, set `"auth": {"mode": "api-key"}` in `~/InTheLoop/config.json` and `ANTHROPIC_API_KEY` in your environment ([ADR-002](docs/decisions/002-auth-modes.md)). Anthropic doesn't allow apps to offer Claude sign-in to other people, so don't build a service on other people's plans.
+
+### From the terminal
+
+```bash
+npm run inloop -- doctor --install    # also installs the Chromium the CLI uses for screenshots
+npm run inloop -- new bakery          # makes ~/InTheLoop/bakery
+npm run inloop -- meet bakery         # a meeting in the terminal; type to talk, /bye to leave
+npm run inloop -- process bakery fixtures/transcripts/onboarding-bakery.md   # or replay one
+npm run inloop -- trace <run_id> --why
+npm run inloop -- why bakery <sha|fb_id>
+```
+
+When a meeting ends, the builder works through the plan for as long as the process keeps running.
+
+### Checks
+
+```bash
+npm run check     # typecheck, lint and tests; must pass before a pull request
+npm run eval      # the eval suite (uses your plan or key)
+npm run redteam   # the guardrail check against the real builder (uses your plan or key)
+```
+
+## Uninstalling
+
+Drag **In the Loop** from Applications to the Trash. That leaves a few things you can remove too:
+
+- `~/Library/Application Support/In the Loop/` (the voice model, about 170 MB, in `models/`)
+- `~/Library/Logs/In the Loop/` (the app's logs)
+- keys, if you gave any: in **Keychain Access**, search for `dev.intheloop.mac` (an Anthropic key) and `inloop-` (keys for other meeting hosts) and delete them
+- settings: `~/Library/Preferences/dev.intheloop.mac.plist`, and anything named `dev.intheloop.mac` under `~/Library/Caches/` and `~/Library/WebKit/`
+- the Microphone and Speech Recognition permissions: remove **In the Loop** in System Settings › Privacy & Security
+
+`~/InTheLoop/` is your work: your loops, their history and your notes. Keep it unless you want all of that gone. Claude Code is your own install and stays as it is.
+
+## Contributing, security, license
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to send a fix, an idea or a loop.
+- [`SECURITY.md`](SECURITY.md): report security problems privately.
+- MIT licensed ([`LICENSE`](LICENSE)). What ships with the app, and under which licences: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

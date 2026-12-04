@@ -55,7 +55,7 @@ Decided per folder (ADR-120).
 | `CLAUDE.md:25`, `BACKLOG.md:13`, `test/copy-check.test.ts` | Name the owner's private tooling; the copy test skips without it |
 | `docs/phone/RELEASE.md:20, 29, 193` | The company name on the signing certificate, which every signed build shows anyway (owner's call, below) |
 | `LICENSE`, `light/LICENSE`, `examples/*/LICENSE` | The copyright line carries a first name (owner's call, below) |
-| about 40 test and fixture files | First names in examples ("Jack's iPhone", a name to pronounce) |
+| about 40 test and fixture files | First names in examples ("Jack's iPhone", a name to pronounce). The docs no longer say whose name it is, so in the tests it is just a name |
 | `evals/history/2026-10-31T07-32-46-*.json:354` | A recorded path with the owner's first name as the account |
 | `docs/decisions/100-*.md:33` | A time zone |
 | `docs/decisions/079-*.md:7` | A real meeting's loop id; harmless |
@@ -65,7 +65,7 @@ Decided per folder (ADR-120).
 
 ## Secrets
 - **Tree:** gitleaks reports 45 matches. All are test vectors (crypto fixtures, fake keys in redaction tests, two test private keys), the extension's public `key` in `light/extension/manifest.json`, and the Firebase client keys in `src/phone/firebase.ts` and `ios/Resources/GoogleService-Info.plist`, which are public by design. Restricting those keys to the app's bundle ids is on the flip list.
-- **History:** 91 matches, 23 distinct values, and every one of them is also in today's tree. Nothing secret exists only in history.
+- **History:** 91 matches, 23 distinct values, and every one of them is also in the current tree. Nothing secret exists only in history.
 
 ## History and GitHub's own text
 Nothing secret is only in history, but some personal things are:
@@ -75,6 +75,11 @@ Nothing secret is only in history, but some personal things are:
 - **Issue and pull request text:** a few bodies use the personal framing (#142, #186), list screenshots under the owner's home folder (#66) or name private repos' issues (#136, #163, #210, #211). Editing them keeps the old text in GitHub's edit history until an admin deletes it in the web UI.
 
 So the history needs a decision before the flip, not a rewrite now. `docs/FLIP.md` has both paths: transfer as is (with a GitHub Support request for #164's refs, and the edit history cleaned by hand), or a fresh-history export into the new organisation.
+
+## Found along the way
+- **The meeting's background worker** doesn't get the project's `.env` and `.git` deny rules that the builder has, so a search rooted at the loop could match inside `.env` (#216). The README's guard claims are about the builder; `SECURITY.md` says the rules restrict tools and are not a sandbox.
+- **The privacy page** doesn't say that the worker can search and read the web (on by default) (#215). The README does.
+- **`THIRD_PARTY_NOTICES.md`** was missing the packages bundled into the app's own code, including the Apache-2.0 Firebase SDK; they are listed now, and shipping their full licence texts is #214.
 
 ## The owner's calls
 1. **History:** transfer as is, or a fresh-history export (`docs/FLIP.md`, step 0).

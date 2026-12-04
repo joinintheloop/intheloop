@@ -1,12 +1,16 @@
 ## Why
 
-<!-- What problem this solves, in plain words. -->
+<!-- What problem this solves, in plain words. Link the issue: "Fixes #123". -->
 
 ## What changed
 
-## Checked
+<!-- The change in a few lines. For a UI change: where it lives and what it replaced. -->
 
-- [ ] `npm run check` passes (CI runs it too)
-- [ ] UI changes: `ui-shots` looked at, before and after
-- [ ] UI changes: where it lives (home, pre-join, stage, panel, end screen) and what it replaced or hid, per `docs/brain/ui-principles.md`
-- [ ] Review posted on this PR (Codex for code changes), findings fixed or answered
+## How it was checked
+
+- [ ] `npm run check` exits 0 (typecheck, lint and tests)
+- [ ] UI change: before and after screenshots from `scripts/ui-shots.ts`, and it follows `docs/brain/ui-principles.md`
+- [ ] A real decision: a record in `docs/decisions/`, and `docs/ARCHITECTURE.md` updated if it changes how the app works
+- [ ] A prompt or tool change: the affected eval cases, before and after, with `--repeat 3`
+- [ ] A new loop: `npx tsx scripts/loop-check.ts templates/loops/<id>` passes
+- [ ] A review is posted on this pull request, with what was fixed or answered

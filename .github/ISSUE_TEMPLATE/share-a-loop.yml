@@ -1,0 +1,37 @@
+name: Share a loop
+description: Suggest a loop (a way of working, like planning an event) for everyone. You can also open a pull request that adds it.
+labels: [loop]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A loop is a folder in `templates/loops/`: what the first meeting asks, what gets made between meetings, and how later meetings go. Ready to send the folder? Open a pull request instead (CONTRIBUTING.md says how). Not sure yet? Describe it here.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: For example "Write a thesis" or "Train for a 10k".
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who it's for
+      description: Who would start this loop, and what they want at the end.
+    validations:
+      required: true
+  - type: textarea
+    id: first
+    attributes:
+      label: The first meeting
+      description: The two to four questions only the person can answer.
+  - type: textarea
+    id: between
+    attributes:
+      label: Between meetings
+      description: What gets made (pages, a deck, a document, a spreadsheet), and what never happens.
+  - type: textarea
+    id: after
+    attributes:
+      label: Every meeting after
+      description: How a check-in should go. Leave it empty if the usual one fits.

@@ -1,0 +1,22 @@
+title: "My loop: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: Share a loop you made or how you use In the Loop. Screenshots help. Leave out anything private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What it's for
+      description: What you work on with it, and how often you meet.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How it works
+      description: What the first meeting asks, what gets made in between, how check-ins go. Paste the loop's files if you like.
+  - type: textarea
+    id: learned
+    attributes:
+      label: What worked and what didn't

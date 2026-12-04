@@ -1,0 +1,47 @@
+name: Bug
+description: Something in In the Loop broke or did the wrong thing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. A security problem? Please don't file it here: see SECURITY.md and use **Report a vulnerability** instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The steps, if you know them. "It happened once" is useful too.
+  - type: input
+    id: version
+    attributes:
+      label: Which version
+      description: In the app, Settings › About In the Loop. If you built it yourself, the commit.
+  - type: input
+    id: mac
+    attributes:
+      label: Your Mac
+      description: The chip and the macOS version, for example "M2, macOS 15.1".
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - The Mac app
+        - In the Loop for Chrome
+        - The iPhone app
+        - The terminal (inloop)
+        - The website
+        - Not sure
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: The lines around the problem from ~/Library/Logs/In the Loop/shell.log. Read them first, and leave out anything private.
+      render: text

@@ -1057,3 +1057,21 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Next:** Three accounts only the owner can make (the GitHub organisation, npm, the Chrome Web Store), then say which file, undo, and a 30-second clip before the Show HN.
 
+
+## 2026-12-03: Ready to go public, waiting on the owner's flip
+
+**Built:**
+- A read of everything a stranger would see, written up in `docs/public-readiness-audit.md` (#213): 29 passages found, 17 reworded, the owner's notes moved to the private repo, 11 kept with a reason. ADR-120 says which folders are public.
+- A README for people who might use it and people who read code, with a picture from the video, the honest download path, what it can and can't touch on your Mac, and how it's built (#217). CONTRIBUTING, a code of conduct, issue forms (Bug, Idea, Share a loop) and Discussion forms.
+- `docs/FLIP.md`: the flip day, step by step, each marked owner or agent with a check. Nothing in it was run.
+
+**Broke:**
+- `THIRD_PARTY_NOTICES.md` was missing everything bundled into the app's own code, including the Apache-2.0 Firebase SDK, and Anthropic's `frontend-design` skill. Listed now; shipping the full licence texts is #214.
+- The meeting's background worker doesn't get the builder's `.env` and `.git` deny rules for searches (#216), and the privacy page doesn't mention its web lookups (#215).
+- GitHub keeps pull request refs after a branch is deleted, so one personal address on a pull request branch would go public with the repo. The flip needs a support request or a fresh-history export, the owner's call.
+
+**Learned:** rewording a file doesn't reword history, and the rewording PR's own diff shows the old words. What to hide has to be decided at export time, not by edits. Eight Codex rounds took the README and the runbook from "mostly right" to commands that run as written; the last round found nothing worth fixing.
+
+**Numbers:** gitleaks over 783 commits on 306 refs: 23 distinct matches, all fixtures or public client keys, none only in history. No model runs in the app.
+
+**Next:** the owner's calls (history path, which name publishes it, the domain), then `docs/FLIP.md`.
