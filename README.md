@@ -10,7 +10,7 @@ In the Loop is a Mac app for work that takes more than one sitting: a website, a
 
 ## Get it
 
-**There is no download yet.** The first release will be a signed and notarized app on this repository's [Releases page](https://github.com/jackinthesandbox/intheloop/releases/latest). Until then you can [build it from source](#build-from-source). It is free and MIT licensed.
+**There is no download yet.** The first release will be a signed and notarized app on this repository's [Releases page](https://github.com/jackinthesandbox/intheloop/releases/latest). To hear when it's out, leave your email on [the site](https://joinintheloop.com/). If you code, you can [build it from source](#build-from-source) now. It is free and MIT licensed.
 
 You need:
 - **A Mac with Apple silicon** on macOS 14 or later.
@@ -21,7 +21,7 @@ There is also [In the Loop for Chrome](light/), a side panel for people who alre
 
 ## What a meeting is like
 
-Start a loop with one sentence ("a website for my bakery", "plan Mia's 40th"), or from a starting point: plan an event, start a business, learn a skill, coaching. The first meeting asks a few questions, writes down the goal with you, and agrees when to meet next, which you can add to your calendar.
+Start a loop with one sentence ("a website for my bakery", "plan Mia's 40th"), or from a starting point such as Plan an event, Business plan, Learn something or Coaching. The first meeting asks a few questions, writes down the goal with you, and agrees when to meet next, which you can add to your calendar.
 
 Between meetings your AI builds what you agreed: pages, a slide deck, a document, a spreadsheet. When you meet again it opens with what changed, puts the work on screen and walks you through it. You talk, click any part of it to point at it, and decide. Choices come up as cards you can click or answer out loud. It keeps working after the meeting for as long as the app is open.
 
@@ -32,13 +32,14 @@ Your AI speaks with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open
 Everything lives in `~/InTheLoop/`, one folder per loop, as plain files in a git repository you can open, copy or delete.
 
 - **Claude writes only inside the loop's `site/` folder.** It reads the rest of the loop folder, but not `.git` or `.env` files. It has no shell, so it can't run commands; the app makes every git commit itself. These rules are enforced in code before every tool call, not by asking the model ([ADR-003](docs/decisions/003-guardrails.md), [`src/core/guards/`](src/core/guards/)).
-- **The meeting host can only use meeting tools:** save feedback, update the plan, ask a question, put something on screen.
+- **The meeting host has no file tools,** only meeting tools: save feedback, update the plan, ask a question, put something on screen, book the next meeting.
+- **When the host hands a question to Claude during a meeting,** that Claude can read the loop folder (with the same limits) and folders you share, and search the web. It can't write anything or run commands.
 - **Folders you share with a loop are read only,** picked in the Mac's own folder picker. Common key and password files in them (`.env`, SSH and cloud keys, `.pem` and similar) are never read; take any other secrets out before you share a folder ([ADR-110](docs/decisions/110-share-a-folder-of-existing-work.md)).
-- **If you ask it to suggest loops from your past work,** it lists the folders Claude Code has worked in on this Mac. For the ones you tick, it reads their `CLAUDE.md`, Claude Code's notes and the title and last request of recent sessions, capped, and sends that to Claude to suggest loops. It hides text that looks like a key or password first, but that check can miss some. It never reads whole conversations ([ADR-064](docs/decisions/064-onboarding-from-past-work.md)).
+- **If you ask it to suggest loops from your past work,** it lists the folders Claude Code has worked in on this Mac. For the ones you tick, it reads their `CLAUDE.md` (or README), Claude Code's notes and the title and last request of recent sessions, capped, plus your own Claude Code instructions if you tick those too, and sends that to Claude to suggest loops. It hides text that looks like a key or password first, but that check can miss some. It never reads whole conversations ([ADR-064](docs/decisions/064-onboarding-from-past-work.md)).
 
 What leaves your Mac:
-- **To Anthropic, through your own Claude Code:** the words of a meeting as text, the loop's files, what you point at, and folders you share. When the host hands a question to Claude during a meeting, that Claude can search the web and open pages, so its search words and the addresses it opens reach those sites.
-- **One-time downloads:** the voice model from Hugging Face and a pronunciation list from GitHub.
+- **To Anthropic, through your own Claude Code:** the words of a meeting as text, the loop's files, what you point at, and folders you share. If you give the app an API key, it checks the key with Anthropic directly. When the host hands a question to Claude during a meeting, that Claude can search the web and open pages, so its search words and the addresses it opens reach those sites.
+- **One-time downloads:** the voice model from Hugging Face and pronunciation lists from GitHub.
 - **When you start from someone's GitHub repository:** the app asks GitHub about it and downloads it. Nothing of yours is sent.
 - **When you save a link to a moodboard:** the app fetches that page, and its picture, once, to show a preview, so that site sees the request.
 - **Only if you turn it on:** another model as meeting host (Gemini or any OpenAI-compatible server you name, on your own key). Your iPhone away from home (through Firebase, encrypted on your devices). Shared loops (a private GitHub repository you own). Letting Claude search your notes in the Brain notes app while it builds (off by default).

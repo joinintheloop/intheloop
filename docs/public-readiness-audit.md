@@ -26,7 +26,7 @@ Decided per folder (ADR-120).
 
 ## Passages found in the tree: 29
 
-**Changed (17):**
+**Changed (17, plus one in the review after it):**
 
 | File:line (before) | Kind | Action |
 |---|---|---|
@@ -44,6 +44,7 @@ Decided per folder (ADR-120).
 | `scripts/host-bench.ts:443` | owner named in a comment | Reworded |
 | `test/phone-hub.test.ts:269-270` | the owner's account name in a path | Changed to `/Users/sam` |
 | `scripts/ui-shots.ts:4774` | a made-up key shaped like a real one (scanners flag it) | Now plainly fake |
+| `docs/design/host-and-worker.md:21`, `:286` | another private project named (found by the independent review) | Reworded |
 
 **Moved (1 file):** `docs/brain/owner-notes.md`, which held at least seven flagged passages (a home city, the company behind the signing certificate, a private business idea, the personal framing, two quotes in capitals, a private person's name). Copied to `intheloop-private` first (its PR #12), then replaced here by a pointer.
 
@@ -51,9 +52,9 @@ Decided per folder (ADR-120).
 
 | Where | Why it stays |
 |---|---|
-| `CLAUDE.md:3` | The site's address, which includes the owner's account name. It is the only address until the domain exists (owner's call, below) |
+| `CLAUDE.md:3`, and three links in `README.md` | The site's address, whose account part is the owner's full name. It is the only address until the domain exists (owner's call, below); the flip PR moves every link to the domain |
 | `CLAUDE.md:25`, `BACKLOG.md:13`, `test/copy-check.test.ts` | Name the owner's private tooling; the copy test skips without it |
-| `docs/phone/RELEASE.md:20, 29, 193` | The company name on the signing certificate, which every signed build shows anyway (owner's call, below) |
+| `docs/phone/RELEASE.md:20, 29, 56, 193`, `docs/phone/fable-plan.md:157` | The company name on the signing certificate, which every signed build shows anyway (owner's call, below) |
 | `LICENSE`, `light/LICENSE`, `examples/*/LICENSE` | The copyright line carries a first name (owner's call, below) |
 | about 40 test and fixture files | First names in examples ("Jack's iPhone", a name to pronounce). The docs no longer say whose name it is, so in the tests it is just a name |
 | `evals/history/2026-10-31T07-32-46-*.json:354` | A recorded path with the owner's first name as the account |
@@ -70,14 +71,14 @@ Decided per folder (ADR-120).
 ## History and GitHub's own text
 Nothing secret is only in history, but some personal things are:
 - **One commit's author email** (an address at another of the owner's domains) on a branch commit of pull request #164. Deleting the branch doesn't remove it: GitHub keeps `refs/pull/164/*`, which go public with the repo.
-- **The owner's full name** as the author name on 40 commits on `main` and 58 on other branches. The GitHub profile itself shows no name.
+- **The owner's full name** as the author name on 40 commits on `main` and 58 on other branches, and in one `Co-authored-by` line on `main`. The GitHub profile itself shows no name. (44 commit messages on `main` and 614 commits on other refs also carry a placeholder test identity, `trial <t@t>`: not personal, just untidy.)
 - **Every line reworded above** stays in old commits, and the rewording PR's diff shows the old words beside the new.
 - **Issue and pull request text:** a few bodies use the personal framing (#142, #186), list screenshots under the owner's home folder (#66) or name private repos' issues (#136, #163, #210, #211). Editing them keeps the old text in GitHub's edit history until an admin deletes it in the web UI.
 
 So the history needs a decision before the flip, not a rewrite now. `docs/FLIP.md` has both paths: transfer as is (with a GitHub Support request for #164's refs, and the edit history cleaned by hand), or a fresh-history export into the new organisation.
 
 ## Found along the way
-- **The meeting's background worker** doesn't get the project's `.env` and `.git` deny rules that the builder has, so a search rooted at the loop could match inside `.env` (#216). The README's guard claims are about the builder; `SECURITY.md` says the rules restrict tools and are not a sandbox.
+- **The meeting's background worker** didn't get the project's `.env`, `.git` and `.inloop` deny rules that the builder has, so a search rooted at the loop could match inside `.env` (#216). Fixed: it gets the same `denyRules`, and `test/host-worker.test.ts` checks them.
 - **The privacy page** doesn't say that the worker can search and read the web (on by default) (#215). The README does.
 - **`THIRD_PARTY_NOTICES.md`** was missing the packages bundled into the app's own code, including the Apache-2.0 Firebase SDK; they are listed now, and shipping their full licence texts is #214.
 

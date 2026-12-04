@@ -2,7 +2,8 @@ import { join } from 'node:path';
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { authEnv } from '../auth.js';
 import type { Config } from '../config.js';
-import { guardHook, readRootDenyRules } from '../guards/hooks.js';
+import { denyRules, guardHook } from '../guards/hooks.js';
+import { canonicalize } from '../guards/paths.js';
 import { charterForPrompt } from '../project/charter.js';
 import { sharedFoldersContext, sharedReadRoots } from '../project/folders.js';
 import type { ProjectStore } from '../project/store.js';
@@ -265,10 +266,12 @@ export class MeetingJobs {
       settingSources: [],
       skills: [],
       cwd: store.dir,
-      ...(readRoots.length && {
-        additionalDirectories: readRoots,
-        disallowedTools: readRoots.flatMap(readRootDenyRules),
-      }),
+      ...(readRoots.length && { additionalDirectories: readRoots }),
+      // The same declarative rules as the builder: the guard sees a Grep or Glob's base path and
+      // pattern, not each file it matches, so these keep a search rooted at the loop out of
+      // `.env`, `.git` and `.inloop`, and a shared folder's keys out of reach (ADR-003, ADR-110).
+      // Canonical, as the builder's: the rules are matched against resolved paths.
+      disallowedTools: denyRules(canonicalize(store.dir), readRoots),
       persistSession: false,
       permissionMode: 'dontAsk',
       maxTurns: this.limits.maxTurns,

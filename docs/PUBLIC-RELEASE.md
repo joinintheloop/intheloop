@@ -32,7 +32,7 @@ Re-checked 2026-12-03.
 - [x] **README for strangers** (2026-12-03, #179): the video's picture at the top, the download path, what it needs, what it can touch, how it's built, then how to build.
 - [x] **CONTRIBUTING.md, CODE_OF_CONDUCT.md, issue forms (Bug, Idea, Share a loop) and Discussion forms** (Show your loop, Ideas, Help) (2026-12-03). Discussions themselves are turned on at the flip (`docs/FLIP.md`, step 10).
 - [ ] **A release:** the notarized arm64 DMG as GitHub release `v0.1.0`. The site's Download button points at `releases/latest`.
-- [x] **A way to learn about a newer build** (B10): Settings › About In the Loop › Check for a newer version, reading the latest release (#158).
+- [x] **A way to learn about a newer build** (B10): Settings › About In the Loop › Check for a newer version, which opens the latest release's page in the browser (#158).
 - [ ] **Five to ten people through a first meeting,** on their own Macs, before anything is posted.
 
 ## The flip

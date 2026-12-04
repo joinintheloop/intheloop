@@ -1074,7 +1074,6 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** gitleaks over 783 commits on 306 refs: 23 distinct matches, all fixtures or public client keys, none only in history. No model runs in the app.
 
 **Next:** the owner's calls (history path, which name publishes it, the domain), then `docs/FLIP.md`.
-||||||| parent of fa3975d (The site, ready to launch from: real work on the home page, an iPhone waitlist, an honest pre-launch state)
 
 
 ## 2026-12-03: The site, ready to launch from, and a waitlist for the iPhone
@@ -1088,3 +1087,16 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** `qa-gate` went from five contrast failures to none, on 8 pages at 390 (Chromium and WebKit) and 1440. The waitlist runs on Cloudflare's free plan; its tests run the real schema in SQLite.
 
 **Next:** The owner's to-do: the domain, a sender address, and the flip. Then the launch-day switch and one email to each list.
+
+## 2026-12-03: An independent check of the public-readiness work
+
+**Built:**
+- Every claim in the README, CONTRIBUTING, SECURITY and the launch checklist checked against the code. Most held. The README now names the Claude that looks things up in meetings (it can read the loop and search the web, never write), the direct key check with Anthropic, the README fallback and the optional Claude Code instructions in past-work suggestions, and a way for people who don't code to hear when the download is out.
+- The meeting's background worker gets the same deny rules as the builder, so a search rooted at the loop can't match inside `.env`, `.git` or `.inloop` (#216). A test fails without it.
+- `docs/FLIP.md`: pull request #164 must be closed before Support can purge it; path A now lists everything it leaves public, path B what it loses; the default Ideas category already exists.
+
+**Broke:** nothing new. The CMU pronouncing dictionary was downloaded but missing from `THIRD_PARTY_NOTICES.md`; one design doc still named another private project.
+
+**Numbers:** forms checked against GitHub's schema (4 issue, 3 discussion), 47 relative links in 342 Markdown files, none broken.
+
+**Next:** the owner's history call, now with what each path keeps and loses.

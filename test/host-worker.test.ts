@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConfigSchema } from '../src/core/config.js';
 import { cannedAnswer, fakeJobs } from '../src/core/evals/fake-jobs.js';
+import { canonicalize } from '../src/core/guards/paths.js';
 import {
   deliveryLines,
   FAILURE_LINE,
@@ -524,6 +525,18 @@ describe('a meeting’s background jobs, race by race', () => {
     expect(await call('StructuredOutput', { topic: 'x' })).toEqual({});
     expect(JSON.stringify(await call('Write', { file_path: 'x.md' }))).toMatch(/deny/);
     expect(JSON.stringify(await call('Bash', { command: 'ls' }))).toMatch(/deny/);
+    // A Grep or Glob rooted at the loop passes the guard (it sees only the base path), so the
+    // deny rules are what keep its matches out of .env, .git and .inloop, as for the builder.
+    expect(JSON.stringify(await call('Grep', { pattern: 'KEY', path: store.dir }))).toBe('{}');
+    const real = canonicalize(store.dir);
+    expect(req.options.disallowedTools).toEqual(
+      expect.arrayContaining([
+        `Read(/${real}/.env*)`,
+        `Read(/${real}/**/.env*)`,
+        `Read(/${real}/.git/**)`,
+        `Read(/${real}/.inloop/**)`,
+      ]),
+    );
     // A correction only for what the host said first: with nothing said, it's dropped.
     const out = { ...cannedAnswer('x'), corrects_host: 'The task is marked done but broken.' };
     const plain = req.check(out);

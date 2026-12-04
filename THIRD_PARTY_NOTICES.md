@@ -39,6 +39,7 @@ The service and the window are each bundled into a few files (esbuild and Vite),
 |---|---|---|
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (ONNX, from [onnx-community](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)) and its voices | Apache-2.0 | ~160 MB |
 | [misaki](https://github.com/hexgrad/misaki) English pronunciation dictionaries, at a pinned commit and hash | Apache-2.0 | ~6 MB per accent |
+| [The CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict), at a pinned commit and hash, for names and brands misaki lacks | BSD-2-Clause | ~3.6 MB |
 | Chromium for screenshots, through [Playwright](https://github.com/microsoft/playwright) (`inloop doctor --install`, development only) | Apache-2.0 (Playwright), BSD-3-Clause and others (Chromium) | |
 
 ## Not included

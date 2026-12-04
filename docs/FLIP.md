@@ -14,8 +14,8 @@ ARCHIVE=jackinthesandbox/intheloop-archive   # private, already exists
 
 Nothing secret is only in history, but a few personal things are (the audit's "History" section). Two ways:
 
-- **A. Transfer as is** (keeps every issue, pull request, review and link). Before the flip: ask GitHub Support to remove the refs of pull request #164 (support.github.com, "Remove sensitive data", naming `refs/pull/164/head` and `refs/pull/164/merge`; a few days), and delete old revisions of issue #186 and pull request #142 bodies in the web UI (each body's "edited" menu, "Delete revision"). The old wording of reworded lines stays visible to anyone who reads old commits.
-- **B. Fresh-history export into the new organisation.** A new repository gets `main` only, with the reworded lines and author names rewritten in every commit and commit message; this repository stays private as the archive. Open issues move with `gh issue transfer`; pull request pages, reviews and comments stay in the archive, and "(#123)" in old commit titles is rewritten to "(old PR 123)" so GitHub can't link it to a new, unrelated issue. The steps are in "Path B" at the end.
+- **A. Transfer as is** (keeps every issue, pull request, review and link). Before the flip: close pull request #164 unmerged (it is still open, and Support won't purge an open pull request's refs), then ask GitHub Support to remove its refs (support.github.com, "Remove sensitive data", naming `refs/pull/164/head` and `refs/pull/164/merge`; a few days), and delete old revisions of issue #186 and pull request #142 bodies in the web UI (each body's "edited" menu, "Delete revision"). What stays public on this path: the old wording of every reworded line and the whole old `docs/brain/owner-notes.md`, in old commits and in pull request #213's diff; the owner's full name as author on 40 commits on `main` and 58 on other refs, and in one `Co-authored-by` line on `main`; the bodies of #66, #136, #163, #210 and #211 (the audit's "History" section) unless edited and their revisions deleted.
+- **B. Fresh-history export into the new organisation.** A new repository gets `main` only, with the reworded lines and author names rewritten in every commit and commit message; this repository stays private as the archive. What it loses in public: every pull request page, review and comment (the Codex reviews included), closed issues, other branches, and every commit id, so ids quoted in docs and old links no longer match. Open issues move with `gh issue transfer`; pull request pages, reviews and comments stay in the archive, and "(#123)" in old commit titles is rewritten to "(old PR 123)" so GitHub can't link it to a new, unrelated issue. The steps are in "Path B" at the end.
 
 **Check:** the choice is written in `docs/PUBLIC-RELEASE.md` before step 1.
 
@@ -159,7 +159,7 @@ gh label create loop -R "$NEW" --color 4a9a86 --description "A loop for template
 
 ## 10. Discussions and reports (owner, 5 minutes)
 
-Settings › General › Features › Discussions on. Then in Discussions › Categories, create three (the API can't): **Show your loop** (slug `show-your-loop`, open-ended), **Ideas** (slug `ideas`, open-ended), **Help** (slug `help`, question and answer). Delete the default ones you don't want. The forms in `.github/DISCUSSION_TEMPLATE/` attach by slug.
+Settings › General › Features › Discussions on. Then in Discussions › Categories (the API can't): keep the default **Ideas** (slug `ideas`, open-ended), and create **Show your loop** (slug `show-your-loop`, open-ended) and **Help** (slug `help`, question and answer). Delete the other defaults you don't want. The forms in `.github/DISCUSSION_TEMPLATE/` attach by slug.
 
 Settings › Moderation options › Reported content: accept reports from all users (the Code of Conduct points there).
 
@@ -183,7 +183,7 @@ gh release create v0.1.0 dist-mac/arm64/*.dmg -R "$NEW" --title "In the Loop 0.1
 
 Then a small PR: the README's "Get it" section links the release's DMG instead of saying there is no download yet.
 
-**Check:** https://github.com/joinintheloop/intheloop/releases/latest shows the DMG; the README's "Get it" links it; it opens on another Mac without a Gatekeeper warning; Settings › About In the Loop › Check for a newer version finds it.
+**Check:** https://github.com/joinintheloop/intheloop/releases/latest shows the DMG; the README's "Get it" links it; it opens on another Mac without a Gatekeeper warning; Settings › About In the Loop › Check for a newer version opens it.
 
 ## 13. The site (agent that owns `web/`)
 
@@ -218,7 +218,7 @@ Needs `git filter-repo` (`brew install git-filter-repo`). GitHub only moves issu
 
 1. **Write the two maps** (agent), in a scratch folder outside any checkout, say `$TMPDIR/export-maps/`:
    - `replace.txt`: one `old text==>new text` per line, for every row of the "Passages in the tree" table in the private repo's `launch/public-readiness-detail.md`, plus the history-only lines listed there.
-   - `messages.txt`: the same lines, plus `regex:#([0-9]+)==>old PR \1`, so "(#123)" in a commit message becomes "(old PR 123)" and can't link to a new issue.
+   - `messages.txt`: the same lines, plus one line per `Co-authored-by:` identity to rewrite (the mailmap doesn't touch message trailers; `git log main --format=%B | grep -i co-authored-by | sort -u` lists them), plus `regex:#([0-9]+)==>old PR \1`, so "(#123)" in a commit message becomes "(old PR 123)" and can't link to a new issue.
    - `mailmap.txt`: one line per identity in `git log --all --format='%an <%ae>%n%cn <%ce>' | sort -u`, each mapped to the name the owner chose in `docs/PUBLIC-RELEASE.md` ("Who publishes it") and a no-reply address, for example `In the Loop <19190282+jackinthesandbox@users.noreply.github.com> Any Name <any@address>`. filter-repo applies it to authors and committers.
 2. **Export** (agent):
 
