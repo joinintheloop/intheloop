@@ -66,12 +66,13 @@ seeing the work and reacting to it.
 
 ## Pictures
 
-1280×800, from `npx tsx scripts/light-smoke.ts` in the monorepo (`scratch/lightshots/`), on the
-demo page:
+1280×800, the page beside the panel as Chrome shows them. `npx tsx scripts/light-smoke.ts`, then
+`npx tsx scripts/light-store-shots.ts` in the monorepo, on the demo page; they are in
+`docs/design/chrome-store/`. Make them again after any change to the panel.
 
-1. The panel beside a page with one element pointed at and the note being typed.
-2. Three pins numbered on the page, listed in the panel.
-3. Claude's reply in the panel after the change, the page updated.
+1. One element pointed at on the page and the note being typed.
+2. Two pins numbered on the page, listed in the panel.
+3. Claude's reply after the change, the page updated, the before and after pictures and Undo.
 4. A permission prompt in the panel with Allow and Not now.
 5. The empty panel: "Point at it. Say it." and the three steps.
 

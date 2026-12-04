@@ -155,6 +155,45 @@ describe('which file an element comes from (In the Loop for Chrome)', () => {
     expect(found?.file).toMatch(/(^|\/)src\/Hero\.jsx$/);
   });
 
+  it("reads Next's webpack frames, and a server component's, and skips its build chunks", async () => {
+    const fake = (id: string, stack: string) =>
+      page.evaluate(
+        ({ i, st }) => {
+          const el = document.createElement('b');
+          el.id = i;
+          Object.assign(el, { __reactFiber$t: { type: 'b', _debugStack: { stack: st } } });
+          document.body.append(el);
+        },
+        { i: id, st: stack },
+      );
+    await fake(
+      'wp',
+      [
+        'Error: react-stack-top-frame',
+        '    at exports.jsxDEV (webpack-internal:///(app-pages-browser)/./node_modules/next/dist/compiled/react/cjs/react-jsx-dev-runtime.development.js:333:29)',
+        '    at Counter (webpack-internal:///(app-pages-browser)/./app/Counter.js:14:87)',
+        '    at Object.react_stack_bottom_frame (webpack-internal:///(app-pages-browser)/./node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.development.js:28657:20)',
+      ].join('\n'),
+    );
+    await fake(
+      'rsc',
+      [
+        'Error: react-stack-top-frame',
+        '    at Home (about://React/Prerender/webpack-internal:///(rsc)/./app/page.js?6:36:100)',
+      ].join('\n'),
+    );
+    await fake(
+      'chunk',
+      [
+        'Error: react-stack-top-frame',
+        '    at Home (about://React/Server/file:///Users/you/site/.next/dev/server/chunks/ssr/root._.js?7:75:276)',
+      ].join('\n'),
+    );
+    expect(await sourceOf(page, '#wp')).toMatchObject({ file: 'app/Counter.js', line: null });
+    expect(await sourceOf(page, '#rsc')).toMatchObject({ file: 'app/page.js', line: null });
+    expect(await sourceOf(page, '#chunk')).toBeNull();
+  });
+
   it('says nothing for an element no framework made', async () => {
     expect(await sourceOf(page, '#plain')).toBeNull();
   });

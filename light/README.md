@@ -111,6 +111,9 @@ page.
 - A session has to be started with `loop`; a terminal that's already running can't be joined
   (quit it and run `loop --continue`).
 - Feedback sent while Claude is working waits for the end of that turn. The panel says so.
+- Which file, on Next.js: a client component gets its file and line under Turbopack (the
+  default) and its file under webpack. A server component gets its file under webpack and none
+  under Turbopack yet.
 - The picker can't run on `chrome://` pages or the Chrome Web Store.
 - No Windows yet (the command is a shell script).
 

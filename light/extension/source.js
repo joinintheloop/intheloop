@@ -19,7 +19,7 @@ export async function findSource(probe) {
   el.removeAttribute('data-loop-probe');
 
   const LIBRARY =
-    /\/node_modules\/|\/\.vite\/deps\/|react-dom|react_jsx|jsx-dev-runtime|\/next\/dist\/|\[externals\]/;
+    /\/node_modules\/|\/\.vite\/deps\/|react-dom|react_jsx|jsx-dev-runtime|\/next\/dist\/|\/\.next\/|\[externals\]/;
   const shorten = (file) =>
     String(file)
       .replace(/^webpack:\/\/[^/]*\//, '')
@@ -27,7 +27,9 @@ export async function findSource(probe) {
       .replace(/^turbopack:\/\/\/\[project\]\//, '')
       .replace(/^\[project\]\//, '')
       .replace(/^file:\/\//, '')
-      .replace(/^\.\//, '');
+      .replace(/^\.\//, '')
+      // A module's version query (`?t=…`, `?6`) isn't part of the file's name.
+      .replace(/\?[^/]*$/, '');
 
   // --- Attributes some build plugins write ------------------------------------------------------
   function fromAttributes() {
@@ -202,15 +204,16 @@ export async function findSource(probe) {
 
   // "at Button (http://localhost:5173/src/Hero.jsx:3:26)" → each frame that isn't plainly a
   // library's, top first. In a bundle every frame has the bundle's address, so the source map
-  // decides which are the site's own.
+  // decides which are the site's own. Webpack's addresses have brackets in them
+  // ("webpack-internal:///(app-pages-browser)/./app/Counter.js"), and a server component's frame
+  // comes back prefixed "about://React/<env>/".
   function frames(stack) {
     const list = [];
-    for (const line of String(stack || '').split('\n')) {
-      const match = /\(?((?:https?|webpack-internal|file):\/\/[^\s)]+?):(\d+):(\d+)\)?\s*$/.exec(
-        line,
-      );
+    for (const raw of String(stack || '').split('\n')) {
+      if (/react[-_]stack[-_]bottom[-_]frame/.test(raw)) break;
+      const line = raw.replace(/about:\/\/React\/[^/]+\//, '');
+      const match = /\(?((?:https?|webpack-internal|file):\/\/\S+?):(\d+):(\d+)\)?\s*$/.exec(line);
       if (!match || LIBRARY.test(match[1])) continue;
-      if (/react[-_]stack[-_]bottom[-_]frame/.test(line)) break;
       list.push({ url: match[1], line: Number(match[2]), column: Number(match[3]) });
     }
     return list;

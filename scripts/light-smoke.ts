@@ -187,6 +187,7 @@ try {
   await panel.setViewportSize({ width: 390, height: 760 });
   await panel.waitForSelector('#empty:not([hidden])');
   await panel.screenshot({ path: join(shots, '1-no-session.png') });
+  await page.screenshot({ path: join(shots, '1-no-session-page.png') });
   check(true, 'with no session, the panel says how to start one');
 
   channel = spawn(process.execPath, [join(root, 'light/server/channel.mjs')], {
@@ -217,6 +218,7 @@ try {
   await page.waitForTimeout(150);
   await page.keyboard.type('Too small and grey. Make it bigger, and green.');
   await page.screenshot({ path: join(shots, '3-note.png') });
+  await panel.screenshot({ path: join(shots, '3-note-panel.png') });
   await page.keyboard.press('Enter');
   await panel.waitForSelector('#pins li');
   check(true, 'a click and a note become pin 1 in the panel');
@@ -267,7 +269,10 @@ try {
     },
   });
   await panel.waitForSelector('.ask .allow');
+  // Let the card finish fading in: the store picture is made from this shot.
+  await panel.waitForTimeout(600);
   await panel.screenshot({ path: join(shots, '7-permission.png') });
+  await page.screenshot({ path: join(shots, '7-permission-page.png') });
   await panel.click('.ask .allow');
   const verdict = await until('the verdict', () =>
     received.find((m) => m.method === 'notifications/claude/channel/permission'),
