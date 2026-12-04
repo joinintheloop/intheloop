@@ -80,3 +80,34 @@ Every page passes the bar (all 4 or more; Nothing cut off 5). Home's Phone layou
 
 ## Function, live
 See `function.md`.
+
+## Round 3, 2026-12-04: the reader findings left open
+
+Asked for after round 2: fix what a non-coder or a hiring reader would still hit. Shots: `round3-*` (live, after the deploy).
+
+| Item | Before | After |
+|---|---|---|
+| Swim school place | deck title slide "on the Milwaukee lakefront", shown in the between-meetings short and the site video | "on the Tacoma waterfront" (intheloop-private#17); harbor-deck retaken with `shoot.mjs`, between-meetings remade with `make.mjs` (`check --strict`: ok; text median 54 px, smallest 34 px). The site's own harbor pictures never showed the place, so they didn't change. The site video still shows the old slide: #240 says what a remake needs |
+| Party sample image | "[party start time, suggested 1pm]" on screen | the plan's rain plan, cropped from a fresh `work-shots` render of the unchanged sample |
+| Mac requirement | only in the needs list and FAQ | under the first button, 597 px down at 390 and in the first screen at 1440 |
+| Jargon | "Already build with Claude Code?", "host", "OpenAI-compatible", "Ollama" | "For developers" leads the Chrome strip; plan cards say Gemini or a model on your Mac "can lead your meetings", Claude "still does the work"; exact servers in a "Which models?" disclosure |
+| Route to "How it was built" | footer and one FAQ answer | a strip before the questions |
+| Home height at 390 | 14,060 px | 13,443 px live (13,393 local) |
+| Sample loops at 390 | 219 px wide, words at 56% of real size | 338 px, about 87% |
+| Meeting screenshot at 390 | 350 px, its question unreadable | caption quotes the question; the picture opens full size |
+| Built page counts | exact numbers, one already stale | floors a test checks against the repo ("over 1,400" tests: 1,499 declared, 1,621 run; "more than 30" eval cases: 33; "more than 110" decision records: 113) |
+
+Where the 617 px came from: square sample windows, the moodboard in three rows of two, the drawn iPhone left out on phones (it repeats the hero's farm stand), and two type steps. Added back: the requirement line, the built strip, the disclosure. Nothing Jack asked for was cut. Further cuts would mean collapsing the roles or the moodboard behind a tap, which hides the point of those sections; left as they are.
+
+### Scores, round 3 (390 Chromium and WebKit, 1440)
+
+| Page | H | S | C | T | Co | P | R | B | Re |
+|---|---|---|---|---|---|---|---|---|---|
+| Home | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 4 |
+| How it was built | 4 | 5 | 5 | 5 | 4 | 5 | 5 | 4 | 5 |
+
+Home Phone layout to 5: samples and the meeting read on a phone, the requirement is in the first screen, nothing sideways. Restraint stays 4: still thirteen sections. Other pages unchanged since round 2.
+
+Gates, live: `qa-gate` pass (10 pages, 30 renders, 0 failures, 0 warnings); `copy-check web` 0 errors; `npm run check` 1,621 tests. Home at 390 on throttled phone Chromium: 336 KB, load 2.2 s, LCP 0.89 s.
+
+Codex, one pass on the diff (#241): 7 findings. Fixed: the "run the meetings" overstatement (now "lead"), eval cases counted only with `case.json`, "more than" tested strictly, a visible chevron on the disclosure, the screenshot link no longer overriding the image's description. Partly: tests now counted in nested folders, but not through Vitest's executed count (too slow for a page test; the static count errs low, the safe side for a floor). Pushed back: square windows crop the samples (each is a window onto a longer page, as the old 3:5 pictures were).
