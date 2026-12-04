@@ -23,13 +23,13 @@
   <header class="top">
     <a class="brand" href="#" aria-label="In the Loop, home"><img src="assets/wordmark-paper.svg" alt="in the loop" width="168" height="36"></a>
     <nav aria-label="On this page">
-      <a href="#how">How a meeting works</a>
-      <a href="#plans">Your AI plan</a>
-      <a href="starting-points.html">Starting points</a>
+      <a href="#how">How it works</a>
+      <a class="wide-only" href="#made">What it makes</a>
       <a href="chrome.html">For Chrome</a>
-      <a href="#questions">Questions</a>
+      <a href="#iphone">For iPhone</a>
+      <a class="wide-only" href="#questions">Questions</a>
     </nav>
-    <a class="btn btn-small" href="#get">Get it for Mac</a>
+    <a class="btn btn-small mac-out" href="#get">Get it for Mac</a><a class="btn btn-small mac-soon" href="#mac-list">Join the waitlist</a>
   </header>
 
   <main id="main">
@@ -38,12 +38,13 @@
       <div class="hero-copy">
         <p class="eyebrow">An AI interface for the rest of us</p>
         <h1>Work with AI in meetings, not chat.</h1>
-        <p class="lede">Book a meeting. Your AI works on it in between, then shows you what it made, on screen. You point at things, say what you think, and decide. Then it gets back to work.</p>
+        <p class="lede">A Mac app for big things that take more than one sitting. Book a meeting. Your AI works on it in between, then shows you what it made, on screen. You talk it through, point at things and decide.</p>
         <div class="cta">
-          <a class="btn" href="#get">Get it for Mac</a>
+          <a class="btn mac-out" href="#get">Get it for Mac</a>
+          <a class="btn mac-soon" href="#mac-list">Join the Mac waitlist</a>
           <a class="quiet" href="#watch">Watch it work, 52 seconds</a>
         </div>
-        <p class="fine">Free and open source. Bring the Claude plan you already have. <a href="#plans">ChatGPT is next</a>.</p>
+        <p class="fine"><span class="mac-soon">Not out yet. <a href="#other-list">On Windows or an older Mac?</a> </span>Free and open source. Bring the Claude plan you already have. <a href="#plans">ChatGPT is next</a>.</p>
       </div>
 
       <figure class="meeting" aria-label="A meeting in In the Loop: the AI shows two versions of a price list and asks which one you want.">
@@ -96,15 +97,15 @@
     </section>
 
     <section class="also-chrome" aria-label="In the Loop for Chrome">
-      <a href="chrome.html"><b>Already build with Claude Code?</b><span>Start in Chrome: point at your page, say what should change. Two minutes to set up.</span><i>In the Loop for Chrome →</i></a>
+      <a href="chrome.html"><b>Already build with Claude Code?</b><span><span class="chrome-soon">Coming soon. </span><span class="chrome-out">Start in Chrome: </span>Point at your page and say what should change.</span><i>In the Loop for Chrome →</i></a>
     </section>
 
     <section class="what">
-      <p class="big">In the Loop is a Mac app for things that take more than one sitting: a website, a business plan, an event, a logo. Instead of a chat that scrolls away, you and your AI meet on a schedule, like you would with someone you hired.</p>
+      <h2 class="big">In the Loop is a Mac app for things that take more than one sitting: a website, a business plan, an event, a logo. Instead of a chat that scrolls away, you and your AI meet on a schedule, like you would with someone you hired.</h2>
       <div class="facts">
         <div>
           <h3>It shows, then you decide</h3>
-          <p>Your AI puts the real thing on screen, a page or a slide or a spreadsheet, and asks you about it. You never have to read a wall of text.</p>
+          <p>Your AI puts what it made on screen, a page or a slide or a spreadsheet, and asks you about it, instead of handing you a wall of text.</p>
         </div>
         <div>
           <h3>It works while you’re away</h3>
@@ -120,11 +121,52 @@
     <section class="watch" id="watch" aria-labelledby="watch-title">
       <div class="watch-head">
         <h2 id="watch-title">Watch it work</h2>
-        <p>Three big things, each a few meetings in: a swim school getting ready to open, a first guitar lesson, a 40th birthday. Everything on screen is real work from the app.</p>
+        <p>Three big things, each a few meetings in: a swim school getting ready to open, a first guitar lesson, a 40th birthday. The screens are the app’s own, and the work is from sample loops.</p>
       </div>
       <video class="watch-video" controls muted playsinline preload="metadata" poster="media/in-the-loop-wide.jpg" width="1920" height="1080" aria-label="A 52 second video of In the Loop: the AI presents work it made between meetings.">
         <source src="media/in-the-loop-wide.mp4" type="video/mp4">
+        <track kind="captions" src="assets/in-the-loop-wide.vtt" srclang="en" label="English" default>
       </video>
+      <details class="transcript">
+        <summary>What the video says</summary>
+        <p>Most AI waits for your next message. This one gets to work. Give it something big. Launch a business. Between meetings, Claude builds it: the name, the site, the plan, the numbers. Each time you meet, it shows you what’s new, and you decide. Learn a skill, with a lesson ready before every check-in. Or plan something big: the plan, the budget, the guest list. Then you meet. Talk, point, decide. In the Loop. Meet. Claude works. Meet again.</p>
+      </details>
+    </section>
+
+    <section class="samples" id="made" aria-labelledby="made-title">
+      <div class="samples-head">
+        <h2 id="made-title">What it makes between meetings</h2>
+        <p>Pages, decks and spreadsheets you can open and click through. Here are three sample loops, as the app shows them: full size on a Mac, and fitted to a phone.</p>
+      </div>
+      <div class="sample-list">
+        <figure class="sample">
+          <div class="sample-shot">
+            <picture>
+              <source media="(max-width: 760px)" srcset="assets/work/harbor-site-p.jpg" width="600" height="1000">
+              <img src="assets/work/harbor-site.jpg" alt="The Harbor Swim School home page: the name, “Small classes, warm water, and kids who leave loving it”, and a Book a first lesson button." width="1200" height="750" loading="lazy">
+            </picture>
+          </div>
+          <figcaption><b>Launch a business</b><span>Harbor Swim School: the booking site, a twelve-week launch deck and the numbers for one term.</span></figcaption>
+        </figure>
+        <figure class="sample">
+          <div class="sample-shot">
+            <picture>
+              <source media="(max-width: 760px)" srcset="assets/work/guitar-syllabus-p.jpg" width="600" height="1000">
+              <img src="assets/work/guitar-syllabus.jpg" alt="A fingerstyle guitar syllabus: ten weekly lessons, and the goal in the learner’s own words." width="1200" height="750" loading="lazy">
+            </picture>
+          </div>
+          <figcaption><b>Learn a skill</b><span>Fingerstyle guitar: a ten-week syllabus, and a short deck for each lesson.</span></figcaption>
+        </figure>
+        <figure class="sample">
+          <div class="sample-shot">
+            <picture>
+              <source media="(max-width: 760px)" srcset="assets/work/party-plan-p.jpg" width="600" height="1000">
+              <img src="assets/work/party-budget.jpg" alt="A 40th birthday garden party: the plan for the day, and a budget of about 1,500 in total, every line marked as an estimate." width="1200" height="750" loading="lazy">
+            </picture>
+          </div>
+          <figcaption><b>Plan something big</b><span>A 40th in the garden: the plan for the day, the guest list and a budget.</span></figcaption>
+        </figure>
+      </div>
     </section>
 
     <section class="how" id="how">
@@ -136,7 +178,7 @@
         <li>
           <span class="n" aria-hidden="true">1</span>
           <h3>You book a time</h3>
-          <p>Say what you’re making in a first meeting. It asks a few questions and puts the next meeting on your calendar.</p>
+          <p>Say what you’re making in a first meeting. It asks a few questions, and you book the next meeting together.</p>
         </li>
         <li>
           <span class="n" aria-hidden="true">2</span>
@@ -156,53 +198,24 @@
         <li class="is-close">
           <span class="n" aria-hidden="true"><svg class="oo-closed" viewBox="0 0 100 100"><circle class="oo-arc" cx="50" cy="50" r="34"/><circle class="oo-dot" cx="74.1" cy="25.9" r="10.4"/></svg></span>
           <h3>The loop closes</h3>
-          <p>Your decisions and notes are saved with the project. Nothing you said gets lost in a scroll.</p>
+          <p>Your decisions and notes are saved with the project, so the next meeting starts from them.</p>
         </li>
         <li class="is-next">
           <span class="n" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="oo-arc" cx="50" cy="50" r="34"/><circle class="oo-dot" cx="74.1" cy="25.9" r="10.4"/></svg></span>
           <h3>The next one is booked</h3>
-          <p>Your AI goes back to work, and the next meeting is already on your calendar.</p>
+          <p>Your AI goes back to work, and the next meeting is already booked.</p>
         </li>
       </ol>
-    </section>
-
-    <section class="iphone" id="iphone">
-      <div class="phone" aria-hidden="true">
-        <div class="phone-screen">
-          <div class="ps-top"><span>Hartwell’s Farm Stand</span><span>4:02</span></div>
-          <div class="ps-work">
-            <div class="chalk small">
-              <p class="chalk-h">This week</p>
-              <p><span>Sweet corn</span><span>$6</span></p>
-              <p><span>Tomatoes</span><span>$3</span></p>
-            </div>
-          </div>
-          <span class="orb orb-phone"></span>
-          <p class="ps-caption">I moved the hours up top, like you asked. Does that read better on a phone?</p>
-          <div class="ps-controls"><span class="ctl"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="ctl leave">Leave</span></div>
-        </div>
-      </div>
-      <div class="iphone-copy">
-        <h2>Take the meeting on your phone</h2>
-        <p>Your Mac does the work. Your iPhone joins the meeting, so you can take it from the couch, the kitchen or a walk round the block. Same voice, same work on screen, same decisions.</p>
-        <h3>Save anything for later</h3>
-        <p>See something you like? Share it to In the Loop from Photos, Safari or anywhere else. It lands on a moodboard, and your AI files it in the right place and tells you why.</p>
-        <div class="share" aria-hidden="true">
-          <p class="share-h">Share</p>
-          <div class="share-row">
-            <span class="app"><svg class="ic ic-msg" viewBox="0 0 54 54"><path d="M27 13c-9.4 0-17 6-17 13.5 0 4.3 2.5 8.1 6.400 10.6-.4 2-1.5 3.800-3 5.1 3.3-.2 6.3-1.3 8.6-3 1.6.4 3.3.6 5 .6 9.400 0 17-6 17-13.3S36.400 13 27 13z"/></svg>Messages</span>
-            <span class="app"><svg class="ic ic-mail" viewBox="0 0 54 54"><rect x="10" y="16" width="34" height="23" rx="4.5"/><path d="m12 19.5 15 11.5 15-11.5"/></svg>Mail</span>
-            <span class="app is-us"><img src="assets/app-icon-ios.svg" alt="">In the Loop</span>
-            <span class="app"><svg class="ic ic-notes" viewBox="0 0 54 54"><path class="top" d="M0 0h54v15H0z"/><path d="M12 25h30M12 33h30M12 41h19"/></svg>Notes</span>
-          </div>
-        </div>
-      </div>
+      <figure class="real-meeting">
+        <img src="assets/work/meeting-decision.jpg" alt="A real meeting in the app: a bakery’s home page on the stage, Claude’s clay orb beside it, and a card asking whether to use the Instagram logo or keep the drawn emblem, with Decide later." width="1600" height="1000" loading="lazy">
+        <figcaption>A real meeting in the app. Claude puts the question on the stage, and you click an answer or just say it.</figcaption>
+      </figure>
     </section>
 
     <section class="moodboards" id="moodboards">
       <div class="mb-head">
         <h2>Show it what you like</h2>
-        <p>A moodboard is where you keep pictures, links, colours and notes that feel right. Your AI reads it before it makes anything, so the work starts closer to your taste.</p>
+        <p>A moodboard is where you keep pictures, links, colours and notes that feel right. Your AI reads it when it starts work, so the first version is closer to your taste.</p>
       </div>
       <div class="mb-wrap">
         <div class="board" aria-label="An example moodboard for a farm stand website">
@@ -268,18 +281,19 @@
         <p>You’re in charge. For each loop you choose the job your AI has, and you can change it any time.</p>
       </div>
       <dl class="role-list">
-        <div><dt>Board</dt><dd>You present your plan. It asks the hard questions.</dd></div>
-        <div><dt>Manager</dt><dd>It sets goals with you, checks in, and holds you to them.</dd></div>
+        <div><dt>You’re the board</dt><dd>Your AI takes on big pieces of work, decides the small things and reports back. You make the big calls.</dd></div>
+        <div><dt>Advisory panel</dt><dd>You present your plan. It asks the hard questions.</dd></div>
+        <div><dt>Manager</dt><dd>You do the work. It sets goals with you, checks in, and holds you to them.</dd></div>
         <div><dt>Coworker</dt><dd>You work side by side and decide things as you go.</dd></div>
-        <div><dt>Employee</dt><dd>It does the work and reports back, with receipts.</dd></div>
+        <div><dt>Employee</dt><dd>It does the work and reports back with proof.</dd></div>
         <div><dt>Intern</dt><dd>Small, clear steps. It checks with you before each one.</dd></div>
       </dl>
       <div class="steps-size">
-        <p><b>And how far it goes before it checks in.</b> Pick a small step, a day’s work, or all the way to a finished first version.</p>
+        <p><b>And how far it goes before it checks in.</b> Pick a small step, a day’s work, or a finished first version.</p>
         <div class="track" aria-hidden="true">
           <span>A small step</span>
           <span class="on">A day’s work</span>
-          <span>A first version</span>
+          <span>A finished first version</span>
         </div>
       </div>
     </section>
@@ -287,11 +301,11 @@
     <section class="plans" id="plans" aria-labelledby="plans-title">
       <div class="plans-head">
         <h2 id="plans-title">Use the AI you already pay for</h2>
-        <p>In the Loop doesn’t sell you AI. It’s a better way to work with the one you have, so there’s no second subscription. A chat window uses a sliver of what a paid plan can do; here it goes on real work between meetings.</p>
+        <p>In the Loop doesn’t sell you AI. It’s a better way to work with the one you have, so there’s no second subscription.</p>
       </div>
       <div class="plan-list">
         <div>
-          <p class="plan-state is-on">Works today</p>
+          <p class="plan-state is-on">Supported</p>
           <h3>A Claude plan</h3>
           <p>Pro or Max. You sign in once, on your own Mac, and your plan covers the meetings and the work in between. The app shows how much of the plan you’ve used.</p>
         </div>
@@ -301,7 +315,7 @@
           <p>Plus or Pro. Not yet: the building runs on Claude today, and ChatGPT plans are next on the list, with no date. Until then, an OpenAI key can host your meetings.</p>
         </div>
         <div>
-          <p class="plan-state is-on">Works today</p>
+          <p class="plan-state is-on">Supported</p>
           <h3>A key, or a model on your Mac</h3>
           <p>Pay as you go with an Anthropic key in place of a plan. And the meeting host can be Gemini, any OpenAI-compatible model, or one running on your own Mac with Ollama or LM Studio.</p>
         </div>
@@ -312,37 +326,86 @@
     <section class="pricing" id="get">
       <div class="price-card">
         <h2>Free and open source</h2>
-        <p>Download it and use it, or read the code and build it yourself. It runs on the AI plan you already have, so there’s nothing else to pay for.</p>
+        <p><span class="mac-soon">When it’s out, you can download it, or build it from its public code.</span><span class="mac-out">Download it and use it, or read the code and build it yourself.</span> The app is free. The AI work runs on your Claude plan, or on an Anthropic key that Anthropic bills by use.</p>
         <ul class="needs">
           <li>A Mac with Apple silicon, on macOS 14 or later</li>
           <li>A Claude plan (Pro or Max), or an Anthropic key</li>
-          <li>An iPhone, if you’d like one</li>
         </ul>
         <ol class="get-steps">
           <li><b>Set up Claude on your Mac.</b> A one-time step, about ten minutes. <a href="setup.html">The guide walks you through it</a>. Skip it if you already use Claude Code.</li>
           <li><b>Download In the Loop</b> and drag it to Applications.</li>
           <li><b>Have your first meeting.</b> It asks a few questions, and you book the next one together.</li>
         </ol>
-        <div class="get-ctas">
+        <div class="get-ctas mac-out">
           <a class="btn" href="https://github.com/jackinthesandbox/intheloop/releases/latest">Download for Mac</a>
           <a class="quiet" href="https://github.com/jackinthesandbox/intheloop">See the code on GitHub</a>
         </div>
-        <form class="waitlist" action="/waitlist" method="post">
-          <p class="waitlist-h"><b>Not on an Apple silicon Mac?</b> Leave your email and you’ll hear when In the Loop runs on your computer.</p>
+        <form class="waitlist is-main mac-soon" id="mac-list" action="/waitlist" method="post" aria-label="Waitlist for the Mac download">
+          <input type="hidden" name="wants" value="mac">
+          <p class="waitlist-h"><b>The download isn’t out yet.</b> Leave your email and you’ll get one email, the day it is.</p>
           <div class="waitlist-row">
-            <select name="on" aria-label="What you use">
+            <input type="email" name="email" required placeholder="you@example.com" aria-label="Email for the Mac waitlist" autocomplete="email">
+            <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button class="btn" type="submit">Tell me</button>
+          </div>
+          <p class="waitlist-done" role="status" hidden></p>
+        </form>
+        <form class="waitlist" id="other-list" action="/waitlist" method="post" aria-label="Waitlist for other computers">
+          <input type="hidden" name="wants" value="computer">
+          <p class="waitlist-h"><b>On Windows, an Intel Mac or an older macOS?</b> Leave your email and you’ll hear when In the Loop runs on your computer.</p>
+          <div class="waitlist-row">
+            <select name="on" aria-label="What you use" required>
+              <option value="" disabled selected>What you use</option>
               <option value="windows">Windows</option>
               <option value="intel-mac">An Intel Mac</option>
               <option value="older-macos">An older macOS</option>
               <option value="other">Something else</option>
             </select>
-            <input type="email" name="email" required placeholder="you@example.com" aria-label="Your email" autocomplete="email">
+            <input type="email" name="email" required placeholder="you@example.com" aria-label="Email for the other computers waitlist" autocomplete="email">
             <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
             <button class="btn" type="submit">Tell me</button>
           </div>
-          <p class="waitlist-fine">We keep your email and what you use, only to write to you about this. No newsletter, never shared. <a href="privacy.html#waitlist">More</a>, including how to be taken off.</p>
           <p class="waitlist-done" role="status" hidden></p>
         </form>
+        <p class="waitlist-fine">We keep your email, what you asked about and the date, only to write to you about that. No newsletter, never sold or shared. <a href="privacy.html#waitlist">Privacy, and how to be taken off</a>.</p>
+      </div>
+    </section>
+
+    <section class="iphone-sec" id="iphone" aria-labelledby="iphone-title">
+      <div class="iphone">
+      <div class="phone" aria-hidden="true">
+        <div class="phone-screen">
+          <div class="ps-top"><span>Hartwell’s Farm Stand</span><span>4:02</span></div>
+          <div class="ps-work">
+            <div class="chalk small">
+              <p class="chalk-h">This week</p>
+              <p><span>Sweet corn</span><span>$6</span></p>
+              <p><span>Tomatoes</span><span>$3</span></p>
+            </div>
+          </div>
+          <span class="orb orb-phone"></span>
+          <p class="ps-caption">I moved the hours up top, like you asked. Does that read better on a phone?</p>
+          <div class="ps-controls"><span class="ctl"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="ctl leave">Leave</span></div>
+        </div>
+      </div>
+      <div class="iphone-copy">
+        <p class="eyebrow">Coming later</p>
+        <h2 id="iphone-title">In the Loop for iPhone is on its way</h2>
+        <p>Take the meeting from the couch, the kitchen or a walk round the block. Your Mac still does the work. Your iPhone joins the meeting, with the same voice and the same work on screen.</p>
+        <p>See something you like? Share it from Photos or Safari, and it lands on a moodboard for your AI to read.</p>
+        <p class="iphone-when">It works with In the Loop for Mac. It isn’t out yet, and there’s no date.</p>
+        <form class="waitlist on-pine" id="iphone-list" action="/waitlist" method="post" aria-label="Waitlist for In the Loop for iPhone">
+          <input type="hidden" name="wants" value="iphone">
+          <p class="waitlist-h"><b>Want to know when it’s out?</b> You’ll get one email.</p>
+          <div class="waitlist-row">
+            <input type="email" name="email" required placeholder="you@example.com" aria-label="Email for the iPhone waitlist" autocomplete="email">
+            <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button class="btn" type="submit">Tell me</button>
+          </div>
+          <p class="waitlist-fine">We keep your email, the list and the date, nothing else. <a href="privacy.html#waitlist">Privacy, and how to be taken off</a>.</p>
+          <p class="waitlist-done" role="status" hidden></p>
+        </form>
+      </div>
       </div>
     </section>
 
@@ -350,16 +413,17 @@
       <h2 id="faq-title">Questions people ask</h2>
       <div class="faq-list">
         <details><summary>Do I need to know how to code?</summary><p>No. You talk, point at things and decide. The AI does the making. Setting up Claude for the first time means pasting two lines into Terminal, and <a href="setup.html">the setup guide</a> walks you through it.</p></details>
-        <details><summary>What does it cost?</summary><p>The app is free. It runs on the Claude plan you already pay for. The work it does counts towards your plan’s limits, like using Claude anywhere else, and the app shows how much of them you’ve used.</p></details>
+        <details><summary>What does it cost?</summary><p>The app is free. You need a Claude plan (Pro or Max), or an Anthropic key that Anthropic bills by use. The work counts towards your plan’s limits or your key’s bill, like using Claude anywhere else, and the app shows how much of your plan you’ve used.</p></details>
         <details><summary>Do I have to talk out loud?</summary><p>Meetings are made for talking, like a call. You can also type, and you can turn the voice off and read its replies instead.</p></details>
         <details><summary>What happens between meetings?</summary><p>Your AI works through what you agreed, on your Mac. That keeps going as long as the app is open, and stops when your Mac is off or asleep. When the work is ready before the booked time, you can meet early.</p></details>
-        <details><summary>Can the AI see or change other things on my Mac?</summary><p>Each piece of work has its own folder, and that is where it makes changes. It can read another folder only when you choose one to share, and you can take that back at any time. Every change is saved as a step in the folder’s history, so an earlier version is never lost.</p></details>
+        <details><summary>Can the AI see or change other things on my Mac?</summary><p>Each piece of work has its own folder, and that is where it makes changes. It can read another folder only when you choose one to share, and you can take that back at any time. Every change is saved as a step in the folder’s history, so you can go back to an earlier version.</p></details>
         <details><summary>Where do my words and my work go?</summary><p>Your work stays in a folder on your Mac. Listening to you and speaking happen on your Mac too. What you say is sent to Claude as text, through your own Claude account, so it can answer and build. There are no analytics in the app. <a href="privacy.html">The privacy page</a> lists everything.</p></details>
         <details><summary>Can I start from work I already have?</summary><p>Yes. Share the folder it lives in and your AI reads it before your first meeting, or begin from <a href="starting-points.html">a starting point</a> someone else made.</p></details>
         <details><summary>Does it work with my ChatGPT plan?</summary><p>Not yet. Today the building runs on Claude, so you need a Claude plan or an Anthropic key. ChatGPT plans are next on the list. In Settings you can already let Gemini, an OpenAI key, or a model running on your own Mac host the meetings.</p></details>
         <details><summary>Which AI is it, exactly?</summary><p>Claude, made by Anthropic, through your own account. In the Loop is the room you meet in: the calendar, the voice, the work on screen and the record of what you decided.</p></details>
-        <details><summary>Does it work on Windows, or on an older Mac?</summary><p>Not yet. It needs a Mac with Apple silicon (an M1 chip or newer) on macOS Sonoma (14) or later.</p></details>
-        <details><summary>Who makes it?</summary><p>One person, in the open, working with AI the same way the app does. In the Loop is an independent project and isn’t made or endorsed by Anthropic or OpenAI. <a href="built.html">How it was built</a>. The code, the decisions behind it and the work log are all <a href="https://github.com/jackinthesandbox/intheloop">on GitHub</a>.</p></details>
+        <details><summary>Does it work on Windows, or on an older Mac?</summary><p>Not yet. It needs a Mac with Apple silicon (an M1 chip or newer) on macOS Sonoma (14) or later. <a href="#other-list">Leave your email</a> to hear when it runs on yours.</p></details>
+        <details><summary>Is there an iPhone app?</summary><p>Not yet. In the Loop for iPhone is on its way, with no date. It joins the meetings your Mac runs, so you’ll need the Mac app too. <a href="#iphone">Leave your email</a> to hear when it’s out.</p></details>
+        <details><summary>Who makes it?</summary><p>One person, in the open, working with AI the same way the app does. In the Loop is an independent project and isn’t made or endorsed by Anthropic or OpenAI. <a href="built.html">How it was built</a>.<span class="mac-out"> The code, the decisions behind it and the work log are all <a href="https://github.com/jackinthesandbox/intheloop">on GitHub</a>.</span><span class="mac-soon"> The code, the decisions behind it and the work log go public on GitHub with the Mac app.</span></p></details>
       </div>
     </section>
   </main>
@@ -367,39 +431,12 @@
   <footer class="foot">
     <div class="foot-in">
       <img src="assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
-      <p class="privacy">The voice, the listening and the screenshots run on your Mac. What you say goes to your AI as text so it can answer you, and your work stays in plain files you can open.</p>
-      <p class="links"><a href="starting-points.html">Starting points</a><a href="chrome.html">For Chrome</a><a href="setup.html">Set up Claude</a><a href="built.html">How it was built</a><a href="privacy.html">Privacy</a><a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="privacy">The voice and the listening run on your Mac. What you say goes to your AI as text so it can answer you, and your work stays in plain files you can open.</p>
+      <p class="links"><a class="wide-only" href="starting-points.html">Starting points</a><a href="chrome.html">For Chrome</a><a href="setup.html">Set up Claude</a><a href="built.html">How it was built</a><a href="privacy.html">Privacy</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
       <p class="privacy">In the Loop is free and open source (MIT), and an independent project. Claude is a trademark of Anthropic. ChatGPT is a trademark of OpenAI.</p>
     </div>
   </footer>
-  <script>
-    // The waitlist: one request, and the form says what happened.
-    (() => {
-      const form = document.querySelector('.waitlist');
-      if (!form) return;
-      const done = form.querySelector('.waitlist-done');
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const button = form.querySelector('button');
-        button.disabled = true;
-        let ok = false;
-        let status = 0;
-        try {
-          const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
-          ok = res.ok;
-          status = res.status;
-        } catch {}
-        button.disabled = false;
-        done.hidden = false;
-        done.textContent = ok
-          ? 'Got it. You’ll hear from us when it’s ready.'
-          : status === 400
-            ? 'That email doesn’t look right. Check it and try again.'
-            : 'That didn’t save. Please try again in a minute.';
-        if (ok) form.querySelector('.waitlist-row').hidden = true;
-      });
-    })();
-  </script>
+  <script src="waitlist.js" defer></script>
   <script>
     // The video loads as its section comes near and plays, muted, while it is on screen.
     (() => {

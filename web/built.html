@@ -18,49 +18,51 @@
   <header class="top">
     <a class="brand" href="/" aria-label="In the Loop, home"><img src="/assets/wordmark-paper.svg" alt="in the loop" width="168" height="36"></a>
     <nav aria-label="The site">
-      <a href="/#how">How a meeting works</a>
-      <a href="/starting-points.html">Starting points</a>
-      <a href="/#questions">Questions</a>
+      <a href="/#how">How it works</a>
+      <a class="wide-only" href="/starting-points.html">Starting points</a>
+      <a href="/chrome.html">For Chrome</a>
+      <a href="/#iphone">For iPhone</a>
+      <a class="wide-only" href="/#questions">Questions</a>
     </nav>
-    <a class="btn btn-small" href="/#get">Get it for Mac</a>
+    <a class="btn btn-small mac-out" href="/#get">Get it for Mac</a><a class="btn btn-small mac-soon" href="/#mac-list">Join the waitlist</a>
   </header>
 
   <main id="main">
     <article class="doc">
       <h1>How it was built</h1>
       <p class="doc-lede">In the Loop was designed and built by one person working with AI, in the same loop the app gives you: short meetings to look and decide, long stretches of work in between.</p>
-      <p class="doc-date">Started 28 October 2026. Numbers as of 11 November 2026.</p>
+      <p class="doc-date">Started 28 October 2026. Numbers as of 3 December 2026.</p>
 
       <h2>The idea</h2>
-      <p>Most people meet AI as a chat box. That works for a question, and badly for anything that takes more than one sitting: the work scrolls away, nothing is written down, and you end up managing a transcript. People already have a good way to run long work with someone else, which is to meet, look at the real thing, decide, and let them get on with it. In the Loop is that, for AI. It’s an interface for people who will never open a terminal.</p>
+      <p>Most people meet AI as a chat box. That works for a question, and badly for anything that takes more than one sitting: the work scrolls away, nothing is written down, and you end up managing a transcript. People already have a good way to run long work with someone else. You meet, look at the real thing, decide, and let them get on with it. In the Loop is that, for AI. It’s made for people who don’t want to work in a terminal.</p>
 
       <h2>What’s in it</h2>
       <ul>
-        <li><b>A native Mac app and an iPhone app.</b> Swift on the outside, a headless TypeScript core inside, so the same core runs the app, the command line and the tests.</li>
+        <li><b>A native Mac app, with an iPhone app to come.</b> Swift on the outside, a headless TypeScript core inside, so the same core runs the app, the command line and the tests.</li>
         <li><b>Voice that stays on the Mac.</b> Apple’s on-device speech recognition for listening and a local voice model for speaking. No audio leaves the machine.</li>
         <li><b>Three kinds of AI work, kept apart.</b> A fast host that runs the meeting, a builder that works between meetings, and a planner that prepares the next one. Each gets the model and the time that suit the job.</li>
-        <li><b>Guardrails that don’t rely on the model behaving.</b> Every action the AI takes passes a check first: it can only change files in one folder, and it can only use the tools on a short list. A red-team script tries to break that.</li>
+        <li><b>Guardrails that don’t rely on the model behaving.</b> Every action the AI takes passes a check first: it can change files only in its loop’s folder, and use only the tools on a short list. A red-team script tries to break that.</li>
         <li><b>A record of why.</b> Every change traces back to what was said in a meeting, and every version is kept.</li>
       </ul>
 
       <h2>How the AI work is checked</h2>
       <ul>
-        <li><b>1,547 automated tests</b> run on every change before it merges.</li>
-        <li><b>32 evaluation cases</b> run real meetings and builds and score the results. A prompt change is measured before and after, three times each, before it’s believed.</li>
+        <li><b>Over 1,600 automated tests</b> run on every change before it merges.</li>
+        <li><b>33 evaluation cases</b> run real meetings and builds and score the results. A prompt change is measured before and after, three times each, before it’s believed.</li>
         <li><b>A host lab</b> where one model plays the person, another hosts, and a third judges, so the host’s manner can be improved without guessing.</li>
         <li><b>A second model reviews the code.</b> Its findings are posted on each change, with what was fixed and what was pushed back on.</li>
         <li><b>Timings, not impressions.</b> The gap between finishing a sentence and hearing a reply is measured in milliseconds before and after any change to speech.</li>
       </ul>
 
       <h2>How decisions were made</h2>
-      <p>There are 108 written decision records, one for each place where someone could reasonably have chosen differently, each with the options and the reason. A work log covers every session in plain language, including what went wrong. Both are in <a href="https://github.com/jackinthesandbox/intheloop">the repository</a>, in <code>docs/decisions</code> and <code>docs/DEVLOG.md</code>.</p>
+      <p>There are 112 written decision records, one for each place where someone could reasonably have chosen differently, each with the options and the reason. A work log covers every session in plain language, including what went wrong. Both are in the repository, in <code>docs/decisions</code> and <code>docs/DEVLOG.md</code>, which goes public with the Mac app.</p>
       <p>The AI did most of the typing. The person set the direction, made the product calls in short review sessions, and steered after the fact with keep, adjust or undo. That’s the app’s own idea, used to build the app.</p>
 
       <h2>What it costs to run</h2>
-      <p>Nothing beyond the AI plan the person already has. There’s no server and no account. The site is static files, and the app does its work on the Mac.</p>
+      <p>Nothing beyond the AI plan the person already has. The app has no server of its own and no account, and it does its work on the Mac. This site is static files and a small waitlist, on Cloudflare’s free plan.</p>
 
       <h2>What’s next</h2>
-      <p>ChatGPT plans alongside Claude plans, setup without Terminal, and a sample meeting you can click through before installing anything. The <a href="https://github.com/jackinthesandbox/intheloop/blob/main/BACKLOG.md">backlog</a> is public too.</p>
+      <p>In the Loop for iPhone, ChatGPT plans alongside Claude plans, setup without Terminal, and a sample meeting you can click through before installing anything. The backlog goes public with it.</p>
     </article>
   </main>
 
@@ -68,7 +70,7 @@
     <div class="foot-in">
       <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="privacy">In the Loop is free and open source (MIT), and an independent project.</p>
-      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
     </div>
   </footer>
 </body>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy · In the Loop</title>
-  <meta name="description" content="What In the Loop keeps on your Mac, what leaves it, and what it collects: nothing.">
+  <meta name="description" content="What In the Loop keeps on your Mac, what it sends to your AI, and what this site keeps when you join a waitlist.">
   <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
   <meta name="robots" content="noindex">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -18,18 +18,20 @@
   <header class="top">
     <a class="brand" href="/" aria-label="In the Loop, home"><img src="/assets/wordmark-paper.svg" alt="in the loop" width="168" height="36"></a>
     <nav aria-label="The site">
-      <a href="/#how">How a meeting works</a>
-      <a href="/starting-points.html">Starting points</a>
-      <a href="/#questions">Questions</a>
+      <a href="/#how">How it works</a>
+      <a class="wide-only" href="/starting-points.html">Starting points</a>
+      <a href="/chrome.html">For Chrome</a>
+      <a href="/#iphone">For iPhone</a>
+      <a class="wide-only" href="/#questions">Questions</a>
     </nav>
-    <a class="btn btn-small" href="/#get">Get it for Mac</a>
+    <a class="btn btn-small mac-out" href="/#get">Get it for Mac</a><a class="btn btn-small mac-soon" href="/#mac-list">Join the waitlist</a>
   </header>
 
   <main id="main">
     <article class="doc">
       <h1>Privacy</h1>
-      <p class="doc-lede">In the Loop has no account, no server of its own and no analytics. Your work stays on your Mac, and the app only talks to the services listed here.</p>
-      <p class="doc-date">Last updated 11 November 2026.</p>
+      <p class="doc-lede">In the Loop has no account, no server of its own and no analytics. Your work is kept on your Mac. The app sends your AI what it needs to do the work, and talks only to the services listed here.</p>
+      <p class="doc-date">Last updated 3 December 2026.</p>
 
       <h2>What stays on your Mac</h2>
       <ul>
@@ -41,28 +43,43 @@
 
       <h2>What leaves your Mac</h2>
       <ul>
-        <li><b>What Claude needs to answer and to build.</b> The words of a meeting as text, the files in a loop, anything on screen you point at, and the folders you choose to share go to Anthropic through your own Claude account or API key, the same as using Claude anywhere else. <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a> covers what happens to them there.</li>
-        <li><b>One-time downloads.</b> The voice model comes from Hugging Face and a list of how names are said comes from GitHub. These are ordinary downloads; nothing of yours is sent with them.</li>
+        <li><b>What Claude needs to answer and to build.</b> A meeting’s words as text, the loop’s files, what you point at on screen and the folders you share go to Anthropic through your own Claude account or API key. It’s the same as using Claude anywhere else. <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a> covers what happens to them there.</li>
+        <li><b>One-time downloads.</b> The voice model comes from Hugging Face and a list of how names are said comes from GitHub. These are ordinary downloads: none of your work goes with them, though like any download Hugging Face and GitHub see your IP address.</li>
         <li><b>Starting points.</b> If you start from someone’s public GitHub repository, the app downloads that repository. Nothing you change is sent back.</li>
       </ul>
 
       <h2>Only if you turn it on</h2>
       <ul>
         <li><b>Another model as host.</b> If you connect Gemini or an OpenAI-compatible model in Settings, the meeting’s words and what is on screen go to that provider on your own key. The app says exactly what before you agree.</li>
-        <li><b>iPhone away from home (Connect).</b> On your home network, your iPhone talks straight to your Mac. Away from home, messages pass through Google’s Firebase, sealed on your devices so that Google and we can’t read them. It uses an anonymous account id and nothing else about you. Turning Connect off deletes what it stored.</li>
+        <li><b>iPhone away from home (Connect).</b> For In the Loop for iPhone, once it’s out. On your home network, your iPhone talks straight to your Mac. Away from home, messages pass through Google’s Firebase, sealed on your devices so that Google and we can’t read them. It uses an anonymous account id and nothing else about you. Turning Connect off deletes what it stored.</li>
         <li><b>Shared loops (beta).</b> A shared loop lives in a private GitHub repository that you own, under your GitHub account.</li>
         <li><b>Calendar.</b> Adding a meeting to your calendar opens your own calendar with the details filled in.</li>
       </ul>
 
       <h2>What we collect</h2>
-      <p>From the app, nothing. It has no analytics, no crash reporting and no advertising. Its logs stay on your Mac, in <code>~/Library/Logs/In the Loop</code>. This site sets no cookies.</p>
-      <p id="waitlist"><b>The waitlist is the one exception, and only if you fill it in.</b> If In the Loop doesn’t run on your computer yet, you can leave your email on the home page. We keep that email, which kind of computer you chose, and the date, in a database on Cloudflare. We don’t keep your IP address. It’s used to write to you about In the Loop reaching your computer, and perhaps a short follow-up; there is no newsletter, and the list is never shared or sold. To be taken off, <a href="https://github.com/jackinthesandbox/intheloop/issues/new?title=Take%20me%20off%20the%20waitlist">open an issue</a> or reply to any email from us, and it’s deleted.</p>
+      <p>From the app, nothing. It has no analytics, no crash reporting and no advertising. Its logs stay on your Mac, in <code>~/Library/Logs/In the Loop</code>. This site sets no cookies and has no analytics. The only thing it keeps is what you type into a waitlist, below. Cloudflare, which hosts it, sees your IP address to serve each page and to slow down floods of sign-ups; we don’t store it.</p>
+      <h2 id="waitlist">The waitlists</h2>
+      <p>The site has three waitlists, and each is used only if you fill it in. They’re for the Mac download, for computers In the Loop doesn’t run on yet, and for In the Loop for iPhone.</p>
+      <ul>
+        <li><b>What we keep.</b> Your email, which list you joined, the kind of computer if you chose one, and the date. It’s kept in a database on Cloudflare. We don’t keep your IP address, and the site sets no cookies.</li>
+        <li><b>What it’s for.</b> Writing to you about what you asked for, once it’s ready. There’s no newsletter, and the list is never sold or shared. Cloudflare stores it for us.</li>
+        <li><b>Taking yourself off.</b> Put your email in below and it’s deleted from every list straight away. You can also reply to any email from us and ask.</li>
+      </ul>
+      <form class="waitlist leave" aria-label="Take me off the waitlists" data-ok="Done. That email is on none of our lists now." action="/waitlist/leave" method="post">
+        <div class="waitlist-row">
+          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email to take off every list" autocomplete="email">
+          <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn" type="submit">Take me off</button>
+        </div>
+        <p class="waitlist-done" role="status" hidden></p>
+      </form>
 
       <h2 id="chrome">In the Loop for Chrome</h2>
-      <p>The Chrome extension collects nothing, and we receive nothing from it. When you point at something, the extension sends your note, that element’s text and HTML, the page’s address and a screenshot of the tab to a small server on your own computer (<code>127.0.0.1</code>), which your Claude Code session started. From there it goes into that session, which sends it to Anthropic as it would anything you typed. The screenshot is a temporary file, removed when the session ends. The extension remembers which project each site was last sent to, in Chrome’s storage on your computer. It has no analytics and calls no other address.</p>
+      <p>We receive nothing from the Chrome extension, and it has no analytics. When you point at something, the extension sends your note and that element’s text and HTML to a small server on your own computer (<code>127.0.0.1</code>). It sends the page’s address and a screenshot of the tab too. Your Claude Code session started that server. From there it goes into that session, which sends it to Anthropic as it would anything you typed. The screenshot is a temporary file, removed when the session ends. The extension remembers which project each site was last sent to, in Chrome’s storage on your computer. It has no analytics and calls no other address.</p>
 
       <h2>Check it yourself</h2>
-      <p>In the Loop is open source, so every claim on this page can be checked against <a href="https://github.com/jackinthesandbox/intheloop">the code</a>. If you find something that sends your words, files or audio anywhere this page doesn’t list, please <a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">report it privately</a>.</p>
+      <p class="mac-soon">In the Loop’s code goes public with the Mac app. Then every claim on this page can be checked against it.</p>
+      <p class="mac-out">In the Loop is open source, so every claim on this page can be checked against <a href="https://github.com/jackinthesandbox/intheloop">the code</a>. If you find something that sends your words, files or audio anywhere this page doesn’t list, please <a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">report it privately</a>.</p>
     </article>
   </main>
 
@@ -70,8 +87,9 @@
     <div class="foot-in">
       <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="privacy">Your work stays yours: plain files on your Mac.</p>
-      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
     </div>
   </footer>
+  <script src="/waitlist.js" defer></script>
 </body>
 </html>

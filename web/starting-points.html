@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Starting points: copy someone’s loop and make it yours · In the Loop</title>
   <meta name="description" content="Starting points are small, real pieces of work you can copy into In the Loop and make your own: a grocery list for your phone, a weekend event finder. Reviewed before anything is copied.">
+  <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
+  <meta name="robots" content="noindex">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon-ios.svg">
   <link rel="stylesheet" href="styles.css">
@@ -51,7 +53,7 @@
       font-weight: 650;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--pine-soft);
+      color: #dcebe5;
     }
     .sp-field h1 { margin-top: 14px; color: #fff; }
     .sp-field .lede { color: #e2eee9; }
@@ -196,11 +198,13 @@
   <header class="top">
     <a class="brand" href="index.html" aria-label="In the Loop, home"><img src="assets/wordmark-paper.svg" alt="in the loop" width="168" height="36"></a>
     <nav aria-label="The site">
-      <a href="index.html#how">How a meeting works</a>
-      <a href="starting-points.html" aria-current="page">Starting points</a>
-      <a href="index.html#questions">Questions</a>
+      <a href="index.html#how">How it works</a>
+      <a class="wide-only" href="starting-points.html" aria-current="page">Starting points</a>
+      <a href="chrome.html">For Chrome</a>
+      <a href="index.html#iphone">For iPhone</a>
+      <a class="wide-only" href="index.html#questions">Questions</a>
     </nav>
-    <a class="btn btn-small" href="index.html#get">Get it for Mac</a>
+    <a class="btn btn-small mac-out" href="index.html#get">Get it for Mac</a><a class="btn btn-small mac-soon" href="index.html#mac-list">Join the waitlist</a>
   </header>
 
   <main id="main">
@@ -214,7 +218,7 @@
           <p class="lede">Before anything is copied, In the Loop reviews it. It takes out anything that could run on your Mac or steer the AI, looks for leaked passwords and tricks hidden in the text, and shows you the license. You decide.</p>
         </div>
         <div class="sp-check" role="img" aria-label="An example review card: Household groceries, from jackinthesandbox/inloop-grocery-list. What was checked, then Start my loop from this, or Cancel.">
-          <p class="sp-check-h">Before you start</p>
+          <p class="sp-check-h">In the app: before you start</p>
           <p class="sp-check-title">Household groceries</p>
           <p class="sp-check-from">jackinthesandbox/inloop-grocery-list · MIT</p>
           <ul>
@@ -230,7 +234,7 @@
 
     <section class="sp-posts" id="examples">
       <div class="sp-posts-head">
-        <h2>Two to try</h2>
+        <h2>Two to start from</h2>
         <p>Each one is a real page that works on your phone the moment you open it, plus everything your first meeting needs to make it yours.</p>
       </div>
 
@@ -249,10 +253,11 @@
           <h3>After your first meeting</h3>
           <p>Your own list in your shop’s aisle order, with this week’s dinners on it. Your AI asks who shops, which store, and what you cook most weeks.</p>
           <div class="post-cta">
-            <a class="btn" href="inloop://start?from=github.com/jackinthesandbox/inloop-grocery-list">Use this starting point</a>
-            <a class="quiet" href="https://github.com/jackinthesandbox/inloop-grocery-list">See it on GitHub</a>
+            <a class="btn mac-out" href="inloop://start?from=github.com/jackinthesandbox/inloop-grocery-list">Use this starting point</a>
+            <a class="quiet mac-out" href="https://github.com/jackinthesandbox/inloop-grocery-list">See it on GitHub</a>
           </div>
-          <p class="post-note">Opens In the Loop on your Mac. You’ll see the review card before anything is copied.</p>
+          <p class="post-note mac-out">Opens In the Loop on your Mac. You’ll see the review card before anything is copied.</p>
+          <p class="post-note mac-soon">Starting points open in In the Loop for Mac, which isn’t out yet. <a href="index.html#mac-list">Join the waitlist</a> to hear the day it is.</p>
         </div>
       </article>
 
@@ -265,16 +270,17 @@
           <p class="post-kicker">For your weekends</p>
           <h2 id="events-h">Know what’s on before it’s over</h2>
           <p class="post-by"><span>By Jack</span><span>MIT</span><span>Works on a phone</span></p>
-          <p class="lead">One page that gathers events from the places you already trust, a library, a venue, a market, and lists them by weekend.</p>
+          <p class="lead">One page that gathers events from places you already trust, like a library, a venue or a market, and lists them by weekend.</p>
           <h3>Who it’s for</h3>
           <p>Anyone who hears about the good stuff on Monday, after it happened.</p>
           <h3>After your first meeting</h3>
           <p>This weekend and next, from two or three sources you picked. Every event links back to where it came from, and you can switch a source off.</p>
           <div class="post-cta">
-            <a class="btn" href="inloop://start?from=github.com/jackinthesandbox/inloop-event-finder">Use this starting point</a>
-            <a class="quiet" href="https://github.com/jackinthesandbox/inloop-event-finder">See it on GitHub</a>
+            <a class="btn mac-out" href="inloop://start?from=github.com/jackinthesandbox/inloop-event-finder">Use this starting point</a>
+            <a class="quiet mac-out" href="https://github.com/jackinthesandbox/inloop-event-finder">See it on GitHub</a>
           </div>
-          <p class="post-note">Opens In the Loop on your Mac. You’ll see the review card before anything is copied.</p>
+          <p class="post-note mac-out">Opens In the Loop on your Mac. You’ll see the review card before anything is copied.</p>
+          <p class="post-note mac-soon">Starting points open in In the Loop for Mac, which isn’t out yet. <a href="index.html#mac-list">Join the waitlist</a> to hear the day it is.</p>
         </div>
       </article>
     </section>
@@ -294,8 +300,8 @@
             <li><b>Pick a license</b><span>MIT lets anyone copy and change it. Without one, people can look but not copy.</span></li>
           </ol>
           <p class="make-foot">
-            <a class="btn" href="https://github.com/jackinthesandbox/intheloop/blob/main/docs/starting-points.md">Read the format</a>
-            <a class="quiet" href="https://github.com/jackinthesandbox/inloop-grocery-list">See an example repo</a>
+            <a class="btn mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/docs/starting-points.md">Read the format</a>
+            <a class="quiet mac-out" href="https://github.com/jackinthesandbox/inloop-grocery-list">See an example repo</a>
           </p>
         </div>
       </div>
@@ -306,7 +312,7 @@
     <div class="foot-in">
       <img src="assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="privacy">A starting point is copied to your Mac and becomes yours. Nothing you change is sent back to whoever made it.</p>
-      <p class="links"><a href="index.html">Home</a><a href="starting-points.html">Starting points</a><a href="setup.html">Set up Claude</a><a href="built.html">How it was built</a><a href="privacy.html">Privacy</a><a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="links"><a href="index.html">Home</a><a href="starting-points.html">Starting points</a><a href="setup.html">Set up Claude</a><a href="built.html">How it was built</a><a href="privacy.html">Privacy</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
     </div>
   </footer>
 </body>

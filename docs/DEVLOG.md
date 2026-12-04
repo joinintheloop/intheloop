@@ -1057,7 +1057,6 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 
 **Next:** Three accounts only the owner can make (the GitHub organisation, npm, the Chrome Web Store), then say which file, undo, and a 30-second clip before the Show HN.
 
-
 ## 2026-12-03: Ready to go public, waiting on the owner's flip
 
 **Built:**
@@ -1075,3 +1074,17 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** gitleaks over 783 commits on 306 refs: 23 distinct matches, all fixtures or public client keys, none only in history. No model runs in the app.
 
 **Next:** the owner's calls (history path, which name publishes it, the domain), then `docs/FLIP.md`.
+||||||| parent of fa3975d (The site, ready to launch from: real work on the home page, an iPhone waitlist, an honest pre-launch state)
+
+
+## 2026-12-03: The site, ready to launch from, and a waitlist for the iPhone
+
+**Built:** A pass over every page of the site as a stranger on a phone and on a desktop, in three rounds, each scored on the design rubric and critiqued by a second model. The home page now shows the real app: a screenshot of a meeting, large enough to read, and the work from three sample loops (a swim school's site, a guitar syllabus, a 40th birthday's plan and budget) as the app renders it on a Mac and fitted to a phone. In the Loop for iPhone has its own section, plainly "coming later" with no date, and its own sign-up, stored beside the first waitlist without touching it (ADR-116). People can take themselves off every list from the privacy page. Before launch, the buttons say what they do: "Join the Mac waitlist", not a Download that leads to a private repository. Launch day is one line of CSS per piece.
+
+**Broke:** The share image still said "Work with Claude", from before the headline changed to AI. The roles on the home page were a version old: "Board" described what the app now calls the Advisory panel. The starting points page had lost its `noindex`. A test now checks every page for it.
+
+**Learned:** Nearly every link to GitHub on the site pointed at a repository strangers can't open yet. Pre-launch honesty is mostly about the buttons, so they now sit behind the launch switch, and a test fails if a new one doesn't.
+
+**Numbers:** `qa-gate` went from five contrast failures to none, on 8 pages at 390 (Chromium and WebKit) and 1440. The waitlist runs on Cloudflare's free plan; its tests run the real schema in SQLite.
+
+**Next:** The owner's to-do: the domain, a sender address, and the flip. Then the launch-day switch and one email to each list.

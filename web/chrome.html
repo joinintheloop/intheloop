@@ -27,7 +27,7 @@
       <a href="#private">What it can reach</a>
       <a href="/">The Mac app</a>
     </nav>
-    <a class="btn btn-small" href="#get">Get it for Chrome</a>
+    <a class="btn btn-small chrome-out" href="#get">Get it for Chrome</a><a class="btn btn-small chrome-soon" href="#how">How it works</a>
   </header>
 
   <main id="main">
@@ -35,12 +35,12 @@
       <div class="hero-copy">
         <p class="eyebrow">In the Loop for Chrome</p>
         <h1>Point at it. <em>Say it.</em></h1>
-        <p class="lede">You build with Claude Code. You find what’s wrong by looking at the page. This side panel joins the two: click the thing, say what should change, and your note lands in the session in your terminal.</p>
+        <p class="lede">You build with Claude Code, and you find what’s wrong by looking at the page. Click the thing, say what should change, and your note lands in the session in your terminal.</p>
         <div class="cta">
-          <a class="btn" href="#get">Get it for Chrome</a>
-          <a class="quiet" href="https://github.com/joinintheloop/chrome">See the code</a>
+          <a class="btn chrome-out" href="#get">Get it for Chrome</a><a class="btn chrome-soon" href="#get">See the setup</a>
+          <a class="quiet chrome-out" href="https://github.com/joinintheloop/chrome">See the code</a>
         </div>
-        <p class="fine">Free and open source. Nothing leaves your computer.</p>
+        <p class="fine"><span class="chrome-soon">Coming soon. </span>Free and open source. No account, no analytics, no server of ours.</p>
       </div>
 
       <figure class="cx-window" aria-label="A bakery’s site in Chrome with two things pointed at, and the In the Loop side panel holding a note for each.">
@@ -59,7 +59,7 @@
     </section>
 
     <section class="what">
-      <p class="big">Describing a page in words is slow: “the grey button under the second heading, no, the other one”. Pointing is fast. Claude gets the element, a picture of it, and what you said.</p>
+      <h2 class="big">Describing a page in words is slow: “the grey button under the second heading, no, the other one”. Pointing is fast. Claude gets the element, a picture of it, and what you said.</h2>
       <div class="facts">
         <div>
           <h3>Your terminal still does the work</h3>
@@ -92,8 +92,8 @@
       <h2>What it can reach</h2>
       <div class="facts">
         <div>
-          <h3>Your computer, and nothing else</h3>
-          <p>The panel talks to a small server on your own machine that Claude Code starts. There’s no account, no analytics and no server of ours.</p>
+          <h3>Your computer, and your Claude Code session</h3>
+          <p>The panel talks to a small server on your own machine that Claude Code starts. Claude Code sends your notes to Anthropic, as it does anything you type. There’s no account, no analytics and no server of ours.</p>
         </div>
         <div>
           <h3>Pages can’t talk to your session</h3>
@@ -110,6 +110,7 @@
       <div class="price-card doc cx-get">
         <h2>Get it for Chrome</h2>
         <p>Two installs, once: the <code>loop</code> command and the extension.</p>
+        <p class="cx-soon chrome-soon"><b>Not published yet.</b> The <code>loop</code> command, the extension and the code go public together, soon. Until then these steps won’t work.</p>
         <ul class="needs">
           <li>Chrome</li>
           <li>Claude Code, on a Mac or Linux</li>
@@ -124,7 +125,7 @@
             <pre><code>loop</code></pre></li>
         </ol>
         <p class="cx-honest"><b>Worth knowing.</b> It uses a Claude Code feature that is still a preview, so Claude Code shows a warning about development channels each time you start. A session has to be started with <code>loop</code> to be reachable. No Windows yet.</p>
-        <div class="get-ctas">
+        <div class="get-ctas chrome-out">
           <a class="btn" href="https://github.com/joinintheloop/chrome#readme">Read the full guide</a>
           <a class="quiet" href="https://github.com/joinintheloop/chrome">See the code on GitHub</a>
         </div>
@@ -136,7 +137,7 @@
         <div>
           <p class="eyebrow">The bigger loop</p>
           <h2>Like working this way? Meet about it.</h2>
-          <p>In the Loop for Mac is the same idea for work that takes more than one sitting: your AI works in between, then shows you what it made in a short voice meeting, and you decide.</p>
+          <p>In the Loop for Mac is the same idea for work that takes more than one sitting. Your AI works in between, then shows you what it made in a short voice meeting, and you decide.</p>
         </div>
         <a class="btn" href="/">See In the Loop for Mac</a>
       </div>
@@ -146,8 +147,8 @@
   <footer class="foot">
     <div class="foot-in">
       <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
-      <p class="privacy">In the Loop for Chrome sends what you point at to the Claude Code session on your own computer, and nowhere else.</p>
-      <p class="links"><a href="/">In the Loop for Mac</a><a href="/built.html">How it was built</a><a href="/privacy.html#chrome">Privacy</a><a href="https://github.com/joinintheloop/chrome">GitHub</a></p>
+      <p class="privacy">In the Loop for Chrome sends what you point at to the Claude Code session on your own computer. From there it goes to Anthropic, like anything you type into Claude Code.</p>
+      <p class="links"><a href="/">In the Loop for Mac</a><a href="/built.html">How it was built</a><a href="/privacy.html#chrome">Privacy</a><a class="chrome-out" href="https://github.com/joinintheloop/chrome">GitHub</a></p>
       <p class="privacy">In the Loop is free and open source (MIT), and an independent project. Claude is a trademark of Anthropic. Chrome is a trademark of Google.</p>
     </div>
   </footer>

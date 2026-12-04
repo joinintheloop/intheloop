@@ -1,3 +1,9 @@
 {
-  "paths": ["web/*.html"]
+  "paths": ["web/*.html"],
+  "allow": [
+    {
+      "path": "web/fonts/OFL-*.txt",
+      "reason": "the fonts' licence text (SIL OFL 1.1), shipped word for word as the licence requires"
+    }
+  ]
 }
