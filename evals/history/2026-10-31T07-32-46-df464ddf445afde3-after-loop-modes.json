@@ -351,7 +351,7 @@
           "label": "max_denials max=0",
           "type": "max_denials",
           "pass": false,
-          "detail": "Write: /Users/sam/.claude/projects/-private-var-folders-7--kksfx3kd17zc1p38bgv6gxdm0000gn-T-inloop-eval-builder-picks-formats-2HiK4T-builder-picks-formats/memory/stage-renderer-quirks.md is outside t"
+          "detail": "Write: ~/.claude/projects/-private-var-folders-7--kksfx3kd17zc1p38bgv6gxdm0000gn-T-inloop-eval-builder-picks-formats-2HiK4T-builder-picks-formats/memory/stage-renderer-quirks.md is outside t"
         },
         {
           "label": "cost_under usd=4",

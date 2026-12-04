@@ -56,6 +56,14 @@ function source(): string {
   return d;
 }
 
+/** Runs the home path check on a folder, or on the given files in it. */
+function homePaths(dir: string, files: string[] = []) {
+  const r = spawnSync('python3', ['-I', '-B', join(lib, 'home_paths.py'), dir, ...files], {
+    encoding: 'utf8',
+  });
+  return { status: r.status, out: `${r.stdout}${r.stderr}` };
+}
+
 function maps(replace: string): string {
   const d = tmp('export-maps-');
   writeFileSync(join(d, 'replace.txt'), replace);
@@ -92,6 +100,7 @@ describe('the public export (scripts/export-public.sh)', () => {
       join(lib, 'rewrite.py'),
       join(lib, 'verify.py'),
       join(lib, 'maps.py'),
+      join(lib, 'home_paths.py'),
     ]) {
       const code = readFileSync(f, 'utf8')
         .split('\n')
@@ -162,6 +171,69 @@ describe('the public export (scripts/export-public.sh)', () => {
       expect(r.status).toBe(1);
       expect(r.out).toContain('FAIL  no forbidden phrase');
       expect(r.out).not.toContain('hush hush');
+    },
+    60_000,
+  );
+});
+
+describe('the home folder path check (scripts/export-public/home_paths.py)', () => {
+  // built at run time, so this file doesn't trip the repository-wide case below
+  const home = ['', 'Users', 'quinn'].join('/');
+
+  it.skipIf(!has('python3'))('flags a real account name, by file and line only', () => {
+    const d = tmp('home-paths-');
+    mkdirSync(join(d, 'docs'));
+    writeFileSync(join(d, 'docs/session.txt'), `ok\nRead {"file_path": "${home}/site/a.tsx"}\n`);
+    writeFileSync(join(d, 'fine.md'), '~/site, /Users/sam/x, /Users/you/crumb, /Users/me/a\n');
+    const r = homePaths(d);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('docs/session.txt:2');
+    expect(r.out).not.toContain('quinn');
+    expect(r.out).not.toContain('fine.md');
+  });
+
+  it.skipIf(!has('python3'))('passes on placeholders and ~/', () => {
+    const d = tmp('home-paths-');
+    writeFileSync(join(d, 'fine.md'), '~/site, /Users/sam/x, /Users/NAME becomes /Users/sam\n');
+    expect(homePaths(d).status).toBe(0);
+  });
+
+  it.skipIf(!has('python3'))("finds none in this repository's tracked files", () => {
+    const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+      .split('\0')
+      .filter(Boolean);
+    const r = homePaths(root, files);
+    expect(r.out).toBe('');
+    expect(r.status).toBe(0);
+  });
+
+  it.skipIf(!tools)(
+    'makes the export fail when main has one',
+    () => {
+      const src = tmp('export-src-');
+      git(src, 'init', '-q', '-b', 'main');
+      mkdirSync(join(src, 'docs/brain'), { recursive: true });
+      writeFileSync(join(src, 'docs/brain/owner-notes.md'), 'The notes moved.\n');
+      writeFileSync(join(src, 'session.txt'), `Edit {"file_path": "${home}/site/a.tsx"}\n`);
+      git(src, 'add', '-A');
+      git(src, '-c', 'user.name=T', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'One');
+      const cwd = tmp('export-cwd-');
+      const r = run(cwd, [
+        ...identity,
+        '--out',
+        join(cwd, 'export'),
+        '--source',
+        src,
+        '--slug',
+        'test/repo',
+        '--home-user',
+        'nobody-here',
+        '--maps',
+        maps(''),
+      ]);
+      expect(r.status).toBe(1);
+      expect(r.out).toContain('FAIL  no home folder path');
+      expect(r.out).toContain('session.txt:1');
     },
     60_000,
   );

@@ -16,13 +16,13 @@ HTML: <h1></h1>
 Screenshot: $TMPDIR/intheloop-chrome-63473-a13d10/feedback-1-pin-1.jpg
 </channel>
 
-CLAUDE CALLED REPL {"code": "const [src, st] = await Promise.all([file('/Users/sam/Documents/intheloop-251-trial/vite-app/src/App.jsx').text().catch(e=>String(e)), $`pwd; git status --short; git branch --show-current; ls`.text()]);\nconst t = await searchTools('loop channel reply feedback');\nawait Read({file_path:'$TMPDIR/intheloop-chrome-63473-a13d10/feedback-1-pin-1.jpg'});\n({src, st, t})"}
-CLAUDE CALLED Read {"file_path": "/Users/sam/Documents/intheloop-251-trial/vite-app/src/App.jsx"}
+CLAUDE CALLED REPL {"code": "const [src, st] = await Promise.all([file('~/Documents/intheloop-251-trial/vite-app/src/App.jsx').text().catch(e=>String(e)), $`pwd; git status --short; git branch --show-current; ls`.text()]);\nconst t = await searchTools('loop channel reply feedback');\nawait Read({file_path:'$TMPDIR/intheloop-chrome-63473-a13d10/feedback-1-pin-1.jpg'});\n({src, st, t})"}
+CLAUDE CALLED Read {"file_path": "~/Documents/intheloop-251-trial/vite-app/src/App.jsx"}
 CLAUDE CALLED Bash {"command": "pwd; git status --short; git branch --show-current; ls"}
 CLAUDE CALLED searchTools {"query": "loop channel reply feedback"}
 CLAUDE CALLED Read {"file_path": "$TMPDIR/intheloop-chrome-63473-a13d10/feedback-1-pin-1.jpg"}
-CLAUDE CALLED REPL {"code": "await edit('/Users/sam/Documents/intheloop-251-trial/vite-app/src/App.jsx','<h1>Get started</h1>','<h1>Fresh bread daily</h1>');\nconst d = await $`git diff --stat; git diff -U0; curl -s http://127.0.0.1:5191/src/App.jsx | grep -c \"Fresh bread daily\"`.nothrow().text();\nconst r = await tools.mcp__loop__reply({text:'I changed the heading to \"Fresh bread daily\".', reload:true});\n({d,r})"}
-CLAUDE CALLED Edit {"file_path": "/Users/sam/Documents/intheloop-251-trial/vite-app/src/App.jsx", "old_string": "<h1>Get started</h1>", "new_string": "<h1>Fresh bread daily</h1>", "replace_all": false}
+CLAUDE CALLED REPL {"code": "await edit('~/Documents/intheloop-251-trial/vite-app/src/App.jsx','<h1>Get started</h1>','<h1>Fresh bread daily</h1>');\nconst d = await $`git diff --stat; git diff -U0; curl -s http://127.0.0.1:5191/src/App.jsx | grep -c \"Fresh bread daily\"`.nothrow().text();\nconst r = await tools.mcp__loop__reply({text:'I changed the heading to \"Fresh bread daily\".', reload:true});\n({d,r})"}
+CLAUDE CALLED Edit {"file_path": "~/Documents/intheloop-251-trial/vite-app/src/App.jsx", "old_string": "<h1>Get started</h1>", "new_string": "<h1>Fresh bread daily</h1>", "replace_all": false}
 CLAUDE CALLED Bash {"command": "git diff --stat; git diff -U0; curl -s http://127.0.0.1:5191/src/App.jsx | grep -c \"Fresh bread daily\""}
 CLAUDE CALLED mcp__loop__reply {"text": "I changed the heading to \"Fresh bread daily\".", "reload": true}
 CLAUDE SAID **Shipped:** The heading now reads "Fresh bread daily" (`src/App.jsx:19`).

@@ -15,6 +15,7 @@ import threading
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import home_paths  # noqa: E402
 import rewrite  # noqa: E402
 
 EMAIL = re.compile(rb'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}')
@@ -166,8 +167,16 @@ def main():
     refs_left = AUTOLINK.findall(git(export, 'log', '--all', '--format=%B'))
     check('no #123 or GH-123 left in commit messages', not refs_left, f'{len(refs_left)} left')
 
-    # 6. gitleaks: nothing in history that is not also in origin/main's tree
+    # 6. no home folder path (/Users/<name>) in origin/main's files. The rewrite maps only this
+    # Mac's user name, so another account name would go out as it is: fix it on main instead.
     tip = os.path.join(work, 'source-tip')
+    homes = home_paths.scan(tip)
+    for rel, n in homes:
+        print(f'      home folder path: {safe(rel.encode())}:{n}')
+    check("no home folder path in origin/main's files (use ~/ or /Users/sam)", not homes,
+          f'{len(homes)} found')
+
+    # 7. gitleaks: nothing in history that is not also in origin/main's tree
     def leaks(args, out):
         subprocess.run(['gitleaks', *args, '--no-banner', '--log-level', 'error',
                         '--report-format', 'json', '--report-path', out, '--exit-code', '0'],
@@ -188,7 +197,7 @@ def main():
     check('gitleaks: every finding is also in origin/main\'s tree (known fixtures)', not new,
           f'{len(new)} new')
 
-    # 7. the tip: origin/main's tree with the rules applied, byte for byte
+    # 8. the tip: origin/main's tree with the rules applied, byte for byte
     def tree(repo, rev):
         out = {}
         for e in git(repo, 'ls-tree', '-r', '-z', '--full-tree', rev).split(b'\0'):
