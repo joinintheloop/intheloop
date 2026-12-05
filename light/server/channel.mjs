@@ -135,10 +135,12 @@ export function formatFeedback(feedback, shotPaths = [], cwd = '') {
     }
     if (source?.components.length) lines.push(`Components: ${source.components.join(' > ')}`);
     if (item.selector) lines.push(`Selector: ${clip(item.selector, 400)}`);
-    if (item.url && item.url !== feedback.url) lines.push(`Frame: ${clip(item.url, 500)}`);
+    const framed = item.url && item.url !== feedback.url;
+    if (framed) lines.push(`Frame: ${clip(item.url, 500)}`);
     if (item.rect) {
       const r = item.rect;
-      lines.push(`Box: ${r.width}×${r.height} at ${r.x},${r.y}`);
+      // In a frame the position is from the frame's corner, not the page's or the screenshot's.
+      lines.push(`Box: ${r.width}×${r.height} at ${r.x},${r.y}${framed ? ' in that frame' : ''}`);
     }
     if (item.styles) lines.push(`Styles: ${clip(item.styles, 400)}`);
     if (item.hints) lines.push(`Hints: ${clip(item.hints, 300)}`);

@@ -1112,3 +1112,13 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** about 10 to 15 seconds from Send to the reply for a one-line change, on Sonnet.
 
 **Next:** the same with the reload box off, so the page updates by hot reload alone (#253).
+
+## 2026-12-04: In the Loop for Chrome on a claude.ai artifact
+
+**Built:**
+- The Chrome smoke test now points at a button inside an artifact as claude.ai frames it: a sandboxed frame on another origin, and a sandboxed `srcdoc` frame inside that. Pointing, the note card, the pin, the picture and the text Claude gets all work there (`docs/design/187/`).
+- A pin inside a frame now tells Claude which origin frames it, and that its box is measured from the frame's corner.
+
+**Broke:** moving the pointer from the chat into the artifact left two outlines on screen, because a page never hears the pointer go into a frame on another origin. Each frame's picker now says when it starts outlining and the others let go; the smoke test fails without it.
+
+**Next:** the owner tries it on a real claude.ai artifact, which needs his sign-in.

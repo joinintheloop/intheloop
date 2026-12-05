@@ -109,6 +109,28 @@ git('init', '-q', '-b', 'main');
 git('add', 'index.html');
 git('-c', 'user.email=smoke@example.com', '-c', 'user.name=Smoke', 'commit', '-q', '-m', 'start');
 
+// A claude.ai artifact, as the chat shows it: the chat page frames a sandboxed page on another
+// origin (claudeusercontent.com there, localhost here), which renders the artifact in a sandboxed
+// srcdoc frame of its own, with an opaque origin.
+const ARTIFACT = `<!doctype html><style>body{font:16px system-ui;margin:24px;background:#fbf7f0}
+.card{padding:20px;border-radius:14px;background:#fff;box-shadow:0 2px 10px #0002}
+.buy{margin-top:12px;padding:6px 10px;border:1px solid #999;background:#eee}</style>
+<div class="card"><h2>Sourdough subscription</h2><p>A loaf a week, on your step by seven.</p>
+<button class="buy" type="button">Subscribe</button></div>`;
+function artifactPage(path: string) {
+  if (path === '/frame/') {
+    return `<!doctype html><style>html,body,iframe{margin:0;border:0;width:100%;height:100%}</style>
+<iframe sandbox="allow-scripts" srcdoc="${ARTIFACT.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>`;
+  }
+  const port = (site.address() as AddressInfo).port;
+  return `<!doctype html><title>Sourdough subscription - Claude</title>
+<style>body{margin:0;font:15px system-ui;display:grid;grid-template-columns:1fr 1fr;height:100vh}
+.chat{padding:24px;background:#f4f1ea} iframe{border:0;width:100%;height:100%}</style>
+<div class="chat"><p>Here's the subscription card.</p></div>
+<iframe sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+  src="http://localhost:${port}/frame/"></iframe>`;
+}
+
 const site = createServer((req, res) => {
   if (req.url === '/main.js') {
     res.writeHead(200, { 'content-type': 'text/javascript' });
@@ -116,6 +138,10 @@ const site = createServer((req, res) => {
     return;
   }
   res.writeHead(200, { 'content-type': 'text/html' });
+  if (req.url === '/artifact/' || req.url === '/frame/') {
+    res.end(artifactPage(req.url));
+    return;
+  }
   if (req.url === '/react/') {
     res.end(
       '<!doctype html><title>Crumb</title><div id="root"></div><script type="module" src="/main.js"></script>',
@@ -425,6 +451,69 @@ try {
     'the lookup leaves no mark on the page',
   );
 
+  // A claude.ai artifact: the element sits two sandboxed frames down, the inner one with an opaque
+  // origin. Pointing reaches it, the pin and the picture work, and Claude is told the frame.
+  await page.goto(`${siteUrl}artifact/`);
+  const artifact = page.frameLocator('iframe').frameLocator('iframe');
+  await artifact.locator('.buy').waitFor();
+  await panel.click('#point');
+  await page.bringToFront();
+  await page.mouse.move(100, 100);
+  await artifact.locator('h2').hover();
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: join(shots, '13-artifact-pointing.png') });
+  // The chat page's own picker outlined the chat column on the way in; it must have let go.
+  const chatPixel = async () => {
+    const png = await page.screenshot({ clip: { x: 300, y: 400, width: 1, height: 1 } });
+    return panel.evaluate(
+      async (data) => {
+        const image = await createImageBitmap(await (await fetch(data)).blob());
+        const canvas = new OffscreenCanvas(1, 1);
+        const context = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
+        context.drawImage(image, 0, 0);
+        return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(',');
+      },
+      `data:image/png;base64,${png.toString('base64')}`,
+    );
+  };
+  await page.mouse.move(300, 400);
+  await page.waitForTimeout(150);
+  const outlined = await chatPixel();
+  await artifact.locator('h2').hover();
+  await page.waitForTimeout(300);
+  check(
+    outlined !== '244,241,234' && (await chatPixel()) === '244,241,234',
+    'only the element under the pointer is outlined, not the chat around the artifact too',
+  );
+  check(
+    await page.evaluate(() => document.querySelector('loop-ui') !== null),
+    'on an artifact, the chat page has the picker too',
+  );
+  await artifact.locator('.buy').click();
+  await page.waitForTimeout(150);
+  await page.keyboard.type('Make Subscribe the main button: filled, bigger.');
+  await page.screenshot({ path: join(shots, '13-artifact-note.png') });
+  await page.keyboard.press('Enter');
+  await panel.waitForSelector('#pins li', { timeout: 5000 });
+  check(true, 'a click on an element inside the artifact becomes a pin');
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: join(shots, '14-artifact-pinned.png') });
+  await panel.screenshot({ path: join(shots, '14-artifact-panel.png') });
+  await panel.click('#send');
+  const fromArtifact = String(
+    (await until('the artifact feedback', () => feedbacks()[2])).params?.content,
+  );
+  console.log(fromArtifact.replace(/^/gm, '      '));
+  check(/Selector: .*button\.buy/.test(fromArtifact), 'Claude gets the element in the artifact');
+  check(
+    fromArtifact.includes('Frame: about:srcdoc inside http://localhost:') &&
+      fromArtifact.includes(' in that frame\n'),
+    'and is told which frame it sits in, and that the box is measured in it',
+  );
+  const artifactShot = /Screenshot: (.+)/.exec(fromArtifact)?.[1];
+  check(artifactShot && existsSync(artifactShot), 'and the picture of the artifact');
+  if (artifactShot) copyFileSync(artifactShot, join(shots, '15-artifact-what-claude-sees.jpg'));
+
   // A web page must not be able to post feedback of its own.
   const port = Number(readdirSync(join(work, 'state'))[0]?.replace('.json', '')) || 47900;
   const blocked = await page.evaluate(async (p) => {
@@ -440,7 +529,7 @@ try {
     return true;
   }, port);
   await new Promise((r) => setTimeout(r, 300));
-  check(blocked && feedbacks().length === 2, "a web page's own request to the session is refused");
+  check(blocked && feedbacks().length === 3, "a web page's own request to the session is refused");
 } catch (error) {
   failed = true;
   console.error(error);

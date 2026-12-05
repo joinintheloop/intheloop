@@ -759,6 +759,9 @@ $('reload').onchange = () => chrome.storage.local.set({ reload: $('reload').chec
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type === 'loop:toggle-point') {
     setPointing(!state.pointing);
+  } else if (message.type === 'loop:hovering') {
+    // One frame's picker took the outline: the tab's other frames drop theirs.
+    if (sender.tab?.id === state.tab?.id) toTab(message);
   } else if (message.type === 'loop:stop') {
     if (sender.tab?.id === state.tab?.id) setPointing(false);
   } else if (message.type === 'loop:picked') {

@@ -125,6 +125,14 @@
     return el.localName + (classes.length ? `.${classes.join('.')}` : '');
   }
 
+  // Where the element lives. An artifact renders in a sandboxed srcdoc frame, whose own address
+  // (about:srcdoc) says nothing, so name the nearest framing origin too.
+  function frameUrl() {
+    if (window === window.top || /^https?:/.test(location.href)) return location.href;
+    const outer = [...(location.ancestorOrigins ?? [])].find((origin) => origin !== 'null');
+    return outer ? `${location.href} inside ${outer}` : location.href;
+  }
+
   function describe(el) {
     const rect = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -143,7 +151,7 @@
       tag: el.localName,
       text: clip(shownText(el) || el.value || el.getAttribute('alt') || '', 160),
       selector: cssPath(el),
-      url: location.href,
+      url: frameUrl(),
       rect: {
         x: Math.round(rect.x),
         y: Math.round(rect.y),
@@ -285,10 +293,16 @@
     return el instanceof Element ? el : null;
   };
 
+  // Each frame of the tab has its own picker, and a page never hears the pointer go into a frame
+  // on another origin (an artifact's). So a picker that starts outlining says so, and the panel
+  // tells the others to let go: two outlines at once read as two picks.
+  const self = Math.random().toString(36).slice(2);
   const onMove = (event) => {
     if (!active || editing || capturing || ours(event)) return;
     const el = target(event);
-    if (el && el !== hovered) showHover(el);
+    if (!el || el === hovered) return;
+    if (!hovered) chrome.runtime.sendMessage({ type: 'loop:hovering', from: self }).catch(() => {});
+    showHover(el);
   };
   const onClick = (event) => {
     if (!active || ours(event)) return;
@@ -331,7 +345,9 @@
   chrome.runtime.onMessage.addListener((message) => {
     if (message.type === 'loop:mode') setActive(message.on);
     else if (message.type === 'loop:hide-hover') showHover(null);
-    else if (message.type === 'loop:pins-visible') {
+    else if (message.type === 'loop:hovering') {
+      if (message.from !== self && !editing) showHover(null);
+    } else if (message.type === 'loop:pins-visible') {
       // Off for a moment while the panel takes the page's "before" picture.
       pinLayer.style.display = message.on ? '' : 'none';
       if (!message.on) showHover(null);

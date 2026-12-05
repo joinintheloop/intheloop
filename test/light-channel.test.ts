@@ -296,3 +296,32 @@ describe("In the Loop for Chrome's channel server", () => {
     expect((await answerTo(4)).error?.code).toBe(-32601);
   });
 });
+
+describe('feedback text for a pin inside a frame (#187)', () => {
+  it("names the frame and says the box is measured from the frame's corner", async () => {
+    const { formatFeedback } = await import(
+      resolve(import.meta.dirname, '../light/server/channel.mjs')
+    );
+    const text: string = formatFeedback({
+      url: 'https://claude.ai/chat/abc',
+      items: [
+        {
+          note: 'Bigger',
+          tag: 'button',
+          url: 'about:srcdoc inside https://www.claudeusercontent.com',
+          rect: { x: 44, y: 158, width: 81, height: 29 },
+        },
+        {
+          note: 'Shorter',
+          tag: 'h1',
+          url: 'https://claude.ai/chat/abc',
+          rect: { x: 1, y: 2, width: 3, height: 4 },
+        },
+      ],
+    });
+    expect(text).toContain('Frame: about:srcdoc inside https://www.claudeusercontent.com');
+    expect(text).toContain('Box: 81×29 at 44,158 in that frame');
+    expect(text).toMatch(/^Box: 3×4 at 1,2$/m);
+    expect(text.match(/Frame:/g)).toHaveLength(1);
+  });
+});
