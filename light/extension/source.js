@@ -8,7 +8,9 @@
 // - a `data-source`, `data-inspector-*` or `data-v-inspector` attribute some build plugins add;
 // - React 16 to 18 dev builds: the fiber's `_debugSource` (file, line, column);
 // - React 19 dev builds: the fiber's `_debugStack`, mapped back to the original file and line
-//   through the module's source map (same origin only);
+//   through the module's source map (same origin only). Next.js frames the page can't map itself
+//   (a server component's, in a server chunk under .next/, and anything webpack-internal) go to
+//   the dev server's own /__nextjs_original-stack-frames, the endpoint Next's error overlay uses;
 // - Vue 3 dev builds: the component's `__file` (file, no line);
 // and the names of the components around it. Production builds have none of this, so the pin
 // goes without, as before.
@@ -211,12 +213,97 @@ export async function findSource(probe) {
     const list = [];
     for (const raw of String(stack || '').split('\n')) {
       if (/react[-_]stack[-_]bottom[-_]frame/.test(raw)) break;
-      const line = raw.replace(/about:\/\/React\/[^/]+\//, '');
+      // React 19.0 wrote "rsc://React/<env>/", later releases "about://React/<env>/".
+      const server = /(?:about|rsc):\/\/React\//.test(raw);
+      const line = raw.replace(/(?:about|rsc):\/\/React\/[^/]+\//, '');
       const match = /\(?((?:https?|webpack-internal|file):\/\/\S+?):(\d+):(\d+)\)?\s*$/.exec(line);
-      if (!match || LIBRARY.test(match[1])) continue;
-      list.push({ url: match[1], line: Number(match[2]), column: Number(match[3]) });
+      if (!match) continue;
+      const url = match[1];
+      // A Next build chunk is only a library's if the dev server says so: the server component
+      // that made most of an App Router page lives in one.
+      const next = NEXT_FRAME.test(url) && !/\/node_modules\//.test(url);
+      if (!next && LIBRARY.test(url)) continue;
+      const method = /^\s*at (?:async )?([^\s(]+) \(/.exec(raw)?.[1] || '<unknown>';
+      list.push({ url, line: Number(match[2]), column: Number(match[3]), server, next, method });
     }
     return list;
+  }
+
+  // Next's dev server maps its own frames, the way its error overlay does: one POST with the frames
+  // of one stack, answered with each frame's original file (relative to the project) and line.
+  // Anything else (not Next, an older Next, a slow server) is no answer, and the module's name
+  // still goes without a line, as before. The first failure stops further asks, and the timeout
+  // stays well inside the panel's 3 seconds for the whole lookup, so a slow server costs the line,
+  // not the file.
+  const NEXT_FRAME = /\/\.next\/|^webpack-internal:/;
+  const nextAnswers = new Map();
+  let nextDown = false;
+  // A Next app with a basePath serves its dev endpoints under it, as it does its scripts.
+  function nextBase() {
+    for (const script of document.querySelectorAll('script[src*="/_next/"]')) {
+      try {
+        const url = new URL(script.src, location.href);
+        if (url.origin === location.origin) return url.pathname.split('/_next/')[0];
+      } catch {
+        // Not an address.
+      }
+    }
+    return '';
+  }
+  function askNext(asked, server) {
+    if (nextDown) return Promise.resolve([]);
+    const key = JSON.stringify([server, asked.map((f) => [f.url, f.line, f.column])]);
+    if (!nextAnswers.has(key)) {
+      const body = JSON.stringify({
+        frames: asked.map((f) => ({
+          file: f.url,
+          methodName: f.method,
+          arguments: [],
+          line1: f.line,
+          column1: f.column,
+        })),
+        isServer: server,
+        isEdgeServer: false,
+        isAppDirectory: true,
+      });
+      const answer = fetch(`${nextBase()}/__nextjs_original-stack-frames`, {
+        method: 'POST',
+        body,
+        signal: AbortSignal.timeout(1200),
+        credentials: 'same-origin',
+      })
+        .then(async (res) => {
+          if (!res.ok || !/json/.test(res.headers.get('content-type') || '')) throw new Error();
+          const list = await res.json();
+          if (!Array.isArray(list)) throw new Error();
+          return list.map(originalOf);
+        })
+        .catch(() => {
+          nextDown = true;
+          return [];
+        });
+      nextAnswers.set(key, answer);
+    }
+    return nextAnswers.get(key);
+  }
+  function originalOf(answer) {
+    const frame = answer?.status === 'fulfilled' ? answer.value?.originalStackFrame : null;
+    if (!frame?.file || frame.ignored || LIBRARY.test(frame.file)) return null;
+    return { file: String(frame.file), line: frame.line1 ?? null, column: frame.column1 ?? null };
+  }
+  // Each Next frame of one stack → its original, or null. Server and browser frames are asked
+  // separately: the endpoint takes one isServer for all the frames it's sent.
+  async function fromNext(list) {
+    const found = new Map();
+    await Promise.all(
+      [true, false].map(async (server) => {
+        const asked = list.filter((frame) => frame.next && frame.server === server);
+        if (!asked.length) return;
+        const answers = await askNext(asked, server);
+        for (const [i, frame] of asked.entries()) found.set(frame, answers[i] || null);
+      }),
+    );
+    return found;
   }
 
   const sitePath = (address) => {
@@ -246,10 +333,15 @@ export async function findSource(probe) {
           components,
         };
       }
-      for (const frame of frames(f._debugStack?.stack)) {
-        let original = null;
+      const list = frames(f._debugStack?.stack);
+      const fromServer = await fromNext(list);
+      for (const frame of list) {
+        let original = fromServer.get(frame) || null;
+        if (original) return { ...original, from: 'react', components };
+        // A build chunk the dev server didn't map can't be mapped here either.
+        if (frame.next && /\/\.next\//.test(frame.url)) continue;
         try {
-          original = await mapped(frame.url, frame.line - 1, frame.column - 1);
+          if (!frame.next) original = await mapped(frame.url, frame.line - 1, frame.column - 1);
         } catch {
           // No map, or not one we can read.
         }

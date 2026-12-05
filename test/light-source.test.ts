@@ -22,6 +22,14 @@ const work = mkdtempSync(join(tmpdir(), 'inloop-light-source-'));
 let server: Server;
 let browser: Browser;
 let origin = '';
+// The frames Next's dev endpoint was asked about, and whether it answers at all (it doesn't on
+// plain dev servers, which is most of this file).
+let nextAnswers = false;
+const nextAsked: {
+  path: string;
+  frames: { file: string; line1: number }[];
+  isServer: boolean;
+}[] = [];
 
 const HERO = `import { Fancy } from 'fancy-ui';
 
@@ -79,6 +87,50 @@ beforeAll(async () => {
     logLevel: 'silent',
   });
   server = createServer((req, res) => {
+    if (
+      /^(\/docs)?\/__nextjs_original-stack-frames$/.test(req.url || '') &&
+      req.method === 'POST' &&
+      nextAnswers
+    ) {
+      let body = '';
+      req.on('data', (chunk) => {
+        body += chunk;
+      });
+      req.on('end', () => {
+        const asked = { ...JSON.parse(body), path: req.url };
+        nextAsked.push(asked);
+        // A dev server still compiling: slower than the lookup waits.
+        if (asked.frames.some((frame: { file: string }) => /slow/.test(frame.file))) {
+          setTimeout(() => res.end('[]'), 2500);
+          return;
+        }
+        // As Next answers: each frame's original, relative to the project; its own chunks and
+        // node_modules come back ignored.
+        const answers = asked.frames.map((frame: { file: string; line1: number }) => {
+          if (/node_modules|missing/.test(frame.file)) {
+            return { status: 'rejected', reason: 'no map' };
+          }
+          const file = /Counter/.test(frame.file) ? 'app/Counter.js' : 'app/page.js';
+          return {
+            status: 'fulfilled',
+            value: {
+              originalStackFrame: {
+                file,
+                line1: frame.line1 - 17,
+                column1: 11,
+                methodName: 'Home',
+                arguments: [],
+                ignored: false,
+              },
+              originalCodeFrame: null,
+            },
+          };
+        });
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(answers));
+      });
+      return;
+    }
     if (req.url === '/out/main.js') {
       res.writeHead(200, { 'content-type': 'text/javascript' });
       res.end(readFileSync(join(work, 'out/main.js')));
@@ -192,6 +244,106 @@ describe('which file an element comes from (In the Loop for Chrome)', () => {
     expect(await sourceOf(page, '#wp')).toMatchObject({ file: 'app/Counter.js', line: null });
     expect(await sourceOf(page, '#rsc')).toMatchObject({ file: 'app/page.js', line: null });
     expect(await sourceOf(page, '#chunk')).toBeNull();
+  });
+
+  it("asks Next's dev server for the file and line of a server component, under both bundlers", async () => {
+    nextAnswers = true;
+    try {
+      const fake = (id: string, stack: string) =>
+        page.evaluate(
+          ({ i, st }) => {
+            const el = document.createElement('b');
+            el.id = i;
+            Object.assign(el, { __reactFiber$t: { type: 'b', _debugStack: { stack: st } } });
+            document.body.append(el);
+          },
+          { i: id, st: stack },
+        );
+      // As Next 16.5 gives them for the h1 of a fresh create-next-app page.
+      const top = `    at fakeJSXCallSite (${origin}/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_1._.js:2110:21)`;
+      await fake(
+        'turbo',
+        [
+          'Error: react-stack-top-frame',
+          top,
+          '    at Home (about://React/Prerender/file:///Users/you/site/.next/dev/server/chunks/ssr/%5Broot-of-the-server%5D__1k73._.js?6:34:276)',
+        ].join('\n'),
+      );
+      await fake(
+        'webpack',
+        [
+          'Error: react-stack-top-frame',
+          '    at fakeJSXCallSite (webpack-internal:///(app-pages-browser)/./node_modules/next/dist/compiled/react-server-dom-webpack/cjs/react-server-dom-webpack-client.browser.development.js:3692:19)',
+          '    at Home (about://React/Prerender/webpack-internal:///(rsc)/./app/page.js?6:34:100)',
+        ].join('\n'),
+      );
+      await fake(
+        'client',
+        [
+          'Error: react-stack-top-frame',
+          '    at Counter (webpack-internal:///(app-pages-browser)/./app/Counter.js:31:87)',
+        ].join('\n'),
+      );
+      await fake(
+        'unmapped',
+        [
+          'Error: react-stack-top-frame',
+          '    at Home (about://React/Server/webpack-internal:///(rsc)/./app/missing.js:34:100)',
+        ].join('\n'),
+      );
+      const want = { file: 'app/page.js', line: 17, column: 11, from: 'react' };
+      expect(await sourceOf(page, '#turbo')).toMatchObject(want);
+      expect(await sourceOf(page, '#webpack')).toMatchObject(want);
+      expect(await sourceOf(page, '#client')).toMatchObject({ file: 'app/Counter.js', line: 14 });
+      // No answer for the frame: the module, without a line, as before.
+      expect(await sourceOf(page, '#unmapped')).toMatchObject({
+        file: 'app/missing.js',
+        line: null,
+      });
+      const turbo = nextAsked.find((a) => /\.next/.test(a.frames[0]?.file ?? ''));
+      expect(turbo).toMatchObject({ isServer: true });
+      // Only Next's frames are sent: the page's own chunk goes through its source map instead.
+      expect(turbo?.frames).toHaveLength(1);
+      const client = nextAsked.find((a) => /Counter/.test(a.frames[0]?.file ?? ''));
+      expect(client).toMatchObject({ isServer: false });
+
+      // React 19.0's prefix for a server frame.
+      await fake(
+        'rsc19',
+        [
+          'Error: react-stack-top-frame',
+          '    at Home (rsc://React/Server/webpack-internal:///(rsc)/./app/page.js:34:100)',
+        ].join('\n'),
+      );
+      expect(await sourceOf(page, '#rsc19')).toMatchObject(want);
+      expect(nextAsked.at(-1)).toMatchObject({ isServer: true });
+
+      // A slow answer costs the line, not the file: the panel gives the whole lookup 3 seconds.
+      await fake(
+        'slow',
+        [
+          'Error: react-stack-top-frame',
+          '    at Home (about://React/Server/webpack-internal:///(rsc)/./app/slow.js:34:100)',
+        ].join('\n'),
+      );
+      const started = Date.now();
+      expect(await sourceOf(page, '#slow')).toMatchObject({ file: 'app/slow.js', line: null });
+      expect(Date.now() - started).toBeLessThan(2000);
+
+      // With a basePath, the endpoint is under it, as the scripts are.
+      await page.evaluate(() => {
+        const script = document.createElement('script');
+        script.id = 'base';
+        script.type = 'text/plain';
+        script.src = '/docs/_next/static/chunks/main.js';
+        document.head.append(script);
+      });
+      expect(await sourceOf(page, '#turbo')).toMatchObject(want);
+      expect(nextAsked.at(-1)?.path).toBe('/docs/__nextjs_original-stack-frames');
+      await page.evaluate(() => document.getElementById('base')?.remove());
+    } finally {
+      nextAnswers = false;
+    }
   });
 
   it('says nothing for an element no framework made', async () => {

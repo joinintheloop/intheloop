@@ -76,8 +76,9 @@ Chrome                                   your computer
   and line too (`src/Hero.jsx:5`), so Claude starts there instead of searching. It reads React's
   dev data (React 16 to 19), Vue 3's component file, and `data-source` or `data-inspector-*`
   attributes that some build plugins add. For React 19 it reads the page's own source map from
-  the same server to find the line. A production build has none of this, and the pin goes
-  without.
+  the same server to find the line. On Next.js, for server components and webpack's modules, it
+  asks the dev server, the way Next's own error overlay does. A production build has none of
+  this, and the pin goes without.
 - **Before, after and Undo.** Under Claude's reply the panel shows the page before your
   feedback and after the change, the files it changed, and Undo, which puts exactly those files
   back and tells Claude. It needs git. When Claude starts on your feedback, the server records the
@@ -112,9 +113,6 @@ page.
 - A session has to be started with `loop`; a terminal that's already running can't be joined
   (quit it and run `loop --continue`).
 - Feedback sent while Claude is working waits for the end of that turn. The panel says so.
-- Which file, on Next.js: a client component gets its file and line under Turbopack (the
-  default) and its file under webpack. A server component gets its file under webpack and none
-  under Turbopack yet.
 - The picker can't run on `chrome://` pages or the Chrome Web Store.
 - No Windows yet (the command is a shell script).
 
