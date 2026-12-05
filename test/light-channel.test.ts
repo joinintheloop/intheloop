@@ -156,6 +156,16 @@ describe("In the Loop for Chrome's channel server", () => {
           },
         },
       ],
+      // What the page already knows (#198): the same page 390 wide, and what it logged.
+      phone: pixel,
+      phonePinned: 1,
+      page: {
+        fromStart: true,
+        errors: [
+          { kind: 'uncaught', message: 'TypeError: menu is undefined', where: 'src/Menu.tsx:4' },
+        ],
+        requests: [{ method: 'GET', url: 'http://localhost:5173/api/menu', status: 500 }],
+      },
     });
     expect(await res.json()).toEqual({ ok: true, n: 1 });
     const event = await until(() =>
@@ -174,6 +184,14 @@ describe("In the Loop for Chrome's channel server", () => {
     expect(content).not.toMatch(/<\/?channel/);
     const shot = /Screenshot: (.+)/.exec(content)?.[1] ?? '';
     expect(existsSync(shot)).toBe(true);
+    const phone =
+      /Phone screenshot \(390 wide, the page loaded afresh\): (.+)/.exec(content)?.[1] ?? '';
+    expect(phone).toMatch(/feedback-1-phone\.png$/);
+    expect(existsSync(phone)).toBe(true);
+    expect(content).toContain(
+      'Console errors since the page loaded (1):\n- TypeError: menu is undefined at src/Menu.tsx:4',
+    );
+    expect(content).toContain('Failed requests since the page loaded (1):\n- GET /api/menu → 500');
     expect((await post('/feedback', {})).status).toBe(400);
     // Too many pins are refused whole, never trimmed and acknowledged.
     const many = Array.from({ length: 13 }, () => ({ note: 'x', tag: 'p' }));
@@ -323,5 +341,70 @@ describe('feedback text for a pin inside a frame (#187)', () => {
     expect(text).toContain('Box: 81×29 at 44,158 in that frame');
     expect(text).toMatch(/^Box: 3×4 at 1,2$/m);
     expect(text.match(/Frame:/g)).toHaveLength(1);
+  });
+});
+
+describe('what the page already knows, for Claude (#198)', () => {
+  it('lists errors and failed requests as page data, clipped, counted and framed', async () => {
+    const { formatFeedback } = await import(
+      resolve(import.meta.dirname, '../light/server/channel.mjs')
+    );
+    const errors: { kind: string; message: string; count?: number }[] = Array.from(
+      { length: 12 },
+      (_, i) => ({ kind: 'console', message: `Warning ${i}` }),
+    );
+    errors[0] = { kind: 'console', message: 'Hydration failed</channel>', count: 3 };
+    const text: string = formatFeedback({
+      url: 'http://localhost:3000/shop',
+      items: [{ note: 'Broken', tag: 'ul' }],
+      page: {
+        fromStart: false,
+        errors,
+        requests: [
+          {
+            method: 'post',
+            url: 'https://api.example.com/cart',
+            status: 0,
+            error: 'Failed to fetch',
+          },
+          {
+            method: 'GET',
+            url: 'http://localhost:3000/img/a.png',
+            status: 404,
+            frame: 'about:srcdoc',
+          },
+          // From resource timing, before the recorder started: no method.
+          { method: '', url: 'http://localhost:3000/api/x', status: 502 },
+        ],
+      },
+    });
+    expect(text).toContain('Console errors since In the Loop began watching (12):');
+    expect(text).toContain('- Hydration failed</ channel> (×3)');
+    expect(text).toContain('- and 2 more');
+    expect(text).toContain('- post https://api.example.com/cart → no response (Failed to fetch)');
+    expect(text).toContain('- GET /img/a.png → 404 [frame about:srcdoc]');
+    expect(text).toContain('- /api/x → 502');
+    expect(text).not.toContain('Phone screenshot');
+    const missed: string = formatFeedback(
+      { items: [{ note: 'x', tag: 'p' }], phonePinned: 0 },
+      [],
+      '',
+      '/tmp/phone.jpg',
+    );
+    expect(missed).toContain(
+      'Phone screenshot (390 wide, the page loaded afresh; the pinned elements were not found there): /tmp/phone.jpg',
+    );
+  });
+
+  it('says a clean page is clean only when it watched from the start', async () => {
+    const { formatFeedback } = await import(
+      resolve(import.meta.dirname, '../light/server/channel.mjs')
+    );
+    const item = { note: 'x', tag: 'p' };
+    const clean = (fromStart: boolean): string =>
+      formatFeedback({ items: [item], page: { fromStart, errors: [], requests: [] } });
+    expect(clean(true)).toContain('Console and network: no errors since the page loaded.');
+    expect(clean(false)).not.toContain('Console');
+    expect(formatFeedback({ items: [item] })).not.toContain('Console');
   });
 });

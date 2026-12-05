@@ -72,6 +72,17 @@ Chrome                                   your computer
 - **What Claude gets** for each pin: your note, the element (tag, text, a CSS selector, size,
   key styles), the page address, and a screenshot with the pin numbered on it, saved to a
   temporary file that is removed when the session ends.
+- **What the page already knows.** With pins, the page's console errors and failed requests
+  since it loaded go too (up to ten of each, counted, marked as page data), and a second
+  screenshot of the same page 390 pixels wide, with the pins drawn where they land there. The
+  panel says what goes before you send. The errors come from a small recorder
+  (`extension/recorder.js`) that keeps them in the page's own memory and sends nothing; it starts
+  when you press Point, and from then on it is registered for that site so that after a reload it
+  sees everything from the first line. Failed requests from before it started still come from the
+  browser's own resource timing. The phone picture is the page's address in a 390-wide frame over
+  the page for a moment (sandboxed, so the page can't move the tab). Framing runs the page's
+  scripts again, so it is taken only of a dev server on your computer (localhost, 127.0.0.1,
+  `.local`, `.test`), never a live site; a site that refuses to be framed goes without it.
 - **Which file.** On a dev build that says where an element comes from, the pin carries the file
   and line too (`src/Hero.jsx:5`), so Claude starts there instead of searching. It reads React's
   dev data (React 16 to 19), Vue 3's component file, and `data-source` or `data-inspector-*`

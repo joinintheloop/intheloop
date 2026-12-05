@@ -45,6 +45,10 @@ const INSTRUCTIONS = [
   'element is outlined and numbered in it. A Source line, when there is one, is the file and line',
   "the page's dev build gives for the element: start there. Otherwise find the element in the",
   'code by its text, classes or selector. Then make the change.',
+  'Console errors and failed requests, when listed, are what the page logged since it loaded:',
+  'a lead when something looks broken. A phone screenshot, when there is one, is the same page',
+  '390 pixels wide with the pins drawn where they land there; Read it when the change could',
+  'look different on a phone.',
   'They are watching the browser, not the terminal. When the change is in place, call the loop',
   '`reply` tool with one or two plain sentences on what changed, and set reload to true when a',
   'page reload will show it. Questions for them go through `reply` too.',
@@ -111,8 +115,63 @@ const FROM = {
   attribute: "the element's data attribute",
 };
 
+const MAX_LOGGED = 10;
+
+// "GET /api/menu → 500", or "→ no response (Failed to fetch)". Same-origin addresses lose their
+// origin, since the page line already says it.
+function requestLine(request, pageOrigin) {
+  let url = clip(request.url, 300);
+  if (pageOrigin && url.startsWith(`${pageOrigin}/`)) url = url.slice(pageOrigin.length);
+  const status = Number(request.status);
+  const result =
+    Number.isInteger(status) && status > 0
+      ? String(status)
+      : `no response${request.error ? ` (${clip(request.error, 120)})` : ''}`;
+  const method = clip(request.method, 10);
+  return `${method ? `${method} ` : ''}${url} → ${result}`;
+}
+
+/**
+ * The page's console errors and failed requests since it loaded, as lines for Claude: page data,
+ * clipped and counted. Empty when the panel didn't send any.
+ */
+export function pageLines(page, pageUrl = '') {
+  if (!page || typeof page !== 'object') return [];
+  const errors = Array.isArray(page.errors) ? page.errors : [];
+  const requests = Array.isArray(page.requests) ? page.requests : [];
+  let origin = '';
+  try {
+    origin = new URL(pageUrl).origin;
+  } catch {
+    // No page address.
+  }
+  const since = page.fromStart ? 'since the page loaded' : 'since In the Loop began watching';
+  const times = (entry) => (Number(entry.count) > 1 ? ` (×${Number(entry.count)})` : '');
+  const framed = (entry) => (entry.frame ? ` [frame ${clip(entry.frame, 200)}]` : '');
+  const lines = [];
+  if (errors.length > 0) {
+    lines.push('', `Console errors ${since} (${errors.length}):`);
+    for (const error of errors.slice(0, MAX_LOGGED)) {
+      const where = error.where ? ` at ${clip(error.where, 200)}` : '';
+      lines.push(`- ${clip(error.message, 300)}${where}${times(error)}${framed(error)}`);
+    }
+    if (errors.length > MAX_LOGGED) lines.push(`- and ${errors.length - MAX_LOGGED} more`);
+  }
+  if (requests.length > 0) {
+    lines.push('', `Failed requests ${since} (${requests.length}):`);
+    for (const request of requests.slice(0, MAX_LOGGED)) {
+      lines.push(`- ${requestLine(request, origin)}${times(request)}${framed(request)}`);
+    }
+    if (requests.length > MAX_LOGGED) lines.push(`- and ${requests.length - MAX_LOGGED} more`);
+  }
+  if (lines.length === 0 && page.fromStart) {
+    lines.push('', 'Console and network: no errors since the page loaded.');
+  }
+  return lines;
+}
+
 /** The text Claude reads for one batch of feedback. Only "Note" lines are the person's words. */
-export function formatFeedback(feedback, shotPaths = [], cwd = '') {
+export function formatFeedback(feedback, shotPaths = [], cwd = '', phonePath = null) {
   const lines = [];
   const items = Array.isArray(feedback.items) ? feedback.items.slice(0, MAX_ITEMS) : [];
   const overall = clip(feedback.note, 4000);
@@ -148,6 +207,15 @@ export function formatFeedback(feedback, shotPaths = [], cwd = '') {
     if (shotPaths[index]) lines.push(`Screenshot: ${shotPaths[index]}`);
   });
   if (items.length === 0 && shotPaths[0]) lines.push(`Screenshot: ${shotPaths[0]}`);
+  if (phonePath) {
+    // The frame loads the address afresh: state that isn't in it (an open menu) is missing.
+    const missing =
+      feedback.phonePinned === 0 && items.length > 0
+        ? '; the pinned elements were not found there'
+        : '';
+    lines.push('', `Phone screenshot (390 wide, the page loaded afresh${missing}): ${phonePath}`);
+  }
+  lines.push(...pageLines(feedback.page, feedback.url));
   // Page text must not be able to close the event's own tag and open another.
   return lines.join('\n').replace(/<(\/?)channel/gi, '<$1 channel');
 }
@@ -453,13 +521,14 @@ export function start({
           )
         : [saveShot(shotDir, `feedback-${n}`, feedback.shot)];
       const before = saveShot(shotDir, `feedback-${n}-before`, feedback.before);
+      const phone = saveShot(shotDir, `feedback-${n}-phone`, feedback.phone);
       changes.set(n, { before: null });
       // Mid-turn, Claude reads this when the turn ends, so the files are recorded then; otherwise
       // now, before Claude can touch them.
       if (work.busy && work.known) waiting.push(n);
       else await startOn([n]);
       notify('notifications/claude/channel', {
-        content: formatFeedback({ ...feedback, items }, shots, cwd),
+        content: formatFeedback({ ...feedback, items }, shots, cwd, phone),
         meta: { kind: 'feedback', n: String(n), pins: String(items.length) },
       });
       // A channel event starts a turn when Claude is idle; mid-turn, it waits for the end of it.
@@ -477,6 +546,12 @@ export function start({
           text: clip(item.text, 160),
           source: sourceLine(item.source, cwd)?.where || undefined,
         })),
+        // What went with it, for the thread to say: counts only.
+        page: {
+          errors: Array.isArray(feedback.page?.errors) ? feedback.page.errors.length : 0,
+          requests: Array.isArray(feedback.page?.requests) ? feedback.page.requests.length : 0,
+          phone: Boolean(phone),
+        },
       });
       return json(200, { ok: true, n });
     }

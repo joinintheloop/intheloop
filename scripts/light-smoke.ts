@@ -132,6 +132,12 @@ function artifactPage(path: string) {
 }
 
 const site = createServer((req, res) => {
+  // A request that fails, for what the page already knows (#198).
+  if (req.url === '/api/broken') {
+    res.writeHead(500, { 'content-type': 'application/json' });
+    res.end('{}');
+    return;
+  }
   if (req.url === '/main.js') {
     res.writeHead(200, { 'content-type': 'text/javascript' });
     res.end(readFileSync(join(work, 'react/main.js')));
@@ -237,6 +243,12 @@ try {
   // Point at the button and say what's wrong with it.
   await panel.click('#point');
   await page.bringToFront();
+  // Something the page logs once In the Loop is watching: an error and a failed request (#198).
+  await page.waitForTimeout(300);
+  await page.evaluate(async () => {
+    console.error('smoke: the menu failed to load');
+    await fetch('/api/broken').catch(() => {});
+  });
   await page.hover('.cta');
   await page.waitForTimeout(150);
   await page.screenshot({ path: join(shots, '2-pointing.png') });
@@ -263,6 +275,12 @@ try {
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, '4-pinned.png') });
   await panel.fill('#note', 'Keep the warm colours.');
+  check(
+    /1 console error, 1 failed request and a phone-width picture/.test(
+      (await panel.textContent('#extras')) ?? '',
+    ),
+    'the panel says the error, the failed request and the phone picture go with the pins',
+  );
   await panel.screenshot({ path: join(shots, '5-ready-to-send.png') });
   await panel.click('#send');
 
@@ -282,6 +300,19 @@ try {
   if (shot) {
     copyFileSync(shot, join(shots, '6-what-claude-sees.jpg'));
   }
+  check(
+    content.includes('- smoke: the menu failed to load') &&
+      content.includes('- GET /api/broken → 500'),
+    "with the page's console error and failed request",
+  );
+  const phone = /Phone screenshot \(390 wide[^)]*\): (.+)/.exec(content)?.[1];
+  check(phone && existsSync(phone), 'and a phone-width picture');
+  if (phone) copyFileSync(phone, join(shots, '6-what-claude-sees-phone.jpg'));
+  check(
+    (await page.evaluate(() => document.querySelector('loop-ui') !== null)) &&
+      (await page.locator('iframe').count()) === 0,
+    'the phone frame is gone from the page afterwards',
+  );
   await panel.waitForSelector('#status:not([hidden])');
 
   // Claude asks to run something; the person allows it from the panel.

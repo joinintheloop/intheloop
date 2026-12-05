@@ -31,7 +31,26 @@ const state = {
   lastSentTab: null,
   // The tab each piece of feedback was sent from, by its number: its "after" is taken there.
   sentTabs: new Map(),
+  // What the page has logged since it loaded ({ errors, requests }), read when a pin is placed,
+  // so the composer can say what goes with the feedback.
+  known: null,
 };
+// Below this width the page already is the phone view, and no second picture is taken.
+const PHONE_MIN_WIDTH = 600;
+// The phone picture loads the page a second time, running its scripts again with the same
+// cookies, so it is taken only of a dev server on this computer, never a live or signed-in site.
+const localHost = (url) => {
+  try {
+    const { hostname, protocol } = new URL(url);
+    if (!/^https?:$/.test(protocol)) return false;
+    return /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$|\.(localhost|local|test)$/.test(
+      hostname,
+    );
+  } catch {
+    return false;
+  }
+};
+const phoneWanted = (tab) => tab?.width > PHONE_MIN_WIDTH && localHost(tab.url);
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const base = (port = state.port) => `http://127.0.0.1:${port}`;
@@ -67,7 +86,10 @@ async function refreshTab() {
     // Not a page with a host.
   }
   $('page').textContent = host;
-  if (changed) await followRoute();
+  if (changed) {
+    state.known = null;
+    await followRoute();
+  }
 }
 
 // A page's origin remembers which project it was last sent to, so with several terminals open the
@@ -331,6 +353,7 @@ async function setPointing(on) {
         target: { tabId: state.tab.id, allFrames: true },
         files: ['picker.js'],
       });
+      await recordOn(state.tab);
     } catch {
       showError("In the Loop can't point on this page. Try it on your site or an artifact.");
       on = false;
@@ -341,7 +364,9 @@ async function setPointing(on) {
   render();
 }
 
-async function capture() {
+// The visible part of the tab as a JPEG data URL. `crop` is a box in the page's CSS pixels, out
+// of a viewport `viewport` CSS pixels wide (the phone-width picture is cut from the middle).
+async function capture(crop = null, viewport = 0) {
   if (!state.tab) return null;
   try {
     const raw = await chrome.tabs.captureVisibleTab(state.tab.windowId, {
@@ -349,12 +374,23 @@ async function capture() {
       quality: 85,
     });
     const image = await createImageBitmap(await (await fetch(raw)).blob());
-    const scale = Math.min(1, 1400 / image.width);
+    const ratio = crop && viewport ? image.width / viewport : 1;
+    const from = crop
+      ? {
+          x: Math.round(crop.x * ratio),
+          y: Math.round(crop.y * ratio),
+          width: Math.round(crop.width * ratio),
+          height: Math.round(crop.height * ratio),
+        }
+      : { x: 0, y: 0, width: image.width, height: image.height };
+    const scale = Math.min(1, 1400 / from.width);
     const canvas = new OffscreenCanvas(
-      Math.round(image.width * scale),
-      Math.round(image.height * scale),
+      Math.round(from.width * scale),
+      Math.round(from.height * scale),
     );
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    canvas
+      .getContext('2d')
+      .drawImage(image, from.x, from.y, from.width, from.height, 0, 0, canvas.width, canvas.height);
     const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.72 });
     return await new Promise((resolve) => {
       const reader = new FileReader();
@@ -386,6 +422,139 @@ async function sourceOf(frameId, id) {
   }
 }
 
+// --- What the page already knows ------------------------------------------------------------
+// Console errors and failed requests since the page loaded (recorder.js keeps them in the page).
+// Once Point has been pressed on a site, the recorder is registered for it, so after the next
+// reload it sees everything from the start. Failed requests from before it ran still show in the
+// browser's resource timing, which this reads too. Runs in the page's world, self-contained.
+function readRecord() {
+  const record = window[Symbol.for('intheloop.record')];
+  const OURS = /\/__nextjs_original-stack-frames|\.map(\?|$)/;
+  const requests = (record?.requests ?? []).map((r) => ({ ...r }));
+  for (const entry of performance.getEntriesByType('resource')) {
+    const status = entry.responseStatus;
+    if (!(status >= 400) || OURS.test(entry.name)) continue;
+    const url = entry.name.slice(0, 400);
+    const known = requests.filter((r) => r.url === url);
+    if (known.some((r) => r.status === status)) continue;
+    // A broken image or script the recorder saw without a status: the server did answer.
+    const unanswered = known.find((r) => r.status === 0 && !r.error);
+    if (unanswered) unanswered.status = status;
+    // From before the recorder started: the method isn't known.
+    else if (requests.length < 30) requests.push({ method: '', url, status });
+  }
+  return {
+    url: location.href,
+    fromStart: Boolean(record?.fromStart),
+    errors: (record?.errors ?? []).slice(0, 30),
+    requests: requests.slice(0, 30),
+  };
+}
+
+async function pageRecord() {
+  if (state.tab?.id == null) return null;
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: state.tab.id, allFrames: true },
+      world: 'MAIN',
+      func: readRecord,
+    });
+    const top = results.find((r) => r.frameId === 0)?.result;
+    if (!top) return null;
+    const page = { fromStart: top.fromStart, errors: [], requests: [] };
+    // Frames' entries (an artifact's) say which frame they came from.
+    for (const { frameId, result } of results) {
+      if (!result) continue;
+      const frame = frameId === 0 ? undefined : result.url;
+      page.errors.push(...result.errors.map((e) => ({ ...e, frame })));
+      page.requests.push(...result.requests.map((r) => ({ ...r, frame })));
+    }
+    page.errors = page.errors.slice(0, 30);
+    page.requests = page.requests.slice(0, 30);
+    return page;
+  } catch {
+    return null;
+  }
+}
+
+// Register the recorder for this site, so from its next load on it sees everything, and start it
+// on the page as it is now. Only sites the person has pointed at; nothing runs elsewhere.
+async function recordOn(tab) {
+  let url;
+  try {
+    url = new URL(tab.url);
+  } catch {
+    return;
+  }
+  if (!/^https?:$/.test(url.protocol)) return;
+  // Every port of the host: a dev server's port changes from run to run.
+  const match = `${url.protocol}//${url.hostname}/*`;
+  try {
+    const { recorded = [] } = await chrome.storage.local.get('recorded');
+    const list = [match, ...recorded.filter((m) => m !== match)].slice(0, 40);
+    await chrome.storage.local.set({ recorded: list });
+    await chrome.scripting.unregisterContentScripts({ ids: ['loop-recorder'] }).catch(() => {});
+    await chrome.scripting.registerContentScripts([
+      {
+        id: 'loop-recorder',
+        js: ['recorder.js'],
+        matches: list,
+        runAt: 'document_start',
+        world: 'MAIN',
+        allFrames: true,
+        persistAcrossSessions: true,
+      },
+    ]);
+  } catch {
+    // Not registered; the injection below still covers this page from now on.
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id, allFrames: true },
+      world: 'MAIN',
+      files: ['recorder.js'],
+    });
+  } catch {
+    // A page the extension can't run on.
+  }
+}
+
+async function refreshKnown() {
+  state.known = await pageRecord();
+  render();
+}
+
+// The page 390 wide, with the pins drawn where they land there (picker.js frames it for a
+// moment). Pins inside a frame of the page aren't drawn: their selectors belong to that frame.
+async function phoneShot(pins) {
+  const tab = state.tab;
+  if (tab?.id == null || !phoneWanted(tab)) return null;
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id, frameIds: [0] },
+      files: ['picker.js'],
+    });
+    const shown = await chrome.tabs.sendMessage(
+      tab.id,
+      {
+        type: 'loop:phone',
+        pins: pins
+          .filter((pin) => pin.url === tab.url)
+          .map((pin) => ({ selector: pin.selector, n: pin.n })),
+      },
+      { frameId: 0 },
+    );
+    if (!shown?.rect) return null;
+    await wait(80);
+    const shot = await capture(shown.rect, shown.viewport);
+    await chrome.tabs.sendMessage(tab.id, { type: 'loop:phone-done' }, { frameId: 0 });
+    return shot ? { shot, pinned: shown.pinned } : null;
+  } catch {
+    chrome.tabs.sendMessage(tab.id, { type: 'loop:phone-done' }, { frameId: 0 }).catch(() => {});
+    return null;
+  }
+}
+
 async function onPicked(item, sendNow, frameId) {
   // The picker has drawn the numbered pin by the time this runs; give it a frame, hide the hover
   // outline, and take the picture Claude will look at.
@@ -402,6 +571,7 @@ async function onPicked(item, sendNow, frameId) {
   await toTab({ type: 'loop:captured' });
   render();
   if (sendNow) await send();
+  else await refreshKnown();
 }
 
 function syncNumbers() {
@@ -422,6 +592,10 @@ async function send() {
     await wait(60);
     const before = await capture();
     await toTab({ type: 'loop:pins-visible', on: true });
+    // With pins only, as the composer says; a note on its own goes as it is.
+    const pinned = state.pins.length > 0;
+    const page = pinned ? await pageRecord() : null;
+    const phone = pinned ? await phoneShot(state.pins) : null;
     const payload = {
       note,
       url: state.tab?.url ?? '',
@@ -430,6 +604,9 @@ async function send() {
       items: state.pins.map(({ id, ...item }) => item),
       shot: state.pins.length === 0 ? before : null,
       before,
+      phone: phone?.shot ?? null,
+      phonePinned: phone ? phone.pinned : undefined,
+      page,
     };
     const res = await fetch(`${base()}/feedback`, {
       method: 'POST',
@@ -442,6 +619,7 @@ async function send() {
     if (sent.n) state.sentTabs.set(sent.n, state.lastSentTab);
     state.pins = [];
     state.pinCount = 0;
+    state.known = null;
     $('note').value = '';
     await toTab({ type: 'loop:clear' });
     await rememberRoute();
@@ -524,6 +702,8 @@ function renderThread() {
         msg.append(line);
       }
       if (event.note) msg.append(el('div', 'overall', event.note));
+      const extra = event.page ? whatElse(event.page) : '';
+      if (extra) msg.append(el('div', 'extras', `With ${extra}`));
       nodes.push(msg);
     } else if (event.type === 'reply') {
       const msg = el('div', 'msg claude', event.text);
@@ -693,9 +873,33 @@ function render() {
   $('point').setAttribute('aria-pressed', String(state.pointing));
   $('point-text').textContent = state.pointing ? 'Click anything' : 'Point';
   $('send').disabled = state.sending || (!$('note').value.trim() && state.pins.length === 0);
+  const extras = extrasText();
+  $('extras').hidden = !extras;
+  $('extras').textContent = extras;
   const status = workStatus();
   $('status').hidden = !status;
   if (status) $('status-text').textContent = status;
+}
+
+// "2 console errors, 1 failed request and a phone-width picture": what goes to Claude with the
+// pins besides the notes, said before Send. Also used for a sent message in the thread.
+function whatElse({ errors = 0, requests = 0, phone = false }) {
+  const parts = [];
+  if (errors) parts.push(`${errors} console error${errors === 1 ? '' : 's'}`);
+  if (requests) parts.push(`${requests} failed request${requests === 1 ? '' : 's'}`);
+  if (phone) parts.push('a phone-width picture');
+  if (parts.length < 2) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+}
+
+function extrasText() {
+  if (state.pins.length === 0) return '';
+  const list = whatElse({
+    errors: state.known?.errors.length ?? 0,
+    requests: state.known?.requests.length ?? 0,
+    phone: phoneWanted(state.tab),
+  });
+  return list ? `Goes with it: ${list}` : '';
 }
 
 // What the status line under the thread says, or '' when Claude is idle. The session reports
@@ -803,5 +1007,7 @@ await refreshTab();
 await scan();
 setInterval(() => {
   scan();
-  render();
+  // What the composer says goes with the pins follows the page as it logs more.
+  if (state.pins.length > 0 && !state.sending) refreshKnown();
+  else render();
 }, 4000);

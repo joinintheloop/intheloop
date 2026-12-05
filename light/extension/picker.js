@@ -9,6 +9,8 @@
   const AMBER = '#e0a422';
   const INK = '#17201d';
   const PAPER = '#fffdf9';
+  // The phone-width picture: an iPhone's width in CSS pixels.
+  const PHONE = 390;
 
   let active = false;
   let hovered = null;
@@ -53,6 +55,9 @@
       .note .add { background: #e7efe9; color: ${INK}; }
       .note .send { background: ${SAGE}; color: ${PAPER}; }
       .note .error { color: #a23b2a; font-size: 12px; margin-top: 8px; display: none; }
+      .phone { position: fixed; inset: 0; background: #e9e4da; display: none; }
+      .phone iframe { position: absolute; top: 0; bottom: 0; width: ${PHONE}px; height: 100%;
+        border: 0; background: #fff; }
     </style>
     <div class="hover"></div>
     <div class="label"></div>
@@ -66,7 +71,8 @@
         <button class="add" type="button">Pin</button>
         <button class="send" type="button">Send</button>
       </div>
-    </div>`;
+    </div>
+    <div class="phone"></div>`;
   const hoverBox = root.querySelector('.hover');
   const label = root.querySelector('.label');
   const pinLayer = root.querySelector('.pins');
@@ -74,6 +80,7 @@
   const noteWhat = root.querySelector('.what');
   const noteText = root.querySelector('textarea');
   const noteError = root.querySelector('.error');
+  const phoneLayer = root.querySelector('.phone');
 
   const mount = () => {
     if (!host.isConnected) document.documentElement.appendChild(host);
@@ -287,6 +294,79 @@
     noteText.addEventListener(type, (event) => event.stopPropagation());
   }
 
+  // The page at a phone's width, for a picture beside the desktop one: the same address in a
+  // frame 390 wide over the page, with the pins drawn where they land there. The frame is
+  // sandboxed without top navigation, so the page's scripts can't move the tab. It is up for the
+  // moment the panel takes the picture, then gone. Null when the page can't be framed.
+  async function showPhone(selectors) {
+    mount();
+    showHover(null);
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.style.left = `${Math.max(0, Math.round((window.innerWidth - PHONE) / 2))}px`;
+    phoneLayer.replaceChildren(frame);
+    phoneLayer.style.display = 'block';
+    const loaded = new Promise((resolve) => {
+      frame.addEventListener('load', () => resolve(true), { once: true });
+      setTimeout(() => resolve(false), 6000);
+    });
+    frame.src = location.href;
+    let doc = null;
+    try {
+      if (await loaded) doc = frame.contentDocument;
+    } catch {
+      // Framing refused.
+    }
+    if (!doc || doc.location.href === 'about:blank') {
+      hidePhone();
+      return null;
+    }
+    await Promise.race([doc.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]);
+    // Dev pages often render a moment after load.
+    await new Promise((r) => setTimeout(r, 500));
+    const found = [];
+    for (const { selector, n } of selectors) {
+      try {
+        const el = selector && doc.querySelector(selector);
+        if (el) found.push({ el, n });
+      } catch {
+        // A selector this page can't parse.
+      }
+    }
+    found[0]?.el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const at = frame.getBoundingClientRect();
+    for (const { el, n } of found) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      const box = document.createElement('div');
+      box.className = 'pin';
+      place(box, {
+        left: at.left + rect.left,
+        top: at.top + rect.top,
+        width: rect.width,
+        height: rect.height,
+      });
+      const badge = document.createElement('div');
+      badge.className = 'badge';
+      badge.textContent = String(n);
+      box.appendChild(badge);
+      phoneLayer.appendChild(box);
+    }
+    return {
+      rect: { x: at.left, y: at.top, width: at.width, height: at.height },
+      viewport: window.innerWidth,
+      pinned: found.length,
+    };
+  }
+
+  function hidePhone() {
+    phoneLayer.style.display = 'none';
+    phoneLayer.replaceChildren();
+  }
+
   const ours = (event) => event.composedPath().includes(host);
   const target = (event) => {
     const el = event.composedPath()[0];
@@ -342,8 +422,15 @@
   window.addEventListener('scroll', drawPins, true);
   window.addEventListener('resize', drawPins);
 
-  chrome.runtime.onMessage.addListener((message) => {
-    if (message.type === 'loop:mode') setActive(message.on);
+  chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (message.type === 'loop:phone') {
+      // Only the tab's top frame shows the phone; frames inside it stay quiet.
+      if (window !== window.top) return;
+      showPhone(message.pins ?? []).then(respond, () => respond(null));
+      return true;
+    }
+    if (message.type === 'loop:phone-done') hidePhone();
+    else if (message.type === 'loop:mode') setActive(message.on);
     else if (message.type === 'loop:hide-hover') showHover(null);
     else if (message.type === 'loop:hovering') {
       if (message.from !== self && !editing) showHover(null);

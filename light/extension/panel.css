@@ -250,6 +250,11 @@ button {
   font-size: 11.5px;
   opacity: 0.75;
 }
+.msg .extras {
+  margin-top: 6px;
+  font-size: 11.5px;
+  opacity: 0.75;
+}
 .msg .meta {
   display: block;
   margin-top: 6px;
@@ -583,6 +588,13 @@ button {
 }
 .pins .remove:hover {
   background: var(--sage-soft);
+}
+/* What goes to Claude with the pins besides the notes, said before Send. */
+.card .extras {
+  margin: 0;
+  padding: 8px 12px 0;
+  font-size: 11.5px;
+  color: var(--ink-2);
 }
 #note {
   display: block;
