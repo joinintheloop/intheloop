@@ -40,6 +40,7 @@ its transcript) and the panel and page screenshots.
 - In both runs Claude replied with `reload: true` (the panel's "Reload the page when Claude's
   done" is on by default), so the page reloaded. The hot-update-only path, where the after
   picture is taken on the change event at the end of the turn with no reload, was not exercised.
+  [#253](../253/README.md) ran it with the box off: passed.
 - On Next, Claude's reply said "Reload the page if it hasn't updated already", though the panel
   reloads it. Small wording point in the reply, not a failure.
 - Startup in a terminal needs two answers the first time in a folder: Claude Code's trust prompt

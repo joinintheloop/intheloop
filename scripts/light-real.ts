@@ -7,6 +7,8 @@
 //   npx tsx scripts/light-real.ts <site-url> <project-dir> <css-selector> "<note>" <shots-dir>
 // It pins the element, sends the note, waits for Claude's turn, then checks the change, the before
 // and after pictures, Undo refused after a further edit, and Undo. Spends a little plan usage.
+// LOOP_RELOAD=off unticks the panel's reload box first, so the change must arrive by hot update
+// (#253): the run then fails if the page reloads.
 
 import { execFileSync } from 'node:child_process';
 import {
@@ -94,6 +96,11 @@ try {
   await panel.waitForSelector('#session:not([hidden])', { timeout: 15_000 });
   log(`panel found session: ${await panel.textContent('#session-name')}`);
   await panel.screenshot({ path: join(shots, '1-session.png') });
+  const hmrOnly = process.env.LOOP_RELOAD === 'off';
+  if (hmrOnly) {
+    await panel.uncheck('#reload');
+    log('reload box off: the change has to arrive by hot update');
+  }
 
   // Pin the element. A click while the picture is taken can be swallowed, so retry.
   for (let attempt = 0; attempt < 5 && (await panel.locator('#pins li').count()) === 0; attempt++) {
@@ -164,6 +171,7 @@ try {
     textAfter !== textBefore,
     `the page shows the change (${JSON.stringify(textAfter)}; ${reloaded ? 'full reload' : 'hot update, no reload'})`,
   );
+  if (hmrOnly) check(!reloaded, 'no reload with the box off');
 
   await panel
     .waitForFunction(() => document.querySelectorAll('.change img[src]').length === 2, undefined, {
