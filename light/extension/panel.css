@@ -255,6 +255,14 @@ button {
   font-size: 11.5px;
   opacity: 0.75;
 }
+.msg .reload-hint {
+  display: block;
+  margin-top: 6px;
+  font:
+    600 12px / 1.3 Figtree,
+    sans-serif;
+  color: var(--ink-2);
+}
 .msg .meta {
   display: block;
   margin-top: 6px;

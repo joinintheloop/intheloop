@@ -31,6 +31,9 @@ const state = {
   lastSentTab: null,
   // The tab each piece of feedback was sent from, by its number: its "after" is taken there.
   sentTabs: new Map(),
+  // Replies that asked for a reload the panel skipped, by event id, with why ('off' or 'pins'):
+  // those replies say to reload by hand.
+  skippedReloads: new Map(),
   // What the page has logged since it loaded ({ errors, requests }), read when a pin is placed,
   // so the composer can say what goes with the feedback.
   known: null,
@@ -163,7 +166,10 @@ function onEvent(event) {
   if (state.events.some((seen) => seen.id === event.id)) return;
   state.events.push(event);
   const live = event.at > state.connectedAt;
-  if (event.type === 'reply' && event.reload && live) reloadPage();
+  if (event.type === 'reply' && event.reload && live) {
+    const skipped = reloadPage();
+    if (skipped) state.skippedReloads.set(event.id, skipped);
+  }
   // Once Claude's change is on the page, take the "after" picture for that feedback.
   if (live && event.n && (event.type === 'change' || (event.type === 'reply' && event.reload))) {
     afterShot(event.n);
@@ -235,7 +241,7 @@ async function undo(n, button) {
     const body = await res.json().catch(() => ({}));
     if (res.ok) {
       state.lastSentTab ??= state.tab?.id ?? null;
-      await reloadPage();
+      reloadPage();
       return;
     }
     button.disabled = false;
@@ -278,6 +284,7 @@ async function connect(port) {
   // A reply from this session reloads a tab only once something has been sent to it from one.
   state.lastSentTab = null;
   state.sentTabs.clear();
+  state.skippedReloads.clear();
   render();
   let lastId = 0;
   while (state.stream === stream) {
@@ -321,17 +328,18 @@ async function connect(port) {
   }
 }
 
-async function reloadPage() {
-  if (!$('reload').checked) return;
-  // A reload would wipe pins that haven't been sent yet; Claude's reply says to reload instead.
-  if (state.pins.length > 0 || state.pointing) return;
+// Reloads the tab the feedback came from. When it skips the reload it says why ('off' or 'pins'),
+// so the reply can say to reload by hand; null when it reloaded.
+function reloadPage() {
+  if (!$('reload').checked) return 'off';
+  // A reload would wipe pins that haven't been sent yet.
+  if (state.pins.length > 0 || state.pointing) return 'pins';
   const id = state.lastSentTab ?? state.tab?.id;
-  if (id == null) return;
-  try {
-    await chrome.tabs.reload(id);
-  } catch {
+  if (id == null) return 'off';
+  chrome.tabs.reload(id).catch(() => {
     // The tab was closed.
-  }
+  });
+  return null;
 }
 
 // --- Pointing ---------------------------------------------------------------------------------
@@ -708,6 +716,14 @@ function renderThread() {
     } else if (event.type === 'reply') {
       const msg = el('div', 'msg claude', event.text);
       msg.dataset.id = event.id;
+      const skipped = state.skippedReloads.get(event.id);
+      if (skipped) {
+        const hint =
+          skipped === 'pins'
+            ? 'Send your pins, then reload the page to see it.'
+            : 'Reload the page to see it.';
+        msg.append(el('span', 'reload-hint', hint));
+      }
       msg.append(el('span', 'meta', `Claude · ${clock(event.at)}`));
       nodes.push(msg);
       const entry = event.n ? about.get(event.n) : null;

@@ -482,6 +482,31 @@ try {
     'the lookup leaves no mark on the page',
   );
 
+  // With the reload box off, a reply that asks for a reload says to reload by hand, and the page
+  // stays as it is.
+  await panel.uncheck('#reload');
+  await page.evaluate(() => {
+    (window as unknown as { stale: boolean }).stale = true;
+  });
+  say({
+    id: 3,
+    method: 'tools/call',
+    params: {
+      name: 'reply',
+      arguments: { text: 'The button says Order for pickup now.', reload: true },
+    },
+  });
+  await panel.waitForSelector('.msg.claude .reload-hint');
+  await page.waitForTimeout(1500);
+  check(
+    (await panel.textContent('.msg.claude .reload-hint')) === 'Reload the page to see it.' &&
+      (await panel.locator('.msg.claude .reload-hint').count()) === 1 &&
+      (await page.evaluate(() => (window as unknown as { stale?: boolean }).stale === true)),
+    'with the reload box off, the reply says to reload and the page is left alone',
+  );
+  await panel.screenshot({ path: join(shots, '16-reload-skipped.png') });
+  await panel.check('#reload');
+
   // A claude.ai artifact: the element sits two sandboxed frames down, the inner one with an opaque
   // origin. Pointing reaches it, the pin and the picture work, and Claude is told the frame.
   await page.goto(`${siteUrl}artifact/`);

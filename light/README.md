@@ -40,7 +40,8 @@ on a Mac or Linux.
    shows its folder's name.
 3. **Press Point, click something, say what should change.** ↵ pins it (pin as many as you
    like), ⌘↵ sends at once. Or type a note with no pin. Claude makes the change, tells you in the
-   panel, and the page reloads. Under the reply are the page before and after, and Undo.
+   panel, and the page reloads. If it can't reload (the reload box is off, or pins are waiting to
+   be sent), the reply says to reload. Under the reply are the page before and after, and Undo.
 
 `demo/index.html` is a page to try it on. `loop help` lists the other commands (`sessions`,
 `send`, `extension`).

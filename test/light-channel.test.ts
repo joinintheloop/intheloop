@@ -82,6 +82,8 @@ describe("In the Loop for Chrome's channel server", () => {
       'claude/channel/permission': {},
     });
     expect(init.instructions).toContain('reply');
+    // The panel reloads the page, or says to when it can't (#258), so Claude needn't ask.
+    expect(init.instructions).toContain("don't ask them to reload");
     say({ id: 2, method: 'tools/list' });
     const tools = (await answerTo(2)).result as { tools: { name: string }[] };
     expect(tools.tools.map((tool) => tool.name)).toEqual(['reply']);
