@@ -39,12 +39,12 @@ npx esbuild src/service/stdio.ts --bundle --platform=node --format=esm --target=
   --external:@anthropic-ai/claude-agent-sdk --external:playwright --external:electron \
   --external:@huggingface/transformers --external:onnxruntime-node \
   --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
-  --outfile="$RES/service/dist/service/stdio.mjs" --log-level=warning
+  --outfile="$RES/service/dist/service/stdio.mjs" --metafile="$CACHE/service-meta.json" --log-level=warning
 # Kokoro runs in a worker thread next to the service (ADR-018); the service looks for it there.
 npx esbuild src/core/voice/kokoro-worker.ts --bundle --platform=node --format=esm --target=node22 \
   --external:@huggingface/transformers --external:onnxruntime-node \
   --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
-  --outfile="$RES/service/dist/service/kokoro-worker.mjs" --log-level=warning
+  --outfile="$RES/service/dist/service/kokoro-worker.mjs" --metafile="$CACHE/kokoro-meta.json" --log-level=warning
 # Core finds these folders up from the running file (PACKAGE_ROOT); examples/ holds the featured starting points (ADR-065).
 cp package.json "$RES/service/package.json"
 cp -R prompts templates examples "$RES/service/"
@@ -68,6 +68,11 @@ mkdir -p "$RES/service/node_modules/sharp"
 echo '{"name":"sharp","version":"0.0.0-stub","main":"index.js","license":"MIT"}' > "$RES/service/node_modules/sharp/package.json"
 echo 'module.exports = function sharp() { throw new Error("image processing is not included in In the Loop"); };' > "$RES/service/node_modules/sharp/index.js"
 node scripts/license-check.mjs "$RES/service/node_modules"
+# Packages bundled into the window and the service don't bring their licence files, so their texts
+# go in one file (#214). Fails the build if one has none to ship.
+node scripts/bundled-licenses.mjs "$RES/LICENSES.txt" out/renderer-modules.json \
+  "$CACHE/service-meta.json" "$CACHE/kokoro-meta.json"
+[ -s "$RES/LICENSES.txt" ] || { echo "LICENSES.txt was not written"; exit 1; }
 # The model itself downloads on first run (~160 MB) to ~/Library/Application Support.
 
 # Claude Code itself is not bundled: the app runs the person's own install (ADR-021), so the

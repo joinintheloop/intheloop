@@ -93,6 +93,7 @@ mac/Sources/InLoop/Screenshotter.swift  offscreen WebKit screenshots for the bui
   - Screenshots come from an offscreen WebKit view (`Screenshotter.swift`, loopback only), not Chromium.
   - git comes from Apple's command line tools, which the lobby offers to install.
   - `scripts/package-mac.sh` builds, signs (Developer ID, hardened runtime) and wraps one DMG per chip.
+  - Licences: `scripts/license-check.mjs` refuses copyleft in the shipped `node_modules`, and `scripts/bundled-licenses.mjs` writes `Resources/LICENSES.txt` with the full licence text of every package bundled into the window and the service (from esbuild's metafiles and `out/renderer-modules.json`, which `electron.vite.config.ts` writes). A bundled package with no licence text fails the build; one that ships no file gets the standard text if its licence names no holder (Apache-2.0), or a kept copy in `scripts/licenses/packages/<name>@<version>.txt` (by version, so a new release is checked again by hand).
 - **Dev:** `npm run app:build && mac/build.sh`, then open `mac/build/In the Loop.app`. Logs go to `~/Library/Logs/In the Loop/shell.log`. `INLOOP_DEBUG_DIR` turns on a control hook that the smoke test uses.
 
 ### Home, and meeting early (ADR-016)

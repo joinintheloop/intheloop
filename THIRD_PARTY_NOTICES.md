@@ -19,7 +19,7 @@ Each package's own licence file ships alongside it in the app (`Contents/Resourc
 
 ## Bundled into the app's own code
 
-The service and the window are each bundled into a few files (esbuild and Vite), so these packages' licence files don't sit next to them in the app. They are listed here instead. Checked against `package-lock.json` on 2026-12-03 from esbuild's list of bundled inputs.
+The service and the window are each bundled into a few files (esbuild and Vite), so these packages' licence files don't sit next to them in the app. The packaged app carries their full licence texts in `Contents/Resources/LICENSES.txt`, collected at build time by `scripts/bundled-licenses.mjs` from esbuild's and Vite's lists of bundled inputs; the build fails if a bundled package has no licence text to ship. They are listed here too. Checked against `package-lock.json` on 2026-12-03 from esbuild's list of bundled inputs.
 
 | Component | Licence | What it does |
 |---|---|---|
