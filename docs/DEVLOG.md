@@ -1122,3 +1122,12 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Broke:** moving the pointer from the chat into the artifact left two outlines on screen, because a page never hears the pointer go into a frame on another origin. Each frame's picker now says when it starts outlining and the others let go; the smoke test fails without it.
 
 **Next:** the owner tries it on a real claude.ai artifact, which needs his sign-in.
+
+## 2026-12-07: In the Loop for Chrome, the launch-blocking three checked together
+
+**Built:**
+- `docs/design/201/`: one page that ties the three pieces the Show HN needed (which file, Undo with before and after, busy or idle) to their tickets, decisions and the real-session runs on Vite and Next, plus what's left before the launch and who does it.
+
+**Numbers:** the Chrome smoke test on one build of main passed all 31 checks.
+
+**Next:** the launch steps that are the owner's (npm name, Chrome Web Store, five testers, the post), and the store pictures (#200).
