@@ -321,8 +321,9 @@ export class PhoneBridge {
     }
     const board = path.match(/^\/v2\/snapshot\/board\/([^/]+)$/);
     if (board) {
-      const key = decodeURIComponent(board[1]!);
       try {
+        // A bad escape (`%E0`) throws: inside the try, so it's the same 404 as an unknown board.
+        const key = decodeURIComponent(board[1]!);
         json(
           res,
           200,

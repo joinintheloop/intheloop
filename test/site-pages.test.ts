@@ -60,6 +60,15 @@ function shownText(html: string): string {
 }
 
 describe('the public site', () => {
+  it('refuses to be framed by another site and sends the basic security headers', () => {
+    const headers = read('_headers');
+    expect(headers).toMatch(/^\/\*$/m);
+    expect(headers).toContain("frame-ancestors 'none'");
+    expect(headers).toContain('X-Frame-Options: DENY');
+    expect(headers).toContain('X-Content-Type-Options: nosniff');
+    expect(readFileSync(join(web, '.assetsignore'), 'utf8')).not.toMatch(/^_headers$/m);
+  });
+
   it('keeps every page out of search engines until launch', () => {
     expect(pages.length).toBeGreaterThan(6);
     for (const page of pages) {

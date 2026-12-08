@@ -201,6 +201,7 @@ describe('the phone bridge (ADR-040)', () => {
     expect(LoopSnapshot.parse(loop.body.data).loop.name).toBe('crumb');
     expect((await v2('/v2/snapshot/loop/nope')).status).toBe(404);
     expect((await v2('/v2/snapshot/loop/..%2F..%2Fetc')).status).toBe(404);
+    expect((await v2('/v2/snapshot/board/%E0')).status).toBe(404);
     expect((await v2('/v2/nothing')).status).toBe(404);
   });
 
