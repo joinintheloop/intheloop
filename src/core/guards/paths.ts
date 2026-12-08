@@ -6,8 +6,10 @@ import { MANAGED_FILES } from '../project/store.js';
 export const SHARED_NEVER_READ = [
   /(^|\/)\.git(\/|$)/i,
   /(^|\/)\.env(\.|$)/i,
-  /(^|\/)\.(ssh|aws|gnupg|kube|docker)(\/|$)/i,
-  /(^|\/)\.(npmrc|netrc|pgpass)$/i,
+  /(^|\/)\.(ssh|aws|gnupg|kube|docker|azure)(\/|$)/i,
+  /(^|\/)\.config\/gcloud(\/|$)/i,
+  /(^|\/)\.(npmrc|netrc|pgpass|git-credentials|pypirc|dockercfg|terraformrc)$/i,
+  /(^|\/)(credentials\.tfrc|application_default_credentials|service[-_]?account[^/]*|client_secrets?[^/]*)\.json$/i,
   /(^|\/)id_(rsa|dsa|ecdsa|ed25519)[^/]*$/i,
   /\.(pem|p12|pfx|keychain|keychain-db|kdbx)$/i,
 ];

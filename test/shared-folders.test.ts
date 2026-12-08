@@ -131,6 +131,19 @@ describe('reading a shared folder: its work, never its keys', () => {
     expect(decide(cfg, 'Read', { file_path: join(shared, '.ENV') }).ok).toBe(false);
     expect(decide(cfg, 'Read', { file_path: join(shared, '.Git/config') }).ok).toBe(false);
     expect(decide(cfg, 'Read', { file_path: join(root, '.ENV') }).ok).toBe(false);
+    // Credential files a web page could ask the meeting worker to read and send on (#272).
+    for (const f of [
+      '.git-credentials',
+      '.pypirc',
+      'tools/.dockercfg',
+      '.config/gcloud/credentials.db',
+      '.azure/accessTokens.json',
+      'keys/application_default_credentials.json',
+      'deploy/service-account-prod.json',
+      'client_secret_123.json',
+    ])
+      expect(decide(cfg, 'Read', { file_path: join(shared, f) }).ok, f).toBe(false);
+    expect(decide(cfg, 'Read', { file_path: join(shared, 'menu.json') }).ok).toBe(true);
   });
 
   it('a folder that wasn’t shared stays closed, to Read and to a search', () => {
@@ -147,6 +160,8 @@ describe('reading a shared folder: its work, never its keys', () => {
     expect(rules).toContain(`Edit(/${shared}/**)`);
     expect(rules).toContain(`Read(/${shared}/**/.env*)`);
     expect(rules).toContain(`Read(/${shared}/**/.git/**)`);
+    expect(rules).toContain(`Read(/${shared}/**/.git-credentials)`);
+    expect(rules).toContain(`Read(/${shared}/**/.config/gcloud/**)`);
     expect(denyRules(root)).not.toContain(`Edit(/${shared}/**)`);
   });
 });

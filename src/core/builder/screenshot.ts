@@ -79,6 +79,18 @@ export interface SiteServerOptions {
   themeFrom?: string;
 }
 
+/**
+ * Only names that mean this Mac. A page elsewhere can point its own name at 127.0.0.1 (DNS
+ * rebinding) and then read the preview as same-origin; it still sends its own name as Host.
+ */
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+export function localHost(host: string | undefined): boolean {
+  if (!host) return false;
+  const name = host.replace(/:\d+$/, '').toLowerCase();
+  return LOCAL_HOSTS.has(name);
+}
+
 export function serveSite(
   siteDir: string,
   opts: SiteServerOptions = {},
@@ -87,6 +99,10 @@ export function serveSite(
   // A loop copied from an unreviewed link runs a stranger's page: it may not reach the network.
   const csp = previewPolicy(join(root, '..'), opts.themeFrom);
   const server = createServer((req, res) => {
+    if (!localHost(req.headers.host)) {
+      res.writeHead(421).end();
+      return;
+    }
     if (csp) res.setHeader('content-security-policy', csp);
     try {
       const url = new URL(req.url ?? '/', 'http://x');

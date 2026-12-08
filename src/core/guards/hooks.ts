@@ -151,13 +151,28 @@ export function readRootDenyRules(root: string): string[] {
     `Read(${r}/**/.env*)`,
     `Read(${r}/.git/**)`,
     `Read(${r}/**/.git/**)`,
-    ...['.ssh', '.aws', '.gnupg', '.kube', '.docker'].flatMap((d) => [
+    ...['.ssh', '.aws', '.gnupg', '.kube', '.docker', '.azure', '.config/gcloud'].flatMap((d) => [
       `Read(${r}/${d}/**)`,
       `Read(${r}/**/${d}/**)`,
     ]),
-    ...['.npmrc', '.netrc', '.pgpass', 'id_rsa*', 'id_ed25519*', 'id_ecdsa*', 'id_dsa*'].flatMap(
-      (f) => [`Read(${r}/${f})`, `Read(${r}/**/${f})`],
-    ),
+    ...[
+      '.npmrc',
+      '.netrc',
+      '.pgpass',
+      '.git-credentials',
+      '.pypirc',
+      '.dockercfg',
+      '.terraformrc',
+      'credentials.tfrc.json',
+      'application_default_credentials.json',
+      'service-account*.json',
+      'service_account*.json',
+      'client_secret*.json',
+      'id_rsa*',
+      'id_ed25519*',
+      'id_ecdsa*',
+      'id_dsa*',
+    ].flatMap((f) => [`Read(${r}/${f})`, `Read(${r}/**/${f})`]),
     ...['pem', 'p12', 'pfx', 'keychain', 'keychain-db', 'kdbx'].map((e) => `Read(${r}/**/*.${e})`),
   ];
 }

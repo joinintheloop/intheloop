@@ -1,5 +1,6 @@
 /** Regression tests for the Codex review of Milestone 1. */
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { join } from 'node:path';
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { execaSync } from 'execa';
@@ -30,6 +31,34 @@ describe('screenshot server (review #2)', () => {
       expect(await get('/%2e%2e/secret.txt')).toBe(404);
       expect(await get('/up/secret.txt')).toBe(404);
       expect(await get('/.env')).toBe(404);
+    } finally {
+      server.close();
+    }
+  });
+});
+
+describe('screenshot server Host check (#273)', () => {
+  it('answers only to names for this Mac, so a rebound domain can’t read the preview', async () => {
+    const site = join(tmp(), 'site');
+    mkdirSync(site);
+    writeFileSync(join(site, 'index.html'), '<h1>ok</h1>');
+    const { origin, server } = await serveSite(site);
+    const port = Number(new URL(origin).port);
+    const get = (host: string) =>
+      new Promise<number>((done, fail) => {
+        request({ host: '127.0.0.1', port, path: '/', headers: { host } }, (r) => {
+          r.resume();
+          done(r.statusCode ?? 0);
+        })
+          .on('error', fail)
+          .end();
+      });
+    try {
+      expect(await get(`127.0.0.1:${port}`)).toBe(200);
+      expect(await get(`localhost:${port}`)).toBe(200);
+      expect(await get(`LOCALHOST:${port}`)).toBe(200);
+      expect(await get(`evil.example:${port}`)).toBe(421);
+      expect(await get('127.0.0.1.evil.example')).toBe(421);
     } finally {
       server.close();
     }
