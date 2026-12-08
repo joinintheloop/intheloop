@@ -147,8 +147,13 @@ describe('taking a phone meeting over', () => {
       expect.objectContaining({ type: 'phone-meeting', project: 'crumb' }),
     );
     expect(events).toContainEqual({ type: 'speaking', on: false });
+    // B23: the recognizer is handed the loop's own words, the loop's name first.
+    const hears = events.find((e) => e.type === 'hears') as { words: string[] } | undefined;
+    expect(hears?.words[0]).toBe('crumb');
 
     const r = (await service.call('meeting:takeover', [true])) as TakeoverResult;
+    // The Mac that takes over listens for the same words.
+    expect(r.events.some((e) => e.type === 'hears')).toBe(true);
     expect(r.project.name).toBe('crumb');
     // The meeting so far, in order: it started on the phone, and the voice is back now.
     const notes = r.events

@@ -22,6 +22,9 @@ public struct AppState: Sendable, Equatable {
     /// The words the person corrected (ADR-111), as the meeting's events last sent them. Newer
     /// than Settings' copy during a meeting: a correction made in it arrives here first.
     public var says: [SayAs]?
+    /// Words the recognizer listens for in this meeting (B23): the loop's names, plan, charter and
+    /// stage words, from the Mac's `hears` event. Cleared when the meeting ends.
+    public var hears: [String] = []
     /// This phone as the Mac knows it (`phone:hello`'s answer): its name there.
     public var welcome: PhoneWelcome?
     public var meeting: LiveMeeting?

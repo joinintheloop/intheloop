@@ -776,6 +776,12 @@ export type UiEvent =
   /** The loop charter changed (the host saved a part, or the role changed) (ADR-055). */
   | { type: 'charter'; charter: CharterView }
   /**
+   * Words the speech recognizer should listen for (B23): the loop's names, plan, charter and
+   * stage words. Sent when a meeting starts and again when its script, charter or pronunciations
+   * change; the Mac and the iPhone hand them to Apple's recognizer as contextual strings.
+   */
+  | { type: 'hears'; words: string[] }
+  /**
    * `question`: the floor opened after Claude asked something (or with a card up), so the Mac
    * shell takes a short reply ("yes", "hello") as a turn rather than a blip (ADR-102).
    */

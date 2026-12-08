@@ -805,6 +805,9 @@ export class PhoneHub {
 
   subscribe(fn: (env: PhoneEnvelope) => void): () => void {
     this.subscribers.add(fn);
+    // A phone joining a meeting already on hears the loop's words too (B23): the first list went
+    // out before it was listening.
+    if (this.hears && this.opts.service.liveMeeting()) this.queue(this.hears as PhoneEvent);
     return () => {
       this.subscribers.delete(fn);
     };
@@ -813,8 +816,13 @@ export class PhoneHub {
   /** The loop charter while it's on stage in a kickoff, so the phone gets it as text (ADR-055). */
   private charter: { view?: CharterView; stage?: Extract<UiEvent, { type: 'stage' }> } = {};
 
+  /** The live meeting's words for the recognizer (B23), for a phone that joins it later. */
+  private hears: Extract<UiEvent, { type: 'hears' }> | undefined;
+
   /** Every event the window gets. Meeting events go out in batches; Today follows changes. */
   publish(e: UiEvent): void {
+    if (e.type === 'hears') this.hears = e.words.length ? e : undefined;
+    if (e.type === 'meeting-ended') this.hears = undefined;
     // Kept whether or not a phone listens: its log may arrive after the meeting (ADR-086).
     if (e.type === 'meeting-ended') {
       this.noteLive();

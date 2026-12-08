@@ -1377,10 +1377,14 @@ final class AppModel: ObservableObject {
       if voice.presence == "listening", !fakeSamples.isEmpty {
         voice.feedFake(fakeSamples.removeFirst())
       }
+    case "hears":
+      // The loop's own words for the recognizer (B23): used from the next thing it hears.
+      transcriber.hints = (e["words"] as? [Any] ?? []).compactMap { $0 as? String }
     case "stage" where status != .meeting:
       status = .meeting
     case "meeting-ended":
       soundLeaving()
+      transcriber.hints = []
       meetingOpen = false
       micRequest += 1
       voice.questionPending = false

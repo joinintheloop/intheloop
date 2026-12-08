@@ -41,6 +41,9 @@ public struct PhoneEvent: Codable, Sendable, Hashable {
         /// first reply on the phone and again ahead of any reply after a change, so this phone's
         /// own voice says them that way.
         case says([SayAs])
+        /// Words the recognizer should listen for in this meeting (B23), handed to it as
+        /// contextual strings: the loop's names, plan, charter and stage words.
+        case hears([String])
         case error(String)
         case other(String)
     }
@@ -101,6 +104,9 @@ extension PhoneEvent.Kind {
             guard let job = e["job"].flatMap(PhoneJob.init) else { self = .other(type); return }
             self = .job(job)
         case "error": self = .error(e["message"]?.string ?? "Something went wrong on the Mac.")
+        case "hears":
+            guard let list = e["words"]?.array else { self = .other(type); return }
+            self = .hears(Array(list.compactMap(\.string).prefix(100)))
         case "says":
             guard let list = e["says"]?.array else { self = .other(type); return }
             self = .says(list.compactMap { v in

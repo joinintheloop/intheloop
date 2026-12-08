@@ -60,6 +60,8 @@ final class CallAudio: NSObject {
     /// phone's own voice says them that way too. The Mac's voice already has them; captions
     /// never change.
     @ObservationIgnored var sayAs: () -> [SayAs] = { [] }
+    /// The loop's own words for the recognizer (B23), read each time it starts listening.
+    @ObservationIgnored var hears: () -> [String] = { [] }
     /// Sentences asked of the Mac, by their words: fetched ahead, while the one before plays.
     @ObservationIgnored private var fetched: [String: Task<Data?, Never>] = [:]
     /// The sentence playing from the Mac's voice now, and what `finished` knows it by.
@@ -800,6 +802,8 @@ final class CallAudio: NSObject {
         req.requiresOnDeviceRecognition = true
         req.addsPunctuation = true
         req.taskHint = .dictation
+        // The loop's names and words, so "ingredients" isn't heard as "Radians" (B23).
+        req.contextualStrings = Array(hears().prefix(100))
         feed.set(req)
         request = req
         delivering = false

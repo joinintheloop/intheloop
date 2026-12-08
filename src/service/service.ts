@@ -149,6 +149,7 @@ import { billingMode, lastPlanUsage, limitResetAt } from '../core/usage.js';
 import { VisualKeeper } from '../core/visual/keeper.js';
 import { type Rasterize, rasterize } from '../core/visual/raster.js';
 import type { VisualChange } from '../core/visual/shared.js';
+import { loopHears } from '../core/voice/hears.js';
 import {
   AfplayOut,
   type AudioOut,
@@ -247,6 +248,7 @@ const INVITE_ID = /^[A-Za-z0-9_-]{16,128}$/;
 const UID = /^[A-Za-z0-9_-]{1,128}$/;
 /** Events a phone meeting keeps, so the window can take it over mid-meeting. */
 const REPLAYED = new Set<UiEvent['type']>([
+  'hears',
   'preview',
   'host',
   'you',
@@ -298,6 +300,8 @@ export class InLoopService {
   private preview: LivePreview | undefined;
   private stt: SpeechToText | undefined;
   private busy = false;
+  /** Sends the live meeting's words for the recognizer again (B23); unset between meetings. */
+  private hearsAgain: (() => void) | undefined;
   /** A voice sample playing in setup or pre-join; a new one, or a meeting, stops it. */
   private previewSpeech: AbortController | undefined;
   private transcribing: Promise<unknown> = Promise.resolve();
@@ -1025,12 +1029,18 @@ export class InLoopService {
         const v = setSayAs(inloopHome(), a, b);
         if (!v.ok) throw new Error(v.reason);
         // The phone's own voice reads the list from its Settings snapshot (B22).
-        queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
+        queueMicrotask(() => {
+          this.opts.emit({ type: 'settings-changed' });
+          this.hearsAgain?.();
+        });
         return readSayAs(inloopHome());
       }
       case 'says:remove':
         if (removeSayAs(inloopHome(), a))
-          queueMicrotask(() => this.opts.emit({ type: 'settings-changed' }));
+          queueMicrotask(() => {
+            this.opts.emit({ type: 'settings-changed' });
+            this.hearsAgain?.();
+          });
         return readSayAs(inloopHome());
       case 'says:hear': {
         // The word said as typed (`like`), or as saved; never over a meeting.
@@ -2090,6 +2100,32 @@ export class InLoopService {
       this.phoneFirst('meeting');
     }
     emit({ type: 'speaking', on: speak });
+    // The recognizer listens for this loop's words (B23); again once the script is made, and when
+    // the charter or a pronunciation changes mid-meeting.
+    let heardScript: Parameters<typeof loopHears>[0]['segments'];
+    let heardStory: string | undefined;
+    const sendHears = () => {
+      try {
+        const plan = store.readPlan();
+        emit({
+          type: 'hears',
+          words: loopHears({
+            loop: name,
+            planTitle: plan.title,
+            planGoal: plan.goal,
+            charter: store.charter(),
+            phases: plan.phases,
+            segments: heardScript,
+            story: heardStory,
+            says: this.saidLike(),
+          }),
+        });
+      } catch (err) {
+        console.warn(`[hears] ${(err as Error).message}`);
+      }
+    };
+    sendHears();
+    this.hearsAgain = sendHears;
     if (fromPhone)
       emit({
         type: 'note',
@@ -2133,9 +2169,15 @@ export class InLoopService {
         const to = store.mode().mode;
         if (isMode(to))
           emit({ type: 'mode', mode: to, chip: roleChip(store, to, store.info().loop) });
-        if (e.type === 'role.set') emit({ type: 'charter', charter: this.charterView(name) });
+        if (e.type === 'role.set') {
+          emit({ type: 'charter', charter: this.charterView(name) });
+          sendHears();
+        }
       } else if (e.type === 'charter.saved') {
         emit({ type: 'charter', charter: this.charterView(name) });
+        sendHears();
+      } else if (e.type === 'voice.corrected') {
+        sendHears();
       } else if (e.type === 'meeting.scheduled') {
         const data = e.data as { meeting_id: string; when: string };
         emit({ type: 'booked', meetingId: data.meeting_id, when: data.when });
@@ -2161,6 +2203,9 @@ export class InLoopService {
           ...(catchUpScript && { script: catchUpScript.script }),
           onEvent,
           onScript: (script) => {
+            heardScript = script.segments;
+            heardStory = script.story;
+            sendHears();
             channel.setPlan(
               script.segments.map((x) => ({
                 id: x.id,
@@ -2205,6 +2250,9 @@ export class InLoopService {
         this.inMeetingFor = undefined;
         this.live = undefined;
         this.meetingLog = undefined;
+        // A meeting that failed sends no meeting-ended: the recognizers forget its words here.
+        this.hearsAgain = undefined;
+        emit({ type: 'hears', words: [] });
         if (onPhone) this.opts.emit({ type: 'phone-meeting' });
         await preview.stop().catch(() => undefined);
       }

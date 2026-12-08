@@ -301,6 +301,7 @@ final class AppModel {
         audio.onFloor = { [weak self] hearing in self?.floorChanged(hearing) }
         audio.onVoiceSwitched = { [weak self] in self?.dispatch(.noted(MeetingVoice.switchNote)) }
         audio.sayAs = { [weak self] in self?.state.says ?? self?.state.settings?.value.voice.says ?? [] }
+        audio.hears = { [weak self] in self?.state.hears ?? [] }
         // Closing the picture-in-picture window from another app is leaving the meeting (ADR-081).
         pip.onClosedAway = { [weak self] in self?.pauseForAway(locked: false) }
         // ADR-081: the App Intent finds this model; the share sheet rings it.
@@ -626,6 +627,9 @@ final class AppModel {
                 meetingLog.info("Mac says the meeting ended\(id.map { " (\($0))" } ?? "")")
             case let .error(m):
                 meetingLog.warn("Mac error event: \(m.count) chars")
+            case let .hears(words):
+                // B23: how many of the loop's words the recognizer listens for (never the words).
+                meetingLog.info("recognizer words: \(words.count)")
             default:
                 break
             }

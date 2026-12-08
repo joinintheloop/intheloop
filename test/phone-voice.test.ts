@@ -164,6 +164,35 @@ describe("Claude's voice for a meeting on the phone (ADR-070)", () => {
     macHub.close();
   });
 
+  it('sends a phone that joins mid-meeting the loop’s words (B23)', () => {
+    const hub = new PhoneHub({
+      service: service('phone'),
+      voice: fakeVoice().voice,
+      coalesceMs: 5,
+    });
+    const early: string[] = [];
+    hub.subscribe((env) => {
+      if (env.body.kind === 'events') early.push(...env.body.events.map((e) => e.type));
+    });
+    hub.publish({ type: 'hears', words: ['crumb', 'sourdough'] } as UiEvent);
+    hub.flush();
+    const late: { type: string; words?: string[] }[] = [];
+    hub.subscribe((env) => {
+      if (env.body.kind === 'events') late.push(...(env.body.events as typeof late));
+    });
+    hub.flush();
+    expect(early).toEqual(['hears', 'hears']);
+    expect(late).toEqual([{ type: 'hears', words: ['crumb', 'sourdough'] }]);
+    // Over: a phone joining after gets nothing of it.
+    hub.publish({ type: 'meeting-ended' } as UiEvent);
+    hub.flush();
+    late.length = 0;
+    hub.subscribe(() => {});
+    hub.flush();
+    expect(late).toEqual([]);
+    hub.close();
+  });
+
   it('sends the phone the corrections with the first reply, and again only when they change (B22)', async () => {
     const saved = process.env.INLOOP_HOME;
     const home = tmp();
