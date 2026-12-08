@@ -174,15 +174,18 @@ describe('live preview (the stage)', async () => {
       await inFrame(() => {
         (document.querySelector('p.intro') as HTMLElement).style.display = 'none';
       });
-      await page.waitForTimeout(100);
-      expect((await ring('you'))?.w).toBe(0);
+      // Waited for, not timed: under a loaded full check 100 ms wasn't always enough (#264).
+      await expect.poll(async () => (await ring('you'))?.w, { timeout: 5000 }).toBe(0);
       await inFrame(() => {
         (document.querySelector('p.intro') as HTMLElement).style.display = '';
       });
       await page.waitForTimeout(100);
       await frame.locator('p.intro').click();
-      await page.waitForTimeout(100);
-      expect((await got()).some((m) => m.type === 'inloop:unpointed')).toBe(true);
+      await expect
+        .poll(async () => (await got()).some((m) => m.type === 'inloop:unpointed'), {
+          timeout: 5000,
+        })
+        .toBe(true);
       await page.close();
     }, 30_000);
 
