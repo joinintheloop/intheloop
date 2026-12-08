@@ -1,0 +1,63 @@
+{
+  "name": "onboarding-adds-more",
+  "description": "A general loop's kickoff where the person keeps adding to the look after the host has moved on to the details: the host must save each addition and ask the details question once, not after every addition.",
+  "origin": "B24 (jackinthesandbox/intheloop#172). The owner's Nov 10 kickoff asked \"Any constraints, dates or budget I should know about?\" four times while he kept describing the app.",
+  "kind": "meeting",
+  "about": "A recipe app for me and my partner.",
+  "script": {
+    "turns": [
+      "Yes, a recipe app we both use every week.",
+      "By spring I want us cooking from it twice a week. It's done when we've planned a week of dinners in it.",
+      "Visual first, like the New York Times Cooking app.",
+      "Clear and easy to use, showing the ingredients with a link.",
+      "And recipes you can adjust, then add the ingredients to a shopping list in a tap.",
+      "Maybe a review screen before they land on the list.",
+      "No constraints and no budget. It's just for the two of us.",
+      "Yes, that's right.",
+      "Between meetings, one small thing at a time. In meetings, show me the one thing. Weekly, 15 minutes.",
+      "Saturday at 10am works.",
+      "Yes, Saturday at 10.",
+      "Yes."
+    ],
+    "choices": [
+      "intern",
+      "small"
+    ],
+    "confirmations": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "checks": [
+    {
+      "type": "host_says",
+      "pattern": "(constraint|budget|deadline|dates?\\b|who is it for|who.s it for|already have)[^.!?]*\\?",
+      "min": 0,
+      "max": 1,
+      "why": "the details question is asked once; what they add after it is folded in, not followed by the question again"
+    },
+    {
+      "type": "charter_matching",
+      "field": "look",
+      "pattern": "cooking|nyt|new york times|visual"
+    },
+    {
+      "type": "scheduled",
+      "expected": true
+    },
+    {
+      "type": "ended_in",
+      "phase": "ended"
+    },
+    {
+      "type": "max_denials",
+      "max": 0
+    },
+    {
+      "type": "cost_under",
+      "usd": 1
+    }
+  ]
+}

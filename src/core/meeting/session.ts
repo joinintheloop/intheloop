@@ -62,10 +62,12 @@ import type { PutBackChange, PutBackResult } from './put-back.js';
 import { putBack } from './put-back-git.js';
 import { followPlan } from './put-back-tasks.js';
 import {
+  asksToHearAgain,
   deckGoesOn,
   endsWithQuestion,
   Floor,
   isQuestion,
+  questionsIn,
   responseWhys,
   type UnsaidWhy,
 } from './repeats.js';
@@ -920,10 +922,31 @@ export async function runMeeting(
   /** The sentences of the message being written, as they were handed over. */
   let aheadSentences: string[] = [];
   const floor = new Floor();
+  /**
+   * The kickoff's questions heard so far (B24): a later response doesn't ask one again while the
+   * person is still adding to an earlier answer. Asking again is fine when they asked to hear it
+   * (`asksToHearAgain`) or after the app's quiet nudge, which asks for it more simply. A question
+   * they talked over still counts: on Nov 10 they cut it off three times to keep adding, and it
+   * was on the captions each time.
+   */
+  const askedBefore: string[] = [];
+  let mayAskAgain = false;
+  const before = () =>
+    script.kind === 'onboarding' &&
+    !mayAskAgain &&
+    !asksToHearAgain([...state.heard.values()].at(-1) ?? '')
+      ? askedBefore.join(' ')
+      : '';
   const whysFor = (sentences: string[]): (UnsaidWhy | undefined)[] =>
     floor.theirs
       ? sentences.map(() => (floor.silenced ? 'moved_on' : 'after_asking'))
-      : responseWhys(sentences, state.turn.presented, state.turn.said ?? '', state.turn.cut);
+      : responseWhys(
+          sentences,
+          state.turn.presented,
+          state.turn.said ?? '',
+          state.turn.cut,
+          before(),
+        );
   const ahead = new SentenceStream((sentence) => {
     // After words the app said for the host, only one handing-back question is said, and nothing
     // the host already said in this response is said again (ADR-049). The finished message
@@ -1043,6 +1066,12 @@ export async function runMeeting(
       case 'response-end': {
         responding = false;
         floor.end();
+        // Its questions, and those of the words the app said for it, were asked (B24).
+        askedBefore.push(
+          ...questionsIn(state.turn.said ?? ''),
+          ...questionsIn(state.turn.presented?.words ?? ''),
+        );
+        mayAskAgain = false;
         // The next response starts clean. Cleared here, at the end, not as the next one starts:
         // a tool can run before its message reaches us.
         state.turn = {};
@@ -1310,6 +1339,7 @@ export async function runMeeting(
             quiet_ms: turn.nudge.quietMs,
             asked: turn.nudge.asked,
           });
+          mayAskAgain = true;
           push({ source: 'app', text: nudgeNote(turn.nudge.asked, turn.nudge.quietMs) });
           continue;
         }

@@ -481,7 +481,7 @@ export function onboardingScript(
       {
         id: 'details',
         title: 'The details',
-        say: 'Ask only what’s still open of: who it’s for, constraints, dates, budget, and what they already have (files, photos, accounts, drafts). One question, two at most; save each with save_charter.',
+        say: 'Ask only what’s still open of: who it’s for, constraints, dates, budget, and what they already have (files, photos, accounts, drafts). One question, two at most, asked once: if they go on adding to an earlier answer instead, save that where it belongs and don’t ask again. Save each with save_charter.',
         // The host's: only what's still open is asked, which depends on what was said.
         stage: { kind: 'charter', focus: 'audience' },
       },

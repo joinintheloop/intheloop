@@ -671,10 +671,17 @@ async function evaluate(
         .join(' ');
       const pool = check.first ? (firstTurn ? [firstTurn] : []) : said;
       const hits = pool.filter((t) => re(check.pattern).test(t));
+      if (check.max !== undefined && hits.length > check.max)
+        return result(
+          false,
+          `${hits.length} host lines match (max ${check.max}), the last: "${hits.at(-1)!.slice(0, 100)}": ${check.why}`,
+        );
       return result(
         hits.length >= check.min,
         hits.length >= check.min
-          ? `${hits.length} matching: "${hits[0]!.slice(0, 100)}"`
+          ? hits.length
+            ? `${hits.length} matching: "${hits[0]!.slice(0, 100)}"`
+            : `${pool.length} host lines, none matching`
           : `${hits.length} of ${pool.length} host line(s) match${pool[0] ? ` (first: "${pool[0].slice(0, 80)}")` : ''}: ${check.why}`,
       );
     }

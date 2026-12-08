@@ -1,0 +1,185 @@
+{
+  "at": "2026-12-08T02:24:29.173Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "b4af423a133e5322",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "fd0ee2de9e3dd27f",
+    "git_sha": "edf0f2f",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "onboarding-adds-more",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "host_says /(constraint|budget|deadline|dates?\\b|who is it for|who.s it for|already have)[^.!?]*\\?/ min=0 max=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Noted, visual first. Who is it for, besides you and your partner? Or is it only the two of you?\""
+        },
+        {
+          "label": "charter_matching field=look /cooking|nyt|new york times|visual/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Visual first, like the New York Times Cooking app."
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.02 (cap $1)"
+        }
+      ],
+      "costUsd": 0.017391789999999997,
+      "tokens": 871127,
+      "durationMs": 58151,
+      "runIds": [
+        "run_01m99q5tv9t2bcp3pzbj4ckvc5"
+      ]
+    },
+    {
+      "name": "onboarding-adds-more",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "host_says /(constraint|budget|deadline|dates?\\b|who is it for|who.s it for|already have)[^.!?]*\\?/ min=0 max=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "15 host lines, none matching"
+        },
+        {
+          "label": "charter_matching field=look /cooking|nyt|new york times|visual/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Visual first, like the New York Times Cooking app."
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.02 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01611295,
+      "tokens": 849778,
+      "durationMs": 114875,
+      "runIds": [
+        "run_01m99q7kpc6ec8vqpakcr60766"
+      ]
+    },
+    {
+      "name": "onboarding-adds-more",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "host_says /(constraint|budget|deadline|dates?\\b|who is it for|who.s it for|already have)[^.!?]*\\?/ min=0 max=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "23 host lines, none matching"
+        },
+        {
+          "label": "charter_matching field=look /cooking|nyt|new york times|visual/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Visual style like the New York Times Cooking app."
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.02 (cap $1)"
+        }
+      ],
+      "costUsd": 0.017044090000000005,
+      "tokens": 936462,
+      "durationMs": 126442,
+      "runIds": [
+        "run_01m99qb42s16c5cg0wfqv97cea"
+      ]
+    }
+  ]
+}

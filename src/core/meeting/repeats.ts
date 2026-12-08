@@ -32,6 +32,8 @@ export type UnsaidWhy =
   | 'after_words'
   | 'cut_words'
   | 'after_asking'
+  /** A question already asked earlier in the kickoff: they're still answering it (B24). */
+  | 'reasked'
   /** A stage move was refused because the person had moved on: the rest of the reply ends. */
   | 'moved_on';
 
@@ -121,6 +123,24 @@ export function unsaidWhys(sentences: string[], p: Presented): (UnsaidWhy | unde
   });
 }
 
+/**
+ * The person asked to hear the last thing again ("sorry, what was the question?"): a question
+ * asked before may be asked again in answer.
+ */
+export function asksToHearAgain(said: string): boolean {
+  return /\b(again|repeat|pardon|sorry|what was (that|the question)|what did you (say|ask)|didn['’]?t (catch|hear|get)|come again)\b/i.test(
+    said,
+  );
+}
+
+/**
+ * The questions among what was said, kept across a meeting's responses so a later one isn't
+ * asked again (`responseWhys`' `before`).
+ */
+export function questionsIn(text: string): string[] {
+  return speechSentences(text).filter(isQuestion);
+}
+
 /** The numbers in a text: "20 loaves" and "30 loaves" are different sentences. */
 const numbers = (text: string) => text.match(/\d+(?:[.:]\d+)?/g) ?? [];
 
@@ -162,6 +182,14 @@ export function responseWhys(
    * asked is an answer, even when it's in the cut words ("Which three loaves?") (Codex review).
    */
   cut?: CutOff,
+  /**
+   * Questions heard in earlier responses of this meeting (the kickoff passes them, `askedBefore`):
+   * one asked again is dropped. On Nov 10 the kickoff asked "Any constraints, dates or budget?"
+   * four times while the person kept adding to the look: each reply saved the addition and then
+   * asked the question again. A question asked once still stands; the person answers it when
+   * they're done adding.
+   */
+  before = '',
 ): (UnsaidWhy | undefined)[] {
   const base = p ? unsaidWhys(sentences, p) : sentences.map(() => undefined);
   const asked = new Set(contentWords(cut?.asked ?? ''));
@@ -170,6 +198,7 @@ export function responseWhys(
   return sentences.map((s, i) => {
     if (base[i]) return base[i];
     if (said && restates(s, said)) return 'repeat';
+    if (before && isQuestion(s) && restates(s, before)) return 'reasked';
     if (cut && !answers(s) && restates(s, cut.unheard)) return 'cut_words';
     said = `${said} ${s}`;
     return undefined;

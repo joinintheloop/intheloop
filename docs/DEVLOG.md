@@ -1131,3 +1131,13 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** the Chrome smoke test on one build of main passed all 31 checks.
 
 **Next:** the launch steps that are the owner's (npm name, Chrome Web Store, five testers, the post), and the store pictures (#200).
+
+## 2026-12-07: The kickoff asks each question once
+
+**Built:**
+- In a first meeting, a question the host already asked isn't said again while the person keeps adding to an earlier answer. On Nov 10 the groceries kickoff asked "Any constraints, dates or budget I should know about?" four times while the owner went on describing the app. The app now saves what they add, says the short acknowledgement, and leaves the question standing (ADR-137). It can still be asked again when they ask what the question was, or after the quiet nudge.
+- The host prompt says the same thing, and a new eval case, `onboarding-adds-more`, plays a person who keeps adding to the look.
+
+**Numbers:** the new case passed its ask-once check 3 of 3 times with the change and 3 of 3 without it, so the scripted person doesn't reproduce the real meeting (it can't talk over the host). The test that replays the Nov 10 turns through the meeting fails without the change.
+
+**Next:** a real spoken kickoff to hear it, which only the owner can run.

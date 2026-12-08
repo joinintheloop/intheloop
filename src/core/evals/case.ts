@@ -45,13 +45,16 @@ export const CheckSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('no_question_matching'), pattern: Pattern, why: z.string() }),
   /**
    * Something the host says must match, for things it should bring up (ADR-032): at least `min`
-   * of its lines (or, with `first`, what it said before the person's first reply). One check for
+   * of its lines, and with `max` at most that many (or, with `first`, what it said before the
+   * person's first reply). One check for
    * both branches that added it (preview merge of #43's and #59's).
    */
   z.object({
     type: z.literal('host_says'),
     pattern: Pattern,
     min: z.number().default(1),
+    /** At most this many lines may match: for a question asked once, not again and again (B24). */
+    max: z.number().optional(),
     first: z.boolean().optional(),
     why: z.string(),
   }),

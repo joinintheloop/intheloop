@@ -104,6 +104,7 @@ export const EVENT_DATA = {
           'after_words',
           'cut_words',
           'after_asking',
+          'reasked',
           'moved_on',
         ]),
       }),

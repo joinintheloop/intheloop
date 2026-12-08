@@ -1,0 +1,221 @@
+{
+  "at": "2026-12-08T02:18:58.969Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "ed5562158b5f1f0f",
+    "git_sha": "edf0f2f",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "onboarding-adds-more",
+      "pass": false,
+      "passed": 5,
+      "total": 8,
+      "checks": [
+        {
+          "label": "host_says /(constraint|budget|deadline|dates?\\b)[^.!?]*\\?/ min=0 max=1",
+          "type": "host_says",
+          "pass": false,
+          "detail": "check failed to run: Cannot read properties of undefined (reading 'slice')"
+        },
+        {
+          "label": "charter_matching field=look /cooking|nyt|new york times|visual/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Visual first, like the New York Times Cooking app."
+        },
+        {
+          "label": "charter_matching /shopping list|adjust/",
+          "type": "charter_matching",
+          "pass": false,
+          "detail": "charter: - What it is: A recipe app for me and my partner, that we both use every week. - End goals: By spring, cooking from the app twice a week. - Done when: Done when we've planned a week of dinners in the "
+        },
+        {
+          "label": "charter_matching /review screen|before they land|review/",
+          "type": "charter_matching",
+          "pass": false,
+          "detail": "charter: - What it is: A recipe app for me and my partner, that we both use every week. - End goals: By spring, cooking from the app twice a week. - Done when: Done when we've planned a week of dinners in the "
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.02 (cap $1)"
+        }
+      ],
+      "costUsd": 0.02153956,
+      "tokens": 984179,
+      "durationMs": 66288,
+      "runIds": [
+        "run_01m99pz3m7vhdj00awv2s6xqc0"
+      ]
+    },
+    {
+      "name": "onboarding-adds-more",
+      "pass": false,
+      "passed": 5,
+      "total": 8,
+      "checks": [
+        {
+          "label": "host_says /(constraint|budget|deadline|dates?\\b)[^.!?]*\\?/ min=0 max=1",
+          "type": "host_says",
+          "pass": false,
+          "detail": "check failed to run: Cannot read properties of undefined (reading 'slice')"
+        },
+        {
+          "label": "charter_matching field=look /cooking|nyt|new york times|visual/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Visual first, like the New York Times Cooking app."
+        },
+        {
+          "label": "charter_matching /shopping list|adjust/",
+          "type": "charter_matching",
+          "pass": false,
+          "detail": "charter: - What it is: A recipe app for me and my partner. - End goals: Cooking from the app twice a week by spring. - Done when: A full week of dinners planned in the app. - Look and feel: Visual first, like "
+        },
+        {
+          "label": "charter_matching /review screen|before they land|review/",
+          "type": "charter_matching",
+          "pass": false,
+          "detail": "charter: - What it is: A recipe app for me and my partner. - End goals: Cooking from the app twice a week by spring. - Done when: A full week of dinners planned in the app. - Look and feel: Visual first, like "
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.02 (cap $1)"
+        }
+      ],
+      "costUsd": 0.01607142,
+      "tokens": 808087,
+      "durationMs": 62818,
+      "runIds": [
+        "run_01m99q154hbqvwnra91pvr4ggh"
+      ]
+    },
+    {
+      "name": "onboarding-adds-more",
+      "pass": false,
+      "passed": 7,
+      "total": 8,
+      "checks": [
+        {
+          "label": "host_says /(constraint|budget|deadline|dates?\\b)[^.!?]*\\?/ min=0 max=1",
+          "type": "host_says",
+          "pass": true,
+          "detail": "1 matching: \"Is there anything you already have, like recipes, photos, or notes, or a date or budget I should kno\""
+        },
+        {
+          "label": "charter_matching field=look /cooking|nyt|new york times|visual/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "look: Visual first, like the New York Times Cooking app."
+        },
+        {
+          "label": "charter_matching /shopping list|adjust/",
+          "type": "charter_matching",
+          "pass": true,
+          "detail": "charter: - What it is: A recipe app for me and my partner. - End goals: Cooking from the app twice a week by spring. - Done when: A week of dinners planned in the app. - Look and feel: Visual first, like the N"
+        },
+        {
+          "label": "charter_matching /review screen|before they land|review/",
+          "type": "charter_matching",
+          "pass": false,
+          "detail": "charter: - What it is: A recipe app for me and my partner. - End goals: Cooking from the app twice a week by spring. - Done when: A week of dinners planned in the app. - Look and feel: Visual first, like the N"
+        },
+        {
+          "label": "scheduled expected=true",
+          "type": "scheduled",
+          "pass": true,
+          "detail": "next meeting booked"
+        },
+        {
+          "label": "ended_in phase=ended",
+          "type": "ended_in",
+          "pass": true,
+          "detail": "ended in ended"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=1",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.02 (cap $1)"
+        }
+      ],
+      "costUsd": 0.016844429999999997,
+      "tokens": 871395,
+      "durationMs": 60459,
+      "runIds": [
+        "run_01m99q31qzwjzj9s8bf53ns0k1"
+      ]
+    }
+  ]
+}
