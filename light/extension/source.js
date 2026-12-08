@@ -193,12 +193,56 @@ export async function findSource(probe) {
       ? type?.displayName || type?.name || type?.render?.displayName || type?.render?.name || null
       : null;
 
+  // Components a framework puts around the site's own, by name: Next's app router (its client
+  // tree and the server tree it renders, in Next 15 and 16), React Router and Remix. They say nothing about which
+  // part of the site an element is, so the Components line leaves them out.
+  const INTERNAL = new Set(
+    (
+      'Fragment Suspense StrictMode ' +
+      // Next.js
+      'AppRouter Router ServerRoot Root HotReload ReactDevOverlay AppDevOverlay DevOverlay ' +
+      'AppDevOverlayErrorBoundary RootErrorBoundary DevRootHTTPAccessFallbackBoundary ' +
+      'RedirectErrorBoundary RedirectBoundary InnerLayoutRouter OuterLayoutRouter LayoutRouter ' +
+      'SegmentViewNode SegmentViewStateNode SegmentStateProvider SegmentBoundaryTriggerNode ' +
+      'ScrollAndFocusHandler InnerScrollAndFocusHandler InnerScrollAndMaybeFocusHandler ' +
+      'ScrollHandler InnerScrollHandler LoadingBoundaryProvider OfflineProvider HandleRedirect ' +
+      'RuntimeStylesForWebpack NotAllowedRootHTTPFallbackError ReplaySsrOnlyErrors ' +
+      'RootLevelDevOverlayElement DefaultGlobalError ' +
+      'RenderFromTemplateContext LoadingBoundary ErrorBoundary ErrorBoundaryHandler ' +
+      'HTTPAccessFallbackBoundary HTTPAccessFallbackErrorBoundary NotFoundBoundary NotFoundErrorBoundary ' +
+      'ClientPageRoot ClientSegmentRoot MetadataBoundary ViewportBoundary OutletBoundary ' +
+      'RootLayoutBoundary MetadataOutlet MetadataWrapper AsyncMetadata AsyncMetadataOutlet ' +
+      'NonIndex StreamingMetadataOutlet RuntimeStyles PathnameContextProviderAdapter ' +
+      'AppRouterAnnouncer HistoryUpdater Head HeadManager ' +
+      // React Router and Remix
+      'RenderedRoute RenderErrorBoundary DataRoutes Routes Route Outlet RouterProvider ' +
+      'BrowserRouter HashRouter MemoryRouter StaticRouter StaticRouterProvider HydratedRouter ' +
+      'ServerRouter RemixBrowser RemixServer RemixRoute RemixRouteError RemixErrorBoundary ' +
+      'RemixRootDefaultErrorBoundary RemixRootDefaultHydrateFallback DefaultHydrateFallback ' +
+      'WithComponentProps WithErrorBoundaryProps WithHydrateFallbackProps ScrollRestoration'
+    ).split(' '),
+  );
+  const CONTEXT = /^Symbol\(react\.(context|provider|consumer)\)$/;
+  const isContext = (type) =>
+    typeof type === 'object' && type !== null && CONTEXT.test(String(type.$$typeof));
+  // Bundlers rename clashing functions with a number (React Router 7 ships `DataRoutes2`).
+  const keep = (name, names) =>
+    name &&
+    !names.includes(name) &&
+    !INTERNAL.has(name.replace(/\d+$/, '')) &&
+    !/^__next_/.test(name);
+
   function reactComponents(fiber) {
     const names = [];
-    for (let f = fiber; f && names.length < 4; f = f.return) {
-      const name = typeof f.type === 'string' ? null : nameOf(f.type);
-      if (name && !names.includes(name) && !/^(Fragment|Suspense|StrictMode)$/.test(name)) {
-        names.unshift(name);
+    for (let f = fiber, hops = 0; f && names.length < 4 && hops < 400; f = f.return, hops++) {
+      const name = typeof f.type === 'string' || isContext(f.type) ? null : nameOf(f.type);
+      if (keep(name, names)) names.unshift(name);
+      // Server components never become fibers: React 19 dev builds list the ones that made this
+      // part of the tree on the fiber's _debugInfo, outermost first.
+      const info = Array.isArray(f._debugInfo) ? f._debugInfo : [];
+      for (let i = info.length - 1; i >= 0 && names.length < 4; i--) {
+        const server = typeof info[i]?.name === 'string' ? info[i].name : null;
+        if (keep(server, names)) names.unshift(server);
       }
     }
     return names;

@@ -346,6 +346,80 @@ describe('which file an element comes from (In the Loop for Chrome)', () => {
     }
   });
 
+  it("names the site's components, not the framework's, on the Components line", async () => {
+    await page.evaluate(() => {
+      const stack = [
+        'Error: react-stack-top-frame',
+        '    at Home (webpack-internal:///(app-pages-browser)/./app/page.js:4:7)',
+      ].join('\n');
+      const ctx = { $$typeof: Symbol.for('react.context'), displayName: 'LayoutRouterContext' };
+      const named = (name: string) => Object.assign(() => null, { displayName: name });
+      // A default Next app page: <body> from the root layout, the router's own components, then
+      // the page's <h1>. Layout and page are server components, so only _debugInfo names them.
+      // (React puts a server component's _debugInfo on the element it returns; body and h1 stand
+      // in for those here.)
+      const body = { type: 'body', _debugInfo: [{ name: 'RootLayout', env: 'Server' }] };
+      const h1Under = (names: string[], id: string) => {
+        const chain = names.reduce((up: object, name) => ({ type: named(name), return: up }), {
+          type: named('OuterLayoutRouter'),
+          return: body,
+        });
+        const h1 = {
+          type: 'h1',
+          return: { type: ctx, return: chain },
+          _debugInfo: [{ time: 1 }, { name: 'Home', env: 'Server' }],
+        };
+        const el = document.createElement('b');
+        el.id = id;
+        Object.assign(el, { __reactFiber$t: { ...h1, _debugStack: { stack } } });
+        return el;
+      };
+      // Next 15.5 and Next 16.5, outermost first: their router names differ between versions.
+      const next15 = h1Under(
+        [
+          'ScrollAndFocusHandler',
+          'InnerScrollAndFocusHandler',
+          'ErrorBoundary',
+          'RedirectErrorBoundary',
+          'InnerLayoutRouter',
+          'SegmentViewNode',
+        ],
+        'next15-h1',
+      );
+      const next16 = h1Under(
+        [
+          'SegmentStateProvider',
+          'RenderFromTemplateContext',
+          'ScrollHandler',
+          'InnerScrollHandler',
+          'ErrorBoundary',
+          'ErrorBoundaryHandler',
+          'LoadingBoundary',
+          'HTTPAccessFallbackBoundary',
+          'HTTPAccessFallbackErrorBoundary',
+          'RedirectBoundary',
+          'RedirectErrorBoundary',
+          'InnerLayoutRouter',
+        ],
+        'next16-h1',
+      );
+      // React Router 7: the route's own component under its wrappers, whose names the published
+      // build numbers (DataRoutes2, WithComponentProps2).
+      const router = { type: named('RouterProvider2') };
+      const routes = { type: named('DataRoutes2'), return: router };
+      const route = { type: named('RenderedRoute'), return: routes };
+      const wrap = { type: named('WithComponentProps2'), return: route };
+      const dash = { type: named('Dashboard'), return: wrap };
+      const rr = document.createElement('b');
+      rr.id = 'rr-h1';
+      Object.assign(rr, { __reactFiber$t: { type: 'h1', return: dash, _debugStack: { stack } } });
+      document.body.append(next15, next16, rr);
+    });
+    expect((await sourceOf(page, '#next15-h1'))?.components).toEqual(['RootLayout', 'Home']);
+    expect((await sourceOf(page, '#next16-h1'))?.components).toEqual(['RootLayout', 'Home']);
+    expect((await sourceOf(page, '#rr-h1'))?.components).toEqual(['Dashboard']);
+  });
+
   it('says nothing for an element no framework made', async () => {
     expect(await sourceOf(page, '#plain')).toBeNull();
   });
