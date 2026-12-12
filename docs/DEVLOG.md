@@ -1161,3 +1161,13 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** checked on copies of two real loops; the card is 1280 px wide and about 400 KB. Made in the built Mac app through its own WebKit and saved with no prompt.
 
 **Next:** the phone's end screen could offer the same card.
+
+## 2026-12-11: Setting up Claude without Terminal
+
+**Built:**
+- Connect Claude now has an **Install Claude Code** button. The app runs Anthropic's own installer from claude.ai for you, so nobody has to paste a line into Terminal. The Terminal steps are still there, folded under "Or install it from Terminal", and open by themselves if the install fails.
+- When you've chosen your own Claude login but Claude Code isn't signed in yet, there's a **Sign in with Claude** button. It runs Claude Code's own sign-in: your browser opens on claude.ai, you sign in, and you're done. In the Loop never sees your login (ADR-139).
+
+**Numbers:** Claude Code's sign-in was checked to run with no terminal at all: it opens the browser itself and waits for the answer, with nothing to paste.
+
+**Next:** a first run on a clean Mac, to time the install and sign in for real.

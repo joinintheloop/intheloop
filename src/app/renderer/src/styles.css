@@ -3471,6 +3471,17 @@ button.ob-choose.chosen {
   gap: 10px;
   margin-bottom: 8px;
 }
+/* Sign in with Claude (B35): the button, or the wait for the browser with Cancel beside it. */
+.ob-signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.ob-signin .ob-found {
+  margin: 0;
+}
 .ob-command-actions .ob-guide-copy {
   margin: 0;
 }

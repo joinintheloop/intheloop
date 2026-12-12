@@ -207,6 +207,9 @@ let bridgeScript = """
       chooseLogin: () => call('account:use-login'),
       forgetKey: () => call('account:forget-key'),
       openKeyPage: () => call('account:get-key-page'),
+      installClaudeCode: () => call('account:install-claude'),
+      signIn: () => call('account:sign-in'),
+      cancelSignIn: () => call('account:cancel-sign-in'),
     },
     media: {
       devices: () => call('media:devices'),

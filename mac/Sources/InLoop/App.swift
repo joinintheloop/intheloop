@@ -868,6 +868,31 @@ final class AppModel: ObservableObject {
       Account.mode = .login
       _ = restartService()
       reply(.success(Account.status()))
+    case "account:install-claude":
+      // B35: Anthropic's installer, run by the app, so nobody pastes a line into Terminal.
+      ClaudeSetup.install { problem in
+        if let problem { return reply(.failure(Service.Failure(message: problem))) }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let status = Account.status()
+          DispatchQueue.main.async { reply(.success(status)) }
+        }
+      }
+      return
+    case "account:sign-in":
+      // B35: Claude Code's own browser sign-in; once it's done, meetings run on that login.
+      ClaudeSetup.signIn { [weak self] problem in
+        if let problem { return reply(.failure(Service.Failure(message: problem))) }
+        Account.mode = .login
+        _ = self?.restartService()
+        DispatchQueue.global(qos: .userInitiated).async {
+          let status = Account.status()
+          DispatchQueue.main.async { reply(.success(status)) }
+        }
+      }
+      return
+    case "account:cancel-sign-in":
+      ClaudeSetup.cancelSignIn()
+      reply(.success(NSNull()))
     case "account:forget-key":
       Account.deleteKey()
       Account.mode = .none

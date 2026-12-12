@@ -20,5 +20,5 @@ export const BLOCK_LINE: Record<ClaudeBlock, string> = {
   install: 'Install Claude Code (above) to continue.',
   connect: 'Connect a key or your login to continue.',
   'sign-in':
-    'Claude Code isn’t signed in on this Mac yet. Open Terminal, type claude and press Return to sign in, or use an API key.',
+    'Claude Code isn’t signed in on this Mac yet. Sign in with Claude (above), or use an API key.',
 };

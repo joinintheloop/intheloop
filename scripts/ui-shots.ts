@@ -3052,11 +3052,17 @@ function mockBridge(args: {
       status: async () =>
         scenario === 'no-claude'
           ? { mode: 'none', keyHint: '', loginLikely: false, claudeCode: false }
-          : { mode: 'login', keyHint: '', loginLikely: true, claudeCode: true },
+          : scenario === 'claude-signed-out'
+            ? { mode: 'login', keyHint: '', loginLikely: false, claudeCode: true }
+            : { mode: 'login', keyHint: '', loginLikely: true, claudeCode: true },
       setKey: ok,
       chooseLogin: ok,
       forgetKey: ok,
       openKeyPage: ok,
+      // B35: both wait on a person (a download, the browser), so the shots show the wait.
+      installClaudeCode: () => new Promise(() => undefined),
+      signIn: () => new Promise(() => undefined),
+      cancelSignIn: ok,
     },
     // More hosts (ADR-101): Gemini set up and hosting in `hosts-in-use`; nothing set up otherwise.
     hosts: (() => {
@@ -3646,6 +3652,22 @@ const STEPS: Step[] = [
     expect: { '1180': '.cal-group .cal-group-list' },
   },
   { name: 'account-no-claude', scenario: 'no-claude' },
+  // B35: the app installs Claude Code and runs its browser sign-in itself.
+  {
+    name: 'account-installing',
+    scenario: 'no-claude',
+    go: ['button:has-text("Install Claude Code")'],
+  },
+  {
+    name: 'account-sign-in',
+    scenario: 'claude-signed-out',
+    go: [SETTINGS, '[data-pane="account"]'],
+  },
+  {
+    name: 'account-signing-in',
+    scenario: 'claude-signed-out',
+    go: [SETTINGS, '[data-pane="account"]', 'text=Sign in with Claude'],
+  },
   ...START_STEPS,
   { name: 'home-live', scenario: 'home-live' },
   { name: 'home-soon', scenario: 'home-soon' },

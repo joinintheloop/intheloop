@@ -950,6 +950,15 @@ export interface AccountApi {
   chooseLogin(): Promise<AccountStatus>;
   forgetKey(): Promise<AccountStatus>;
   openKeyPage(): Promise<void>;
+  /** Runs Anthropic's installer for Claude Code (B35). Rejects with a line to show. */
+  installClaudeCode?(): Promise<AccountStatus>;
+  /**
+   * Claude Code's own browser sign-in (B35): resolves once it's signed in, with the login chosen.
+   * Waits on the person in the browser for up to ten minutes; rejects with a line to show.
+   */
+  signIn?(): Promise<AccountStatus>;
+  /** Stops a sign-in still waiting on the browser. */
+  cancelSignIn?(): Promise<void>;
 }
 
 export interface VoiceList {

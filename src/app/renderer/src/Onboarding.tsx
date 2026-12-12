@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BILLING_URL, NO_CREDIT_KEY_LINE } from '../../shared/errors';
 import {
   type AccountStatus,
@@ -371,6 +371,14 @@ export function AccountPanel({
   // The key just saved works, but its account has no credit (B3). Kept over the focus re-check,
   // which can't tell; cleared when the key is replaced or removed.
   const [noCredit, setNoCredit] = useState(false);
+  // B35: the app installs Claude Code and runs its browser sign-in itself, so Terminal is only
+  // the fallback (and the only route on a shell without these calls).
+  const [installing, setInstalling] = useState(false);
+  const [installError, setInstallError] = useState('');
+  const [showTerminal, setShowTerminal] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState('');
+  const signInAttempt = useRef(0);
   const check = () => {
     setStatusError('');
     if (!account) return;
@@ -421,8 +429,62 @@ export function AccountPanel({
       setBusy(false);
     }
   };
+  const install = async () => {
+    if (installing || !acct.installClaudeCode) return;
+    setInstalling(true);
+    setInstallError('');
+    try {
+      setStatus(await acct.installClaudeCode());
+    } catch (e) {
+      setInstallError(messageOf(e));
+      setShowTerminal(true);
+    } finally {
+      setInstalling(false);
+    }
+  };
+  const signIn = async () => {
+    if (!acct.signIn) return;
+    const attempt = ++signInAttempt.current;
+    setSigningIn(true);
+    setSignInError('');
+    try {
+      const s = await acct.signIn();
+      if (attempt === signInAttempt.current) setStatus(s);
+    } catch (e) {
+      // A cancelled sign-in ends its process too; that isn't an error to show.
+      if (attempt === signInAttempt.current) setSignInError(messageOf(e));
+    } finally {
+      if (attempt === signInAttempt.current) setSigningIn(false);
+    }
+  };
+  const cancelSignIn = () => {
+    signInAttempt.current++;
+    setSigningIn(false);
+    setSignInError('');
+    void acct.cancelSignIn?.();
+  };
   const block = status ? claudeBlock(status) : null;
   const ready = Boolean(status && !block);
+  // Sign in with Claude: the browser opens on claude.ai, and Claude Code keeps the login.
+  const signInButton = acct.signIn && (
+    <div className="ob-signin">
+      {signingIn ? (
+        <>
+          <p className="ob-found" role="status">
+            Finish signing in in your browser, then come back here.
+          </p>
+          <button type="button" className="link" onClick={cancelSignIn}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <button type="button" className="primary" onClick={() => void signIn()}>
+          Sign in with Claude
+        </button>
+      )}
+      <ErrorNote error={signInError} fallback="Claude Code didn't finish signing in. Try again." />
+    </div>
+  );
   const removeKey = status?.mode === 'api-key' && (
     <button
       type="button"
@@ -451,24 +513,68 @@ export function AccountPanel({
       {status && !status.claudeCode && (
         <div className="ob-guide" role="status">
           <p className="ob-guide-title">First, install Claude Code</p>
+          {acct.installClaudeCode && (
+            <>
+              <p className="ob-guide-copy">
+                It's Anthropic's own app for doing the work, and In the Loop runs on it. In the Loop
+                installs it for you from claude.ai, in about a minute.
+              </p>
+              <div className="ob-command-actions">
+                <button
+                  type="button"
+                  className="primary"
+                  aria-busy={installing || undefined}
+                  disabled={installing}
+                  onClick={() => void install()}
+                >
+                  {installing ? 'Installing Claude Code…' : 'Install Claude Code'}
+                </button>
+              </div>
+              <ErrorNote
+                error={installError}
+                fallback="Claude Code didn't install. Try again, or install it from Terminal."
+              />
+              <button
+                type="button"
+                className="link"
+                aria-expanded={showTerminal}
+                onClick={() => setShowTerminal((v) => !v)}
+              >
+                Or install it from Terminal
+              </button>
+            </>
+          )}
+          {(showTerminal || !acct.installClaudeCode) && (
+            <>
+              <p className="ob-guide-copy">
+                Copy this line, paste it into Terminal and press Return, then come back:
+              </p>
+              <code className="ob-command">{CLAUDE_CODE_INSTALL}</code>
+              <div className="ob-command-actions">
+                <CopyLine text={CLAUDE_CODE_INSTALL} />
+                {api.app?.openTerminal && <OpenTerminal open={api.app.openTerminal} />}
+              </div>
+              <p className="ob-guide-copy">
+                Terminal is an app on every Mac: press ⌘ Space, type Terminal, and press Return.
+              </p>
+              <p className="ob-guide-copy ob-trust">
+                Only run commands you trust. This one is from claude.ai; check it there first.
+              </p>
+              <button type="button" className="quiet small" onClick={check}>
+                Check again
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {status?.claudeCode && block === 'sign-in' && signInButton && (
+        <div className="ob-guide" role="status">
+          <p className="ob-guide-title">Sign in to Claude Code</p>
           <p className="ob-guide-copy">
-            It's Anthropic's own app for doing the work, and In the Loop runs on it. Copy this line,
-            paste it into Terminal and press Return, then come back:
+            You chose your own Claude login. Sign in once in your browser and Claude Code keeps it
+            on this Mac.
           </p>
-          <code className="ob-command">{CLAUDE_CODE_INSTALL}</code>
-          <div className="ob-command-actions">
-            <CopyLine text={CLAUDE_CODE_INSTALL} />
-            {api.app?.openTerminal && <OpenTerminal open={api.app.openTerminal} />}
-          </div>
-          <p className="ob-guide-copy">
-            Terminal is an app on every Mac: press ⌘ Space, type Terminal, and press Return.
-          </p>
-          <p className="ob-guide-copy ob-trust">
-            Only run commands you trust. This one is from claude.ai; check it there first.
-          </p>
-          <button type="button" className="quiet small" onClick={check}>
-            Check again
-          </button>
+          {signInButton}
         </div>
       )}
       {status?.mode === 'api-key' && (
@@ -548,13 +654,17 @@ export function AccountPanel({
               API key is the supported route.
               {status && !status.loginLikely && ' Claude Code doesn’t seem to be set up here yet.'}
             </p>
-            <button
-              type="button"
-              className="quiet small"
-              onClick={() => void acct.chooseLogin().then(setStatus)}
-            >
-              Use my Claude Code login
-            </button>
+            {status?.claudeCode && !status.loginLikely && signInButton ? (
+              block !== 'sign-in' && signInButton
+            ) : (
+              <button
+                type="button"
+                className="quiet small"
+                onClick={() => void acct.chooseLogin().then(setStatus)}
+              >
+                Use my Claude Code login
+              </button>
+            )}
           </div>
         )}
       </div>
