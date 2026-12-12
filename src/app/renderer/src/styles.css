@@ -3233,6 +3233,22 @@ button.leave svg {
 .after-card .join {
   min-width: 200px;
 }
+/* The way out, with the recap picture beside it (B31): secondary on the left, as on the Mac. */
+.after-leave {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.after-share-note {
+  order: 3;
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+  color: var(--call-ink-2);
+  overflow-wrap: anywhere;
+}
 @media (max-width: 1180px) {
   .room.call {
     --panel-open: 300px;

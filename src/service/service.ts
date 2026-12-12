@@ -65,6 +65,7 @@ import {
 import { JobBook, WORKING } from '../core/meeting/jobs.js';
 import { kickoffLines, loadPrepared, prepareMeeting } from '../core/meeting/prepare.js';
 import { writeMeetingPlan } from '../core/meeting/presenter.js';
+import { makeRecap } from '../core/meeting/recap.js';
 import { repairInterrupted } from '../core/meeting/repair.js';
 import { ScreenAssembler, saveScreen, screenPath } from '../core/meeting/screens.js';
 import { runMeeting } from '../core/meeting/session.js';
@@ -1301,6 +1302,9 @@ export class InLoopService {
       }
       case 'calendar:target':
         return this.calendarTarget(a, b, c);
+      case 'recap:make':
+        // The end screen's recap picture (B31): the shell asks where to save a copy.
+        return makeRecap(openProject(str(a, 63) ?? ''));
       case 'notices:plan':
         // The reminders the shell should have pending; it replaces whatever else it has.
         return { reminders: reminderPlan(await this.listProjects(), new Date()) };

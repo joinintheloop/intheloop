@@ -1290,6 +1290,11 @@ export interface InLoopApi {
   stopSpeaking(): Promise<void>;
   /** Starts a project's build again after it stopped (the end screen's Try again). */
   retryBuild?(project: string): Promise<{ building: boolean }>;
+  /**
+   * The end screen's recap picture (B31): makes the card for the meeting that just ended, then the
+   * shell asks where to save it. `empty`: the meeting left nothing to show.
+   */
+  saveRecap?(project: string): Promise<RecapSaved>;
   /** Next, back, a jump from the agenda, or a slide move: stops Claude and moves the stage. */
   go(req: GoRequest): Promise<void>;
   /**
@@ -1401,3 +1406,6 @@ export interface InLoopApi {
    */
   takeover?(talk?: boolean): Promise<TakeoverResult>;
 }
+
+/** What saving a recap picture came to: where it went, the save sheet cancelled, or nothing to show. */
+export type RecapSaved = { saved: string } | { cancelled: true } | { empty: true };

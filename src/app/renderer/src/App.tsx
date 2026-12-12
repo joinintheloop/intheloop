@@ -3471,13 +3471,52 @@ function AfterView({
           </ul>
         )}
       </section>
-      <button type="button" className="join" data-tip-anchor="after-home" onClick={onDone}>
-        Back to home
-      </button>
+      <div className="after-leave">
+        {api.saveRecap && <RecapButton project={project.name} />}
+        <button type="button" className="join" data-tip-anchor="after-home" onClick={onDone}>
+          Back to home
+        </button>
+      </div>
       {tip && (
         <ClaudeTip tip={tip} prefer={['below', 'right']} onShowMe={() => showPhoneTip(tip)} />
       )}
     </main>
+  );
+}
+
+/**
+ * Something to share after a meeting (B31): the recap card (what changed, before and after, what
+ * was decided, with the mark) saved as a picture where the person chooses. The service makes it
+ * from what the project recorded; the shell's save sheet says where it goes.
+ */
+function RecapButton({ project }: { project: string }) {
+  const [making, setMaking] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const save = () => {
+    if (making || !api.saveRecap) return;
+    setMaking(true);
+    setNote(null);
+    api
+      .saveRecap(project)
+      .then((r) => {
+        if ('saved' in r) setNote(`Saved as “${r.saved.split('/').pop()}”.`);
+        else if ('empty' in r)
+          setNote('Nothing to put on a picture yet: no changes or decisions this time.');
+      })
+      .catch((e) => setNote(errorLine(messageOf(e))))
+      .finally(() => setMaking(false));
+  };
+  return (
+    <>
+      <button type="button" className="quiet" disabled={making} onClick={save}>
+        {making ? 'Making the picture…' : 'Save a recap picture'}
+      </button>
+      {note && (
+        <p className="after-share-note" role="status">
+          {note}
+        </p>
+      )}
+    </>
   );
 }
 

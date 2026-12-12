@@ -2947,6 +2947,7 @@ function mockBridge(args: {
       emit({ type: 'you', text: text.trim(), ...(id && { id }) });
     },
     retryBuild: async () => ({ building: true }),
+    saveRecap: async () => ({ saved: '/Users/you/Desktop/Crumb recap 11 November 2026.png' }),
     setSpeaking: async (on: boolean) => emit({ type: 'speaking', on }),
     playLine: ok,
     audio: async () => '',

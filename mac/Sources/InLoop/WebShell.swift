@@ -157,6 +157,7 @@ let bridgeScript = """
     stopSpeaking: () => call('tts:stop'),
     go: (req) => call('meeting:go', req),
     retryBuild: (p) => call('build:retry', p),
+    saveRecap: (p) => call('recap:save', p),
     showingPage: (page) => call('meeting:page', page),
     putBack: (change) => call('meeting:put-back', change),
     jobAction: (id, action) => call('meeting:job', { id, action }),

@@ -1,6 +1,7 @@
 import AVFoundation
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import UserNotifications
 import WebKit
 
@@ -1062,6 +1063,59 @@ final class AppModel: ObservableObject {
         panel.beginSheetModal(for: window, completionHandler: done)
       } else {
         panel.begin(completionHandler: done)
+      }
+    case "recap:save":
+      // The recap picture (B31): the service makes it, then a save sheet asks where a copy goes.
+      // Saving where the person chose needs no permission prompt (Desktop, Downloads included).
+      service.call("recap:make", params) { r in
+        guard case .success(let made as [String: Any]) = r, let path = made["path"] as? String,
+          let name = made["name"] as? String
+        else {
+          reply(r)
+          return
+        }
+        let save: (URL) -> Void = { url in
+          // Copied beside the target first, then swapped in: a failed copy never costs the
+          // picture already there.
+          let fm = FileManager.default
+          let staged = url.deletingLastPathComponent()
+            .appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+          do {
+            try fm.copyItem(at: URL(fileURLWithPath: path), to: staged)
+            if fm.fileExists(atPath: url.path) {
+              _ = try fm.replaceItemAt(url, withItemAt: staged)
+            } else {
+              try fm.moveItem(at: staged, to: url)
+            }
+            reply(.success(["saved": url.path]))
+          } catch {
+            try? fm.removeItem(at: staged)
+            reply(.failure(error))
+          }
+        }
+        // Automated runs name the folder instead of clicking through the sheet.
+        if let dir = ProcessInfo.processInfo.environment["INLOOP_SAVE_TO"] {
+          save(URL(fileURLWithPath: dir).appendingPathComponent(name))
+          return
+        }
+        let panel = NSSavePanel()
+        panel.title = "Save the recap picture"
+        panel.nameFieldStringValue = name
+        panel.allowedContentTypes = [.png]
+        panel.canCreateDirectories = true
+        panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        let done: (NSApplication.ModalResponse) -> Void = { response in
+          guard response == .OK, let url = panel.url else {
+            reply(.success(["cancelled": true]))
+            return
+          }
+          save(url)
+        }
+        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+          panel.beginSheetModal(for: window, completionHandler: done)
+        } else {
+          panel.begin(completionHandler: done)
+        }
       }
     case "calendar:add":
       // The service says what to open; opening it is the shell's job.

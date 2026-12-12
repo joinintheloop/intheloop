@@ -604,7 +604,7 @@ const FONT_DIR = join(PACKAGE_ROOT, 'templates', 'work', 'fonts');
 const fontCache = new Map<string, string>();
 
 /** The bundled fonts as data URLs: no network at render time, and nothing for the site to serve. */
-function fontFace(name: 'Fraunces' | 'Figtree'): string {
+export function fontFace(name: 'Fraunces' | 'Figtree'): string {
   const hit = fontCache.get(name);
   if (hit !== undefined) return hit;
   const css = FONT_FILES[name]

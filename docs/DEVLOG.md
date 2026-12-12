@@ -1151,3 +1151,13 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** the smoke test passed all 31 checks in the store mode; the clip is 30.0 s and 0.7 MB.
 
 **Next:** the owner uploads the pictures and the tile with the store listing, and uses the clip in the Show HN.
+
+## 2026-12-11: Something to share after a meeting
+
+**Built:**
+- The end of a meeting now has **Save a recap picture** beside Back to home. It makes one card: the project's name, the page before this round and after it, what changed, what was decided and what's next, with the In the Loop mark, and the Mac asks where to save it (ADR-138).
+- Everything on the card comes from what the project recorded (the builder's commits, the decisions and notes from that meeting), not from anything Claude says, so it can't claim more than happened.
+
+**Numbers:** checked on copies of two real loops; the card is 1280 px wide and about 400 KB. Made in the built Mac app through its own WebKit and saved with no prompt.
+
+**Next:** the phone's end screen could offer the same card.

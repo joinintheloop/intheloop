@@ -1,9 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, renameSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   app,
   BrowserWindow,
+  dialog,
   type IpcMainInvokeEvent,
   ipcMain,
   session,
@@ -12,7 +14,7 @@ import {
 } from 'electron';
 import { type InLoopLink, linkFromArgv, parseLink, SCHEME } from '../../core/links.js';
 import { type CalendarTarget, InLoopService } from '../../service/service.js';
-import type { UiEvent } from '../shared/ipc.js';
+import type { RecapSaved, UiEvent } from '../shared/ipc.js';
 
 /**
  * The Electron shell: the window, permissions, links and OS hand-offs. Everything the app
@@ -161,6 +163,27 @@ function registerIpc(): void {
     if (t.kind === 'url') return shell.openExternal(t.value);
     const err = await shell.openPath(t.value);
     if (err) throw new Error(err);
+  });
+  // The recap picture (B31): the service makes it, the shell asks where to save a copy.
+  handle('recap:save', async (project): Promise<RecapSaved> => {
+    const made = (await service!.call('recap:make', [project])) as
+      | { path: string; name: string }
+      | { empty: true };
+    if ('empty' in made) return made;
+    const to = process.env.INLOOP_SAVE_TO
+      ? join(process.env.INLOOP_SAVE_TO, made.name)
+      : (
+          await dialog.showSaveDialog(win!, {
+            defaultPath: join(homedir(), 'Desktop', made.name),
+            filters: [{ name: 'PNG picture', extensions: ['png'] }],
+          })
+        ).filePath;
+    if (!to) return { cancelled: true };
+    // Copied beside the target, then renamed over it: a failed copy leaves any old file whole.
+    const staged = `${to}.${process.pid}.tmp`;
+    copyFileSync(made.path, staged);
+    renameSync(staged, to);
+    return { saved: to };
   });
   handle('link:pending', async () => {
     const link = pendingLink;

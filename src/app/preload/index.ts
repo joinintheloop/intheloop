@@ -99,6 +99,7 @@ const api: InLoopApi = {
   stopSpeaking: () => ipcRenderer.invoke('tts:stop'),
   go: (req) => ipcRenderer.invoke('meeting:go', req),
   retryBuild: (project) => ipcRenderer.invoke('build:retry', project),
+  saveRecap: (project) => ipcRenderer.invoke('recap:save', project),
   showingPage: (page) => ipcRenderer.invoke('meeting:page', page),
   putBack: (change) => ipcRenderer.invoke('meeting:put-back', change),
   jobAction: (id, action) => ipcRenderer.invoke('meeting:job', { id, action }),
