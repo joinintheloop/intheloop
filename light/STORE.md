@@ -69,9 +69,11 @@ seeing the work and reacting to it.
 
 ## Pictures
 
-1280×800, the page beside the panel as Chrome shows them. `npx tsx scripts/light-smoke.ts`, then
-`npx tsx scripts/light-store-shots.ts` in the monorepo, on the demo page; they are in
-`docs/design/chrome-store/`. Make them again after any change to the panel.
+1280×800, the page beside the panel in a 1280×800 window as Chrome shows them (the page 889 wide,
+the panel 390), on the demo page. In the monorepo, `npx tsx scripts/light-smoke.ts --store`, then
+`npx tsx scripts/light-store-shots.ts`; they are in `docs/design/chrome-store/`, each at 1280×800
+for the store and at 2x (`@2x`, 2560×1600) for the README, the site and posts, with the tile.
+Make them again after any change to the panel.
 
 1. One element pointed at on the page and the note being typed.
 2. Two pins numbered on the page, listed in the panel.
@@ -79,7 +81,12 @@ seeing the work and reacting to it.
 4. A permission prompt in the panel with Allow and Not now.
 5. The empty panel: "Point at it. Say it." and the three steps.
 
-Small promo tile 440×280: the Open O on the deep green, "Point at it. Say it."
+Small promo tile 440×280 (`tile-440x280.png`): the Open O on the deep green, "Point at it. Say
+it."
+
+The 30-second clip of point, say, change (`media/point-say-change.mp4`, 1280×800, for the README,
+the site's hero and posts): `npx tsx scripts/light-smoke.ts --clip`, then
+`npx tsx scripts/light-store-shots.ts --clip` (needs ffmpeg).
 
 ## Review notes
 

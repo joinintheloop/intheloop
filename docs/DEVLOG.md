@@ -1141,3 +1141,13 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** the new case passed its ask-once check 3 of 3 times with the change and 3 of 3 without it, so the scripted person doesn't reproduce the real meeting (it can't talk over the host). The test that replays the Nov 10 turns through the meeting fails without the change.
 
 **Next:** a real spoken kickoff to hear it, which only the owner can run.
+
+## 2026-12-11: In the Loop for Chrome, the store's pictures and a 30-second clip
+
+**Built:**
+- The store pictures are now shot as Chrome shows them: `light-smoke.ts --store` runs the whole test with the page 889 wide and the panel 390 beside it in a 1280×800 window, at 2x. Before, the page was shot 1280 wide and shrunk to fit, so its text was soft. `light-store-shots.ts` makes the five pictures at 1280×800 for the store and at 2560×1600 for the README, the site and posts, plus the 440×280 tile.
+- A 30-second clip of point, say, change: `light-smoke.ts --clip` plays the first half of the test at a person's pace with a visible pointer and records it, and `light-store-shots.ts --clip` joins the page and the panel into one video. It sits at the top of the extension's README and is the hero of the site's Chrome page, in place of the drawn window.
+
+**Numbers:** the smoke test passed all 31 checks in the store mode; the clip is 30.0 s and 0.7 MB.
+
+**Next:** the owner uploads the pictures and the tile with the store listing, and uses the clip in the Show HN.

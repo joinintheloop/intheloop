@@ -4,6 +4,8 @@ Point at anything on your site and tell Claude Code what should change. In the L
 is a side panel that sends what you point at to the Claude Code session doing the work. The work
 stays in your terminal; you stay on the page.
 
+[![Thirty seconds of In the Loop for Chrome: point at a button and a headline, say what should change, allow the edit, and the page reloads changed. Click to play.](media/point-say-change.jpg)](media/point-say-change.mp4)
+
 It is the smallest piece of [In the Loop](https://github.com/joinintheloop): see the work, react
 to it. If you like working this way, the Mac app does the same thing as a short voice meeting.
 

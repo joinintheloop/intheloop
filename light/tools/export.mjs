@@ -18,7 +18,16 @@ if (existsSync(target) && readdirSync(target).some((name) => name !== '.git')) {
 }
 mkdirSync(target, { recursive: true });
 
-for (const name of ['bin', 'server', 'extension', 'demo', 'README.md', 'LICENSE', 'STORE.md']) {
+for (const name of [
+  'bin',
+  'server',
+  'extension',
+  'demo',
+  'media',
+  'README.md',
+  'LICENSE',
+  'STORE.md',
+]) {
   cpSync(join(root, name), join(target, name), { recursive: true });
 }
 // Of the tools, only the store zip stands alone (the icons need the monorepo's Playwright).

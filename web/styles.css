@@ -1811,86 +1811,19 @@ blockquote {
   color: var(--ink-3);
   font-size: 13px;
 }
-.cx-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
-  align-items: stretch;
+/* The hero is the copy, then the clip across the full width, so the panel's words stay legible. */
+.cx-hero {
+  grid-template-columns: minmax(0, 1fr);
 }
-.cx-page {
-  padding: clamp(18px, 2.6vw, 34px);
-  background: #fbf6ee;
-  color: #2a211a;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.cx-hero .hero-copy {
+  max-width: 46em;
 }
-.cx-shop {
-  font-family: var(--serif);
-  font-size: 18px;
-  font-weight: 600;
-}
-.cx-headline {
-  position: relative;
-  margin-top: 8px;
-  font-family: var(--serif);
-  font-size: clamp(20px, 2.3vw, 30px);
-  font-weight: 600;
-  line-height: 1.12;
-  outline: 2px solid var(--amber);
-  outline-offset: 6px;
-  border-radius: 4px;
-}
-.cx-sub {
-  font-size: 14px;
-  color: #6b5d50;
-}
-.cx-button {
-  position: relative;
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: #d9d3ca;
-  color: #554a3f;
-  font-size: 13px;
-  font-weight: 600;
-  outline: 2px solid var(--amber);
-  outline-offset: 5px;
-}
-.cx-pin {
-  position: absolute;
-  top: -18px;
-  left: -16px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--amber);
-  color: var(--ink);
-  font: 700 13px/24px var(--sans);
-  text-align: center;
-  box-shadow: 0 2px 6px rgba(20, 27, 25, 0.25);
-}
-.cx-loaves {
-  margin-top: auto;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.cx-loaves span {
-  aspect-ratio: 4 / 3;
-  border-radius: 10px;
-  background: linear-gradient(150deg, #e7c99a, #c98f4f);
-}
-.cx-loaves span:nth-child(2) {
-  background: linear-gradient(150deg, #dcb07a, #a86a34);
-}
-.cx-loaves span:nth-child(3) {
-  background: linear-gradient(150deg, #efd9b3, #d3a566);
-}
-.cx-panel {
+.cx-clip video {
+  display: block;
   width: 100%;
   height: auto;
-  border-left: 1px solid var(--hair);
+  aspect-ratio: 1280 / 800;
+  background: #fbf6ee;
 }
 .cx-how {
   display: grid;
@@ -2039,15 +1972,6 @@ blockquote {
   }
 }
 @media (max-width: 760px) {
-  .cx-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cx-panel {
-    display: none;
-  }
-  .cx-page {
-    padding: 28px 26px 22px;
-  }
   .also-chrome i {
     margin-left: 0;
   }

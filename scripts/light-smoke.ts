@@ -5,7 +5,13 @@
 //   → a permission request → Allow in the panel.
 // Free (no model). Screenshots go to scratch/lightshots/.
 //
-//   npx tsx scripts/light-smoke.ts
+//   npx tsx scripts/light-smoke.ts           the test, page at 1280×800, panel at 390×760
+//   npx tsx scripts/light-smoke.ts --store   the same, shot as Chrome shows it in a 1280×800
+//                                            window (page 889 wide, panel 390) at 2x, into
+//                                            scratch/lightshots-store/ for light-store-shots.ts
+//   npx tsx scripts/light-smoke.ts --clip    the first half (point, say, change) at a person's
+//                                            pace with a visible pointer, recorded into
+//                                            scratch/lightclip/ for light-store-shots.ts --clip
 
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import {
@@ -29,11 +35,29 @@ import { chromium } from 'playwright';
 
 const root = resolve(import.meta.dirname, '..');
 const extension = join(root, 'light/extension');
-const shots = join(root, 'scratch/lightshots');
+const mode = process.argv.includes('--clip')
+  ? 'clip'
+  : process.argv.includes('--store')
+    ? 'store'
+    : 'test';
+const clip = mode === 'clip';
+const shots = join(
+  root,
+  { test: 'scratch/lightshots', store: 'scratch/lightshots-store', clip: 'scratch/lightclip' }[
+    mode
+  ],
+);
+// In the store and clip modes the page and the panel share a 1280×800 window, as in Chrome.
+const pageSize = mode === 'test' ? { width: 1280, height: 800 } : { width: 889, height: 800 };
+const panelSize = mode === 'test' ? { width: 390, height: 760 } : { width: 390, height: 800 };
+// The clip stops after the change lands; this is how the run says it got there.
+class ClipDone extends Error {}
 // The real path: on macOS the temp folder is a symlink, and a source map written across it climbs
 // out of the site's root.
 const work = realpathSync(mkdtempSync(join(tmpdir(), 'inloop-light-smoke-')));
 mkdirSync(shots, { recursive: true });
+// The clip's recordings from an earlier run would only pile up.
+if (clip) for (const f of readdirSync(shots)) if (f.endsWith('.webm')) rmSync(join(shots, f));
 
 type Message = { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown };
 const received: Message[] = [];
@@ -47,6 +71,10 @@ declare const chrome: {
   tabs: { query(q: { url: string }): Promise<{ id: number }[]> };
   windows: { create(o: Record<string, unknown>): Promise<unknown> };
 };
+
+// In the clip, time for a viewer to see each step; elsewhere nothing.
+const beat = (ms: number) => (clip ? new Promise((r) => setTimeout(r, ms)) : undefined);
+const typing = { delay: clip ? 45 : 0 };
 
 const until = async <T>(
   what: string,
@@ -171,7 +199,9 @@ const context = await chromium
       ? { executablePath: process.env.LOOP_CHROMIUM }
       : { channel: 'chromium' }),
     headless: true,
-    viewport: { width: 1280, height: 800 },
+    viewport: pageSize,
+    deviceScaleFactor: mode === 'store' ? 2 : 1,
+    ...(clip ? { recordVideo: { dir: shots, size: pageSize } } : {}),
     args: [
       ...(process.env.LOOP_CHROMIUM ? ['--headless=new'] : []),
       `--disable-extensions-except=${extension}`,
@@ -194,8 +224,41 @@ try {
     `the extension's ID is the one the server trusts (${extensionId})`,
   );
 
+  if (clip) {
+    // Headless Chromium draws no pointer, so the clip gets one: an arrow that follows the mouse.
+    await context.addInitScript(() => {
+      addEventListener('mousemove', (event) => {
+        let arrow = document.getElementById('clip-pointer');
+        if (!arrow) {
+          arrow = document.createElement('div');
+          arrow.id = 'clip-pointer';
+          arrow.innerHTML =
+            '<svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2l14 9-6 1.4L8 19z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+          arrow.style.cssText =
+            'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;width:22px;height:22px';
+          document.documentElement.append(arrow);
+        }
+        arrow.style.transform = `translate(${event.clientX - 3}px, ${event.clientY - 2}px)`;
+      });
+    });
+  }
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(siteUrl);
+  // The mouse glides to what it clicks in the clip, so a viewer can follow it.
+  const glide = async (on: typeof page, selector: string) => {
+    if (!clip) return;
+    // One pointer on screen: the one in the window it's moving in.
+    for (const other of context.pages()) {
+      if (other !== on) {
+        await other
+          .evaluate(() => document.getElementById('clip-pointer')?.remove())
+          .catch(() => {});
+      }
+    }
+    const box = await on.locator(selector).first().boundingBox();
+    if (box) await on.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 18 });
+    await beat(250);
+  };
   const tabId = await worker.evaluate(async (url) => {
     const [tab] = await chrome.tabs.query({ url: `${url}*` });
     return tab?.id;
@@ -206,21 +269,23 @@ try {
   const [panel] = await Promise.all([
     context.waitForEvent('page'),
     worker.evaluate(
-      (id) =>
+      ({ id, width, height }) =>
         chrome.windows.create({
           url: `panel.html?tab=${id}&port=47900`,
           type: 'popup',
-          width: 390,
-          height: 760,
+          width,
+          height,
         }),
-      tabId,
+      // The recording sees the window less its title bar (32 px headless), so the clip's is taller.
+      { id: tabId, width: panelSize.width, height: panelSize.height + (clip ? 32 : 0) },
     ),
   ]);
-  await panel.setViewportSize({ width: 390, height: 760 });
+  await panel.setViewportSize(panelSize);
   await panel.waitForSelector('#empty:not([hidden])');
   await panel.screenshot({ path: join(shots, '1-no-session.png') });
   await page.screenshot({ path: join(shots, '1-no-session-page.png') });
   check(true, 'with no session, the panel says how to start one');
+  await beat(1500);
 
   channel = spawn(process.execPath, [join(root, 'light/server/channel.mjs')], {
     env: {
@@ -239,8 +304,10 @@ try {
 
   await panel.waitForSelector('#session:not([hidden])', { timeout: 12_000 });
   check((await panel.textContent('#session-name')) === 'crumb', 'the panel finds the session');
+  await beat(1500);
 
   // Point at the button and say what's wrong with it.
+  await glide(panel, '#point');
   await panel.click('#point');
   await page.bringToFront();
   // Something the page logs once In the Loop is watching: an error and a failed request (#198).
@@ -249,14 +316,22 @@ try {
     console.error('smoke: the menu failed to load');
     await fetch('/api/broken').catch(() => {});
   });
+  if (clip) {
+    // Over the headline on the way, so the outline shows it follows the pointer.
+    await glide(page, 'h1');
+    await beat(500);
+  }
+  await glide(page, '.cta');
   await page.hover('.cta');
   await page.waitForTimeout(150);
   await page.screenshot({ path: join(shots, '2-pointing.png') });
+  await beat(500);
   await page.click('.cta');
   await page.waitForTimeout(150);
-  await page.keyboard.type('Too small and grey. Make it bigger, and green.');
+  await page.keyboard.type('Too small and grey. Make it bigger, and green.', typing);
   await page.screenshot({ path: join(shots, '3-note.png') });
   await panel.screenshot({ path: join(shots, '3-note-panel.png') });
+  await beat(600);
   await page.keyboard.press('Enter');
   await panel.waitForSelector('#pins li');
   check(true, 'a click and a note become pin 1 in the panel');
@@ -265,16 +340,25 @@ try {
   const pinCount = () => panel.locator('#pins li').count();
   for (let attempt = 0; attempt < 6 && (await pinCount()) < 2; attempt++) {
     await page.waitForTimeout(700);
+    await glide(page, 'h1');
     await page.click('h1');
     await page.waitForTimeout(150);
-    await page.keyboard.type('Shorter headline');
+    await page.keyboard.type('Shorter headline', typing);
+    await beat(400);
     await page.keyboard.press('Enter');
     for (let i = 0; i < 10 && (await pinCount()) < 2; i++) await page.waitForTimeout(150);
   }
   await until('two pins', async () => (await pinCount()) === 2);
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, '4-pinned.png') });
-  await panel.fill('#note', 'Keep the warm colours.');
+  await beat(800);
+  if (clip) {
+    await glide(panel, '#note');
+    await panel.click('#note');
+    await panel.keyboard.type('Keep the warm colours.', typing);
+  } else {
+    await panel.fill('#note', 'Keep the warm colours.');
+  }
   check(
     /1 console error, 1 failed request and a phone-width picture/.test(
       (await panel.textContent('#extras')) ?? '',
@@ -282,6 +366,8 @@ try {
     'the panel says the error, the failed request and the phone picture go with the pins',
   );
   await panel.screenshot({ path: join(shots, '5-ready-to-send.png') });
+  await beat(600);
+  await glide(panel, '#send');
   await panel.click('#send');
 
   const event = await until('the channel event', () =>
@@ -330,6 +416,8 @@ try {
   await panel.waitForTimeout(600);
   await panel.screenshot({ path: join(shots, '7-permission.png') });
   await page.screenshot({ path: join(shots, '7-permission-page.png') });
+  await beat(900);
+  await glide(panel, '.ask .allow');
   await panel.click('.ask .allow');
   const verdict = await until('the verdict', () =>
     received.find((m) => m.method === 'notifications/claude/channel/permission'),
@@ -349,6 +437,7 @@ try {
       '.cta { padding: 12px 22px; border: 0; border-radius: 999px; background: #2f6f62; color: #fff; font-size: 17px; font-weight: 600; }',
     )
     .replace('Fresh bread, on your step by seven.', 'Fresh bread by seven.');
+  await beat(1500);
   writeFileSync(join(project, 'index.html'), changed);
   say({
     id: 2,
@@ -380,6 +469,18 @@ try {
   await panel.waitForTimeout(400);
   await panel.screenshot({ path: join(shots, '8-reply.png') });
   await page.screenshot({ path: join(shots, '8-reply-page.png') });
+  if (clip) {
+    // Rest the pointer on the new button, and hold on the result.
+    await glide(page, '.cta');
+    await beat(3500);
+    // Which recording is which, for light-store-shots.ts --clip to join them side by side. Both
+    // end when the browser closes, so the difference in length is when the panel's started.
+    writeFileSync(
+      join(shots, 'videos.json'),
+      JSON.stringify({ page: await page.video()?.path(), panel: await panel.video()?.path() }),
+    );
+    throw new ClipDone();
+  }
 
   // The thread must sit still between scans: the same nodes, not rebuilt copies.
   await panel.evaluate(() => {
@@ -587,8 +688,10 @@ try {
   await new Promise((r) => setTimeout(r, 300));
   check(blocked && feedbacks().length === 3, "a web page's own request to the session is refused");
 } catch (error) {
-  failed = true;
-  console.error(error);
+  if (!(error instanceof ClipDone)) {
+    failed = true;
+    console.error(error);
+  }
 } finally {
   await context.close();
   channel?.kill();

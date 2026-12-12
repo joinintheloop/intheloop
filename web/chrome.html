@@ -43,19 +43,19 @@
         <p class="fine"><span class="chrome-soon">Coming soon. Free, and open source when it’s out. </span><span class="chrome-out">Free and open source. </span>No account, no analytics, no server of ours.</p>
       </div>
 
-      <figure class="cx-window" aria-label="A bakery’s site in Chrome with two things pointed at, and the In the Loop side panel holding a note for each.">
+      <figure class="cx-window cx-clip">
         <div class="cx-bar"><i></i><i></i><i></i><span>localhost:5173</span></div>
-        <div class="cx-body">
-          <div class="cx-page">
-            <p class="cx-shop">Crumb</p>
-            <p class="cx-headline"><b class="cx-pin">2</b>Fresh bread, on your step by seven.</p>
-            <p class="cx-sub">Baked overnight, a few streets from you.</p>
-            <p class="cx-button"><b class="cx-pin">1</b>Start free trial</p>
-            <div class="cx-loaves"><span></span><span></span><span></span></div>
-          </div>
-          <img class="cx-panel" src="/assets/chrome/panel-send.png" alt="" width="380" height="760">
-        </div>
+        <video src="/assets/chrome/point-say-change.mp4" poster="/assets/chrome/point-say-change.jpg" width="1280" height="800" autoplay muted loop playsinline preload="none" aria-label="Thirty seconds of In the Loop for Chrome: the panel finds the Claude Code session, the pointer clicks a small grey button and a headline on a bakery’s site with a note for each, Claude asks to edit a file and is allowed, and the page reloads with a bigger green button and a shorter headline."></video>
       </figure>
+      <script>
+        // Someone who asked for less motion gets the clip paused, with controls to play it.
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const clip = document.querySelector('.cx-clip video');
+          clip.removeAttribute('autoplay');
+          clip.pause();
+          clip.controls = true;
+        }
+      </script>
     </section>
 
     <section class="what">
