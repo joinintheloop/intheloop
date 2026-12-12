@@ -15,6 +15,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { type MessagePort, Worker } from 'node:worker_threads';
 import { type Accent, cmuLexicon, G2P, Lexicon, type LexiconData, SAID_RIGHT } from './g2p.js';
+import { NamesIpa, namesTable } from './names-ipa.js';
 import type { SpeakOptions, TextToSpeech } from './providers.js';
 
 /**
@@ -127,6 +128,36 @@ async function namesLexicon(accent: Accent): Promise<LexiconData> {
   } catch {
     return {};
   }
+}
+
+/**
+ * The names layer for the iPhone's own voice (ADR-143). Building it reads misaki and CMUdict
+ * (about a second, ~36 MB for a moment), so the table is kept next to them, named for the pinned
+ * files it came from, and read back in milliseconds after the first time.
+ */
+export async function loadNamesIpa(): Promise<NamesIpa> {
+  const pins = createHash('sha256')
+    .update([...LEXICON_FILES.us.map((f) => f.sha256), CMUDICT.sha256, 'v2'].join(':'))
+    .digest('hex')
+    .slice(0, 12);
+  const path = join(modelDir(), 'cmudict', `names-ipa-${pins}.json`);
+  try {
+    const kept = JSON.parse(readFileSync(path, 'utf8')) as Record<string, string>;
+    return new NamesIpa(new Map(Object.entries(kept)));
+  } catch {
+    // Not made yet, or damaged: made again below.
+  }
+  const [misaki, cmu] = await Promise.all([
+    Promise.all(LEXICON_FILES.us.map((f) => lexiconFile(f.file, f.sha256))),
+    pinnedFile(CMUDICT.url, join(modelDir(), 'cmudict', 'cmudict.dict'), CMUDICT.sha256),
+  ]);
+  const table = await namesTable(misaki, cmu.toString('utf8'));
+  mkdirSync(dirname(path), { recursive: true });
+  // Its own part file: the app's service and an `inloop phone` may both be building it.
+  const part = `${path}.${process.pid}.part`;
+  writeFileSync(part, JSON.stringify(Object.fromEntries(table)));
+  renameSync(part, path);
+  return new NamesIpa(table);
 }
 
 /** A voice's style vectors (~0.5 MB), downloaded once next to the model. */

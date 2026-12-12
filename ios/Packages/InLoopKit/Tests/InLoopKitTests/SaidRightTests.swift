@@ -55,4 +55,47 @@ struct SaidRightTests {
         // "KROH-ger" heard back as "crow ger": with the respelling known, still Claude's voice.
         #expect(!isRealSpeech("kroh ger closes at nine", over: v))
     }
+
+    // ADR-143: the Mac voice's names, as IPA, for this phone's own voice.
+
+    let names = [NameIpa(word: "Kroger", us: "ˈkɹoʊɡəɹ", gb: "ˈkɹəʊɡə"), NameIpa(word: "O'Rourke", us: "oʊˈɹɔɹk", gb: "əʊˈɹɔːk")]
+
+    @Test func namesFallOnWholeWordsWithThePossessiveLeftOut() {
+        let text = "Kroger’s deal: ask O’Rourke at KROGER, not Krogering."
+        let found = NamesSaid.ranges(in: text, names, british: false)
+        let ns = text as NSString
+        #expect(found.map { ns.substring(with: $0.range) } == ["Kroger", "O’Rourke", "KROGER"])
+        #expect(found.map(\.ipa) == ["ˈkɹoʊɡəɹ", "oʊˈɹɔɹk", "ˈkɹoʊɡəɹ"])
+        #expect(NamesSaid.ranges(in: text, names, british: true).first?.ipa == "ˈkɹəʊɡə")
+        #expect(NamesSaid.ranges(in: "Nothing here.", names, british: false).isEmpty)
+        #expect(NamesSaid.ranges(in: text, [], british: false).isEmpty)
+    }
+
+    @Test func anAcronymStaysLettersUnlessItsAHandFix() {
+        let names = [NameIpa(word: "Seo", us: "ˈsioʊ", gb: "ˈsiəʊ"), NameIpa(word: "Ikea", us: "aɪˈkiə", gb: "aɪˈkɪə", fixed: true)]
+        let text = "Seo runs SEO at IKEA."
+        let ns = text as NSString
+        #expect(NamesSaid.ranges(in: text, names, british: false).map { ns.substring(with: $0.range) } == ["Seo", "IKEA"])
+    }
+
+    @Test func britishUnlessAmerican() {
+        #expect(!NamesSaid.british(language: "en-US"))
+        #expect(NamesSaid.british(language: "en-GB"))
+        #expect(NamesSaid.british(language: "en-AU"))
+    }
+
+    @Test func theMeetingsNamesGatherAndGoWhenItEnds() {
+        var s = AppState()
+        let events: [JSONValue] = [
+            ["type": "names", "names": [["word": "Kroger", "us": "ˈkɹoʊɡəɹ", "gb": "ˈkɹəʊɡə"], ["word": "Ikea", "us": "aɪˈkiə", "gb": "aɪˈkɪə", "fixed": true], ["word": 3]]],
+            ["type": "host", "text": "Kroger closes at nine."],
+            ["type": "names", "names": [["word": "Nguyen", "us": "nuˈjɛn", "gb": "nuˈjɛn"]]],
+        ]
+        reduce(&s, .received(PhoneEnvelope(from: .mac, body: .events(EventBatch(seq: 1, boot: "b", events: events.map(PhoneEvent.init)))), at: .now))
+        #expect(s.names.keys.sorted() == ["ikea", "kroger", "nguyen"])
+        #expect(s.names["ikea"]?.fixed == true && s.names["kroger"]?.fixed == false)
+        #expect(s.names["kroger"]?.gb == "ˈkɹəʊɡə")
+        reduce(&s, .received(PhoneEnvelope(from: .mac, body: .events(EventBatch(seq: 2, boot: "b", events: [PhoneEvent(["type": "meeting-ended"])]))), at: .now))
+        #expect(s.names.isEmpty)
+    }
 }

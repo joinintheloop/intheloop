@@ -41,6 +41,9 @@ public struct PhoneEvent: Codable, Sendable, Hashable {
         /// first reply on the phone and again ahead of any reply after a change, so this phone's
         /// own voice says them that way.
         case says([SayAs])
+        /// Names in the reply that follows, as the Mac's voice says them, in IPA (ADR-143): its
+        /// CMUdict names layer and hand fixes, for this phone's own voice.
+        case names([NameIpa])
         /// Words the recognizer should listen for in this meeting (B23), handed to it as
         /// contextual strings: the loop's names, plan, charter and stage words.
         case hears([String])
@@ -112,6 +115,13 @@ extension PhoneEvent.Kind {
             self = .says(list.compactMap { v in
                 guard let word = v["word"]?.string, let like = v["like"]?.string else { return nil }
                 return SayAs(word: word, like: like)
+            })
+        case "names":
+            guard let list = e["names"]?.array else { self = .other(type); return }
+            self = .names(list.prefix(40).compactMap { v in
+                guard let word = v["word"]?.string, let us = v["us"]?.string, let gb = v["gb"]?.string,
+                      !word.isEmpty, word.count <= 60, us.count <= 80, gb.count <= 80 else { return nil }
+                return NameIpa(word: word, us: us, gb: gb, fixed: v["fixed"]?.bool ?? false)
             })
         default: self = .other(type)
         }

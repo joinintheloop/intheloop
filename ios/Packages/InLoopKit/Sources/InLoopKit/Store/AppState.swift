@@ -25,6 +25,9 @@ public struct AppState: Sendable, Equatable {
     /// Words the recognizer listens for in this meeting (B23): the loop's names, plan, charter and
     /// stage words, from the Mac's `hears` event. Cleared when the meeting ends.
     public var hears: [String] = []
+    /// Names the Mac's voice says from its own dictionary (ADR-143), by lowercased word, as this
+    /// meeting's `names` events sent them. Cleared when the meeting ends.
+    public var names: [String: NameIpa] = [:]
     /// This phone as the Mac knows it (`phone:hello`'s answer): its name there.
     public var welcome: PhoneWelcome?
     public var meeting: LiveMeeting?

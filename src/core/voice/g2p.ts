@@ -262,7 +262,7 @@ function spell(word: string, accent: Accent): string | undefined {
   return at < 0 ? joined : `${joined.slice(0, at)}${PRIMARY}${joined.slice(at + 1)}`;
 }
 
-function plural(stem: string, accent: Accent) {
+export function plural(stem: string, accent: Accent) {
   const last = stem.at(-1)!;
   if ('ptkfθ'.includes(last)) return `${stem}s`;
   if ('szʃʒʧʤ'.includes(last)) return `${stem}${accent === 'gb' ? 'ɪ' : 'ᵻ'}z`;
@@ -369,16 +369,28 @@ export class G2P {
     return ps;
   }
 
+  /** An acronym: short and all capitals, or no vowels at all ("FAQ", "NYC", "HTML"). */
+  private static acronym(bare: string): boolean {
+    return (
+      (bare.length <= 5 && bare === bare.toUpperCase() && bare.length > 1) ||
+      !/[aeiouy]/i.test(bare)
+    );
+  }
+
+  /**
+   * The names layer's phonemes when `resolve` would take them (not a known word, not an
+   * acronym); undefined otherwise. What the iPhone's voice is told (names-ipa.ts, ADR-143).
+   */
+  fromNames(w: string): string | undefined {
+    if (this.known(w) || G2P.acronym(w.replace(/'/g, ''))) return undefined;
+    return this.named(w);
+  }
+
   private resolve(w: string): string {
     const known = this.known(w);
     if (known) return known;
     const bare = w.replace(/'/g, '');
-    // An acronym: short and all capitals, or no vowels at all ("FAQ", "NYC", "HTML").
-    if (
-      (bare.length <= 5 && bare === bare.toUpperCase() && bare.length > 1) ||
-      !/[aeiouy]/i.test(bare)
-    )
-      return spell(bare, this.lex.accent) ?? '';
+    if (G2P.acronym(bare)) return spell(bare, this.lex.accent) ?? '';
     const named = this.named(w);
     if (named) return named;
     // A compound of two known words ("thriftallday" → thrift + all + day).

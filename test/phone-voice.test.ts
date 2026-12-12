@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { UiEvent } from '../src/app/shared/ipc.js';
+import { NamesIpa } from '../src/core/voice/names-ipa.js';
 import { type SayAs, setSayAs } from '../src/core/voice/say-as.js';
 import { PhoneBridge } from '../src/phone/bridge.js';
 import { CAPABILITIES, PhoneHub, type PhoneService } from '../src/phone/hub.js';
@@ -228,6 +229,97 @@ describe("Claude's voice for a meeting on the phone (ADR-070)", () => {
       hub.flush();
       expect(got.map((e) => e.type)).toEqual(['meeting-ended', 'says', 'host']);
       hub.close();
+    } finally {
+      if (saved === undefined) delete process.env.INLOOP_HOME;
+      else process.env.INLOOP_HOME = saved;
+    }
+  });
+
+  it("sends the names the Mac's voice says from CMUdict, as IPA, ahead of the reply (ADR-143)", async () => {
+    const saved = process.env.INLOOP_HOME;
+    const home = tmp();
+    process.env.INLOOP_HOME = home;
+    try {
+      setSayAs(home, 'Julianne', 'Julian Nguyen');
+      const got: { type: string; names?: unknown }[] = [];
+      const hub = new PhoneHub({
+        service: service('phone'),
+        voice: fakeVoice().voice,
+        names: async () =>
+          new NamesIpa(
+            new Map([
+              ['kroger', 'K R OW1 G ER0'],
+              ['nguyen', 'N UW0 Y EH1 N'],
+            ]),
+          ),
+        coalesceMs: 5,
+      });
+      hub.subscribe((env) => {
+        if (env.body.kind === 'events') got.push(...(env.body.events as typeof got));
+      });
+      hub.publish({ type: 'phone-meeting' } as UiEvent);
+      await new Promise((r) => setTimeout(r, 0));
+      const host = (text: string) => hub.publish({ type: 'host', text } as UiEvent);
+      host("Julianne asked about Kroger's hours.");
+      host('Nothing to look up here.');
+      hub.flush();
+      expect(got.filter((e) => e.type !== 'phone-meeting').map((e) => e.type)).toEqual([
+        'says',
+        'names',
+        'host',
+        'host',
+      ]);
+      // The corrected word is said its way, so the names come from what the voice gets.
+      expect(got.find((e) => e.type === 'names')?.names).toEqual([
+        { word: 'Nguyen', us: 'nuˈjɛn', gb: 'nuˈjɛn' },
+        { word: 'Kroger', us: 'ˈkɹoʊɡəɹ', gb: 'ˈkɹəʊɡə' },
+      ]);
+      hub.close();
+
+      // A phone that connects after the meeting moved to it, with the names still loading:
+      // they follow the reply as soon as they're in.
+      let ready: (n: NamesIpa) => void = () => {};
+      const late: { type: string; names?: unknown }[] = [];
+      const slow = new PhoneHub({
+        service: service('phone'),
+        voice: fakeVoice().voice,
+        names: () => new Promise((r) => (ready = r)),
+        coalesceMs: 5,
+      });
+      slow.publish({ type: 'phone-meeting' } as UiEvent);
+      slow.subscribe((env) => {
+        if (env.body.kind === 'events') late.push(...(env.body.events as typeof late));
+      });
+      slow.publish({ type: 'host', text: 'Kroger closes at nine.' } as UiEvent);
+      slow.flush();
+      expect(late.map((e) => e.type)).toEqual(['says', 'host']);
+      ready(new NamesIpa(new Map([['kroger', 'K R OW1 G ER0']])));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(late.map((e) => e.type)).toEqual(['says', 'host', 'names']);
+      slow.close();
+
+      // Offline on first use: tried once, then again only when the next meeting moves over.
+      let tries = 0;
+      const offline = new PhoneHub({
+        service: service('phone'),
+        voice: fakeVoice().voice,
+        names: async () => {
+          tries++;
+          throw new Error('offline');
+        },
+        coalesceMs: 5,
+      });
+      offline.subscribe(() => {});
+      offline.publish({ type: 'phone-meeting' } as UiEvent);
+      await new Promise((r) => setTimeout(r, 0));
+      offline.publish({ type: 'host', text: 'One.' } as UiEvent);
+      offline.publish({ type: 'host', text: 'Two.' } as UiEvent);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(tries).toBe(1);
+      offline.publish({ type: 'phone-meeting' } as UiEvent);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(tries).toBe(2);
+      offline.close();
     } finally {
       if (saved === undefined) delete process.env.INLOOP_HOME;
       else process.env.INLOOP_HOME = saved;

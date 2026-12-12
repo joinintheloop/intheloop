@@ -6,8 +6,9 @@ import { readFiled } from '../core/moodboard/filing.js';
 import { isRole, ROLE_INFO } from '../core/project/role-info.js';
 import { openProject } from '../core/project/scaffold.js';
 import type { ProjectStore } from '../core/project/store.js';
-import { isNaturalVoice } from '../core/voice/kokoro.js';
-import { type SayAs, sayAsReader } from '../core/voice/say-as.js';
+import { isNaturalVoice, loadNamesIpa } from '../core/voice/kokoro.js';
+import type { NamesIpa } from '../core/voice/names-ipa.js';
+import { applySayAs, type SayAs, sayAsReader } from '../core/voice/say-as.js';
 import { CommandLedger, LEDGER_MAX_AGE_MS } from './ledger.js';
 import { PhoneParity, type Route, type Stale } from './parity.js';
 import { MeetingBook, PhoneLogSink } from './phone-log.js';
@@ -127,6 +128,12 @@ export interface HubOptions {
   views?: WorkViews;
   /** Claude's voice for a meeting on the phone (ADR-070); by default this Mac's Kokoro. */
   voice?: PhoneVoice;
+  /**
+   * The Mac voice's names layer for the phone's own voice (ADR-143), loaded when a meeting moves
+   * to the phone. By default from Kokoro's dictionaries, with this Mac's own voice; none when a
+   * `voice` is given without it (tests never download dictionaries).
+   */
+  names?: () => Promise<NamesIpa>;
   /** Where the phone's own log goes (`log:append`, ADR-086); by default phone.log in `logDir()`. */
   phoneLog?: PhoneLogSink;
   /** How long meeting events are gathered into one batch. */
@@ -778,6 +785,49 @@ export class PhoneHub {
     return list;
   }
 
+  /**
+   * The names layer (ADR-143): loading, loaded, or failed. A failure (offline on first use) is
+   * tried again when the next meeting moves to the phone, not on every reply.
+   */
+  private namesLoad: Promise<unknown> | undefined;
+  private namesFailed = false;
+  private namesIpa: NamesIpa | undefined;
+  /** Replies said while the names were loading: their names go as soon as they're in. */
+  private namesWaiting: string[] = [];
+  private loadNames(retry = false): void {
+    if (this.namesLoad || (this.namesFailed && !retry)) return;
+    const load = this.opts.names ?? (this.opts.voice ? undefined : loadNamesIpa);
+    if (!load) return;
+    const started = this.now();
+    this.namesFailed = false;
+    this.namesLoad = load().then(
+      (n) => {
+        this.namesIpa = n;
+        this.opts.log?.(
+          `[phone] names for the phone's voice: ${n.size} in ${this.now() - started} ms`,
+        );
+        const waiting = this.namesWaiting.join(' ');
+        this.namesWaiting = [];
+        if (waiting && this.meetingOnPhone && this.subscribers.size) {
+          this.sendNames(waiting);
+          this.flush();
+        }
+      },
+      (err: Error) => {
+        this.opts.log?.(`[phone] names for the phone's voice: ${err.message}`);
+        this.namesLoad = undefined;
+        this.namesFailed = true;
+        this.namesWaiting = [];
+      },
+    );
+  }
+
+  /** A reply's names (ADR-143), found in it as the voice gets it: corrections swapped in. */
+  private sendNames(text: string): void {
+    const names = this.namesIpa?.inText(applySayAs(text, this.says?.() ?? [])).slice(0, 40);
+    if (names?.length) this.queue({ type: 'names', names } as PhoneEvent);
+  }
+
   private get meetingOnPhone(): boolean {
     return this.opts.service.liveMeeting()?.channel === 'phone';
   }
@@ -828,6 +878,9 @@ export class PhoneHub {
       this.noteLive();
       this.meetings.ended(this.now(), { ...(e.meetingId && { meeting: e.meetingId }) });
     }
+    // A meeting moved to the phone: its names load now (the phone may connect after), so
+    // they're ready by the first reply.
+    if (e.type === 'phone-meeting') this.loadNames(true);
     if (!this.subscribers.size) return;
     // Claude's reply starts being made in its voice now, before the phone has even heard it.
     if (e.type === 'host' && this.meetingOnPhone) {
@@ -837,6 +890,11 @@ export class PhoneHub {
       // whenever it changed (`say_it_like` mid-meeting), over the Wi-Fi or Connect alike.
       const says = this.saysToSend();
       if (says) this.queue({ type: 'says', says } as PhoneEvent);
+      // And the names the Mac's voice takes from CMUdict or its own fixes, as IPA (ADR-143).
+      // Still loading: they follow the reply, before the phone's voice would need them.
+      this.loadNames();
+      if (this.namesIpa) this.sendNames(e.text);
+      else if (this.namesLoad) this.namesWaiting = [...this.namesWaiting, e.text].slice(-4);
     }
     // A bridge line (ADR-088): its sound made now, so the phone's fetch finds it ready.
     if (e.type === 'bridge' && this.meetingOnPhone) this.speaker.prepareLine(e.text);
@@ -845,6 +903,7 @@ export class PhoneHub {
       this.voice?.discard();
       this.saysSent = undefined;
     }
+    if (e.type === 'meeting-ended') this.namesWaiting = [];
     if (HOME_CHANGES.has(e.type)) this.homeChanged();
     // ADR-067: the moodboards list follows any moodboard change (each board says when its pins
     // changed, so a phone, or Connect, reads the boards that did); the phones list is Settings.

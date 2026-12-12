@@ -60,6 +60,9 @@ final class CallAudio: NSObject {
     /// phone's own voice says them that way too. The Mac's voice already has them; captions
     /// never change.
     @ObservationIgnored var sayAs: () -> [SayAs] = { [] }
+    /// Names the Mac's voice says from its own dictionary, as IPA (ADR-143): this phone's own
+    /// voice says them the same way.
+    @ObservationIgnored var names: () -> [NameIpa] = { [] }
     /// The loop's own words for the recognizer (B23), read each time it starts listening.
     @ObservationIgnored var hears: () -> [String] = { [] }
     /// Sentences asked of the Mac, by their words: fetched ahead, while the one before plays.
@@ -1099,13 +1102,27 @@ final class CallAudio: NSObject {
         }
     }
 
-    /// The phone's own voice, with corrected words said the person's way (ADR-111). A swap
-    /// makes a new utterance, which becomes the one the synthesizer's callbacks are matched to.
+    /// The phone's own voice, with corrected words said the person's way (ADR-111) and the Mac
+    /// voice's names in its IPA (ADR-143). A change makes a new utterance, which becomes the one
+    /// the synthesizer's callbacks are matched to.
     private func speakHere(_ asked: AVSpeechUtterance) {
         let said = SaidRight.apply(asked.speechString, sayAs())
-        let u = said == asked.speechString ? asked : AVSpeechUtterance(string: said)
+        let voice = Self.chosenVoice() ?? voiceChoice ?? Self.bestVoice
+        let british = NamesSaid.british(language: voice?.language ?? AVSpeechSynthesisVoice.currentLanguageCode())
+        let named = NamesSaid.ranges(in: said, names(), british: british)
+        let u: AVSpeechUtterance
+        if !named.isEmpty {
+            let text = NSMutableAttributedString(string: said)
+            for n in named {
+                text.addAttribute(NSAttributedString.Key(AVSpeechSynthesisIPANotationAttribute), value: n.ipa, range: n.range)
+            }
+            u = AVSpeechUtterance(attributedString: text)
+            voiceLog.info("names said the Mac's way: \(named.count)")
+        } else {
+            u = said == asked.speechString ? asked : AVSpeechUtterance(string: said)
+        }
         if u !== asked, asked === current { current = u }
-        u.voice = Self.chosenVoice() ?? voiceChoice ?? Self.bestVoice
+        u.voice = voice
         u.rate = Self.speechRate
         u.postUtteranceDelay = 0.12
         synth.speak(u)

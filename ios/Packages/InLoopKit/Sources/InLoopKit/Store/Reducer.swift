@@ -236,7 +236,7 @@ extension Effect: Hashable {}
 
 private func apply(event: PhoneEvent, at: Date, to state: inout AppState) -> [Effect] {
     // The loop's words are this meeting's only (B23), whether or not this phone followed it.
-    if case .meetingEnded = event.kind { state.hears = [] }
+    if case .meetingEnded = event.kind { state.hears = []; state.names = [:] }
     switch event.kind {
     case .projectsChanged:
         var effects: [Effect] = [.refreshHome]
@@ -251,6 +251,11 @@ private func apply(event: PhoneEvent, at: Date, to state: inout AppState) -> [Ef
         return status == "done" || status == "failed" ? [.refreshHome] : []
     case let .hears(words):
         state.hears = words
+        return []
+    case let .names(list):
+        // Each reply's names join the meeting's; a sentence said again later still has them.
+        for n in list { state.names[NameIpa.key(n.word)] = n }
+        if state.names.count > 400 { state.names = Dictionary(list.map { (NameIpa.key($0.word), $0) }, uniquingKeysWith: { _, last in last }) }
         return []
     case let .says(list):
         // Not about one meeting: kept for the next too, until the Mac sends a newer list.
@@ -388,7 +393,7 @@ private func reconcile(_ state: inout AppState, live: HomeSnapshot.Live?, at: Da
         return
     }
     guard var m = state.meeting, !m.ended else { return }
-    defer { if state.meeting?.ended != false { state.hears = [] } }
+    defer { if state.meeting?.ended != false { state.hears = []; state.names = [:] } }
     // A start the phone just asked for may not show in Today yet: give it a moment.
     if m.fromPhone, let started = m.startedAt, at.timeIntervalSince(started) < LiveMeeting.startGrace { return }
     if m.transcript.isEmpty && m.ask == nil && m.stage == nil {

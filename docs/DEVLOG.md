@@ -1205,3 +1205,13 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** 14 new tests run one item end to end in a real git repository. They check the idle wait, the guard holding `npm install` and letting an edit in the folder go, the checkpoints, the reply, the before and after pictures, and Undo.
 
 **Next:** a real overnight run on a project, to see how often the guard stops an item and for what.
+
+## 2026-12-12: The iPhone's own voice says names the Mac's way
+
+**Built:**
+- When a meeting on the phone falls back to the iPhone's own voice, names now sound the way the Mac's voice says them. The Mac's voice looks up names its main dictionary lacks in the CMU Pronouncing Dictionary ("Kroger", "Nguyen"), and fixes a few brands by hand ("Ikea", "Shopify"). The phone guessed those from Apple's own dictionary, so a name could change sound when the voice switched (ADR-143).
+- With each reply, the Mac now sends the names in it, written in the phonetic alphabet, in American and British forms. The phone hands them to Apple's voice, which says the name from that spelling, and picks the form by its voice's accent. Captions and the transcript don't change.
+
+**Numbers:** before building, a small script measured all six English Apple voices on the Mac. Each one said the same phonetic spelling identically whatever word it sat on, so all six follow it. They also showed that stress marks must start the syllable and that most drop a flapped "t", so the Mac writes them that way. The names list takes about 0.6 seconds to make the first time and 27 ms after that, from a 1.8 MB file kept beside the dictionaries.
+
+**Next:** hear it on a real iPhone with an Enhanced voice. Those weren't installed to measure.
