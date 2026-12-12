@@ -29,6 +29,20 @@
       <span class="review-open">Open</span>
     </button>
 
+    <button class="later-bar" id="later-bar" type="button" hidden aria-expanded="false" aria-controls="later">
+      <svg class="later-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+      <span id="later-text">Later</span>
+      <span class="later-when" id="later-when"></span>
+    </button>
+    <section class="later" id="later" hidden>
+      <p class="later-rule" id="later-rule"></p>
+      <label class="option">
+        <input type="checkbox" id="later-auto" />
+        Run them on their own while I'm away
+      </label>
+      <ul class="later-items" id="later-items"></ul>
+    </section>
+
     <main id="thread" class="thread" aria-live="polite"></main>
 
     <section id="empty" class="empty" hidden>
@@ -69,6 +83,15 @@
             <span id="point-text">Point</span>
           </button>
           <span class="page" id="page"></span>
+          <button
+            class="later-send"
+            id="later-send"
+            type="button"
+            disabled
+            title="Queue it: it runs when the session sits idle, edits in this folder only (⌘⇧↵)"
+          >
+            Later
+          </button>
           <button class="send" id="send" type="button" disabled>
             Send <kbd>⌘↵</kbd>
           </button>

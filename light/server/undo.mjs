@@ -167,5 +167,42 @@ export function checkpoints(cwd) {
       : { ok: true, files };
   }
 
-  return { snapshot, changed, restore, root: top };
+  /**
+   * Keep a tree as a commit on a private ref (refs/intheloop/…), on top of HEAD, so git's
+   * housekeeping never removes it and `git show`/`git checkout <ref> -- <file>` can get files back
+   * later. The person's branch, index and stash are untouched. Resolves to the commit, or null.
+   */
+  async function checkpoint(tree, ref, message) {
+    if (!tree || !/^refs\/intheloop\/[\w./-]+$/.test(ref)) return null;
+    try {
+      const dir = await top();
+      const head = await git(dir, ['rev-parse', '--verify', '-q', 'HEAD']).catch(() => '');
+      const parent = head.trim() ? ['-p', head.trim()] : [];
+      const env = {
+        GIT_AUTHOR_NAME: 'In the Loop',
+        GIT_AUTHOR_EMAIL: 'loop@localhost',
+        GIT_COMMITTER_NAME: 'In the Loop',
+        GIT_COMMITTER_EMAIL: 'loop@localhost',
+      };
+      const commit = (
+        await git(dir, ['commit-tree', tree, ...parent, '-m', message], { env })
+      ).trim();
+      await git(dir, ['update-ref', ref, commit]);
+      return commit;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Delete one of those private refs. Never anything outside refs/intheloop/. */
+  async function drop(ref) {
+    if (!/^refs\/intheloop\/[\w./-]+$/.test(ref)) return;
+    try {
+      await git(await top(), ['update-ref', '-d', ref]);
+    } catch {
+      // Not there, or no git.
+    }
+  }
+
+  return { snapshot, changed, restore, checkpoint, drop, root: top };
 }

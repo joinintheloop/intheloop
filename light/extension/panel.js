@@ -37,6 +37,9 @@ const state = {
   // What the page has logged since it loaded ({ errors, requests }), read when a pin is placed,
   // so the composer can say what goes with the feedback.
   known: null,
+  // The Later queue as the session last said (GET /later), and whether its list is open.
+  later: null,
+  laterOpen: false,
 };
 // Below this width the page already is the phone view, and no second picture is taken.
 const PHONE_MIN_WIDTH = 600;
@@ -154,7 +157,10 @@ function disconnect() {
   state.port = null;
   state.events = [];
   state.work = null;
+  state.later = null;
   $('review').hidden = true;
+  $('later-bar').hidden = true;
+  $('later').hidden = true;
 }
 
 function onEvent(event) {
@@ -164,9 +170,18 @@ function onEvent(event) {
     render();
     return;
   }
+  // The Later queue changed: read it again. Not part of the thread either.
+  if (event.type === 'later') {
+    checkLater();
+    return;
+  }
   if (state.events.some((seen) => seen.id === event.id)) return;
   state.events.push(event);
   const live = event.at > state.connectedAt;
+  // A Later item that started on its own: its "after" is taken only if this tab is its page.
+  if (event.type === 'feedback' && event.later && live) {
+    state.sentTabs.set(event.n, samePage(state.tab?.url, event.url) ? state.tab.id : -1);
+  }
   if (event.type === 'reply' && event.reload && live) {
     const skipped = reloadPage();
     if (skipped) state.skippedReloads.set(event.id, skipped);
@@ -305,6 +320,7 @@ async function connect(port) {
   state.skippedReloads.clear();
   render();
   checkReview(port);
+  checkLater(port);
   let lastId = 0;
   while (state.stream === stream) {
     try {
@@ -752,7 +768,8 @@ function syncNumbers() {
 }
 
 // --- Sending ----------------------------------------------------------------------------------
-async function send() {
+// Send now, or (later = true) put it in the session's Later queue (server/later.mjs).
+async function send(later = false) {
   const note = $('note').value.trim();
   if (state.sending || !current() || (!note && state.pins.length === 0)) return;
   state.sending = true;
@@ -780,15 +797,22 @@ async function send() {
       phonePinned: phone ? phone.pinned : undefined,
       page,
     };
-    const res = await fetch(`${base()}/feedback`, {
+    const res = await fetch(`${base()}${later ? '/later' : '/feedback'}`, {
       method: 'POST',
       headers: HEADERS,
       body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error(String(res.status));
-    state.lastSentTab = state.tab?.id ?? null;
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      if (later && res.status === 404) throw new Error('old');
+      if (later && body.error) throw new Error(body.error);
+      throw new Error(String(res.status));
+    }
     const sent = await res.json().catch(() => ({}));
-    if (sent.n) state.sentTabs.set(sent.n, state.lastSentTab);
+    if (!later) {
+      state.lastSentTab = state.tab?.id ?? null;
+      if (sent.n) state.sentTabs.set(sent.n, state.lastSentTab);
+    }
     state.pins = [];
     state.pinCount = 0;
     state.known = null;
@@ -796,12 +820,245 @@ async function send() {
     await toTab({ type: 'loop:clear' });
     await rememberRoute();
     if (state.pointing) await setPointing(false);
-  } catch {
-    showError("That didn't reach the session. Is the terminal still open?");
-    scan();
+    if (later) checkLater();
+  } catch (error) {
+    if (error.message === 'old') {
+      showError('This session started before Later existed. Start it again with `loop` to use it.');
+    } else if (later && !/^\d+$/.test(error.message) && error.message !== 'Failed to fetch') {
+      showError(`Not queued: ${error.message}.`);
+    } else {
+      showError("That didn't reach the session. Is the terminal still open?");
+      scan();
+    }
   }
   state.sending = false;
   render();
+}
+
+// --- Later ------------------------------------------------------------------------------------
+// Sent as Later, a note waits in the session's queue and runs on its own when the session has
+// sat idle, edits inside the project folder only (server/later.mjs). The bar under the top bar
+// says how many wait; it opens the list, where each one can run now or go, and each finished one
+// has its before and after and Undo.
+
+const samePage = (a, b) => {
+  try {
+    const x = new URL(a);
+    const y = new URL(b);
+    return x.origin === y.origin && x.pathname === y.pathname && x.search === y.search;
+  } catch {
+    return false;
+  }
+};
+
+async function checkLater(port = state.port) {
+  let later = null;
+  try {
+    const res = await fetch(`${base(port)}/later`, { headers: HEADERS });
+    later = res.ok ? await res.json() : null;
+  } catch {
+    // An older session without Later.
+  }
+  if (port !== state.port) return;
+  state.later = later;
+  renderLater();
+}
+
+// "after 10 idle minutes" / "in 4 min" / "next on the last day": when the next one starts.
+function laterWhen(later) {
+  const { rule, settings, idle } = later;
+  if (later.running) return 'running now';
+  if (!settings.auto) return 'waits for Run now';
+  if (!later.git) return 'needs git to run on its own';
+  if (rule.why === 'usage') return `paused at ${Math.floor(rule.used)}% of the week`;
+  if (idle && rule.startsIn != null)
+    return `starts in ${Math.max(1, Math.ceil(rule.startsIn / 60_000))} min`;
+  return `after ${settings.idle} idle min`;
+}
+
+function laterRule(later) {
+  const { settings, plan, rule } = later;
+  if (!settings.auto) return 'Later items wait here until you press Run now.';
+  const parts = [
+    `Runs on its own once the session has sat idle ${settings.idle} minutes, one at a time, editing only files in ${current()?.name ?? 'this folder'}. Anything else (other folders, installs, the network) waits for your click.`,
+  ];
+  if (plan) {
+    parts.push(
+      rule.lastDay
+        ? `Last day before your weekly reset: it keeps going until ${100 - settings.floor}% of the week is used (now ${Math.floor(plan.used)}%).`
+        : `It stops at ${settings.cap}% of your week (now ${Math.floor(plan.used)}%); on the last day before the reset, at ${100 - settings.floor}%.`,
+    );
+  }
+  if (!later.git)
+    parts.push(
+      'This folder has no git, so nothing runs on its own: In the Loop checkpoints the files in git first.',
+    );
+  return parts.join(' ');
+}
+
+function renderLater() {
+  const later = state.later;
+  const items = later?.items ?? [];
+  const waiting = items.filter((item) => item.state === 'waiting').length;
+  const show = Boolean(later) && items.length > 0;
+  $('later-bar').hidden = !show;
+  if (!show) {
+    $('later').hidden = true;
+    return;
+  }
+  const done = items.filter((item) => item.state === 'done').length;
+  $('later-text').textContent = waiting
+    ? `Later: ${waiting} waiting`
+    : later.running
+      ? 'Later: 1 running'
+      : `Later: ${done || items.length} done`;
+  $('later-when').textContent = waiting || later.running ? laterWhen(later) : '';
+  $('later-bar').setAttribute('aria-expanded', String(state.laterOpen));
+  $('later').hidden = !state.laterOpen;
+  if (!state.laterOpen) return;
+  $('later-rule').textContent = laterRule(later);
+  $('later-auto').checked = later.settings.auto;
+  // Newest first: what you just queued is on top.
+  $('later-items').replaceChildren(...[...items].reverse().map(laterItem));
+}
+
+function laterItem(item) {
+  const li = el('li');
+  const head = el('div', 'what');
+  const label = { waiting: 'Waiting', running: 'Running', done: 'Done', stopped: 'Stopped' }[
+    item.state
+  ];
+  head.append(el('span', `tag ${item.state}`, label));
+  const pins = item.pins.filter(Boolean);
+  head.append(
+    document.createTextNode(
+      item.note ||
+        pins.join(' · ') ||
+        `${item.pins.length} pin${item.pins.length === 1 ? '' : 's'}`,
+    ),
+  );
+  li.append(head);
+  if (item.url) li.append(el('div', 'where', item.url.replace(/^https?:\/\//, '')));
+  if (item.reply) li.append(el('div', 'said', `Claude: ${item.reply}`));
+  if (item.why) li.append(el('div', 'said', item.why));
+  if (item.state === 'done' && item.before && item.after) {
+    const card = el('div', 'change');
+    const shots = el('div', 'shots');
+    for (const [label, which] of [
+      ['Before', 'before'],
+      ['After', 'after'],
+    ]) {
+      const figure = el('figure');
+      const link = el('button', 'shot');
+      link.type = 'button';
+      link.title = `Open the ${which} picture`;
+      const img = el('img');
+      img.alt = `The page ${which} it ran`;
+      laterPicture(item.id, which).then((url) => {
+        if (url) img.src = url;
+      });
+      link.onclick = async () => {
+        const url = await laterPicture(item.id, which);
+        if (url) chrome.tabs.create({ url });
+      };
+      link.append(img);
+      figure.append(link, el('figcaption', null, label));
+      shots.append(figure);
+    }
+    card.append(shots);
+    li.append(card);
+  }
+  const row = el('div', 'later-row');
+  const button = (text, title, onclick) => {
+    const b = el('button', 'small', text);
+    b.type = 'button';
+    b.title = title;
+    b.onclick = () => onclick(b);
+    return b;
+  };
+  if (item.state === 'waiting') {
+    row.append(el('span', 'later-files', ''));
+    row.append(button('Remove', 'Drop it from the queue', (b) => laterAction('remove', item, b)));
+    row.append(button('Run now', 'Send it to Claude now', (b) => laterAction('run', item, b)));
+  } else if (item.state === 'done' || item.state === 'stopped') {
+    const changed = item.changed ?? [];
+    row.append(
+      el(
+        'span',
+        'later-files',
+        item.undone
+          ? `Undone. ${names(changed)} put back.`
+          : changed.length
+            ? `Changed ${names(changed)}`
+            : 'No files changed',
+      ),
+    );
+    if (item.state === 'done' && !item.after && item.url) {
+      row.append(button('See it', 'Open the page it was about', () => seeLater(item)));
+    }
+    if (changed.length && !item.undone && item.checkpoints?.after) {
+      row.append(
+        button('Undo', 'Put these files back as they were before it ran', (b) =>
+          laterAction('undo', item, b),
+        ),
+      );
+    }
+    row.append(button('Clear', 'Take it off this list', (b) => laterAction('remove', item, b)));
+  }
+  if (row.childElementCount) li.append(row);
+  return li;
+}
+
+const laterPictures = new Map();
+function laterPicture(id, which) {
+  const key = `${state.port}:${id}:${which}`;
+  if (!laterPictures.has(key)) {
+    laterPictures.set(
+      key,
+      fetch(`${base()}/later/shots/${id}/${which}`, { headers: HEADERS })
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => (blob ? URL.createObjectURL(blob) : null))
+        .catch(() => null),
+    );
+  }
+  return laterPictures.get(key);
+}
+
+async function laterAction(action, item, button) {
+  button.disabled = true;
+  showError('');
+  try {
+    const res = await fetch(`${base()}/later/${action}`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({ id: item.id }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      if (action === 'run' && body.n) {
+        state.lastSentTab = state.tab?.id ?? null;
+        state.sentTabs.set(body.n, samePage(state.tab?.url, item.url) ? state.tab.id : -1);
+      }
+      if (action === 'undo') reloadPage();
+    } else if (body.error === 'changed-since') {
+      showError(`${names(body.files)} changed again since, so Undo would lose that.`);
+    } else {
+      showError("That didn't work. Is the terminal still open?");
+    }
+  } catch {
+    showError("That didn't reach the session. Is the terminal still open?");
+  }
+  await checkLater();
+}
+
+// Open the page a finished item was about; if it ran in this session, the "after" is taken there.
+async function seeLater(item) {
+  if (!state.tab) return;
+  await chrome.tabs.update(state.tab.id, { url: item.url });
+  if (item.n && state.events.some((e) => e.type === 'feedback' && e.n === item.n)) {
+    state.sentTabs.set(item.n, state.tab.id);
+    afterShot(item.n);
+  }
 }
 
 async function answer(requestId, behavior) {
@@ -863,6 +1120,8 @@ function renderThread() {
     if (event.type === 'feedback') {
       const msg = el('div', 'msg mine');
       msg.dataset.id = event.id;
+      if (event.later)
+        msg.append(el('span', 'later-note', 'Sent as Later · ran while you were away'));
       for (const [index, item] of event.items.entries()) {
         const line = el('div', 'pinline');
         line.append(el('span', 'num', String(item.n ?? index + 1)));
@@ -1059,6 +1318,7 @@ function render() {
   $('point').setAttribute('aria-pressed', String(state.pointing));
   $('point-text').textContent = state.pointing ? 'Click or drag' : 'Point';
   $('send').disabled = state.sending || (!$('note').value.trim() && state.pins.length === 0);
+  $('later-send').disabled = $('send').disabled;
   const extras = extrasText();
   $('extras').hidden = !extras;
   $('extras').textContent = extras;
@@ -1130,6 +1390,23 @@ document.addEventListener('click', (event) => {
 });
 $('point').onclick = () => setPointing(!state.pointing);
 $('send').onclick = () => send();
+$('later-send').onclick = () => send(true);
+$('later-bar').onclick = () => {
+  state.laterOpen = !state.laterOpen;
+  renderLater();
+};
+$('later-auto').onchange = async () => {
+  try {
+    await fetch(`${base()}/later/settings`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({ auto: $('later-auto').checked }),
+    });
+  } catch {
+    showError("That didn't reach the session.");
+  }
+  checkLater();
+};
 $('note').oninput = () => render();
 // Hold ⌥ in the composer to say the note, as in the note on the page: { timer, on }.
 let composerHold = null;
@@ -1167,7 +1444,7 @@ $('note').onkeydown = (event) => {
   }
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
-    send();
+    send(event.shiftKey);
   }
 };
 $('review').onclick = () => {
@@ -1176,7 +1453,11 @@ $('review').onclick = () => {
 };
 // A review written in the background after the session started shows up within the minute.
 setInterval(() => {
-  if (state.port) checkReview();
+  if (state.port) {
+    checkReview();
+    // "starts in 4 min" counts down.
+    checkLater();
+  }
 }, 60_000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state.port) checkReview();

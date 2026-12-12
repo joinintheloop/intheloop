@@ -1193,3 +1193,15 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** on this project's own last day (6 sessions), it found 6 problems and Claude proposed a specific CLAUDE.md line for 5 of them, in one call of about two minutes.
 
 **Next:** see whether the phrase list catches the corrections people actually type in the panel.
+
+## 2026-12-11: Do it later, in Chrome
+
+**Built:**
+- In the Loop for Chrome has a **Later** button beside Send. A note sent as Later waits in a queue for that project and runs on its own once the session has sat idle for ten minutes, while you're away (ADR-142).
+- While a Later item runs with nobody watching, Claude may only read and edit files inside the project. Anything else (another folder, an install, the network) waits for a click, in the terminal or with Allow in the panel. A hook checks every tool call, and Claude is told the same rule.
+- Before and after each item, In the Loop keeps the project's files as two commits on a private git ref, never on your branch. Each finished item shows Claude's reply, the page before and after, what changed, and Undo, which still works after the session has ended.
+- It watches your plan's week: on ordinary days the queue stops at 80% used, and in the last 24 hours before the weekly reset it keeps going until 5% is left, since that usage would expire anyway. The figure comes from Claude Code's own status line, read by a small status line that then runs yours unchanged.
+
+**Numbers:** 14 new tests run one item end to end in a real git repository. They check the idle wait, the guard holding `npm install` and letting an edit in the folder go, the checkpoints, the reply, the before and after pictures, and Undo.
+
+**Next:** a real overnight run on a project, to see how often the guard stops an item and for what.

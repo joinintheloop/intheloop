@@ -12,6 +12,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -20,6 +21,7 @@ import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import * as later from './later.mjs';
 import { latest as latestReview, mark as markReview } from './review.mjs';
 import { checkpoints } from './undo.mjs';
 
@@ -344,6 +346,7 @@ export function start({
       // A reply belongs to the feedback Claude is on, unless the terminal started this turn.
       const n = work.known && work.by === 'terminal' ? null : answering;
       emit('reply', { text, reload: params.arguments?.reload === true, n });
+      if (running && n && n === running.n) running.reply = text;
       if (n) record(n);
       const seen = clients.size > 0;
       return send({
@@ -420,6 +423,206 @@ export function start({
       });
     }
   };
+
+  const ensureShotDir = () => {
+    shotDir ??= join(tmpdir(), `intheloop-chrome-${process.pid}-${randomBytes(3).toString('hex')}`);
+    mkdirSync(shotDir, { recursive: true });
+    return shotDir;
+  };
+
+  // --- Feedback into the session -------------------------------------------------------------
+  // Sent now from the panel, or a Later item when its turn comes (`later` is that item).
+  const deliver = async (feedback, item = null) => {
+    const items = Array.isArray(feedback.items) ? feedback.items : [];
+    if (items.length > MAX_ITEMS)
+      return { status: 413, error: `at most ${MAX_ITEMS} pins at once` };
+    if (!clip(feedback.note, 10) && items.length === 0) {
+      return { status: 400, error: 'nothing to send' };
+    }
+    const n = ++feedbackCount;
+    ensureShotDir();
+    const shots = items.length
+      ? items.map((pin, index) =>
+          saveShot(shotDir, `feedback-${n}-pin-${pinNumber(pin, index)}`, pin.shot),
+        )
+      : [saveShot(shotDir, `feedback-${n}`, feedback.shot)];
+    const before = saveShot(shotDir, `feedback-${n}-before`, feedback.before);
+    const phone = saveShot(shotDir, `feedback-${n}-phone`, feedback.phone);
+    changes.set(n, { before: null, later: item?.id ?? null });
+    // Mid-turn, Claude reads this when the turn ends, so the files are recorded then; otherwise
+    // now, before Claude can touch them.
+    if (work.busy && work.known) waiting.push(n);
+    else await startOn([n]);
+    const text = formatFeedback({ ...feedback, items }, shots, cwd, phone);
+    notify('notifications/claude/channel', {
+      content: item ? `${later.unattendedNote(cwd)}\n\n${text}` : text,
+      meta: { kind: item ? 'later' : 'feedback', n: String(n), pins: String(items.length) },
+    });
+    // A channel event starts a turn when Claude is idle; mid-turn, it waits for the end of it.
+    if (work.busy) setWork({ queued: true });
+    else setWork({ busy: true, by: 'panel', queued: false });
+    emit('feedback', {
+      n,
+      later: item ? true : undefined,
+      before: before ? basename(before) : undefined,
+      note: clip(feedback.note, 4000),
+      url: clip(feedback.url, 500),
+      items: items.map((pin, index) => ({
+        n: pinNumber(pin, index),
+        note: clip(pin.note, 4000),
+        kind: pin.kind === 'text' || pin.kind === 'region' ? pin.kind : undefined,
+        tag: clip(pin.tag, 40),
+        text: clip(pin.text, 160),
+        rect: pin.kind === 'region' && pin.rect ? pin.rect : undefined,
+        source: sourceLine(pin.source, cwd)?.where || undefined,
+      })),
+      // What went with it, for the thread to say: counts only.
+      page: {
+        errors: Array.isArray(feedback.page?.errors) ? feedback.page.errors.length : 0,
+        requests: Array.isArray(feedback.page?.requests) ? feedback.page.requests.length : 0,
+        phone: Boolean(phone),
+      },
+    });
+    return { n };
+  };
+
+  // --- Later (later.mjs) ----------------------------------------------------------------------
+  // `running` is the Later item Claude is on: { id, n, unattended, before }. While it runs
+  // unattended, the session's state file says so, and bin/hook.mjs holds anything that isn't an
+  // edit inside the folder for a click.
+  let running = null;
+  let lastLaterDone = 0;
+  const laterChanged = () => {
+    const line = `data: ${JSON.stringify({ id: 0, type: 'later', at: Date.now() })}\n\n`;
+    for (const res of clients) res.write(line);
+  };
+  const writeState = () => {
+    if (!stateFile) return;
+    try {
+      const unattended = running?.unattended ? { id: running.id, cwd, shots: shotDir } : undefined;
+      // Written beside and renamed: the guard hook must never read a half-written file, or it
+      // would miss that an item runs unattended.
+      const temp = `${stateFile}.${randomBytes(3).toString('hex')}`;
+      writeFileSync(
+        temp,
+        JSON.stringify({ port, cwd, pid: process.pid, run, ...(unattended && { unattended }) }),
+      );
+      renameSync(temp, stateFile);
+    } catch (error) {
+      log(`could not write ${stateFile}: ${error.message}`);
+    }
+  };
+  const laterStatus = () => {
+    const settings = later.settings(stateDir);
+    const plan = later.planReading(stateDir);
+    const idleFor = work.known && !work.busy ? Date.now() - work.since : 0;
+    const justRan = lastLaterDone > 0 && lastLaterDone >= work.since - 60_000;
+    const rule = later.policy({ settings, plan, idleFor, justRan });
+    return { settings, plan, rule, idle: work.known && !work.busy };
+  };
+  let starting = false;
+  const runNextLater = async () => {
+    if (closed || running || starting || !work.known || work.busy) return;
+    const { rule } = laterStatus();
+    if (!rule.run) return;
+    starting = true;
+    try {
+      const before = await files.snapshot();
+      // No git, no checkpoint, so nothing runs unattended.
+      if (!before || work.busy || closed) return;
+      const item = later.update(stateDir, cwd, (list) => {
+        const next = list.find((entry) => entry.state === 'waiting');
+        if (!next) return null;
+        Object.assign(next, { state: 'running', pid: process.pid, startedAt: Date.now() });
+        return next;
+      });
+      if (!item) return;
+      const ref = `refs/intheloop/later/${item.id}`;
+      const checkpoint = await files.checkpoint(
+        before,
+        `${ref}/before`,
+        `In the Loop: before Later item ${item.id}\n\n${item.note || item.pins.join('\n')}`,
+      );
+      if (!checkpoint) {
+        // No checkpoint, no Undo: it doesn't run unattended.
+        later.update(stateDir, cwd, (list) => {
+          const entry = list.find((e) => e.id === item.id);
+          if (entry) {
+            Object.assign(entry, {
+              state: 'stopped',
+              why: "In the Loop couldn't save a checkpoint in git, so it didn't run.",
+            });
+          }
+        });
+        laterChanged();
+        return;
+      }
+      running = { id: item.id, n: null, unattended: true, checkpoint, reply: '' };
+      // The pictures folder first, so the guard lets Claude read this item's screenshots.
+      ensureShotDir();
+      writeState();
+      const result = await deliver(later.revive(stateDir, cwd, item), item);
+      if (result.error) {
+        finishLater({ state: 'stopped', why: result.error });
+        return;
+      }
+      running.n = result.n;
+      later.update(stateDir, cwd, (list) => {
+        const entry = list.find((e) => e.id === item.id);
+        if (entry) Object.assign(entry, { n: result.n, checkpoints: { before: checkpoint } });
+      });
+      log(`running Later item ${item.id} unattended`);
+      laterChanged();
+    } finally {
+      starting = false;
+    }
+  };
+  // The turn on a Later item ended: keep its files as a checkpoint and mark it done.
+  const finishLater = async (outcome = {}) => {
+    const item = running;
+    if (!item) return;
+    running = null;
+    writeState();
+    lastLaterDone = Date.now();
+    let after = null;
+    let changed = [];
+    const change = item.n ? changes.get(item.n) : null;
+    if (change?.before) {
+      const tree = change.after ?? (await files.snapshot());
+      changed = tree ? await files.changed(change.before, tree).catch(() => []) : [];
+      if (tree) {
+        after = await files.checkpoint(
+          tree,
+          `refs/intheloop/later/${item.id}/after`,
+          `In the Loop: after Later item ${item.id}`,
+        );
+      }
+    }
+    later.update(stateDir, cwd, (list) => {
+      const entry = list.find((e) => e.id === item.id);
+      if (!entry) return;
+      Object.assign(entry, {
+        state: outcome.state ?? 'done',
+        doneAt: Date.now(),
+        reply: item.reply || entry.reply || '',
+        // All of them: Undo puts back exactly this list.
+        changed,
+        checkpoints: { ...entry.checkpoints, after },
+        ...(outcome.why && { why: outcome.why }),
+      });
+    });
+    laterChanged();
+  };
+  // An item cleared from the list takes its checkpoints with it, so git can let them go.
+  const dropCheckpoints = async (id) => {
+    for (const which of ['before', 'after'])
+      await files.drop(`refs/intheloop/later/${id}/${which}`);
+  };
+
+  const laterTimer = setInterval(() => {
+    runNextLater().catch((error) => log(`Later failed: ${error.message}`));
+  }, 30_000);
+  laterTimer.unref?.();
 
   const lines = createInterface({ input });
   lines.on('line', onLine);
@@ -519,59 +722,9 @@ export function start({
       } catch {
         return json(400, { error: 'bad request' });
       }
-      const items = Array.isArray(feedback.items) ? feedback.items : [];
-      if (items.length > MAX_ITEMS)
-        return json(413, { error: `at most ${MAX_ITEMS} pins at once` });
-      if (!clip(feedback.note, 10) && items.length === 0) {
-        return json(400, { error: 'nothing to send' });
-      }
-      const n = ++feedbackCount;
-      shotDir ??= join(
-        tmpdir(),
-        `intheloop-chrome-${process.pid}-${randomBytes(3).toString('hex')}`,
-      );
-      mkdirSync(shotDir, { recursive: true });
-      const shots = items.length
-        ? items.map((item, index) =>
-            saveShot(shotDir, `feedback-${n}-pin-${pinNumber(item, index)}`, item.shot),
-          )
-        : [saveShot(shotDir, `feedback-${n}`, feedback.shot)];
-      const before = saveShot(shotDir, `feedback-${n}-before`, feedback.before);
-      const phone = saveShot(shotDir, `feedback-${n}-phone`, feedback.phone);
-      changes.set(n, { before: null });
-      // Mid-turn, Claude reads this when the turn ends, so the files are recorded then; otherwise
-      // now, before Claude can touch them.
-      if (work.busy && work.known) waiting.push(n);
-      else await startOn([n]);
-      notify('notifications/claude/channel', {
-        content: formatFeedback({ ...feedback, items }, shots, cwd, phone),
-        meta: { kind: 'feedback', n: String(n), pins: String(items.length) },
-      });
-      // A channel event starts a turn when Claude is idle; mid-turn, it waits for the end of it.
-      if (work.busy) setWork({ queued: true });
-      else setWork({ busy: true, by: 'panel', queued: false });
-      emit('feedback', {
-        n,
-        before: before ? basename(before) : undefined,
-        note: clip(feedback.note, 4000),
-        url: clip(feedback.url, 500),
-        items: items.map((item, index) => ({
-          n: pinNumber(item, index),
-          note: clip(item.note, 4000),
-          kind: item.kind === 'text' || item.kind === 'region' ? item.kind : undefined,
-          tag: clip(item.tag, 40),
-          text: clip(item.text, 160),
-          rect: item.kind === 'region' && item.rect ? item.rect : undefined,
-          source: sourceLine(item.source, cwd)?.where || undefined,
-        })),
-        // What went with it, for the thread to say: counts only.
-        page: {
-          errors: Array.isArray(feedback.page?.errors) ? feedback.page.errors.length : 0,
-          requests: Array.isArray(feedback.page?.requests) ? feedback.page.requests.length : 0,
-          phone: Boolean(phone),
-        },
-      });
-      return json(200, { ok: true, n });
+      const result = await deliver(feedback);
+      if (result.error) return json(result.status, { error: result.error });
+      return json(200, { ok: true, n: result.n });
     }
 
     if (req.method === 'POST' && path === '/state') {
@@ -584,10 +737,17 @@ export function start({
       if (body.state === 'busy') {
         // The panel's own feedback arriving as a prompt is still the panel's work.
         const by = body.fromPanel || (work.busy && work.by === 'panel') ? 'panel' : 'terminal';
+        // Someone typed in the terminal: they're back, so a Later item no longer runs unattended.
+        if (running?.unattended && !body.fromPanel) {
+          running.unattended = false;
+          writeState();
+        }
         setWork({ busy: true, by, queued: false, known: true });
       } else {
         // The turn's last edits count towards the feedback it was on.
         if (answering && work.by !== 'terminal') await record(answering);
+        // The turn the Later item started is over.
+        if (running?.n && answering === running.n) await finishLater();
         if (work.queued) {
           // The turn ended with feedback waiting: Claude Code reads it next.
           const next = waiting;
@@ -596,6 +756,7 @@ export function start({
           setWork({ busy: true, by: 'panel', queued: false, known: true });
         } else {
           setWork({ busy: false, by: null, queued: false, known: true });
+          runNextLater().catch((error) => log(`Later failed: ${error.message}`));
         }
       }
       return json(200, { ok: true });
@@ -614,6 +775,11 @@ export function start({
       const saved = saveShot(shotDir, `feedback-${n}-after`, body.shot);
       if (!saved) return json(400, { error: 'bad picture' });
       emit('after', { n, shot: basename(saved), undone: Boolean(changes.get(n).undone) });
+      const laterId = changes.get(n).later;
+      if (laterId) {
+        later.keepAfter(stateDir, cwd, laterId, saved);
+        laterChanged();
+      }
       return json(200, { ok: true });
     }
 
@@ -688,6 +854,112 @@ export function start({
       return json(status, rest);
     }
 
+    if (req.method === 'GET' && path === '/later') {
+      const { settings, plan, rule, idle } = laterStatus();
+      const items = later.load(stateDir, cwd).map(({ feedback, pid, ...item }) => ({
+        ...item,
+        before: Boolean(item.files?.before),
+        after: Boolean(item.files?.after),
+        files: undefined,
+      }));
+      return json(200, {
+        items,
+        settings,
+        plan,
+        rule,
+        idle,
+        git: Boolean(await files.root().catch(() => null)),
+        running: running?.id ?? null,
+      });
+    }
+
+    if (req.method === 'POST' && path.startsWith('/later')) {
+      let body;
+      try {
+        body = await readBody(req);
+      } catch {
+        return json(400, { error: 'bad request' });
+      }
+      const id = String(body.id ?? '');
+      if (path === '/later') {
+        const result = later.add(stateDir, cwd, body);
+        if (result.error) return json(400, { error: result.error });
+        laterChanged();
+        // Already idle long enough (or the wait is zero): it can start now.
+        runNextLater().catch((error) => log(`Later failed: ${error.message}`));
+        return json(200, { ok: true, id: result.item.id });
+      }
+      if (path === '/later/remove') {
+        if (!later.remove(stateDir, cwd, id)) return json(404, { error: 'no such item' });
+        await dropCheckpoints(id);
+        laterChanged();
+        return json(200, { ok: true });
+      }
+      if (path === '/later/run') {
+        // Run now, with the person there: it goes as ordinary feedback and leaves the queue.
+        const item = later.load(stateDir, cwd).find((e) => e.id === id && e.state === 'waiting');
+        if (!item) return json(404, { error: 'no such item' });
+        const result = await deliver(later.revive(stateDir, cwd, item));
+        if (result.error) return json(result.status, { error: result.error });
+        later.remove(stateDir, cwd, id);
+        await dropCheckpoints(id);
+        laterChanged();
+        return json(200, { ok: true, n: result.n });
+      }
+      if (path === '/later/undo') {
+        const item = later.load(stateDir, cwd).find((e) => e.id === id);
+        const marks = item?.checkpoints;
+        if (!item || !marks?.before || !marks?.after || !item.changed?.length) {
+          return json(404, { error: 'nothing to undo' });
+        }
+        if (item.undone) return json(409, { error: 'already undone' });
+        const result = await files.restore(
+          `${marks.before}^{tree}`,
+          `${marks.after}^{tree}`,
+          item.changed,
+        );
+        if (!result.ok) return json(409, { error: result.reason, files: result.files ?? [] });
+        later.update(stateDir, cwd, (list) => {
+          const entry = list.find((e) => e.id === id);
+          if (entry) entry.undone = true;
+        });
+        // Only if it ran in this session: an earlier session's numbers mean other feedback here.
+        if (item.n && changes.get(item.n)?.later === item.id) changes.get(item.n).undone = true;
+        notify('notifications/claude/channel', {
+          content: [
+            'The person pressed Undo in the side panel on a Later item that ran while they were',
+            `away. These files are back to how they were before it: ${item.changed.join(', ')}.`,
+            "Don't make that change again unless they ask. No reply is needed.",
+          ].join(' '),
+          meta: { kind: 'undo' },
+        });
+        laterChanged();
+        return json(200, { ok: true, files: item.changed });
+      }
+      if (path === '/later/settings') {
+        const next = {};
+        if (typeof body.auto === 'boolean') next.auto = body.auto;
+        if (Number.isFinite(Number(body.floor)) && body.floor !== null)
+          next.floor = Number(body.floor);
+        const settings = later.saveSettings(stateDir, next);
+        laterChanged();
+        return json(200, { ok: true, settings });
+      }
+      return json(404, { error: 'not found' });
+    }
+
+    const laterShot = /^\/later\/shots\/([a-z0-9]+)\/(before|after)$/.exec(path);
+    if (req.method === 'GET' && laterShot) {
+      const file = later.picture(stateDir, cwd, laterShot[1], laterShot[2]);
+      if (!file) return json(404, { error: 'not found' });
+      res.writeHead(200, {
+        'content-type': file.endsWith('.png') ? 'image/png' : 'image/jpeg',
+        'cache-control': 'no-store',
+        ...cors,
+      });
+      return res.end(readFileSync(file));
+    }
+
     if (req.method === 'POST' && path === '/permission') {
       let body;
       try {
@@ -750,6 +1022,7 @@ export function start({
       mkdirSync(stateDir, { recursive: true, mode: 0o700 });
       stateFile = join(stateDir, `${port}.json`);
       writeFileSync(stateFile, JSON.stringify({ port, cwd, pid: process.pid, run }));
+      for (const item of later.tidy(stateDir, cwd)) dropCheckpoints(item.id).catch(() => {});
     } catch (error) {
       log(`could not write ${stateDir}: ${error.message}`);
     }
@@ -760,6 +1033,15 @@ export function start({
   function stop() {
     if (closed) return;
     closed = true;
+    clearInterval(laterTimer);
+    if (running) {
+      // Ended mid-item: say so on the item instead of leaving it marked running.
+      later.update(stateDir, cwd, (list) => {
+        const entry = list.find((e) => e.id === running.id);
+        if (entry)
+          Object.assign(entry, { state: 'stopped', why: 'The session ended before it finished.' });
+      });
+    }
     for (const res of clients) res.end();
     http.close();
     http.closeAllConnections?.();

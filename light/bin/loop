@@ -15,7 +15,7 @@ done
 here=$(cd "$(dirname "$self")" && pwd)
 
 case "$1" in
-  help | --help | -h | extension | sessions | send | review) exec node "$here/loop.mjs" "$@" ;;
+  help | --help | -h | extension | sessions | send | review | later) exec node "$here/loop.mjs" "$@" ;;
 esac
 
 # The channel is registered for this run only, through --mcp-config: nothing is written into the

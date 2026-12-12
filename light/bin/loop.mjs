@@ -62,12 +62,28 @@ if (command === 'files') {
       // until someone answers (seen in a real session, ticket #251).
       permissions: { allow: ['mcp__loop__reply'] },
       hooks: {
+        // A new session is idle: without this, nothing says so until its first turn ends, and a
+        // Later item queued before then would never start.
+        SessionStart: [hook('idle')],
         UserPromptSubmit: [hook('busy')],
         Stop: [hook('idle')],
         StopFailure: [hook('idle')],
         // An interrupted turn has no Stop; the idle notice a minute later sets it right.
         Notification: [{ matcher: 'idle_prompt', ...hook('idle') }],
+        // The guard for Later items that run while nobody watches (server/later.mjs). It says
+        // nothing unless one is running.
+        PreToolUse: [{ matcher: '*', ...hook('guard') }],
       },
+      // The plan's weekly usage reaches only the status line, and the Later queue needs it.
+      // bin/statusline.mjs keeps the reading and then runs your own status line as before.
+      ...(process.env.LOOP_STATUSLINE === 'off'
+        ? {}
+        : {
+            statusLine: {
+              type: 'command',
+              command: `${quote(node)} ${quote(join(here, 'statusline.mjs'))}`,
+            },
+          }),
     })}\n`,
   );
 } else if (command === 'help' || command === '--help' || command === '-h') {
@@ -77,6 +93,9 @@ if (command === 'files') {
   loop sessions          the sessions the side panel can reach right now
   loop send "<note>"     send a note to the session in this folder, without the browser
   loop extension         where the Chrome extension is, and how to load it
+  loop later             what waits to run while you're away (sent as Later from the panel);
+                         \`loop later off|on\` stops or restarts running it on its own, and
+                         \`loop later floor <n>\` sets how much of the week the last day leaves
   loop review            the morning review: what went wrong in this folder's sessions since the
                          last one, with a proposed CLAUDE.md line or test for each (it also runs
                          on its own at the first \`loop\` of the day; \`loop review off\` stops that)`);
@@ -102,6 +121,8 @@ and pick that folder. Then click the In the Loop icon to open the side panel.`);
   });
   console.log(res.ok ? `Sent to ${session.cwd}` : `Failed: ${res.status}`);
   process.exit(res.ok ? 0 : 1);
+} else if (command === 'later') {
+  await laterCommand(rest);
 } else if (command === 'review') {
   await reviewCommand(rest);
 } else {
@@ -192,4 +213,49 @@ async function reviewCommand(args) {
   } finally {
     rmSync(lock, { force: true });
   }
+}
+
+// The Later queue (server/later.mjs): list it, or change when it runs on its own.
+async function laterCommand(args) {
+  const later = await import('../server/later.mjs');
+  const [verb, value] = args;
+  if (verb === 'off' || verb === 'on') {
+    later.saveSettings(stateDir, { auto: verb === 'on' });
+    console.log(
+      verb === 'off'
+        ? 'Later items no longer run on their own. Run now in the side panel still sends one.'
+        : 'Later items run on their own again when the session sits idle.',
+    );
+    return;
+  }
+  if (verb === 'floor') {
+    const floor = Number(value);
+    if (!Number.isFinite(floor) || floor < 0 || floor > 50 || value === undefined) {
+      console.error(
+        'Usage: loop later floor <0-50>  (percent of the week to leave on the last day)',
+      );
+      process.exit(1);
+    }
+    later.saveSettings(stateDir, { floor });
+    console.log(`On the last day before the weekly reset, the queue stops with ${floor}% left.`);
+    return;
+  }
+  if (verb) {
+    console.error('Usage: loop later [off | on | floor <n>]');
+    process.exit(1);
+  }
+  const s = later.settings(stateDir);
+  const items = later.load(stateDir, process.cwd());
+  const waiting = items.filter((item) => item.state === 'waiting');
+  console.log(
+    s.auto
+      ? `Later items run after ${s.idle} idle minutes while under ${s.cap}% of the week; on the last day before the reset, until ${100 - s.floor}%.`
+      : 'Later items wait for Run now (`loop later on` runs them on their own).',
+  );
+  if (items.length === 0) console.log('Nothing sent as Later in this folder.');
+  for (const item of items) {
+    const what = item.note || item.pins.filter(Boolean).join(' / ') || '(pins)';
+    console.log(`  ${item.state.padEnd(8)} ${what.slice(0, 90)}`);
+  }
+  if (waiting.length) console.log(`${waiting.length} waiting.`);
 }

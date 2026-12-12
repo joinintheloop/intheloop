@@ -888,6 +888,57 @@ try {
     await reviewPage.close();
   }
 
+  // Later (#196): a note sent as Later waits in the queue (this session's hooks never report
+  // idle, so it doesn't start on its own), the bar under the top bar says so, and the list shows
+  // it beside one that ran while the person was away, with its before and after.
+  {
+    const later = await import(join(root, 'light/server/later.mjs'));
+    const stateDir = join(work, 'state');
+    const pixels = readFileSync(join(shots, '8-reply.png')).toString('base64');
+    const { item } = later.add(stateDir, project, {
+      note: 'Give the menu a calmer heading',
+      url: 'http://localhost/',
+      before: `data:image/png;base64,${pixels}`,
+    });
+    later.keepAfter(stateDir, project, item.id, join(shots, '11-undone.png'));
+    later.update(stateDir, project, (list: Record<string, unknown>[]) => {
+      Object.assign(list[0] ?? {}, {
+        state: 'done',
+        at: Date.now() - 3600_000,
+        reply: 'The menu heading now reads "Today\'s bakes".',
+        changed: ['index.html'],
+        // Undo shows only with both checkpoints; these stand in for the refs a real run makes.
+        checkpoints: { before: 'HEAD', after: 'HEAD' },
+      });
+    });
+    await panel.fill('#note', 'Tidy the footer links into one row');
+    await panel.click('#later-send');
+    await panel.waitForSelector('#later-bar:not([hidden])', { timeout: 8000 });
+    check(
+      (await panel.textContent('#later-text')) === 'Later: 1 waiting',
+      'a note sent as Later waits, and the panel says so under the top bar',
+    );
+    check(feedbacks().length === 4, 'and nothing went to Claude yet');
+    await panel.click('#later-bar');
+    await panel.waitForSelector('#later-items li:nth-child(2)');
+    await panel.waitForTimeout(500);
+    const list = (await panel.textContent('#later-items')) ?? '';
+    check(
+      list.includes('Tidy the footer links') && list.includes('Run now'),
+      'the list has it with Run now and Remove',
+    );
+    check(
+      list.includes('Done') && list.includes('Changed index.html') && list.includes('Undo'),
+      'and the one that ran while away, with what changed and Undo',
+    );
+    check(
+      (await panel.locator('#later-items img').count()) === 2,
+      'with its before and after pictures',
+    );
+    await panel.screenshot({ path: join(shots, '22-later.png') });
+    await panel.click('#later-bar');
+  }
+
   // A web page must not be able to post feedback of its own.
   const port = Number(readdirSync(join(work, 'state'))[0]?.replace('.json', '')) || 47900;
   const blocked = await page.evaluate(async (p) => {

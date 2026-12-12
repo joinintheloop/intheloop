@@ -48,7 +48,7 @@ on a Mac or Linux.
    be sent), the reply says to reload. Under the reply are the page before and after, and Undo.
 
 `demo/index.html` is a page to try it on. `loop help` lists the other commands (`sessions`,
-`send`, `extension`, `review`).
+`send`, `extension`, `review`, `later`).
 
 ## How it works
 
@@ -124,6 +124,37 @@ When proposals wait, the panel says so under the top bar; Open shows the page.
 - `loop review` writes one now (`--since 24h` to choose the window, `--no-claude` for the list
   without proposals). `loop review off` stops the one at the first start of the day, and
   `loop review on` brings it back.
+
+## Later
+
+Press **Later** instead of Send (⌘⇧↵) and the note waits in a queue for that folder instead of
+going to Claude now. It runs on its own once the session has sat idle for 10 minutes, one at a
+time, while you're away; the bar under the top bar says how many wait and when the next starts.
+Open it to run one now, remove one, or turn running on its own off.
+
+- **Only edits inside the folder run unattended.** Before each tool call, a hook checks it while
+  a Later item runs: reading and editing files in the project, and a short list of commands that
+  only read (`ls`, `grep`, `git status`, `git diff`…), go ahead. Anything else waits for your
+  click, in the terminal or with Allow in the panel: a file outside the folder, an install, the
+  network, a file git ignores (it can't be checkpointed), a file that decides what runs
+  (`package.json`, git hooks, `.claude/`), and anything that runs the project's own code, such
+  as `npm test` or `git commit`, since the item may have written that code. Claude is told the
+  same rule with the item.
+- **A checkpoint before and after.** In the Loop keeps the project's files as two commits on a
+  private ref, `refs/intheloop/later/<id>/before` and `…/after`, never on your branch, index or
+  stash. Without git, nothing runs on its own; Run now still works.
+- **Before and after for each.** The page as it was when you queued it, and as it is once it ran
+  (taken when the panel is on that page; See it opens it), what changed, and Undo, which puts
+  exactly those files back from the checkpoint, even after the session has ended.
+- **Your plan's week.** The queue stops at 80% of your plan's weekly usage on ordinary days. In
+  the 24 hours before the weekly reset, usage you don't spend expires, so it keeps going, item
+  after item, until 5% of the week is left. `loop later floor <n>` changes what it leaves.
+  The weekly figure comes from Claude Code's status line: `loop` puts a small status line in
+  front of yours that keeps the reading and then runs your own one unchanged
+  (`LOOP_STATUSLINE=off` leaves the status line alone; the queue then goes by idle time alone).
+  On an API key there is no weekly window, and the queue goes by idle time alone.
+- `loop later` lists the queue; `loop later off` and `loop later on` stop and restart running
+  on its own. The queue is kept in `~/.intheloop/later/<folder>/`, so it outlives the session.
 
 ## Who can talk to your session
 
