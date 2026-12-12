@@ -734,6 +734,9 @@ export function start({
       } catch {
         return json(400, { error: 'bad request' });
       }
+      // A new session's idle notice that waited for this server to start (bin/hook.mjs). By the
+      // time it lands, a hook may already have said more (a prompt typed in the terminal): that wins.
+      if (body.late && work.known) return json(200, { ok: true });
       if (body.state === 'busy') {
         // The panel's own feedback arriving as a prompt is still the panel's work.
         const by = body.fromPanel || (work.busy && work.by === 'panel') ? 'panel' : 'terminal';

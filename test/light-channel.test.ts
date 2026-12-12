@@ -1,8 +1,9 @@
 // In the Loop for Chrome's channel server (light/server/channel.mjs), with this test standing in for Claude Code on
 // its stdio and for the Chrome extension on its HTTP side.
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { request } from 'node:http';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, request } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -303,6 +304,17 @@ describe("In the Loop for Chrome's channel server", () => {
     expect(await latest()).toMatchObject({ busy: true, by: 'panel', queued: false });
     await hook('idle', { hook_event_name: 'Notification' });
     expect(await latest()).toMatchObject({ busy: false });
+    // A new session's idle notice that waited for the server (#286) arrives after a prompt was
+    // typed: the prompt wins.
+    await hook('busy', { hook_event_name: 'UserPromptSubmit', prompt: 'add a header' });
+    await post(
+      '/state',
+      { state: 'idle', event: 'SessionStart', late: true },
+      { 'x-loop': 'hook' },
+    );
+    expect(await latest()).toMatchObject({ busy: true, by: 'terminal' });
+    await hook('idle', { hook_event_name: 'Stop' });
+    expect(await latest()).toMatchObject({ busy: false });
     // A hook with no session to tell still exits quietly.
     const lost = spawn(process.execPath, [resolve('light/bin/hook.mjs'), 'busy'], {
       env: { ...process.env, LOOP_RUN: 'nobody', LOOP_STATE_DIR: join(work, 'state') },
@@ -314,6 +326,105 @@ describe("In the Loop for Chrome's channel server", () => {
   it('says no to methods it does not have, without falling over', async () => {
     say({ id: 4, method: 'resources/list' });
     expect((await answerTo(4)).error?.code).toBe(-32601);
+  });
+});
+
+describe("a new session's idle notice (#286)", () => {
+  it('waits for the channel server, which Claude Code starts after SessionStart', async () => {
+    // Seen live: SessionStart runs before the server has written its state file, so the hook
+    // found no session and the panel and the Later queue never learned the session was idle.
+    const dir = mkdtempSync(join(tmpdir(), 'inloop-light-late-'));
+    const heard: Record<string, unknown>[] = [];
+    const fake = createServer((req, res) => {
+      let text = '';
+      req.on('data', (chunk) => {
+        text += chunk;
+      });
+      req.on('end', () => {
+        heard.push({ path: req.url, ...JSON.parse(text) });
+        res.end('{"ok":true}');
+      });
+    }).listen(0, '127.0.0.1');
+    await new Promise((r) => fake.once('listening', r));
+    try {
+      const started = Date.now();
+      const child = spawn(process.execPath, [resolve('light/bin/hook.mjs'), 'idle'], {
+        env: {
+          ...process.env,
+          LOOP_RUN: 'late-run',
+          LOOP_STATE_DIR: dir,
+          LOOP_LATE_WAIT_MS: '10000',
+        },
+      });
+      child.stdin.end(JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' }));
+      expect(await new Promise((done) => child.on('exit', done))).toBe(0);
+      // The hook itself doesn't hold up the start.
+      expect(Date.now() - started).toBeLessThan(3000);
+      expect(heard).toEqual([]);
+      // The server comes up a moment later.
+      const port = (fake.address() as AddressInfo).port;
+      writeFileSync(
+        join(dir, `${port}.json`),
+        JSON.stringify({ port, cwd: dir, pid: process.pid, run: 'late-run' }),
+      );
+      const said = await until(() => heard[0]);
+      expect(said).toMatchObject({
+        path: '/state',
+        state: 'idle',
+        event: 'SessionStart',
+        late: true,
+      });
+      expect(readdirSync(dir).filter((f) => f.startsWith('early-'))).toEqual([]);
+    } finally {
+      fake.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a new session's idle notice (#286), with a prompt typed before the server starts", () => {
+  it('tells the server busy, not idle', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'inloop-light-late-'));
+    const heard: Record<string, unknown>[] = [];
+    const fake = createServer((req, res) => {
+      let text = '';
+      req.on('data', (chunk) => {
+        text += chunk;
+      });
+      req.on('end', () => {
+        heard.push(JSON.parse(text));
+        res.end('{"ok":true}');
+      });
+    }).listen(0, '127.0.0.1');
+    await new Promise((r) => fake.once('listening', r));
+    const env = {
+      ...process.env,
+      LOOP_RUN: 'busy-run',
+      LOOP_STATE_DIR: dir,
+      LOOP_LATE_WAIT_MS: '10000',
+    };
+    const run = (state: string, input: Record<string, unknown>) =>
+      new Promise((done) => {
+        const child = spawn(process.execPath, [resolve('light/bin/hook.mjs'), state], { env });
+        child.stdin.end(JSON.stringify(input));
+        child.on('exit', done);
+      });
+    try {
+      await run('idle', { hook_event_name: 'SessionStart', source: 'startup' });
+      await run('busy', { hook_event_name: 'UserPromptSubmit', prompt: 'add a footer' });
+      const port = (fake.address() as AddressInfo).port;
+      writeFileSync(
+        join(dir, `${port}.json`),
+        JSON.stringify({ port, cwd: dir, pid: process.pid, run: 'busy-run' }),
+      );
+      const said = await until(() => heard[0]);
+      expect(said).toMatchObject({ state: 'busy', event: 'UserPromptSubmit', late: true });
+      await new Promise((r) => setTimeout(r, 300));
+      expect(heard).toHaveLength(1);
+    } finally {
+      fake.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

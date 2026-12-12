@@ -10,16 +10,22 @@
 // (in the terminal, or Allow in the side panel). The rest of the time it says nothing.
 //
 //   node hook.mjs busy|idle|guard   (the hook's JSON on stdin)
+//   node hook.mjs late              (SessionStart's notice, once the server is up; see below)
 
-import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const mode = process.argv[2];
+/** How long a new session's idle notice waits for its channel server to start. */
+const LATE_WAIT_MS = Number(process.env.LOOP_LATE_WAIT_MS) || 5 * 60_000;
 const state = mode === 'busy' ? 'busy' : 'idle';
 const run = process.env.LOOP_RUN;
 const stateDir = process.env.LOOP_STATE_DIR || join(homedir(), '.intheloop');
+// Notices from before this session's server started (`late`, below). LOOP_RUN is digits and a dash.
+const earlyFile = join(stateDir, `early-${String(run).replace(/[^\w-]/g, '')}.json`);
 
 async function readInput() {
   let text = '';
@@ -46,6 +52,15 @@ function sessionOf(id) {
     }
   }
   return null;
+}
+
+async function tell(port, body) {
+  await fetch(`http://127.0.0.1:${port}/state`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-loop': 'hook' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(1000),
+  });
 }
 
 // Hold the tool call for a click, saying why.
@@ -88,25 +103,50 @@ try {
       });
       if (why) ask(why);
     }
+  } else if (run && mode === 'late') {
+    // The notices from before the server started, handed over by the hook below: wait for the
+    // server, then tell it the latest of them (a prompt typed meanwhile makes that "busy").
+    const end = Date.now() + LATE_WAIT_MS;
+    let port = sessionOf(run)?.port;
+    while (!port && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 200));
+      port = sessionOf(run)?.port;
+    }
+    let early = null;
+    try {
+      early = JSON.parse(readFileSync(earlyFile, 'utf8'));
+    } catch {
+      // None saved.
+    }
+    rmSync(earlyFile, { force: true });
+    if (port && early) await tell(port, { ...early, late: true });
   } else if (run) {
     const input = await readInput();
     const port = sessionOf(run)?.port;
     // A session that starts (or resumes, or is cleared) is idle; one compacted may be mid-turn.
-    const midTurn = input.hook_event_name === 'SessionStart' && input.source === 'compact';
+    const event = String(input.hook_event_name ?? '');
+    const midTurn = event === 'SessionStart' && input.source === 'compact';
+    // Only what the panel needs: which event, and whether the prompt was the panel's own
+    // feedback arriving (a channel event), never the prompt's words.
+    const prompt = typeof input.prompt === 'string' ? input.prompt : '';
+    const notice = { state, event, fromPanel: prompt.includes('<channel source="loop"') };
     if (port && !midTurn) {
-      // Only what the panel needs: which event, and whether the prompt was the panel's own
-      // feedback arriving (a channel event), never the prompt's words.
-      const prompt = typeof input.prompt === 'string' ? input.prompt : '';
-      await fetch(`http://127.0.0.1:${port}/state`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-loop': 'hook' },
-        body: JSON.stringify({
-          state,
-          event: String(input.hook_event_name ?? ''),
-          fromPanel: prompt.includes('<channel source="loop"'),
-        }),
-        signal: AbortSignal.timeout(1000),
-      });
+      await tell(port, notice);
+    } else if (!port && !midTurn && (event === 'SessionStart' || existsSync(earlyFile))) {
+      // A new session runs SessionStart before Claude Code has started the channel server, so
+      // there is no server to tell yet, and without this the panel (and the Later queue) never
+      // learns the session is idle (seen live, ticket #286). SessionStart starts a child that
+      // waits for the server in the background, since the hook must not hold up the start; until
+      // it has, each notice is kept for it to send (the latest wins: a prompt typed meanwhile).
+      mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+      writeFileSync(earlyFile, JSON.stringify(notice));
+      if (event === 'SessionStart') {
+        spawn(process.execPath, [fileURLToPath(import.meta.url), 'late'], {
+          detached: true,
+          stdio: 'ignore',
+          env: process.env,
+        }).unref();
+      }
     }
   }
 } catch {

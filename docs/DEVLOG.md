@@ -1215,3 +1215,13 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** before building, a small script measured all six English Apple voices on the Mac. Each one said the same phonetic spelling identically whatever word it sat on, so all six follow it. They also showed that stress marks must start the syllable and that most drop a flapped "t", so the Mac writes them that way. The names list takes about 0.6 seconds to make the first time and 27 ms after that, from a 1.8 MB file kept beside the dictionaries.
 
 **Next:** hear it on a real iPhone with an Enhanced voice. Those weren't installed to measure.
+
+## 2026-12-12: Do it later, checked with the real Claude Code
+
+**Built:**
+- The Later queue in In the Loop for Chrome now gets its first run on a brand-new session. Claude Code tells hooks a session has started before it starts In the Loop's server, so the "I'm idle" notice went nowhere and a queued item waited until something else happened. The notice now waits for the server in the background and arrives a moment later, without slowing the start.
+- A script, `scripts/light-later-real.ts`, starts a real Claude Code session with a Later item waiting and checks the whole thing from the side panel.
+
+**Numbers:** in the real session, the queued item started 19 seconds after launch, as soon as the server was up. Under the permission mode that normally asks nothing, `npm install` still waited for a click. The side panel showed it with Allow and Not now, and after Not now nothing was installed and Claude said why it stopped. The plan's weekly figure was saved, and the owner's own status line still showed.
+
+**Next:** have the panel say that the Later guard held a call and why, as the terminal does (#288).
