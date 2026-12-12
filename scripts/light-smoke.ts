@@ -2,7 +2,7 @@
 // standing in for Claude Code on the channel server's stdio:
 //   empty state → a session appears → Point → click an element → note → Send
 //   → the channel event Claude would read → reply with reload → the page reloads
-//   → a permission request → Allow in the panel.
+//   → a permission request → Allow in the panel → drag a region, select text, hold ⌥ to talk.
 // Free (no model). Screenshots go to scratch/lightshots/.
 //
 //   npx tsx scripts/light-smoke.ts           the test, page at 1280×800, panel at 390×760
@@ -608,6 +608,131 @@ try {
   await panel.screenshot({ path: join(shots, '16-reload-skipped.png') });
   await panel.check('#reload');
 
+  // More ways to point (#192): drag a region, select text before pressing Point, and hold ⌥ in
+  // the note to say it. Chromium here has no speech service, so the panel gets a stand-in
+  // recognizer that "hears" two words; the first hold, before the microphone is allowed, opens
+  // the window that asks for it.
+  await panel.click('#point');
+  await page.bringToFront();
+  const hero = await page.locator('section.hero').boundingBox();
+  if (!hero) throw new Error('no hero section');
+  await page.mouse.move(hero.x + 4, hero.y + 4);
+  await page.mouse.down();
+  for (let step = 1; step <= 6; step++) {
+    await page.mouse.move(
+      hero.x + (hero.width * step) / 6 - 4,
+      hero.y + (hero.height * step) / 6 - 4,
+    );
+  }
+  await page.screenshot({ path: join(shots, '17-drag-region.png') });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  await page.keyboard.type('Too crowded, give it room. ');
+  const micTab = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+  await page.keyboard.down('Alt');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('Alt');
+  const asked = await micTab;
+  check(
+    asked?.url().endsWith('/mic.html'),
+    'holding ⌥ before the microphone is allowed opens the window that asks for it',
+  );
+  if (asked) {
+    await asked.setViewportSize({ width: 900, height: 600 });
+    await asked.screenshot({ path: join(shots, '18-mic-ask.png') });
+    await asked.close();
+  }
+  // A string, not a function: tsx would wrap a class in a helper the page doesn't have.
+  await panel.evaluate(`
+    Object.defineProperty(navigator, 'permissions', {
+      value: {
+        query: async () => {
+          await new Promise((r) => setTimeout(r, window.loopMicDelay ?? 0));
+          return { state: 'granted' };
+        },
+      },
+    });
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() {
+        window.loopStarts = (window.loopStarts ?? 0) + 1;
+        setTimeout(() => this.onresult?.({ results: [[{ transcript: 'and make' }]] }), 60);
+        setTimeout(() => this.onresult?.({
+          results: [[{ transcript: 'and make' }], [{ transcript: ' it rounder' }]],
+        }), 160);
+      }
+      stop() { setTimeout(() => this.onend?.(), 30); }
+      abort() {}
+    };
+  `);
+  await page.bringToFront();
+  await page.keyboard.down('Alt');
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(shots, '19-listening.png') });
+  await page.keyboard.up('Alt');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Enter');
+  await until('the region pin', async () => (await panel.locator('#pins li').count()) === 1);
+  check(
+    ((await panel.textContent('#pins li .what')) ?? '').startsWith('Region '),
+    'a drag pins a region',
+  );
+  check(
+    (await panel.inputValue('#pins li input')) === 'Too crowded, give it room. and make it rounder',
+    'holding ⌥ adds what was said to what was typed',
+  );
+  await page.waitForTimeout(700);
+  // Text selected first, then Point: the note opens on the words.
+  await panel.click('#point');
+  await page.evaluate(() => {
+    const h1 = document.querySelector('h1');
+    const text = h1?.firstChild;
+    if (!text) return;
+    const range = document.createRange();
+    range.setStart(text, 6);
+    range.setEnd(text, 11);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(range);
+  });
+  await panel.click('#point');
+  await page.bringToFront();
+  await page.waitForTimeout(200);
+  await page.keyboard.type('Say loaves');
+  // Let go of ⌥ while the panel is still checking the microphone: it must never start listening.
+  const starts = await panel.evaluate('window.loopStarts ?? 0');
+  await panel.evaluate('window.loopMicDelay = 600');
+  await page.keyboard.down('Alt');
+  await page.waitForTimeout(350);
+  await page.keyboard.up('Alt');
+  await page.waitForTimeout(1000);
+  check(
+    (await panel.evaluate('window.loopStarts ?? 0')) === starts,
+    'letting go of ⌥ before listening starts never opens the microphone',
+  );
+  await panel.evaluate('window.loopMicDelay = 0');
+  await page.screenshot({ path: join(shots, '20-selected-text.png') });
+  await page.keyboard.press('Enter');
+  await until('the text pin', async () => (await panel.locator('#pins li').count()) === 2);
+  check(
+    (await panel.textContent('#pins li:nth-child(2) .what')) === '“bread”',
+    'text selected before Point becomes a pin on those words',
+  );
+  await page.waitForTimeout(700);
+  await panel.screenshot({ path: join(shots, '21-more-ways-panel.png') });
+  await panel.click('#send');
+  const moreWays = String(
+    (await until('the third feedback', () => feedbacks()[2])).params?.content,
+  );
+  console.log(moreWays.replace(/^/gm, '      '));
+  check(
+    /Region: an area the person drew/.test(moreWays) &&
+      /Covers: .*h1 "Fresh bread daily"/.test(moreWays),
+    'Claude gets the region and what it covers',
+  );
+  check(
+    moreWays.includes('Selected text: "bread"') && moreWays.includes('Note: Say loaves'),
+    'and the selected words with their note',
+  );
+
   // A claude.ai artifact: the element sits two sandboxed frames down, the inner one with an opaque
   // origin. Pointing reaches it, the pin and the picture work, and Claude is told the frame.
   await page.goto(`${siteUrl}artifact/`);
@@ -658,7 +783,7 @@ try {
   await panel.screenshot({ path: join(shots, '14-artifact-panel.png') });
   await panel.click('#send');
   const fromArtifact = String(
-    (await until('the artifact feedback', () => feedbacks()[2])).params?.content,
+    (await until('the artifact feedback', () => feedbacks()[3])).params?.content,
   );
   console.log(fromArtifact.replace(/^/gm, '      '));
   check(/Selector: .*button\.buy/.test(fromArtifact), 'Claude gets the element in the artifact');
@@ -686,7 +811,7 @@ try {
     return true;
   }, port);
   await new Promise((r) => setTimeout(r, 300));
-  check(blocked && feedbacks().length === 3, "a web page's own request to the session is refused");
+  check(blocked && feedbacks().length === 4, "a web page's own request to the session is refused");
 } catch (error) {
   if (!(error instanceof ClipDone)) {
     failed = true;

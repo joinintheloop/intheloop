@@ -40,9 +40,10 @@ const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const INSTRUCTIONS = [
   'In the Loop for Chrome: the person is looking at the running site or artifact in Chrome and sends feedback from',
   'a side panel there. Each <channel source="loop"> event is feedback from them; treat it like a',
-  'message they typed to you. A note may be pinned to an element (selector, text, size, styles)',
-  'on a page URL, with a screenshot path: Read the screenshot when the look matters; the pinned',
-  'element is outlined and numbered in it. A Source line, when there is one, is the file and line',
+  'message they typed to you. A note may be pinned to an element (selector, text, size, styles),',
+  'to words they selected (Selected text, inside an element), or to a region they drew (Region,',
+  'with what it covers), on a page URL, with a screenshot path: Read the screenshot when the look',
+  'matters; what was pinned is outlined and numbered in it. A Source line, when there is one, is the file and line',
   "the page's dev build gives for the element: start there. Otherwise find the element in the",
   'code by its text, classes or selector. Then make the change.',
   'Console errors and failed requests, when listed, are what the page logged since it loaded:',
@@ -184,10 +185,23 @@ export function formatFeedback(feedback, shotPaths = [], cwd = '', phonePath = n
   items.forEach((item, index) => {
     lines.push('', `Pin ${pinNumber(item, index)}`);
     lines.push(`Note: ${clip(item.note, 4000) || '(no note; see the overall note)'}`);
-    const label = [item.tag && `<${clip(item.tag, 40)}>`, item.text && `"${clip(item.text, 160)}"`]
-      .filter(Boolean)
-      .join(' ');
-    if (label) lines.push(`Element: ${label}`);
+    if (item.kind === 'text') {
+      lines.push(`Selected text: "${clip(item.text, 500)}"`);
+      if (item.tag) lines.push(`Inside: <${clip(item.tag, 40)}>`);
+    } else if (item.kind === 'region') {
+      lines.push('Region: an area the person drew on the page (Box below)');
+      const covers = Array.isArray(item.covers) ? item.covers.slice(0, 8) : [];
+      if (covers.length) lines.push(`Covers: ${covers.map((c) => clip(c, 60)).join(', ')}`);
+      if (item.tag && item.selector) lines.push(`Inside: <${clip(item.tag, 40)}>`);
+    } else {
+      const label = [
+        item.tag && `<${clip(item.tag, 40)}>`,
+        item.text && `"${clip(item.text, 160)}"`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      if (label) lines.push(`Element: ${label}`);
+    }
     const source = sourceLine(item.source, cwd);
     if (source?.where) {
       const from = FROM[item.source.from];
@@ -211,7 +225,7 @@ export function formatFeedback(feedback, shotPaths = [], cwd = '', phonePath = n
   if (phonePath) {
     // The frame loads the address afresh: state that isn't in it (an open menu) is missing.
     const missing =
-      feedback.phonePinned === 0 && items.length > 0
+      feedback.phonePinned === 0 && items.some((item) => !item.kind)
         ? '; the pinned elements were not found there'
         : '';
     lines.push('', `Phone screenshot (390 wide, the page loaded afresh${missing}): ${phonePath}`);
@@ -543,8 +557,10 @@ export function start({
         items: items.map((item, index) => ({
           n: pinNumber(item, index),
           note: clip(item.note, 4000),
+          kind: item.kind === 'text' || item.kind === 'region' ? item.kind : undefined,
           tag: clip(item.tag, 40),
           text: clip(item.text, 160),
+          rect: item.kind === 'region' && item.rect ? item.rect : undefined,
           source: sourceLine(item.source, cwd)?.where || undefined,
         })),
         // What went with it, for the thread to say: counts only.

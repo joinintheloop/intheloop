@@ -546,8 +546,9 @@ async function phoneShot(pins) {
       tab.id,
       {
         type: 'loop:phone',
+        // Element pins only: a region or selected words are drawn on the desktop picture alone.
         pins: pins
-          .filter((pin) => pin.url === tab.url)
+          .filter((pin) => !pin.kind && pin.url === tab.url)
           .map((pin) => ({ selector: pin.selector, n: pin.n })),
       },
       { frameId: 0 },
@@ -580,6 +581,150 @@ async function onPicked(item, sendNow, frameId) {
   render();
   if (sendNow) await send();
   else await refreshKnown();
+}
+
+// --- Saying it aloud ---------------------------------------------------------------------------
+// Hold ⌥ in a note (the one on the page, or the composer here) and the panel listens with
+// Chrome's own speech recognition: on this computer when Chrome has the language, else Chrome's
+// speech service (ADR-140). Words come back as they are heard; the last ones when ⌥ is let go.
+// One listener at a time. `to` is 'page' (the note on the page) or 'panel' (the composer).
+// `pending` is a hold still starting (the checks before it listens); letting go cancels it.
+const listening = { recognition: null, to: null, text: '', typed: '', pending: null };
+
+function heardText(results) {
+  return [...results]
+    .map((result) => result[0]?.transcript ?? '')
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// On this computer when Chrome can (Chrome 139 and later, once the language is installed). The
+// install is asked for once in the background, and this hold goes to Chrome's service meanwhile.
+async function localSpeech(Recognition, lang) {
+  if (typeof Recognition.available !== 'function') return false;
+  try {
+    const status = await Promise.race([
+      Recognition.available({ langs: [lang], processLocally: true }),
+      wait(800).then(() => 'unavailable'),
+    ]);
+    if (status === 'available') return true;
+    if (status === 'downloadable' && typeof Recognition.install === 'function') {
+      Recognition.install({ langs: [lang], processLocally: true }).catch(() => {});
+    }
+  } catch {
+    // Older Chrome: no on-device option.
+  }
+  return false;
+}
+
+// 'granted', 'prompt' or 'denied'.
+async function micState() {
+  try {
+    return (await navigator.permissions.query({ name: 'microphone' })).state;
+  } catch {
+    return 'granted';
+  }
+}
+
+const sayTo = (to, message) => {
+  if (to === 'page') toTab({ type: 'loop:heard', ...message });
+  else if (message.error) showError(message.error);
+  else {
+    $('note').value =
+      listening.typed && message.text
+        ? `${listening.typed.trimEnd()} ${message.text}`
+        : listening.typed || message.text;
+    render();
+  }
+};
+
+// Starts listening, or says why it can't. Returns { ok } or { error }.
+async function startListening(to) {
+  const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+  if (!Recognition) return { error: "This Chrome can't turn speech into text. Type the note." };
+  // Whatever was listening ends here, and whoever it was writing to hears that it did.
+  stopListening(true, to);
+  const hold = { cancelled: false };
+  listening.pending = hold;
+  const mic = await micState();
+  if (mic !== 'granted' && listening.pending === hold) listening.pending = null;
+  if (mic === 'denied') {
+    return {
+      error:
+        "Chrome blocked the microphone for In the Loop. Allow it in Chrome's settings, under Privacy and security, Site settings, Microphone.",
+    };
+  }
+  // A side panel can't ask for the microphone itself, so the first time a small window asks.
+  if (mic !== 'granted') {
+    // Its own small window, so the page and the open note stay where they are.
+    chrome.windows.create({
+      url: chrome.runtime.getURL('mic.html'),
+      type: 'popup',
+      width: 520,
+      height: 420,
+    });
+    return { error: 'Allow the microphone in the window that just opened, then hold ⌥ again.' };
+  }
+  const lang = navigator.language || 'en-US';
+  const recognition = new Recognition();
+  recognition.lang = lang;
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  if (await localSpeech(Recognition, lang)) recognition.processLocally = true;
+  // Let go while the checks above ran: never start listening.
+  if (hold.cancelled || listening.pending !== hold) {
+    if (listening.pending === hold) listening.pending = null;
+    setTimeout(() => sayTo(to, { text: '', done: true }), 0);
+    return { ok: true };
+  }
+  listening.pending = null;
+  listening.recognition = recognition;
+  listening.to = to;
+  listening.text = '';
+  listening.typed = to === 'panel' ? $('note').value : '';
+  recognition.onresult = (event) => {
+    if (listening.recognition !== recognition) return;
+    listening.text = heardText(event.results);
+    sayTo(to, { text: listening.text });
+  };
+  recognition.onerror = (event) => {
+    if (listening.recognition !== recognition) return;
+    const why = {
+      'not-allowed': 'Chrome blocked the microphone. Allow it for In the Loop, then try again.',
+      'no-speech': "Didn't hear anything. Hold ⌥ and speak.",
+      network: "Chrome's speech service didn't answer. Type the note.",
+      'audio-capture': 'No microphone found.',
+    }[event.error];
+    // A hold ended before any words isn't worth a message.
+    if (why && event.error !== 'aborted') sayTo(to, { error: why });
+  };
+  recognition.onend = () => {
+    if (listening.recognition !== recognition) return;
+    listening.recognition = null;
+    sayTo(to, { text: listening.text, done: true });
+  };
+  try {
+    recognition.start();
+  } catch {
+    listening.recognition = null;
+    return { error: "Couldn't start listening. Try again." };
+  }
+  return { ok: true };
+}
+
+// `drop`: cut it off because another hold is starting, for `next` ('page' or 'panel'). The note
+// it was writing to is told it ended, unless the new hold is for that same note.
+function stopListening(drop = false, next = null) {
+  if (listening.pending) listening.pending.cancelled = true;
+  const recognition = listening.recognition;
+  if (!recognition) return;
+  if (drop) {
+    listening.recognition = null;
+    recognition.abort();
+    // Its own end is ignored now, so tell the note it was writing to.
+    if (listening.to !== next) sayTo(listening.to, { text: listening.text, done: true });
+  } else recognition.stop();
 }
 
 function syncNumbers() {
@@ -704,7 +849,7 @@ function renderThread() {
         line.append(el('span', 'num', String(item.n ?? index + 1)));
         const body = el('span');
         body.append(document.createTextNode(item.note || 'This one'));
-        body.append(el('span', 'el', [item.tag, item.text].filter(Boolean).join(' · ')));
+        body.append(el('span', 'el', pinLabel(item)));
         if (item.source) body.append(el('span', 'el file', item.source));
         line.append(body);
         msg.append(line);
@@ -830,6 +975,16 @@ function changeCard(n, entry) {
   return card;
 }
 
+// What a pin is, in the list: the element, the selected words, or the region's size.
+function pinLabel(pin) {
+  if (pin.kind === 'text') return `“${pin.text}”`;
+  if (pin.kind === 'region') {
+    const size = pin.rect ? `${pin.rect.width}×${pin.rect.height}` : '';
+    return ['Region', size].filter(Boolean).join(' ');
+  }
+  return [pin.tag, pin.text].filter(Boolean).join(' · ');
+}
+
 function renderPins() {
   const list = $('pins');
   // Keep the inputs the person is typing in: only rebuild when the set of pins changed, or a
@@ -855,11 +1010,7 @@ function renderPins() {
         syncNumbers();
         render();
       };
-      row.append(
-        el('span', 'num', String(pin.n)),
-        el('span', 'what', [pin.tag, pin.text].filter(Boolean).join(' · ')),
-        remove,
-      );
+      row.append(el('span', 'num', String(pin.n)), el('span', 'what', pinLabel(pin)), remove);
       const file = fileLabel(pin.source);
       if (file) {
         const where = el('span', 'file', file);
@@ -887,7 +1038,7 @@ function render() {
   renderThread();
   renderPins();
   $('point').setAttribute('aria-pressed', String(state.pointing));
-  $('point-text').textContent = state.pointing ? 'Click anything' : 'Point';
+  $('point-text').textContent = state.pointing ? 'Click or drag' : 'Point';
   $('send').disabled = state.sending || (!$('note').value.trim() && state.pins.length === 0);
   const extras = extrasText();
   $('extras').hidden = !extras;
@@ -961,7 +1112,40 @@ document.addEventListener('click', (event) => {
 $('point').onclick = () => setPointing(!state.pointing);
 $('send').onclick = () => send();
 $('note').oninput = () => render();
+// Hold ⌥ in the composer to say the note, as in the note on the page: { timer, on }.
+let composerHold = null;
+const letGo = () => {
+  if (!composerHold) return;
+  clearTimeout(composerHold.timer);
+  if (composerHold.on && listening.to === 'panel') stopListening();
+  composerHold = null;
+  $('composer').classList.remove('listening');
+};
+$('note').onkeyup = (event) => {
+  if (event.key === 'Alt') letGo();
+};
+$('note').onblur = letGo;
 $('note').onkeydown = (event) => {
+  if (event.key === 'Alt') {
+    if (event.repeat || composerHold) return;
+    const hold = { on: false };
+    hold.timer = setTimeout(async () => {
+      hold.on = true;
+      $('composer').classList.add('listening');
+      const started = await startListening('panel');
+      if (started.error) {
+        $('composer').classList.remove('listening');
+        showError(started.error);
+      } else showError('');
+    }, 250);
+    composerHold = hold;
+    return;
+  }
+  // ⌥ with another key is a typed character, not a hold.
+  if (composerHold && !composerHold.on) {
+    clearTimeout(composerHold.timer);
+    composerHold = null;
+  }
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
     send();
@@ -982,6 +1166,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   } else if (message.type === 'loop:hovering') {
     // One frame's picker took the outline: the tab's other frames drop theirs.
     if (sender.tab?.id === state.tab?.id) toTab(message);
+  } else if (message.type === 'loop:talk') {
+    if (sender.tab?.id !== state.tab?.id) return;
+    if (!message.on) {
+      if (listening.to === 'page') stopListening();
+      return;
+    }
+    startListening('page').then(respond);
+    return true;
   } else if (message.type === 'loop:stop') {
     if (sender.tab?.id === state.tab?.id) setPointing(false);
   } else if (message.type === 'loop:picked') {
@@ -1001,7 +1193,9 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
 });
 
-chrome.tabs.onActivated.addListener(async () => {
+chrome.tabs.onActivated.addListener(async ({ windowId }) => {
+  // Another window (the microphone ask, a second Chrome window) leaves this one's page as it is.
+  if (state.tab && windowId !== state.tab.windowId) return;
   if (state.pointing) await setPointing(false);
   await refreshTab();
 });

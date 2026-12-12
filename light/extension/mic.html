@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>In the Loop: your microphone</title>
+    <link rel="stylesheet" href="panel.css" />
+    <style>
+      body { display: grid; place-items: center; min-height: 100vh; margin: 0; background: var(--wash); }
+      main { max-width: 420px; padding: 32px; border-radius: 20px; background: var(--paper);
+        box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+      h1 { font-family: Fraunces, serif; font-weight: 500; font-size: 28px; margin: 0 0 12px; }
+      p { color: var(--ink-2); line-height: 1.5; margin: 0 0 16px; }
+      button { font: 600 14px/1 Figtree, system-ui, sans-serif; border: 0; border-radius: 10px;
+        padding: 12px 16px; background: var(--sage); color: var(--paper); cursor: pointer; }
+      #said { font-weight: 600; color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Say your notes aloud</h1>
+      <p>
+        Hold ⌥ in a note and say what should change. Chrome asks once whether In the Loop may use
+        your microphone. Chrome turns your words into text, on this computer when it can.
+      </p>
+      <p id="said" aria-live="polite"></p>
+      <button id="allow" type="button">Allow the microphone</button>
+    </main>
+    <script src="mic.js" type="module"></script>
+  </body>
+</html>

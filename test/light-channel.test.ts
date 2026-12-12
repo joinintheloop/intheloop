@@ -346,6 +346,51 @@ describe('feedback text for a pin inside a frame (#187)', () => {
   });
 });
 
+describe('feedback text for selected text and a drawn region (#192)', () => {
+  it('quotes the selected words and says what a region covers', async () => {
+    const { formatFeedback } = await import(
+      resolve(import.meta.dirname, '../light/server/channel.mjs')
+    );
+    const text: string = formatFeedback({
+      url: 'http://localhost:3000/',
+      items: [
+        {
+          kind: 'text',
+          note: 'Say "Order" here',
+          tag: 'p',
+          text: 'Buy it today and get it tomorrow',
+          selector: 'section.hero > p',
+          rect: { x: 10, y: 20, width: 200, height: 18 },
+        },
+        {
+          kind: 'region',
+          note: 'Too crowded',
+          tag: 'section',
+          text: '',
+          selector: 'section.hero',
+          covers: ['h1 "Fresh bread daily"', 'button "Order now"'],
+          rect: { x: 0, y: 0, width: 640, height: 300 },
+        },
+        {
+          kind: 'region',
+          note: 'All of this',
+          tag: 'body',
+          selector: '',
+          rect: { x: 0, y: 0, width: 1280, height: 800 },
+        },
+      ],
+    });
+    expect(text).toContain('Selected text: "Buy it today and get it tomorrow"');
+    expect(text).toContain('Inside: <p>');
+    expect(text).not.toContain('Element: <p>');
+    expect(text).toContain('Region: an area the person drew on the page (Box below)');
+    expect(text).toContain('Covers: h1 "Fresh bread daily", button "Order now"');
+    expect(text).toContain('Box: 640×300 at 0,0');
+    // A region over the whole page names no element.
+    expect(text).not.toContain('Inside: <body>');
+  });
+});
+
 describe('what the page already knows, for Claude (#198)', () => {
   it('lists errors and failed requests as page data, clipped, counted and framed', async () => {
     const { formatFeedback } = await import(

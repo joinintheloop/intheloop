@@ -40,8 +40,10 @@ on a Mac or Linux.
    [Why it shows](#limits-today).
 2. **Open your site in Chrome and click the In the Loop icon.** The panel finds the session and
    shows its folder's name.
-3. **Press Point, click something, say what should change.** ↵ pins it (pin as many as you
-   like), ⌘↵ sends at once. Or type a note with no pin. Claude makes the change, tells you in the
+3. **Press Point, click something, say what should change.** Drag to pin a region instead, or
+   select some text first and then press Point to pin those words. Hold ⌥ in a note to say it
+   aloud (Chrome turns it into text, on your computer when it can; it asks for the microphone
+   once). ↵ pins it (pin as many as you like), ⌘↵ sends at once. Or type a note with no pin. Claude makes the change, tells you in the
    panel, and the page reloads. If it can't reload (the reload box is off, or pins are waiting to
    be sent), the reply says to reload. Under the reply are the page before and after, and Undo.
 

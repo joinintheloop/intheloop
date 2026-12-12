@@ -1171,3 +1171,14 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** Claude Code's sign-in was checked to run with no terminal at all: it opens the browser itself and waits for the answer, with nothing to paste.
 
 **Next:** a first run on a clean Mac, to time the install and sign in for real.
+
+## 2026-12-11: More ways to point, in Chrome
+
+**Built:**
+- In the Loop for Chrome now pins more than one element at a time. With Point on, **drag** to draw a box around an area; Claude gets the box and a list of what sits inside it.
+- **Select some words** on the page, then press Point: the note opens on those words, and Claude gets them quoted.
+- **Hold ⌥ in a note and say it.** The side panel listens with Chrome's own speech recognition (on your computer when Chrome has your language) and writes the words in as you speak. The first time, a small window asks for the microphone, because a side panel can't (ADR-140).
+
+**Numbers:** the Chromium smoke test now drags a region, selects text and holds ⌥ (with a stand-in recognizer, since test Chromium has no speech service), and all of its checks pass.
+
+**Next:** a try with a real microphone in Chrome, and whether on-device recognition installs on its own.

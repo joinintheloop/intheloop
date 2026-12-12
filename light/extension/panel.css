@@ -536,6 +536,13 @@ button {
     var(--shadow),
     0 0 0 2px var(--sage);
 }
+/* Holding ⌥ in the composer: listening, in the pin colour. */
+.listening .card,
+.listening .card:focus-within {
+  box-shadow:
+    var(--shadow),
+    0 0 0 2px var(--amber);
+}
 .pins {
   margin: 0;
   padding: 0;

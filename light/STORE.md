@@ -56,6 +56,10 @@ seeing the work and reacting to it.
   reviewing (localhost, a preview deploy, a live site), and the screenshot needs access to that
   page. Nothing runs on a site until they press Point there. The extension also calls
   `http://127.0.0.1:47100-47119` to find sessions on their computer.
+- **Microphone (asked at runtime, not a manifest permission):** when the person holds ⌥ in a
+  note, the panel uses Chrome's own speech recognition to write what they say into the note. Chrome
+  does it on the computer when it has the language, otherwise with its own speech service. The
+  extension receives only the text, and only while the key is held.
 - **Remote code:** none. Every script is in the package.
 - **Data use:** declare **website content** (the text and HTML of what the person points at, the
   source file and line a development build gives for it, the page's console errors and failed
