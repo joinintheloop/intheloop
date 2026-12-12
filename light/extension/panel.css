@@ -327,6 +327,17 @@ button {
   background: var(--sage);
   color: #fffdf9;
 }
+.ask .held {
+  margin: 2px 0 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgb(23 32 29 / 0.06);
+  font-size: 12.5px;
+}
+.ask .held .why {
+  margin-top: 2px;
+  font-weight: 600;
+}
 .ask .done {
   font-size: 12px;
   color: var(--ink-2);

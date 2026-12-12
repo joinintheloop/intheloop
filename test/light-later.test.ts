@@ -339,6 +339,35 @@ describe('a Later item, end to end', () => {
   };
   const get = async (path: string) =>
     (await fetch(base + path, { headers: { 'x-loop': 'test' } })).json();
+  // The panel's card for a permission prompt, from the event stream.
+  const permission = async (requestId: string) => {
+    for (let i = 0; i < 40; i++) {
+      const controller = new AbortController();
+      const res = await fetch(`${base}/events`, {
+        headers: { 'x-loop': 'test', 'last-event-id': '0' },
+        signal: controller.signal,
+      });
+      const reader = res.body!.getReader();
+      let text = '';
+      const stop = setTimeout(() => controller.abort(), 150);
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          text += new TextDecoder().decode(value);
+        }
+      } catch {
+        // Aborted once the backlog has come.
+      }
+      clearTimeout(stop);
+      for (const line of text.split('\n')) {
+        if (!line.startsWith('data: ')) continue;
+        const event = JSON.parse(line.slice(6));
+        if (event.type === 'permission' && event.requestId === requestId) return event;
+      }
+    }
+    throw new Error(`no card for ${requestId}`);
+  };
   const sessionFile = () => {
     const name = readdirSync(serverState).find((n) => /^\d+\.json$/.test(n));
     return name ? JSON.parse(readFileSync(join(serverState, name), 'utf8')) : undefined;
@@ -430,6 +459,51 @@ describe('a Later item, end to end', () => {
       permissionDecision: 'ask',
     });
     expect(held.hookSpecificOutput.permissionDecisionReason).toMatch(/Later item/);
+    // Claude Code then relays the prompt with only Claude's description: the card the panel gets
+    // names the Later item and the guard's reason (#288).
+    say({
+      method: 'notifications/claude/channel/permission_request',
+      params: { request_id: 'held1', tool_name: 'Bash', description: 'Install', input_preview: '' },
+    });
+    expect((await permission('held1')).later).toEqual({
+      id: list.items[0].id,
+      note: 'Make the heading say Warm bread',
+      why: "`npm` isn't on the list that runs unattended",
+    });
+    // A prompt the guard didn't hold (the person's own settings asked) names the item, no reason.
+    say({
+      method: 'notifications/claude/channel/permission_request',
+      params: { request_id: 'own1', tool_name: 'Glob', description: 'Find', input_preview: '' },
+    });
+    expect((await permission('own1')).later).toMatchObject({ why: '' });
+    // Two calls held at once: each card gets its own reason, matched by what its preview shows.
+    await hook('guard', {
+      tool_name: 'Read',
+      tool_input: { file_path: '/etc/hosts' },
+    });
+    await hook('guard', {
+      tool_name: 'Read',
+      tool_input: { file_path: '/etc/shells' },
+    });
+    say({
+      method: 'notifications/claude/channel/permission_request',
+      params: {
+        request_id: 'two',
+        tool_name: 'Read',
+        description: 'Read',
+        input_preview: '{"file_path":"/etc/shells"}',
+      },
+    });
+    expect((await permission('two')).later.why).toBe(
+      'it reads /etc/shells, outside the project folder',
+    );
+    say({
+      method: 'notifications/claude/channel/permission_request',
+      params: { request_id: 'one', tool_name: 'Read', description: 'Read', input_preview: '' },
+    });
+    expect((await permission('one')).later.why).toBe(
+      'it reads /etc/hosts, outside the project folder',
+    );
     // A file git ignores has no checkpoint, so editing it waits (asked of git by the hook).
     const env = JSON.parse(
       await hook('guard', { tool_name: 'Write', tool_input: { file_path: join(repo, '.env') } }),
@@ -457,6 +531,12 @@ describe('a Later item, end to end', () => {
       changed: ['index.html'],
     });
     expect(sessionFile()?.unattended).toBeUndefined();
+    // Nothing runs unattended now: an ordinary card.
+    say({
+      method: 'notifications/claude/channel/permission_request',
+      params: { request_id: 'after1', tool_name: 'Bash', description: 'Run', input_preview: '' },
+    });
+    expect((await permission('after1')).later).toBeUndefined();
     expect(git('rev-parse', `refs/intheloop/later/${id}/after`).trim()).toMatch(/^[0-9a-f]{40}$/);
     expect(git('show', `refs/intheloop/later/${id}/after:index.html`)).toContain('Warm bread');
 

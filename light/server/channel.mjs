@@ -38,6 +38,9 @@ export const STORE_EXTENSION_ID = '';
 const MAX_BODY = 12 * 1024 * 1024;
 const MAX_BACKLOG = 200;
 const MAX_ITEMS = 12;
+// The guard's reason belongs to the prompt that follows it within this long.
+const HELD_FRESH_MS = 60_000;
+const MAX_HELD = 20;
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 const INSTRUCTIONS = [
@@ -415,11 +418,13 @@ export function start({
     if (message.method && message.id !== undefined) return onRequest(message);
     if (message.method === 'notifications/claude/channel/permission_request') {
       const p = message.params ?? {};
+      const tool = clip(p.tool_name, 80);
       emit('permission', {
         requestId: String(p.request_id ?? ''),
-        tool: clip(p.tool_name, 80),
+        tool,
         description: clip(p.description, 400),
         preview: String(p.input_preview ?? '').slice(0, 3500),
+        ...(running?.unattended && { later: heldBy(tool, String(p.input_preview ?? '')) }),
       });
     }
   };
@@ -492,6 +497,18 @@ export function start({
   // edit inside the folder for a click.
   let running = null;
   let lastLaterDone = 0;
+  // What the guard hook held, and why (POST /held), newest last. Claude Code's relay of the
+  // permission prompt carries Claude's own description, not the hook's reason, and no id the two
+  // share, so a prompt takes the reason held for the same tool, preferring the one whose command
+  // or path its preview shows (Claude can call tools in parallel).
+  let held = [];
+  const heldBy = (tool, preview) => {
+    held = held.filter((entry) => Date.now() - entry.at < HELD_FRESH_MS);
+    const same = held.filter((entry) => entry.tool === tool);
+    const match = same.find((entry) => entry.detail && preview.includes(entry.detail)) ?? same[0];
+    if (match) held = held.filter((entry) => entry !== match);
+    return { id: running.id, note: running.note, why: match?.why ?? '' };
+  };
   const laterChanged = () => {
     const line = `data: ${JSON.stringify({ id: 0, type: 'later', at: Date.now() })}\n\n`;
     for (const res of clients) res.write(line);
@@ -557,7 +574,9 @@ export function start({
         laterChanged();
         return;
       }
-      running = { id: item.id, n: null, unattended: true, checkpoint, reply: '' };
+      const pins = item.pins.filter(Boolean);
+      const note = clip(item.note || pins.join(' · '), 160) || 'pins sent for later';
+      running = { id: item.id, n: null, unattended: true, checkpoint, reply: '', note };
       // The pictures folder first, so the guard lets Claude read this item's screenshots.
       ensureShotDir();
       writeState();
@@ -761,6 +780,26 @@ export function start({
           setWork({ busy: false, by: null, queued: false, known: true });
           runNextLater().catch((error) => log(`Later failed: ${error.message}`));
         }
+      }
+      return json(200, { ok: true });
+    }
+
+    if (req.method === 'POST' && path === '/held') {
+      // bin/hook.mjs held a tool call while a Later item runs unattended: the reason, for the card.
+      let body;
+      try {
+        body = await readBody(req);
+      } catch {
+        return json(400, { error: 'bad request' });
+      }
+      if (running?.unattended && body.tool && body.why) {
+        held.push({
+          tool: clip(body.tool, 80),
+          why: clip(body.why, 300),
+          detail: clip(body.detail, 200),
+          at: Date.now(),
+        });
+        held = held.slice(-MAX_HELD);
       }
       return json(200, { ok: true });
     }

@@ -1159,6 +1159,7 @@ function renderThread() {
       const card = el('div', 'ask');
       card.dataset.id = event.id;
       card.append(el('h2', null, `Claude wants to use ${event.tool}`));
+      if (event.later) card.append(heldNote(event.later));
       if (event.description) card.append(el('div', null, event.description));
       if (done) {
         card.append(
@@ -1186,6 +1187,25 @@ function renderThread() {
     if (Number(node.dataset.id) > seenUpTo) node.classList.add('fresh');
   }
   if (atBottom) thread.scrollTop = thread.scrollHeight;
+}
+
+// On a permission card raised while a Later item ran on its own: which item, and, when the guard
+// held the call, why. Claude Code's prompt carries only Claude's description, so the server adds it.
+function heldNote({ note, why }) {
+  const box = el('div', 'held');
+  box.append(
+    el(
+      'div',
+      null,
+      why
+        ? `In the Loop held this while you were away, for the Later item “${note}”.`
+        : `This came up while you were away, during the Later item “${note}”.`,
+    ),
+  );
+  // The reason is written for the terminal, which shows `npm` as code; here it's plain text.
+  const plain = why.replaceAll('`', '');
+  if (plain) box.append(el('div', 'why', `${plain.charAt(0).toUpperCase()}${plain.slice(1)}.`));
+  return box;
 }
 
 // "src/components/Hero.tsx:12" for a pin's row: the path inside the session's folder, shortened

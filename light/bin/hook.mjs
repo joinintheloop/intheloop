@@ -54,8 +54,8 @@ function sessionOf(id) {
   return null;
 }
 
-async function tell(port, body) {
-  await fetch(`http://127.0.0.1:${port}/state`, {
+async function tell(port, body, path = '/state') {
+  await fetch(`http://127.0.0.1:${port}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-loop': 'hook' },
     body: JSON.stringify(body),
@@ -101,7 +101,16 @@ try {
           }
         },
       });
-      if (why) ask(why);
+      if (why) {
+        ask(why);
+        // The prompt Claude Code relays to the panel doesn't carry this reason: the server adds
+        // it to the card. The call is held either way, so a server that doesn't answer is fine.
+        if (session.port) {
+          const args = input.tool_input ?? {};
+          const detail = args.command ?? args.file_path ?? args.notebook_path ?? args.path ?? '';
+          await tell(session.port, { tool: input.tool_name, why, detail }, '/held').catch(() => {});
+        }
+      }
     }
   } else if (run && mode === 'late') {
     // The notices from before the server started, handed over by the hook below: wait for the
