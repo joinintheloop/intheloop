@@ -883,6 +883,11 @@ export interface SpeechCheck {
   fallback: boolean;
   /** Speech recognition permission, so "unavailable" can say what would fix it. */
   permission?: 'granted' | 'prompt' | 'denied';
+  /**
+   * This Mac has Apple's on-device English model. Known before speech permission is asked, so
+   * "unavailable" with permission not yet asked can still mean "no model" (B17).
+   */
+  onDevice?: boolean;
 }
 
 /**

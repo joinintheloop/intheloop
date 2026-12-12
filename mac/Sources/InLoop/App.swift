@@ -1003,14 +1003,15 @@ final class AppModel: ObservableObject {
       // `permission` says what would fix "unavailable" (Codex 12).
       transcriber.check { state in
         let permission = Transcriber.permission
+        let onDevice = self.transcriber.onDevice
         guard let service = self.service else {
-          return reply(.success(["state": state, "fallback": false, "permission": permission]))
+          return reply(.success(["state": state, "fallback": false, "permission": permission, "onDevice": onDevice]))
         }
         service.call("voice:get", []) { r in
           var whisper = false
           if case .success(let v) = r, let d = v as? [String: Any] { whisper = d["sttReady"] as? Bool ?? false }
-          Log.write("[voice] speech check: \(state), whisper fallback \(whisper), permission \(permission)")
-          reply(.success(["state": state, "fallback": whisper, "permission": permission]))
+          Log.write("[voice] speech check: \(state), whisper fallback \(whisper), permission \(permission), on-device \(onDevice)")
+          reply(.success(["state": state, "fallback": whisper, "permission": permission, "onDevice": onDevice]))
         }
       }
     default:

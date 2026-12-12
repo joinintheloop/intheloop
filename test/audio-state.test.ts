@@ -86,6 +86,35 @@ describe('readiness (Codex 12)', () => {
     expect(joinsTalking(r)).toBe(true);
   });
 
+  it('blocks a voice join on a Mac with no on-device model, even before permission is asked', () => {
+    const r = readiness({
+      talk: true,
+      status: on,
+      speech: { state: 'unavailable', fallback: false, permission: 'prompt', onDevice: false },
+    });
+    expect(r).toEqual({ kind: 'no-speech', reason: 'unavailable' });
+    expect(joinsTalking(r)).toBe(false);
+  });
+
+  it('lets the fallback recognizer cover a Mac with no on-device model', () => {
+    expect(
+      readiness({
+        talk: true,
+        status: on,
+        speech: { state: 'unavailable', fallback: true, permission: 'prompt', onDevice: false },
+      }),
+    ).toEqual({ kind: 'ready', slow: false });
+  });
+
+  it('still waits on permission when the on-device model is there', () => {
+    const r = readiness({
+      talk: true,
+      status: on,
+      speech: { state: 'unavailable', fallback: false, permission: 'prompt', onDevice: true },
+    });
+    expect(r).toEqual({ kind: 'ready', slow: false });
+  });
+
   it('treats no speech check (Electron) as ready', () => {
     expect(readiness({ talk: true, status: on, speech: null }).kind).toBe('ready');
   });

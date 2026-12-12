@@ -26,6 +26,12 @@ final class Transcriber {
     return SFSpeechRecognizer.authorizationStatus() == .authorized
   }
 
+  /// Whether this Mac has Apple's on-device English model. Unlike `available`, this doesn't wait
+  /// on speech permission: macOS answers it before the permission is asked (checked on the Mac
+  /// mini, B17: en-US true, en-GB and fr-FR without their model false, all while not yet asked),
+  /// so the pre-join can tell "no model" apart from "not asked yet".
+  var onDevice: Bool { recognizer?.supportsOnDeviceRecognition ?? false }
+
   static var permission: String {
     switch SFSpeechRecognizer.authorizationStatus() {
     case .authorized: return "granted"

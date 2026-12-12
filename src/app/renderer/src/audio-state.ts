@@ -51,8 +51,12 @@ export function readiness(opts: {
       : { kind: 'no-speech', reason: 'dictation-off' };
   }
   // Unavailable: the fallback recognizer still hears you; speech permission not asked yet is
-  // asked as the mic starts, so it isn't a problem yet.
-  if (speech.fallback || speech.permission === 'prompt') return { kind: 'ready', slow: false };
+  // asked as the mic starts, so it isn't a problem yet, unless this Mac has no on-device model,
+  // which permission won't fix (B17: that used to surface as a note after the first sentence).
+  if (speech.fallback) return { kind: 'ready', slow: false };
+  if (speech.permission === 'prompt' && speech.onDevice !== false) {
+    return { kind: 'ready', slow: false };
+  }
   return {
     kind: 'no-speech',
     reason: speech.permission === 'denied' ? 'permission' : 'unavailable',
