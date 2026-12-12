@@ -20,6 +20,7 @@ import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { latest as latestReview, mark as markReview } from './review.mjs';
 import { checkpoints } from './undo.mjs';
 
 export const VERSION = '0.1.0';
@@ -652,6 +653,39 @@ export function start({
       });
       emit('undone', { n, files: change.files.slice(0, 40), count: change.files.length });
       return json(200, { ok: true, files: change.files });
+    }
+
+    if (req.method === 'GET' && path === '/review') {
+      // The latest morning review of this project (review.mjs), for extension/review.html.
+      return json(200, { review: latestReview(stateDir, cwd) });
+    }
+
+    if (req.method === 'POST' && path === '/review/mark') {
+      let body;
+      try {
+        body = await readBody(req);
+      } catch {
+        return json(400, { error: 'bad request' });
+      }
+      // A kept test is Claude's to write, so it goes into the session like feedback.
+      const deliver = (text) => {
+        // Item text came from transcripts and Claude: it must not close the event's own tag.
+        const content = text.replace(/<(\/?)channel/gi, '<$1 channel');
+        notify('notifications/claude/channel', { content, meta: { kind: 'review' } });
+        if (work.busy) setWork({ queued: true });
+        else setWork({ busy: true, by: 'panel', queued: false });
+      };
+      const result = markReview({
+        stateDir,
+        cwd,
+        date: String(body.date ?? ''),
+        id: String(body.id ?? ''),
+        action: String(body.action ?? ''),
+        text: body.text,
+        send: deliver,
+      });
+      const { status, ...rest } = result;
+      return json(status, rest);
     }
 
     if (req.method === 'POST' && path === '/permission') {

@@ -47,5 +47,12 @@ writeFileSync(
     .replaceAll('light/server/channel.mjs', 'server/channel.mjs')
     .replaceAll('light/bin/hook.mjs', 'bin/hook.mjs'),
 );
+writeFileSync(
+  join(target, 'test/review.test.ts'),
+  readFileSync(join(root, '../test/light-review.test.ts'), 'utf8')
+    .replaceAll('../light/server/', '../server/')
+    .replaceAll("'light/server/", "'server/")
+    .replaceAll("'light/bin/", "'bin/"),
+);
 writeFileSync(join(target, '.gitignore'), 'node_modules/\ndist/\n.DS_Store\n');
 console.log(`Wrote the standalone repository to ${target}`);

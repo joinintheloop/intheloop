@@ -48,7 +48,7 @@ on a Mac or Linux.
    be sent), the reply says to reload. Under the reply are the page before and after, and Undo.
 
 `demo/index.html` is a page to try it on. `loop help` lists the other commands (`sessions`,
-`send`, `extension`).
+`send`, `extension`, `review`).
 
 ## How it works
 
@@ -104,6 +104,26 @@ Chrome                                   your computer
   folder; Claude isn't sent them.
 - **Permission prompts** from Claude Code show in the panel with Allow and Not now; the
   terminal's own prompt stays live, and whichever answer comes first counts.
+
+## The morning review
+
+At the first `loop` of the day, In the Loop reads the Claude Code sessions in that folder since
+the last review (and in its git worktrees under `.claude/worktrees/`), in the background, and
+writes one page of what went wrong: a tool that failed and was retried, a permission you
+refused or a rule stopped, a turn you interrupted, a correction ("no, I meant…"), and Undo in
+the panel. Each item has the prompt it happened under and a proposed CLAUDE.md line or test.
+When proposals wait, the panel says so under the top bar; Open shows the page.
+
+- **Keep** adds the line under "From the morning review" in the project's CLAUDE.md, or, for a
+  test, asks the session to write it. **Adjust** lets you change it first. **Undo** drops a
+  proposal, or takes back one you kept (the line comes out again; for a test, Claude is told).
+- The proposals come from one `claude -p` call on your own plan, only when something went
+  wrong, with no tools and nothing saved as a session. What it sees: the prompts and errors
+  listed on the page, and your CLAUDE.md.
+- The page is also kept as Markdown, at `~/.intheloop/reviews/<folder>/<date>.md`.
+- `loop review` writes one now (`--since 24h` to choose the window, `--no-claude` for the list
+  without proposals). `loop review off` stops the one at the first start of the day, and
+  `loop review on` brings it back.
 
 ## Who can talk to your session
 

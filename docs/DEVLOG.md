@@ -1182,3 +1182,14 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** the Chromium smoke test now drags a region, selects text and holds ⌥ (with a stand-in recognizer, since test Chromium has no speech service), and all of its checks pass.
 
 **Next:** a try with a real microphone in Chrome, and whether on-device recognition installs on its own.
+
+## 2026-12-11: A morning review, in Chrome
+
+**Built:**
+- At the first `loop` of the day, In the Loop for Chrome reads yesterday's Claude Code sessions in that project and writes one page of what went wrong: tools that failed and were retried, permissions refused, turns stopped, "no, I meant…", and Undo in the panel. Each item shows the prompt it happened under and a proposed CLAUDE.md line or test (ADR-141).
+- The side panel says when proposals are waiting. On the page, Keep adds the line to CLAUDE.md (or asks Claude to write the test), Adjust lets you change it first, and Undo drops it or takes it back.
+- `loop review` writes one by hand; `loop review off` stops the daily one.
+
+**Numbers:** on this project's own last day (6 sessions), it found 6 problems and Claude proposed a specific CLAUDE.md line for 5 of them, in one call of about two minutes.
+
+**Next:** see whether the phrase list catches the corrections people actually type in the panel.

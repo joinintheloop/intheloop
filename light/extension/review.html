@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Morning review · In the Loop</title>
+    <link rel="stylesheet" href="review.css" />
+  </head>
+  <body>
+    <header class="top">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+        <path class="ring" d="M84 50.3A34 34 0 1 1 49.7 16" />
+        <circle class="dot" cx="74.1" cy="25.9" r="10.4" />
+      </svg>
+      <div>
+        <p class="kicker" id="project">In the Loop</p>
+        <h1>Morning review</h1>
+        <p class="sub" id="summary">Reading the review…</p>
+      </div>
+    </header>
+    <main id="items" class="items" aria-live="polite"></main>
+    <p class="foot" id="foot" hidden>
+      Keep adds the line to CLAUDE.md, or asks Claude to write the test. Adjust lets you change
+      it first. Undo drops a proposal, or takes back one you kept.
+    </p>
+    <script src="review.js" type="module"></script>
+  </body>
+</html>

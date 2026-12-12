@@ -15,7 +15,7 @@ done
 here=$(cd "$(dirname "$self")" && pwd)
 
 case "$1" in
-  help | --help | -h | extension | sessions | send) exec node "$here/loop.mjs" "$@" ;;
+  help | --help | -h | extension | sessions | send | review) exec node "$here/loop.mjs" "$@" ;;
 esac
 
 # The channel is registered for this run only, through --mcp-config: nothing is written into the
@@ -43,6 +43,9 @@ loop: Claude Code is about to say "WARNING: Loading development channels". Choos
 
 NOTE
 fi
+
+# The morning review of yesterday's sessions, at the first start of the day, in the background.
+node "$here/loop.mjs" review --auto >/dev/null 2>&1
 
 exec "${LOOP_CLAUDE:-claude}" --mcp-config "$dir/mcp.json" --settings "$dir/settings.json" \
   --dangerously-load-development-channels server:loop "$@"

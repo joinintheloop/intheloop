@@ -2,6 +2,7 @@
 // In the Loop for Chrome's small commands (help, sessions, send, extension). Starting Claude Code itself is the
 // shell script beside this file, `loop`.
 
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -75,7 +76,10 @@ if (command === 'files') {
   loop [claude args]     start Claude Code here with In the Loop on (try: loop --continue)
   loop sessions          the sessions the side panel can reach right now
   loop send "<note>"     send a note to the session in this folder, without the browser
-  loop extension         where the Chrome extension is, and how to load it`);
+  loop extension         where the Chrome extension is, and how to load it
+  loop review            the morning review: what went wrong in this folder's sessions since the
+                         last one, with a proposed CLAUDE.md line or test for each (it also runs
+                         on its own at the first \`loop\` of the day; \`loop review off\` stops that)`);
 } else if (command === 'extension') {
   console.log(`The extension is at:\n  ${extension}\n
 Load it once: open chrome://extensions, turn on Developer mode, choose "Load unpacked",
@@ -98,6 +102,8 @@ and pick that folder. Then click the In the Loop icon to open the side panel.`);
   });
   console.log(res.ok ? `Sent to ${session.cwd}` : `Failed: ${res.status}`);
   process.exit(res.ok ? 0 : 1);
+} else if (command === 'review') {
+  await reviewCommand(rest);
 } else {
   // Starting Claude Code is `light/bin/loop`, a shell script that execs `claude` so the terminal
   // sees Claude Code itself. This file holds the small commands.
@@ -105,4 +111,85 @@ and pick that folder. Then click the In the Loop icon to open the side panel.`);
     'Run `loop` (light/bin/loop) to start Claude Code with In the Loop on; `loop help` lists the rest.',
   );
   process.exit(1);
+}
+
+// The morning review (server/review.mjs). `loop` runs `review --auto` before it starts Claude
+// Code: at the first start of the day it reviews the sessions since the last review, in the
+// background, so the page is ready in the side panel by the time anything is sent.
+async function reviewCommand(args) {
+  const { latest, review, reviewDir } = await import('../server/review.mjs');
+  const cwd = process.cwd();
+  const offFile = join(stateDir, 'review-off');
+  if (args[0] === 'off' || args[0] === 'on') {
+    mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+    if (args[0] === 'off') writeFileSync(offFile, '');
+    else rmSync(offFile, { force: true });
+    console.log(
+      args[0] === 'off'
+        ? 'The morning review no longer runs on its own. `loop review` still runs one now.'
+        : 'The morning review runs at the first `loop` of the day again.',
+    );
+    return;
+  }
+  const dir = reviewDir(stateDir, cwd);
+  const lock = join(dir, 'running');
+  const running = () => {
+    try {
+      process.kill(Number(readFileSync(lock, 'utf8')), 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (args.includes('--auto')) {
+    if (existsSync(offFile) || process.env.LOOP_REVIEW === 'off' || running()) return;
+    const today = new Date().toLocaleDateString('en-CA');
+    if (latest(stateDir, cwd)?.date === today) return;
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'review', '--quiet'], {
+      cwd,
+      detached: true,
+      stdio: 'ignore',
+      env: process.env,
+    });
+    child.unref();
+    return;
+  }
+  if (running()) {
+    console.error('A review of this folder is already running.');
+    process.exit(1);
+  }
+  const quiet = args.includes('--quiet');
+  const sinceArg = args[args.indexOf('--since') + 1];
+  const hours = args.includes('--since') ? Number(/^(\d+)h?$/.exec(sinceArg ?? '')?.[1]) : NaN;
+  if (args.includes('--since') && !hours) {
+    console.error('Usage: loop review [--since <hours>h] [--no-claude]');
+    process.exit(1);
+  }
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileSync(lock, String(process.pid));
+  try {
+    const result = await review({
+      cwd,
+      stateDir,
+      since: hours ? Date.now() - hours * 3600_000 : undefined,
+      claude: !args.includes('--no-claude'),
+    });
+    if (quiet) return;
+    if (!result) {
+      console.log('No Claude Code sessions in this folder since the last review.');
+      return;
+    }
+    const proposals = result.items.filter((item) => item.proposal).length;
+    console.log(
+      `${result.items.length === 0 ? 'Nothing went wrong' : `${result.items.length} thing${result.items.length === 1 ? '' : 's'} went wrong`} in ${result.sessions} session${result.sessions === 1 ? '' : 's'}` +
+        (proposals ? `, ${proposals} with a proposed fix.` : '.'),
+    );
+    if (result.items.length && !result.asked && !args.includes('--no-claude')) {
+      console.log('Claude Code could not be reached for proposals; the page lists what happened.');
+    }
+    console.log(`The page: ${join(dir, `${result.date}.md`)}`);
+    if (proposals) console.log('Keep, Adjust or Undo each one from the side panel in Chrome.');
+  } finally {
+    rmSync(lock, { force: true });
+  }
 }

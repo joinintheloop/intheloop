@@ -741,3 +741,32 @@ button {
     transition: none !important;
   }
 }
+
+/* Under the top bar: the morning review of this project, when it has something to look at. */
+.review {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--amber-soft);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.review-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--amber);
+}
+#review-text {
+  flex: 1;
+}
+.review-open {
+  font-weight: 700;
+  color: var(--sage);
+}

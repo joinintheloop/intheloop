@@ -154,6 +154,7 @@ function disconnect() {
   state.port = null;
   state.events = [];
   state.work = null;
+  $('review').hidden = true;
 }
 
 function onEvent(event) {
@@ -274,6 +275,23 @@ function names(files = [], count = files.length) {
 
 // The session's event stream (server-sent events, read by hand because EventSource can't send the
 // header the session asks for). It replays the thread on connect and resumes after a drop.
+// The project's morning review (server/review.mjs), named under the top bar while any of its
+// proposals waits for Keep, Adjust or Undo. The page itself opens in a tab.
+async function checkReview(port = state.port) {
+  let open = 0;
+  try {
+    const res = await fetch(`${base(port)}/review`, { headers: HEADERS });
+    const { review } = res.ok ? await res.json() : {};
+    open = (review?.items ?? []).filter((item) => item.proposal && !item.mark).length;
+  } catch {
+    // No review, or an older session without one.
+  }
+  if (port !== state.port) return;
+  $('review').hidden = open === 0;
+  $('review-text').textContent =
+    `Morning review: ${open} proposal${open === 1 ? '' : 's'} to look at`;
+}
+
 async function connect(port) {
   disconnect();
   const stream = new AbortController();
@@ -286,6 +304,7 @@ async function connect(port) {
   state.sentTabs.clear();
   state.skippedReloads.clear();
   render();
+  checkReview(port);
   let lastId = 0;
   while (state.stream === stream) {
     try {
@@ -1151,6 +1170,18 @@ $('note').onkeydown = (event) => {
     send();
   }
 };
+$('review').onclick = () => {
+  if (!state.port) return;
+  chrome.tabs.create({ url: chrome.runtime.getURL(`review.html?port=${state.port}`) });
+};
+// A review written in the background after the session started shows up within the minute.
+setInterval(() => {
+  if (state.port) checkReview();
+}, 60_000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.port) checkReview();
+});
+
 $('copy').onclick = async () => {
   await navigator.clipboard.writeText('loop');
   $('copied').textContent = 'copied';

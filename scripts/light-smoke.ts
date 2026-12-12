@@ -796,6 +796,98 @@ try {
   check(artifactShot && existsSync(artifactShot), 'and the picture of the artifact');
   if (artifactShot) copyFileSync(artifactShot, join(shots, '15-artifact-what-claude-sees.jpg'));
 
+  // The morning review (#195): a review of yesterday's sessions waiting for this project shows
+  // under the top bar, opens as a page, and Keep puts the proposed line in CLAUDE.md.
+  if (mode === 'test') {
+    const reviewDir = join(work, 'state', 'reviews', project.replace(/[^a-zA-Z0-9]/g, '-'));
+    mkdirSync(reviewDir, { recursive: true });
+    const today = new Date().toLocaleDateString('en-CA');
+    const item = (id: string, kind: string, wrong: string, prompt: string, proposal: unknown) => ({
+      id,
+      kind,
+      wrong,
+      prompt,
+      proposal,
+      count: 1,
+      retries: 0,
+      sessions: 1,
+      at: Date.now() - 3_600_000,
+      session: 's',
+      mark: null,
+    });
+    writeFileSync(
+      join(reviewDir, `${today}.json`),
+      JSON.stringify({
+        version: 1,
+        cwd: project,
+        date: today,
+        since: Date.now() - 86_400_000,
+        until: Date.now(),
+        sessions: 3,
+        prompts: 14,
+        asked: true,
+        items: [
+          item(
+            '1',
+            'correction',
+            'Claude changed the headline colour when you meant the button under it.',
+            'Make the call to action stand out more',
+            {
+              kind: 'claude-md',
+              text: 'The call to action is the `.cta` button, not the hero headline: change the headline only when asked by name.',
+            },
+          ),
+          item(
+            '2',
+            'tool-error',
+            '`npm test` failed three times on a missing vitest, and Claude retried it each time.',
+            'Fix the footer links',
+            {
+              kind: 'test',
+              text: 'A check that `npm install` has run before the tests: fails with "run npm install" when node_modules is missing.',
+            },
+          ),
+          item(
+            '3',
+            'permission',
+            'Bash was stopped: you said no to `rm -rf dist`.',
+            'Clean up the build',
+            null,
+          ),
+        ],
+      }),
+    );
+    await panel.reload();
+    await panel.waitForSelector('#review:not([hidden])', { timeout: 12_000 });
+    check(
+      (await panel.textContent('#review-text'))?.includes('2 proposals'),
+      'the panel names the morning review and how many proposals wait',
+    );
+    await panel.screenshot({ path: join(shots, '16-review-in-panel.png') });
+    const [reviewPage] = await Promise.all([context.waitForEvent('page'), panel.click('#review')]);
+    await reviewPage.setViewportSize({ width: 1280, height: 900 });
+    await reviewPage.waitForSelector('.item');
+    await reviewPage.screenshot({ path: join(shots, '17-review.png'), fullPage: true });
+    check((await reviewPage.locator('.item').count()) === 3, 'the review page lists each item');
+    await reviewPage.locator('.item').first().getByRole('button', { name: 'Keep' }).click();
+    await reviewPage.waitForSelector('.item .state');
+    const md = readFileSync(join(project, 'CLAUDE.md'), 'utf8');
+    check(
+      md.includes('- The call to action is the `.cta` button'),
+      'Keep adds the line to CLAUDE.md',
+    );
+    await reviewPage.locator('.item').nth(1).getByRole('button', { name: 'Adjust' }).click();
+    await reviewPage.setViewportSize({ width: 390, height: 844 });
+    await reviewPage.screenshot({ path: join(shots, '18-review-phone-width.png'), fullPage: true });
+    await reviewPage.locator('.item').first().getByRole('button', { name: 'Undo' }).click();
+    await reviewPage.locator('.item').first().getByRole('button', { name: 'Keep' }).waitFor();
+    check(
+      !readFileSync(join(project, 'CLAUDE.md'), 'utf8').includes('.cta'),
+      'Undo takes the line back out',
+    );
+    await reviewPage.close();
+  }
+
   // A web page must not be able to post feedback of its own.
   const port = Number(readdirSync(join(work, 'state'))[0]?.replace('.json', '')) || 47900;
   const blocked = await page.evaluate(async (p) => {
