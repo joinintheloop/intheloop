@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { hostname, networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { cleanNickname } from '../app/shared/nickname.js';
@@ -71,6 +71,30 @@ function read(): PhoneFile {
 function write(f: PhoneFile): void {
   if (!existsSync(inloopHome())) mkdirSync(inloopHome(), { recursive: true });
   writeFileSync(file(), `${JSON.stringify(f, null, 2)}\n`, { mode: 0o600 });
+  phonesCache = undefined;
+}
+
+/**
+ * The paired phones as `phoneFor` checks them on every bridge request (#273): parsed once and
+ * kept until phone.json changes. The key is the file's identity and change times to the
+ * nanosecond, so an unpair here (`write` drops the copy) or a rewrite by another process (`inloop
+ * phone --unpair`, a restore) is seen on the next request. Only the read-only lookup uses it;
+ * every change reads the file fresh, so a stale copy can never be written back.
+ */
+let phonesCache: { key: string; phones: PairedPhone[] } | undefined;
+
+function phonesForLookup(): PairedPhone[] {
+  const path = file();
+  let key: string;
+  try {
+    const s = statSync(path, { bigint: true });
+    key = `${path}:${s.dev}:${s.ino}:${s.size}:${s.mtimeNs}:${s.ctimeNs}`;
+  } catch {
+    phonesCache = undefined;
+    return [];
+  }
+  if (phonesCache?.key !== key) phonesCache = { key, phones: read().phones };
+  return phonesCache.phones;
 }
 
 export function pairedPhones(): PairedPhone[] {
@@ -202,10 +226,12 @@ export function prunePending(maxAgeMs: number, now = Date.now()): number {
 export function phoneFor(token: string | undefined): PairedPhone | undefined {
   if (!token) return undefined;
   const given = Buffer.from(token);
-  return read().phones.find((p) => {
+  const phone = phonesForLookup().find((p) => {
     const want = Buffer.from(p.secret);
     return want.length === given.length && timingSafeEqual(want, given);
   });
+  // A copy, so a caller that changes it can't change what the next request is checked against.
+  return phone && { ...phone };
 }
 
 /** This Mac's addresses on the local network, for the pairing link (Bonjour finds it too). */
