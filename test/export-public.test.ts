@@ -52,7 +52,10 @@ function source(): string {
   commit('First (#3)\n\nCo-authored-by: Pat Person <pat@personal-mail.com>');
   writeFileSync(join(d, 'README.md'), 'A tool. Built as a showcase.\n');
   writeFileSync(join(d, 'docs/brain/owner-notes.md'), 'The notes moved to a private repo.\n');
-  commit('Reword and move the notes');
+  // GitHub's squash merges credit the account's display name beside its no-reply address.
+  commit(
+    'Reword and move the notes\n\nClaude-Session: https://claude.ai/code/session_1\nClaude-Session:\n https://claude.ai/code/session_2\n\nCo-authored-by: Pat Q Person <noreply@example.invalid>\nCo-authored-by: Pat Person <noreply@anthropic.com>\nReviewed-by: Pat\n Signed-off-by: Pat <pat@users.noreply.github.com>\nCo-authored-by: Claude <noreply@anthropic.com>',
+  );
   return d;
 }
 
@@ -134,6 +137,9 @@ describe('the public export (scripts/export-public.sh)', () => {
       expect(r.out).toContain('ALL CHECKS PASSED');
       expect(r.status).toBe(0);
       expect(git(out, 'remote').trim()).toBe('');
+      const messages = git(out, 'log', '--format=%B');
+      expect(messages).not.toMatch(/Pat|Claude-Session|claude\.ai/);
+      expect(messages).toContain('Co-authored-by: Claude <noreply@anthropic.com>');
       expect(git(out, 'for-each-ref', '--format=%(refname)').trim()).toBe('refs/heads/main');
       expect(statSync(join(out, '.git/hooks/pre-push')).mode & 0o111).toBeTruthy();
       expect(new Set(git(out, 'log', '--format=%an <%ae>%n%cn <%ce>').trim().split('\n'))).toEqual(
@@ -141,7 +147,9 @@ describe('the public export (scripts/export-public.sh)', () => {
       );
       const first = git(out, 'log', '--reverse', '--format=%B').split('\n');
       expect(first[0]).toBe('First (old issue 3)');
-      expect(git(out, 'log', '--format=%B')).not.toContain('Co-authored-by');
+      // every trailer left names Claude and nobody else
+      for (const t of messages.match(/^[\w-]+-by:.*$/gim) ?? [])
+        expect(t).toBe('Co-authored-by: Claude <noreply@anthropic.com>');
       // the notes' old version is gone from history; the pointer stays
       expect(
         git(out, 'log', '--format=%h', '--', 'docs/brain/owner-notes.md').trim().split('\n'),

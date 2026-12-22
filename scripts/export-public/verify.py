@@ -100,16 +100,17 @@ def main():
         f"{k.decode() if k == me else '(another identity)'} x{v}" for k, v in people.items()))
     check('every author and committer is the publishing identity', set(people) == {me})
     trailers = Counter()
-    for m in rewrite.TRAILER.finditer(git(export, 'log', '--all', '--format=%B')):
+    messages = git(export, 'log', '--all', '--format=%B')
+    for m in rewrite.CREDIT.finditer(messages):
         trailers[m.group(0).strip()] += 1
-    bad = [t for t in trailers if not (t.lower().endswith(b'<' + c['email'].lower().encode() + b'>')
-                                       or any(t.lower().endswith(b'<' + e + b'>')
-                                              for e in rewrite.AI_TRAILER_EMAILS))]
+    bad = [t for t in trailers if not rewrite.AI_CREDIT.fullmatch(t)]
     for t, n in sorted(trailers.items()):
         # an identity that should not be there is counted, not printed
         print(f"      trailer x{n}: {'(another identity)' if t in bad else t.decode()}")
-    check('no trailer names anyone but the publishing identity or the AI co-author',
+    check('no trailer names anyone but the AI co-author',
           not bad, f'{len(bad)} other')
+    links = len(rewrite.SESSION.findall(messages))
+    check('no link to a private Claude session in a commit message', not links, f'{links} left')
 
     # 3 and 4. every object in the store: emails and forbidden phrases
     reach = {}

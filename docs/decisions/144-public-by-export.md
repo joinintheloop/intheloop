@@ -12,7 +12,7 @@ Launch day. The owner chose a fresh-history export over transferring the reposit
 2. **Keep developing in the private repository and publish by re-running the export** (chosen). The export rewrites the same commits to the same ids while its rules don't change, so publishing again is a plain fast-forward push, and every publish passes the same checks for private wording and secrets.
 
 ## Choice
-Option 2 for now. The owner's tickets stay in the private repository: several quote his to-dos, and four describe unfixed holes in the iPhone link that shouldn't be public before the fix. Bugs and ideas from others go in the public repository's issues.
+Option 2 for now. The owner's tickets stay in the private repository: several quote his to-dos, and security reports belong in private (`SECURITY.md`). Bugs and ideas from others go in the public repository's issues.
 
 ## What it costs
 A pull request from outside is applied to the private `main` by hand, with its author credited, and then published. If that happens more than now and then, move to option 1.

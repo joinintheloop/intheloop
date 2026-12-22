@@ -78,6 +78,14 @@ def is_binary(data):
     return b'\0' in data[:8000]
 
 
+# A link to the private session a commit was made in, on its own line or folded under its label.
+SESSION = re.compile(rb'^.*(?:Claude-Session:|claude\.ai/code/).*$', re.M | re.I)
+# Any line that credits someone, however it is written, and the one form that may stay.
+CREDIT = re.compile(rb'^[ \t]*[A-Za-z][A-Za-z-]*-by:.*(?:\n[ \t]+\S.*)*$', re.M | re.I)
+AI_CREDIT = re.compile(
+    rb'Co-authored-by: Claude(?: (?:Fable|Opus|Sonnet|Haiku) [0-9.]+)? <noreply@anthropic\.com>', re.I)
+
+
 def rewrite_blob(data):
     if is_binary(data):
         return data
@@ -91,16 +99,14 @@ def keep_notes_version(data):
 
 def rewrite_message(msg):
     c = config()
-    email = c['email'].encode()
     msg = apply_rules(msg, c['message_rules'])
 
-    def trailer(m):
-        e = m.group(3).strip().lower()
-        if e in AI_TRAILER_EMAILS or e == email.lower():
-            return m.group(0)
-        return b'\0DROP\0'
+    def credit(m):
+        # The publisher is already the author, and an old name can sit beside the right address.
+        return m.group(0) if AI_CREDIT.fullmatch(m.group(0).strip()) else b'\0DROP\0'
 
-    msg = TRAILER.sub(trailer, msg)
+    msg = CREDIT.sub(credit, msg.replace(b'\r\n', b'\n'))
+    msg = SESSION.sub(b'\0DROP\0', msg)
     msg = b'\n'.join(line for line in msg.split(b'\n') if line != b'\0DROP\0')
     msg = COUNT_REF.sub(rb'\1 \2', msg)
     own = c['source_slug'].encode().lower()
