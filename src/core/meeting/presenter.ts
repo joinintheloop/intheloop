@@ -393,6 +393,9 @@ export async function writeMeetingPlan(
     model: config.models.prep,
     systemPrompt: loadPrompt('presenter.md'),
     tools: [],
+    // Claude Code would keep its own copy of the session in ~/.claude/projects; the loop's folder
+    // is the only record (README, privacy page).
+    persistSession: false,
     settingSources: [],
     skills: [],
     mcpServers: { prep: server },

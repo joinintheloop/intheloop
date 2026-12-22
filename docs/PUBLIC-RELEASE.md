@@ -11,7 +11,7 @@ Checked on 2026-11-11, and again on 2026-12-03 (the "Done" list and "Before the 
 - [ ] **A domain.** `joinintheloop.com` was unregistered on 2026-11-11 (so were `.app`, `.ai`, `.co`, `.dev`). Register it at Cloudflare, add it to the `intheloop-site` Worker as a custom domain, and set up Email Routing for a contact address. Until then the site is on a `workers.dev` address that carries the account name.
 - [x] **Where the repo lives: a new organisation, `joinintheloop`** (owner, 2026-11-16, ADR-115), with `joinintheloop/chrome` for the side panel and `joinintheloop/intheloop` for the app. Still to do: the owner creates the organisation (free; the name was unregistered on GitHub on 2026-11-16) and transfers this repo into it before the flip. Every site link on the app's pages and the app's starting points still say `jackinthesandbox`: change them in the flip PR, not before, so nothing points at an account that doesn't exist yet.
 - [ ] **In the Loop for Chrome goes first, on its own** (ADR-115). It needs, from the owner: the organisation above, an npm account to publish `intheloop`, and a Chrome Web Store developer account ($5, once) for the first upload. Its own checklist is in `intheloop-private/launch/plan.md`.
-- [ ] **Who publishes it, and by name.** The Developer ID company name is in every signed build. The privacy page says "we", and `web/built.html` says "one person": the build page should carry the owner's name and a link to him. He hasn't said which name or link to use.
+- [x] **Who publishes it, and by name:** Jack, linked to his GitHub profile (owner, 2026-12-22). The Developer ID company name is in every signed build.
 
 ## Done
 Re-checked 2026-12-03.
@@ -27,7 +27,7 @@ Re-checked 2026-12-03.
 
 ## Before the flip
 - [x] **Read the docs as a stranger** (2026-12-03): `docs/public-readiness-audit.md`. A few lines reworded; the owner's notes moved to the private repo.
-- [ ] **Pick how history goes public** (owner): transfer as is, or a fresh-history export (`docs/FLIP.md`, step 0).
+- [x] **How history goes public: a fresh-history export** (owner, 2026-12-22; Path B in `docs/FLIP.md`). Development stays in the private repository and publishing re-runs the export (ADR-144).
 - [ ] **Delete merged remote branches.** 54 of 151 are merged at their tip; the steps and the list are in `docs/FLIP.md`, step 3, after archiving every branch (step 2).
 - [x] **README for strangers** (2026-12-03, #179): the video's picture at the top, the download path, what it needs, what it can touch, how it's built, then how to build.
 - [x] **CONTRIBUTING.md, CODE_OF_CONDUCT.md, issue forms (Bug, Idea, Share a loop) and Discussion forms** (Show your loop, Ideas, Help) (2026-12-03). Discussions themselves are turned on at the flip (`docs/FLIP.md`, step 10).

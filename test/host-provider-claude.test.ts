@@ -3,6 +3,7 @@ import type { SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ConfigSchema } from '../src/core/config.js';
 import type { Captured, Channel, UserTurn } from '../src/core/meeting/channels.js';
+import { prepareMeeting } from '../src/core/meeting/prepare.js';
 import { runMeeting } from '../src/core/meeting/session.js';
 import { createProject } from '../src/core/project/scaffold.js';
 import type { TraceEvent } from '../src/core/trace/events.js';
@@ -397,6 +398,8 @@ describe('the Claude host provider', () => {
     });
     expect(Object.entries(aliases).every(([k, v]) => v === `mcp__host__${k}`)).toBe(true);
     expect(o.permissionMode).toBe('dontAsk');
+    // No second copy of the meeting in ~/.claude/projects (README, privacy page).
+    expect(o.persistSession).toBe(false);
     expect(o.includePartialMessages).toBe(true);
     expect(Object.keys(o.mcpServers as object)).toEqual(['host']);
   }, 30_000);
@@ -423,5 +426,9 @@ describe('the Claude host provider', () => {
       .filter((o) => (o as string[])[0] === 'say')
       .map((o) => (o as string[])[1]);
     expect(said).toEqual(['Welcome. What shall we look at?']);
+    // It was the first meeting and there's no plan yet, so the next Join is the first meeting
+    // again, not a regular one with nothing to show.
+    expect(store.meetings().at(-1)).toMatchObject({ status: 'held', kickoff_unfinished: true });
+    expect((await prepareMeeting(store, 'mtg_again')).kind).toBe('onboarding');
   }, 30_000);
 });

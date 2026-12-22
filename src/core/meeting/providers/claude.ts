@@ -48,6 +48,9 @@ export class ClaudeHostProvider implements HostProvider {
       ...(config.effort.host && { effort: config.effort.host }),
       systemPrompt: req.systemPrompt,
       tools: [],
+      // Claude Code would keep its own copy of the session in ~/.claude/projects; the loop's folder
+      // is the only record (README, privacy page).
+      persistSession: false,
       settingSources: [],
       skills: [],
       mcpServers: { host: server },

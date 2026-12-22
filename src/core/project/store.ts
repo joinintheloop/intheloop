@@ -109,6 +109,8 @@ export const MeetingSchema = z.object({
   sequence: z.number().int().optional(),
   /** A catch-up on work done on another Mac, in a shared loop (ADR-091). Absent: regular. */
   kind: z.enum(['regular', 'catch-up']).optional(),
+  /** A first meeting Claude dropped out of before there was a plan: the next one starts it again. */
+  kickoff_unfinished: z.boolean().optional(),
   /** While in progress: the process running it, so a hard-quit one can be told from a live one. */
   pid: z.number().int().optional(),
 });
@@ -484,6 +486,11 @@ export class ProjectStore {
     const parsed = meetings.map((m) => MeetingSchema.parse(m));
     parsed.sort((a, b) => a.id.localeCompare(b.id));
     this.write('sessions.json', `${JSON.stringify({ meetings: parsed }, null, 2)}\n`);
+  }
+
+  /** Whether the next meeting is still the first one: none held, or none that got to a plan. */
+  kickoffPending(): boolean {
+    return !this.meetings().some((m) => m.status === 'held' && !m.kickoff_unfinished);
   }
 
   lastHeldMeeting(): Meeting | undefined {

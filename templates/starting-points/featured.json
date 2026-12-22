@@ -2,10 +2,10 @@
   "featured": [
     {
       "id": "grocery-list",
-      "repo": "jackinthesandbox/inloop-grocery-list",
+      "repo": "joinintheloop/inloop-grocery-list",
       "bundled": {
         "dir": "examples/starting-points/grocery-list",
-        "contentHash": "c1966638296bf738fb33e3bd455dc521d23b583a304e39fc84737a8b7e75348d"
+        "contentHash": "407ac9b8f89499ef95ce86023cab335550b9e7aabd3aeb65cff56de60d807a7b"
       },
       "card": {
         "name": "Household groceries",
@@ -15,15 +15,15 @@
       },
       "reviewed": {
         "by": "In the Loop",
-        "date": "2026-10-31"
+        "date": "2026-12-22"
       }
     },
     {
       "id": "event-finder",
-      "repo": "jackinthesandbox/inloop-event-finder",
+      "repo": "joinintheloop/inloop-event-finder",
       "bundled": {
         "dir": "examples/starting-points/event-finder",
-        "contentHash": "6424889b7966d4059c6d4e88b942c5dc4279a9eb46219ca10c9ed4247ecd0b6d"
+        "contentHash": "45591321e6a17c5a50d7d348f849f2d86a62a7b597f44a95e0b5ce0cc055b990"
       },
       "card": {
         "name": "Weekend event finder",
@@ -33,7 +33,7 @@
       },
       "reviewed": {
         "by": "In the Loop",
-        "date": "2026-12-03"
+        "date": "2026-12-22"
       }
     }
   ]

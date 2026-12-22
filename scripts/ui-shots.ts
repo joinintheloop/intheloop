@@ -271,7 +271,7 @@ function mockBridge(args: {
       project: 'groceries',
       startedFrom: {
         kind: 'starting-point' as const,
-        repo: 'jackinthesandbox/inloop-grocery-list',
+        repo: 'joinintheloop/inloop-grocery-list',
         sha: '729d23da9328608010adb9355560a4410862dbbdca7bc119535ee940deb695e6',
         tier: 'featured',
         name: 'Household groceries',
@@ -465,7 +465,7 @@ function mockBridge(args: {
     modeChip: 'Working alongside you',
     changes: 0,
     openQuestions: 6,
-    startedFrom: { name: 'Household groceries', repo: 'jackinthesandbox/inloop-grocery-list' },
+    startedFrom: { name: 'Household groceries', repo: 'joinintheloop/inloop-grocery-list' },
   };
   // Made a minute ago from the new-loop sheet, from scratch: nothing chosen yet (ADR-107).
   const party = {

@@ -2,7 +2,7 @@
 
 **A phone page that gathers local events from sources you pick and lists them by weekend.**
 
-This is a *starting point* for [In the Loop](https://github.com/jackinthesandbox/intheloop), the Mac app where you work with Claude in meetings instead of chat. It's a small, finished-looking web page you can copy and make your own: your town, your sources, the kinds of things you actually go to.
+This is a *starting point* for [In the Loop](https://github.com/joinintheloop/intheloop), the Mac app where you work with Claude in meetings instead of chat. It's a small, finished-looking web page you can copy and make your own: your town, your sources, the kinds of things you actually go to.
 
 ![Event cards, one colour per source](moodboard/flyers.png)
 
@@ -18,9 +18,9 @@ A page on your phone listing this weekend and next, from two or three places you
 
 1. Install In the Loop on your Mac.
 2. Click **Use this starting point** on In the Loop’s Starting points page, or open this link:
-   `inloop://start?from=github.com/jackinthesandbox/inloop-event-finder`
+   `inloop://start?from=github.com/joinintheloop/inloop-event-finder`
 3. Or, in the app, start a new project and paste this page's address:
-   `https://github.com/jackinthesandbox/inloop-event-finder`
+   `https://github.com/joinintheloop/inloop-event-finder`
 
 In the Loop shows you a review card first: what this is, who made it, its license (MIT), and anything it removed. Then **Start my loop from this** makes your own copy on your Mac, a new project with its own history. Nothing is shared back, and you don't need a GitHub account.
 

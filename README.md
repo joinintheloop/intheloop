@@ -10,11 +10,11 @@ In the Loop is a Mac app for work that takes more than one sitting: a website, a
 
 ## Get it
 
-**There is no download yet.** The first release will be a signed and notarized app on this repository's [Releases page](https://github.com/jackinthesandbox/intheloop/releases/latest). To hear when it's out, leave your email on [the site](https://joinintheloop.com/). If you code, you can [build it from source](#build-from-source) now. It is free and MIT licensed.
+**[Download for Mac](https://github.com/joinintheloop/intheloop/releases/latest/download/InTheLoop-arm64.dmg)**, open the file and drag In the Loop to Applications. It is signed and notarized by Apple. Every version is on the [Releases page](https://github.com/joinintheloop/intheloop/releases/latest), or you can [build it from source](#build-from-source). It is free and MIT licensed.
 
 You need:
 - **A Mac with Apple silicon** on macOS 14 or later.
-- **An AI plan:** a Claude Pro or Max plan, or an Anthropic API key, through [Claude Code](https://code.claude.com) installed on your Mac. The app runs your own Claude Code; it never sees your password. The site's [setup guide](https://joinintheloop.com/setup) walks through it step by step. A ChatGPT plan doesn't work yet.
+- **An AI plan:** a Claude Pro or Max plan, or an Anthropic API key, through [Claude Code](https://code.claude.com), which the app installs for you if it isn't there. The app runs your own Claude Code; it never sees your password. The site's [setup guide](https://joinintheloop.com/setup) walks through it step by step. A ChatGPT plan doesn't work yet.
 - **A microphone,** or you can type instead.
 
 There is also [In the Loop for Chrome](light/), a side panel for people who already build with Claude Code, and an iPhone app that comes later.
@@ -38,8 +38,8 @@ Everything lives in `~/InTheLoop/`, one folder per loop, as plain files in a git
 - **If you ask it to suggest loops from your past work,** it lists the folders Claude Code has worked in on this Mac. For the ones you tick, it reads their `CLAUDE.md` (or README), Claude Code's notes and the title and last request of recent sessions, capped, plus your own Claude Code instructions if you tick those too, and sends that to Claude to suggest loops. It hides text that looks like a key or password first, but that check can miss some. It never reads whole conversations ([ADR-064](docs/decisions/064-onboarding-from-past-work.md)).
 
 What leaves your Mac:
-- **To Anthropic, through your own Claude Code:** the words of a meeting as text, the loop's files, what you point at, and folders you share. If you give the app an API key, it checks the key with Anthropic directly. When the host hands a question to Claude during a meeting, that Claude can search the web and open pages, so its search words and the addresses it opens reach those sites.
-- **One-time downloads:** the voice model from Hugging Face and pronunciation lists from GitHub.
+- **To Anthropic, through your own Claude Code:** the words of a meeting as text, the loop's files, what you point at, and folders you share. If you give the app an API key, it checks the key with Anthropic directly. When the host hands a question to Claude during a meeting, that Claude can search the web and open pages, so its search words and the addresses it opens reach those sites. With a folder shared, it only searches.
+- **One-time downloads:** Claude Code from claude.ai (if you press Install), the voice model from Hugging Face and pronunciation lists from GitHub.
 - **When you start from someone's GitHub repository:** the app asks GitHub about it and downloads it. Nothing of yours is sent.
 - **When you save a link to a moodboard:** the app fetches that page, and its picture, once, to show a preview, so that site sees the request.
 - **Only if you turn it on:** another model as meeting host (Gemini or any OpenAI-compatible server you name, on your own key). Your iPhone away from home (through Firebase, encrypted on your devices). Shared loops (a private GitHub repository you own). Letting Claude search your notes in the Brain notes app while it builds (off by default).

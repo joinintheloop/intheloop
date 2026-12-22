@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How it was built · In the Loop</title>
   <meta name="description" content="How one person designed, built and launched In the Loop with AI: the tests, the evaluations, the guardrails and the written decisions.">
-  <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
-  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How it was built · In the Loop">
+  <meta property="og:description" content="How one person designed, built and launched In the Loop with AI: the tests, the evaluations, the guardrails and the written decisions.">
+  <meta property="og:image" content="https://joinintheloop.com/assets/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:url" content="https://joinintheloop.com/built">
+  <link rel="canonical" href="https://joinintheloop.com/built">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/app-icon-ios.svg">
   <link rel="stylesheet" href="/styles.css">
@@ -30,7 +35,7 @@
   <main id="main">
     <article class="doc">
       <h1>How it was built</h1>
-      <p class="doc-lede">In the Loop was designed and built by one person working with AI, in the same loop the app gives you: short meetings to look and decide, long stretches of work in between.</p>
+      <p class="doc-lede">In the Loop was designed and built by one person, <a class="mac-out" href="https://github.com/jackinthesandbox">Jack</a><span class="mac-soon">Jack</span>, working with AI, in the same loop the app gives you: short meetings to look and decide, long stretches of work in between.</p>
       <p class="doc-date">Started 28 October 2026.</p>
 
       <h2>The idea</h2>
@@ -55,14 +60,14 @@
       </ul>
 
       <h2>How decisions were made</h2>
-      <p>There are more than 110 written decision records, one for each place where someone could reasonably have chosen differently, each with the options and the reason. A work log covers every session in plain language, including what went wrong. Both are in the repository, in <code>docs/decisions</code> and <code>docs/DEVLOG.md</code>, which goes public with the Mac app.</p>
+      <p>There are more than 110 written decision records, one for each place where someone could reasonably have chosen differently, each with the options and the reason. A work log covers every session in plain language, including what went wrong. Both are in the repository, in <code>docs/decisions</code> and <code>docs/DEVLOG.md</code>.</p>
       <p>The AI did most of the typing. The person set the direction, made the product calls in short review sessions, and steered after the fact with keep, adjust or undo. That’s the app’s own idea, used to build the app.</p>
 
       <h2>What it costs to run</h2>
       <p>Nothing beyond the AI plan the person already has. The app has no server of its own and no account, and it does its work on the Mac. This site is static files and a small waitlist, on Cloudflare’s free plan.</p>
 
       <h2>What’s next</h2>
-      <p>In the Loop for iPhone, ChatGPT plans alongside Claude plans, setup without Terminal, and a sample meeting you can click through before installing anything. The backlog goes public with it.</p>
+      <p>In the Loop for iPhone, ChatGPT plans alongside Claude plans, and a sample meeting you can click through before installing anything.</p>
     </article>
   </main>
 
@@ -70,7 +75,7 @@
     <div class="foot-in">
       <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="privacy"><span class="mac-out">In the Loop is free and open source (MIT), and an independent project.</span><span class="mac-soon">In the Loop is free, and an independent project. Its code goes public (MIT) with the Mac app.</span></p>
-      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a class="mac-out" href="https://github.com/joinintheloop/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/joinintheloop/intheloop">GitHub</a></p>
     </div>
   </footer>
 </body>

@@ -35,9 +35,15 @@ const TIMEOUTS: Record<string, number | null> = {
   'media.checkSpeech': null,
   // The folder picker waits for the person too.
   'folders.choose': null,
+  // A save sheet waits for the person.
+  saveRecap: null,
+  // Installing Claude Code takes a minute or more, and signing in happens in the browser. The shell
+  // gives up on each by itself (ClaudeSetup.swift: 5 and 10 minutes) and says why.
+  'account.installClaudeCode': null,
+  'account.signIn': null,
   // Long jobs.
   workExport: 5 * 60_000,
-  previewClaudeVoice: 5 * 60_000, // the first use downloads the voice
+  previewClaudeVoice: 16 * 60_000, // the first use downloads the voice (kokoro.ts allows 15)
   startMeeting: 3 * 60_000, // pauses this project's build first
   createProject: 2 * 60_000,
   // Finding past work (ADR-064): reading is quick, Claude's summaries take a minute or two.

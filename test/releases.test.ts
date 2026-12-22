@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { RELEASES_URL } from '../src/app/shared/releases.js';
 
 describe('Check for a newer version (B10)', () => {
-  it("opens GitHub's latest release, the same page as the site's Download button", () => {
+  it("opens GitHub's latest release, where the site's Download button gets the app", () => {
     expect(RELEASES_URL).toMatch(/^https:\/\/github\.com\/[\w-]+\/[\w-]+\/releases\/latest$/);
     const site = readFileSync('web/index.html', 'utf8');
-    expect(site).toContain(`href="${RELEASES_URL}"`);
+    expect(site).toContain(`href="${RELEASES_URL}/download/InTheLoop-arm64.dmg"`);
+    // The name in that address is one the packaging script really makes.
+    expect(readFileSync('scripts/package-mac.sh', 'utf8')).toContain('InTheLoop-$ARCH.dmg');
   });
 
   it('is offered in Settings › About, opening in the browser', () => {

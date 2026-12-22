@@ -149,7 +149,7 @@
       "featured": [
         {
           "id": "grocery-list",
-          "repo": "jackinthesandbox/inloop-grocery-list",
+          "repo": "joinintheloop/inloop-grocery-list",
           "name": "Household groceries",
           "promise": "A shared grocery list for your phone, sorted by aisle, with what’s for dinner",
           "after": "Your own list on your phone, in your shop’s aisle order, with this week’s dinners",
@@ -160,7 +160,7 @@
         },
         {
           "id": "event-finder",
-          "repo": "jackinthesandbox/inloop-event-finder",
+          "repo": "joinintheloop/inloop-event-finder",
           "name": "Weekend event finder",
           "promise": "A phone page that gathers local events from sources you pick and lists them by weekend",
           "after": "A page listing this weekend and next from two or three places you already trust",

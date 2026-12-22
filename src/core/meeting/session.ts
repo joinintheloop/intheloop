@@ -13,6 +13,7 @@ import { folderGlance, sharedReadRoots } from '../project/folders.js';
 import { changedFiles, commit, head, resolveRev } from '../project/git.js';
 import { modeChip, modeGuidance } from '../project/modes.js';
 import { describeDrop, dropsFor, dropTarget } from '../project/moodboard-inbox-shim.js';
+import { allTasks } from '../project/plan.js';
 import { ROLE_INFO, ROLE_QUESTION, roleGuidance } from '../project/roles.js';
 import { parentOf } from '../project/scaffold.js';
 import { dueBooking, type ProjectStore } from '../project/store.js';
@@ -1490,9 +1491,14 @@ export async function runMeeting(
       ? await channel.rate((changed) => recordRating(store, meetingId, runId, changed))
       : null;
   if (rating) saveEvalCandidate(store.dir, meetingId, runId, rating);
+  // A first meeting that Claude dropped out of before there was a plan: the next Join is the first
+  // meeting again, not a regular one with nothing to show (2026-12-22).
+  const undone =
+    script.kind === 'onboarding' && !!hostTrouble && !allTasks(store.readPlan()).length;
   store.upsertMeeting({
     ...store.meetings().find((m) => m.id === meetingId)!,
     status: 'held',
+    ...(undone && { kickoff_unfinished: true }),
     ended_at: new Date().toISOString(),
     transcript: transcriptPath,
     ...(outcome.sessionId && { session_id: outcome.sessionId }),

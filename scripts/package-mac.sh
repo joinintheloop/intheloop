@@ -111,6 +111,17 @@ find "$RES" -type f \( -name '*.node' -o -name '*.dylib' \) -exec $SIGN "$ID" {}
 $SIGN "$ID" --entitlements mac/packaging/app.entitlements "$APP"
 codesign --verify --deep --strict "$APP"
 
+if [ -n "$NOTARY" ]; then
+  # The app is notarized and stapled before it goes in the disk image, so the copy people drag to
+  # Applications carries its own ticket and opens the first time without a connection.
+  echo "== notarize the app"
+  ZIP="$OUT/app.zip"
+  ditto -c -k --keepParent "$APP" "$ZIP"
+  xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY" --wait
+  rm -f "$ZIP"
+  xcrun stapler staple "$APP"
+fi
+
 echo "== disk image"
 DMG="$OUT/InTheLoop-$VERSION-$ARCH.dmg"
 STAGE="$OUT/dmg"
@@ -122,11 +133,13 @@ rm -rf "$STAGE"
 [ "$ID" != "-" ] && codesign --force --timestamp --sign "$ID" "$DMG"
 
 if [ -n "$NOTARY" ]; then
-  echo "== notarize"
+  echo "== notarize the disk image"
   xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY" --wait
   xcrun stapler staple "$DMG"
-  xcrun stapler staple "$APP"
 fi
+
+# The same file under a name without the version: the site's Download button points at it.
+cp -c "$DMG" "$OUT/InTheLoop-$ARCH.dmg"
 
 du -sh "$APP" "$DMG"
 echo "$DMG"

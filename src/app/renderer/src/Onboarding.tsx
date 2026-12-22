@@ -501,8 +501,8 @@ export function AccountPanel({
   return (
     <div className="account">
       <p className="ob-lede">
-        In the Loop runs on Claude Code on your Mac, with your own Anthropic API key. You pay
-        Anthropic directly for what you use.
+        In the Loop runs on Claude Code on your Mac. Connect it with your own Anthropic API key, or
+        with a Claude plan you already have.
       </p>
       {!status &&
         (statusError ? (
@@ -643,7 +643,7 @@ export function AccountPanel({
           aria-expanded={showLogin}
           onClick={() => setShowLogin((v) => !v)}
         >
-          <span>I already use Claude Code on this Mac</span>
+          <span>Use my Claude plan instead</span>
           <ChevronIcon dir={showLogin ? 'up' : 'down'} size={14} />
         </button>
         {showLogin && (

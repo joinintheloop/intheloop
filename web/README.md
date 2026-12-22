@@ -6,7 +6,7 @@ Hand-written pages in the app's own look (the Open O identity, `brand/`): `index
 - **Deploy:** `web/deploy.sh` (Cloudflare: static assets plus the waitlist Worker, free). It needs `npx wrangler login` once on this Mac.
 - **The video** isn't in this repo. `deploy.sh` copies it into `web/media/` (gitignored) from the private companion repo or `$SITE_MEDIA`.
 - **The pictures of work** on the home page (`assets/work/`) are the app's own renders of three sample loops, made for the promo video (`intheloop-private/launch/video`, "Remake it"): `scripts/ui-shots.ts` for the meeting, `scripts/work-shots.ts` for the work. The page says they're samples; keep it that way.
-- **Until launch** every page carries `noindex` and `robots.txt` disallows everything; `docs/PUBLIC-RELEASE.md` says when to lift both.
+- **Search:** every page but `404.html` and `done.html` is open to search engines, names its own address on `joinintheloop.com`, and is in `sitemap.xml` (tested).
 - `open-o.css` and `assets/*.svg` are drawn by `brand/tools/openo.py`; don't edit them by hand.
 
 ## The waitlists
@@ -32,6 +32,6 @@ Each piece has one switch, at the top of `styles.css`. Before launch, the parts 
 - **The Mac app** (after the GitHub release exists and the repository is public): change `.mac-out { display: none !important; }` to `.mac-soon { display: none !important; }`. The home page then shows Download for Mac and See the code, and the footers show Security and GitHub; the "download isn't out yet" sign-up goes away. Then email the `mac` list.
 - **In the Loop for Chrome** (after `npm publish` and the `joinintheloop/chrome` repository): change `.chrome-out` to `.chrome-soon` the same way.
 - **Announcing the site:** remove the `noindex` line from every page and set `robots.txt` to allow (`docs/PUBLIC-RELEASE.md`, The flip). Once there's a domain, make `og:image` an absolute address on it (`https://<domain>/assets/og.jpg`) on each page: link previews need one.
-- **Links that name a repository** say `jackinthesandbox/…` today. If the code moves to another owner on flip day (`docs/FLIP.md`), change them in the same PR; the starting points (`starting-points.html`, `inloop-grocery-list` and `inloop-event-finder`) are created new on that day, so GitHub has no redirect for them. `test/site-pages.test.ts` fails on any GitHub or `inloop://` link that isn't behind a switch.
+- **Links that name a repository** say `joinintheloop/…`; the starting points (`starting-points.html`, `inloop-grocery-list` and `inloop-event-finder`) are created new on that day, so GitHub has no redirect for them. `test/site-pages.test.ts` fails on any GitHub or `inloop://` link that isn't behind a switch.
 - **The share image** shows the pre-launch button; re-render it after the switch: `local-status lock -- node scripts/site-og.mjs web web/assets/og.jpg`.
 - Then `web/deploy.sh`.

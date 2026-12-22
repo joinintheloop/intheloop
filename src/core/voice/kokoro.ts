@@ -4,9 +4,11 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -220,6 +222,40 @@ function untilAborted<T>(p: Promise<T>, signal?: AbortSignal): Promise<T | undef
 
 const accentOf = (voice: string): Accent => (voice.startsWith('b') ? 'gb' : 'us');
 
+function folderBytes(dir: string): number {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile())
+    .reduce((n, f) => n + statSync(join(f.parentPath, f.name)).size, 0);
+}
+
+/** Written once the model has loaded, with how big its files are when whole. */
+const WHOLE = 'model-whole';
+
+/**
+ * Loads the model, throwing away a half-downloaded one. transformers.js downloads straight to the
+ * file's final name and takes any file that's there, so a download cut short (connecting Claude
+ * during setup restarts the service, or the person quits) left a broken model that failed every
+ * load after it, and Claude kept the basic Mac voice for good.
+ */
+export async function loadWhole<T>(dir: string, load: () => Promise<T>): Promise<T> {
+  const whole = join(dir, WHOLE);
+  const files = join(dir, 'onnx-community');
+  const had = existsSync(files);
+  const intact =
+    had && existsSync(whole) && readFileSync(whole, 'utf8') === `${folderBytes(files)}`;
+  let model: T;
+  try {
+    model = await load();
+  } catch (err) {
+    // The same files loaded before, so it's something else (memory, say): keep them.
+    if (intact || !had) throw err;
+    rmSync(files, { recursive: true, force: true });
+    model = await load();
+  }
+  if (!intact && existsSync(files)) writeFileSync(whole, `${folderBytes(files)}`);
+  return model;
+}
+
 /**
  * Loads the model in this thread and warms it up. A generation holds its thread for its whole
  * run (~0.5–1 s a sentence), so the service runs this in a worker (`kokoro-worker.ts`): on the
@@ -230,10 +266,12 @@ export async function loadKokoro(): Promise<Engine> {
   mkdirSync(dir, { recursive: true });
   const hf = await import('@huggingface/transformers');
   hf.env.cacheDir = dir;
-  const [model, tokenizer] = await Promise.all([
-    hf.StyleTextToSpeech2Model.from_pretrained(MODEL, { dtype: DTYPE, device: 'cpu' }),
-    hf.AutoTokenizer.from_pretrained(MODEL),
-  ]);
+  const [model, tokenizer] = await loadWhole(dir, () =>
+    Promise.all([
+      hf.StyleTextToSpeech2Model.from_pretrained(MODEL, { dtype: DTYPE, device: 'cpu' }),
+      hf.AutoTokenizer.from_pretrained(MODEL),
+    ]),
+  );
   const g2ps = new Map<Accent, Promise<G2P>>();
   const g2p = (a: Accent) => {
     let p = g2ps.get(a);
@@ -357,10 +395,11 @@ export function serveEngine(
 
 /**
  * How long a worker may take to say it's ready: the first run downloads the model (~170 MB),
- * later runs only load it (a few seconds).
+ * later runs only load it (a few seconds). Until it has loaded once, some of it may still be to
+ * download, whatever is on disk: 15 minutes is about 1.5 Mbps.
  */
-function readyTimeoutMs(): number {
-  return existsSync(join(modelDir(), 'onnx-community')) ? 45_000 : 300_000;
+export function readyTimeoutMs(dir = modelDir()): number {
+  return existsSync(join(dir, WHOLE)) ? 45_000 : 15 * 60_000;
 }
 
 /** Workers that haven't exited yet, each with its stop, so quitting can wait for them. */

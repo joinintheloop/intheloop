@@ -1588,7 +1588,7 @@ export class InLoopService {
         ? 'in-meeting'
         : now
           ? now.kind
-          : !last
+          : store.kickoffPending()
             ? 'new'
             : changes > 0
               ? 'ready'

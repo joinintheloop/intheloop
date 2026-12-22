@@ -9,9 +9,9 @@ export const SHARED_NEVER_READ = [
   /(^|\/)\.(ssh|aws|gnupg|kube|docker|azure)(\/|$)/i,
   /(^|\/)\.config\/gcloud(\/|$)/i,
   /(^|\/)\.(npmrc|netrc|pgpass|git-credentials|pypirc|dockercfg|terraformrc)$/i,
-  /(^|\/)(credentials\.tfrc|application_default_credentials|service[-_]?account[^/]*|client_secrets?[^/]*)\.json$/i,
+  /(^|\/)(credentials|credentials\.tfrc|application_default_credentials|service[-_]?account[^/]*|client_secrets?[^/]*)\.json$/i,
   /(^|\/)id_(rsa|dsa|ecdsa|ed25519)[^/]*$/i,
-  /\.(pem|p12|pfx|keychain|keychain-db|kdbx)$/i,
+  /\.(pem|p8|p12|pfx|keychain|keychain-db|kdbx)$/i,
 ];
 
 /**

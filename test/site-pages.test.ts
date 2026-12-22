@@ -9,7 +9,7 @@ const pages = readdirSync(web).filter((f) => f.endsWith('.html'));
 const read = (f: string) => readFileSync(join(web, f), 'utf8');
 
 // A small tag walker: each start tag with its attributes and the attributes of every element
-// still open around it, and the text that shows with every *-out part hidden. Enough HTML for
+// still open around it, and the text that shows now: the Mac app is out, Chrome isn’t. Enough HTML for
 // these hand-written pages (any case, any quotes, nested elements of one name).
 const VOID = new Set(['meta', 'link', 'img', 'br', 'hr', 'input', 'source', 'track', 'wbr']);
 type Tag = { tag: string; attrs: string; around: string[] };
@@ -54,7 +54,7 @@ const classes = (attrs: string) => attr(attrs, 'class').split(/\s+/);
 function shownText(html: string): string {
   let text = '';
   walk(html, (t, around) => {
-    if (!around.some((a) => classes(a).some((c) => /^(mac|chrome)-out$/.test(c)))) text += t;
+    if (!around.some((a) => classes(a).some((c) => /^(mac-soon|chrome-out)$/.test(c)))) text += t;
   });
   return text.trim();
 }
@@ -69,17 +69,38 @@ describe('the public site', () => {
     expect(readFileSync(join(web, '.assetsignore'), 'utf8')).not.toMatch(/^_headers$/m);
   });
 
-  it('keeps every page out of search engines until launch', () => {
+  it('lets search engines in, with one address and an absolute share image per page', () => {
     expect(pages.length).toBeGreaterThan(6);
+    const sitemap = read('sitemap.xml');
     for (const page of pages) {
-      expect(read(page), page).toContain('<meta name="robots" content="noindex">');
+      const html = read(page);
+      // Where a form lands and what a wrong address shows: nothing to find in a search.
+      if (page === 'done.html' || page === '404.html') {
+        expect(html, page).toContain('<meta name="robots" content="noindex">');
+        continue;
+      }
+      expect(html, page).not.toContain('noindex');
+      const at = page === 'index.html' ? '' : page.replace('.html', '');
+      const url = `https://joinintheloop.com/${at}`;
+      expect(html, page).toContain(`<link rel="canonical" href="${url}">`);
+      expect(html, page).toContain(`<meta property="og:url" content="${url}">`);
+      expect(html, page).toContain('content="https://joinintheloop.com/assets/og.jpg"');
+      expect(sitemap).toContain(`<loc>${url}</loc>`);
     }
-    expect(read('robots.txt')).toContain('Disallow: /');
+    expect(read('robots.txt')).toContain('Allow: /');
+    expect(read('robots.txt')).not.toContain('Disallow');
   });
 
-  it('has one launch switch per piece, both still before launch', () => {
+  it('downloads the app itself, not a page of release files', () => {
+    expect(read('index.html')).toContain(
+      'href="https://github.com/joinintheloop/intheloop/releases/latest/download/InTheLoop-arm64.dmg"',
+    );
+  });
+
+  it('has one launch switch per piece: the Mac app is out, Chrome isn’t yet', () => {
     const css = read('styles.css');
-    expect(css).toContain('.mac-out { display: none !important; }');
+    expect(css).toContain('.mac-soon { display: none !important; }');
+    expect(css).not.toContain('.mac-out { display: none');
     expect(css).toContain('.chrome-out { display: none !important; }');
   });
 
@@ -119,17 +140,12 @@ describe('the public site', () => {
     ).toEqual([['https://github.com/c', true]]);
   });
 
-  it('says the code is open only where the after-launch text is', () => {
-    // The code is private until launch (docs/PUBLIC-RELEASE.md), so "free and open source" as a
-    // flat statement isn't true yet. It belongs in a *-out element; what shows now says "at launch".
-    const flat =
-      /free,? (and )?open source(?! at launch| when it’s out)|is open source|short and open/i;
-    for (const page of pages) {
-      const html = read(page);
-      const metas = [...html.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]);
-      expect(shownText(html) + metas.join(' '), page).not.toMatch(flat);
-    }
-    expect(shownText('<div class="mac-out"><div>a</div>free and open source</div>b')).toBe('b');
+  it('says nothing that stopped being true when the Mac app came out', () => {
+    // Before launch these sat outside the switch in four places (review, 2026-12-22).
+    const stale =
+      /isn’t out yet\. Leave|open source at launch|goes public with|when it’s out, you can download|setup without Terminal/i;
+    for (const page of pages) expect(shownText(read(page)), page).not.toMatch(stale);
+    expect(shownText('<div class="mac-soon">a</div><p class="mac-out">b</p>')).toBe('b');
   });
 
   it('keeps the counts on the built page true and close to the repo', () => {

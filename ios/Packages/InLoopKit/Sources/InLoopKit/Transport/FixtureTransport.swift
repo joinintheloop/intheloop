@@ -793,7 +793,7 @@ extension FixtureTransport {
                 parts = ["what": "A shared grocery list on your phone, sorted by aisle, with what’s for dinner this week.",
                          "goals": "One list the whole house adds to; dinners planned on Sunday.",
                          "audience": "The four of us at home"]
-                from = ["kind": "starting-point", "name": "Household groceries", "repo": "jackinthesandbox/inloop-grocery-list", "draft": true]
+                from = ["kind": "starting-point", "name": "Household groceries", "repo": "joinintheloop/inloop-grocery-list", "draft": true]
             }
             let charter = Self.charter(role: role, step: choice?.step ?? "day", involve: choice?.involve ?? "taste",
                                        chosen: false, parts: parts, from: from)

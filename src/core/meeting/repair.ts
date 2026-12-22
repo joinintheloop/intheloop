@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { allTasks } from '../project/plan.js';
 import type { ProjectStore } from '../project/store.js';
 
 /** A meeting with no recorded process (older records): how long its trace must have been quiet. */
@@ -20,7 +21,8 @@ export function processAlive(pid: number): boolean {
 
 /**
  * A meeting left `in_progress` (the app was force-quit, the Mac lost power) is never closed out,
- * so it stays "in progress" forever. At service start, mark each one held: ended when its trace
+ * so it stays "in progress" forever. At service start, mark each one held (a first meeting
+ * that never got to a plan is still to be had): ended when its trace
  * last moved, with its transcript (the one close-out already wrote, else one rebuilt from the
  * trace's lines). A meeting whose process is still running (a CLI meeting, say) is left alone;
  * one recorded before meetings kept their process is repaired once its trace has been quiet a
@@ -56,9 +58,12 @@ export function repairInterrupted(
       transcript = rel;
     }
     const { pid: _pid, ...rest } = m;
+    // A first meeting cut off before there was a plan is still to be had (see `runMeeting`).
+    const undone = store.kickoffPending() && !allTasks(store.readPlan()).length;
     store.upsertMeeting({
       ...rest,
       status: 'held',
+      ...(undone && { kickoff_unfinished: true }),
       ended_at: new Date(lastMoved || now).toISOString(),
       ...(transcript && { transcript }),
     });

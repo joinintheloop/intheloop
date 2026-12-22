@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Work with AI in meetings, not chat. A Mac app.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joinintheloop/intheloop.git"
+  },
   "private": true,
   "type": "module",
   "engines": {

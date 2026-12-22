@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy · In the Loop</title>
   <meta name="description" content="What In the Loop keeps on your Mac, what it sends to your AI, and what this site keeps when you join a waitlist.">
-  <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
-  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Privacy · In the Loop">
+  <meta property="og:description" content="What In the Loop keeps on your Mac, what it sends to your AI, and what this site keeps when you join a waitlist.">
+  <meta property="og:image" content="https://joinintheloop.com/assets/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:url" content="https://joinintheloop.com/privacy">
+  <link rel="canonical" href="https://joinintheloop.com/privacy">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/app-icon-ios.svg">
   <link rel="stylesheet" href="/styles.css">
@@ -31,7 +36,7 @@
     <article class="doc">
       <h1>Privacy</h1>
       <p class="doc-lede">In the Loop has no account, no server of its own and no analytics. Your work is kept on your Mac. The app sends your AI what it needs to do the work, and talks only to the services listed here.</p>
-      <p class="doc-date">Last updated 3 December 2026.</p>
+      <p class="doc-date">Last updated 22 December 2026.</p>
 
       <h2>What stays on your Mac</h2>
       <ul>
@@ -43,9 +48,9 @@
 
       <h2>What leaves your Mac</h2>
       <ul>
-        <li><b>What Claude needs to answer and to build.</b> A meeting’s words as text, the loop’s files, what you point at on screen and the folders you share go to Anthropic through your own Claude account or API key. It’s the same as using Claude anywhere else. <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a> covers what happens to them there.</li>
-        <li><b>One-time downloads.</b> The voice model comes from Hugging Face and a list of how names are said comes from GitHub. These are ordinary downloads: none of your work goes with them, though like any download Hugging Face and GitHub see your IP address.</li>
-        <li><b>Looking things up in a meeting.</b> When you ask something the meeting can’t answer from the work, the host hands it to Claude to look up. That Claude can search the web and open pages, so its search words and the pages it opens reach those sites. It can read the loop’s files but can’t change anything. The web part is on unless you turn it off: set <code>"meeting": {"workers": {"web": false}}</code> in <code>~/InTheLoop/config.json</code>. To stop the look-ups altogether, use <code>"perMeeting": 0</code> in place of <code>"web": false</code>.</li>
+        <li><b>What Claude needs to answer and to build.</b> A meeting’s words as text, the loop’s files, what you point at on screen and the folders you share go to Anthropic through your own Claude account or API key. It’s the same as using Claude anywhere else. When you add an API key, the app sends Anthropic one short test message to check that it works. <a href="https://www.anthropic.com/legal/privacy">Anthropic’s privacy policy</a> covers what happens to them there.</li>
+        <li><b>One-time downloads.</b> If you press Install Claude Code, the app downloads it from Anthropic at claude.ai. The voice model comes from Hugging Face and a list of how names are said comes from GitHub. These are ordinary downloads: none of your work goes with them, though like any download each of those sites sees your IP address.</li>
+        <li><b>Looking things up in a meeting.</b> When you ask something the meeting can’t answer from the work, the host hands it to Claude to look up. That Claude can search the web and open pages, so its search words and the pages it opens reach those sites. It can read the loop’s files but can’t change anything. If you’ve shared a folder with the loop, it searches but doesn’t open pages. The web part is on unless you turn it off: set <code>"meeting": {"workers": {"web": false}}</code> in <code>~/InTheLoop/config.json</code>. To stop the look-ups altogether, use <code>"perMeeting": 0</code> in place of <code>"web": false</code>.</li>
         <li><b>Link previews.</b> When you save a link to a moodboard, the app opens that page once to show its picture and title, so that site sees the visit.</li>
         <li><b>Starting points.</b> If you start from someone’s public GitHub repository, the app downloads that repository. Nothing you change is sent back.</li>
       </ul>
@@ -53,7 +58,7 @@
       <h2>Only when you use it</h2>
       <ul>
         <li><b>Another model as host.</b> If you connect Gemini or an OpenAI-compatible model in Settings, the meeting’s words and what is on screen go to that provider on your own key. The app says exactly what before you agree.</li>
-        <li><b>iPhone away from home (Connect).</b> For In the Loop for iPhone, once it’s out. On your home network, your iPhone talks straight to your Mac. Away from home, messages pass through Google’s Firebase, sealed on your devices so that Google and we can’t read them. It uses an anonymous account id and nothing else about you. Turning Connect off deletes what it stored.</li>
+        <li><b>iPhone away from home (Connect).</b> For In the Loop for iPhone, once it’s out. On your home network, your iPhone talks straight to your Mac, without encryption, so use it on a network you trust. Away from home, messages pass through Google’s Firebase, sealed on your devices so that Google and we can’t read them. It uses an anonymous account id and nothing else about you. Turning Connect off deletes what it stored.</li>
         <li><b>Shared loops (beta).</b> A shared loop lives in a private GitHub repository that you own, under your GitHub account.</li>
         <li><b>Ideas from your past work.</b> If you ask it to suggest loops from your past work, it reads a little about each project you tick and sends that to Claude: its <code>CLAUDE.md</code> or README, the notes Claude Code keeps for it, and the title and last request of recent sessions. Your own Claude Code instructions go too if you tick them. It hides text that looks like a key or password first, though that check can miss some. It never reads whole conversations.</li>
         <li><b>Copy to Google.</b> If you copy a piece of work to Google Docs, Sheets or Slides, it goes there through the Google connector you set up in Claude.</li>
@@ -64,7 +69,7 @@
       <h2>What we collect</h2>
       <p>From the app, nothing. It has no analytics, no crash reporting and no advertising. Its logs stay on your Mac, in <code>~/Library/Logs/In the Loop</code>. This site sets no cookies and has no analytics. The only thing it keeps is what you type into a waitlist, below. Cloudflare, which hosts it, sees your IP address to serve each page and to slow down floods of sign-ups; we don’t store it.</p>
       <h2 id="waitlist">The waitlists</h2>
-      <p>The site has three waitlists, and each is used only if you fill it in. They’re for the Mac download, for computers In the Loop doesn’t run on yet, and for In the Loop for iPhone.</p>
+      <p>The site has two waitlists, and each is used only if you fill it in. They’re for computers In the Loop doesn’t run on yet, and for In the Loop for iPhone. If you joined the earlier list for the Mac download, we still have that email until you take it off below.</p>
       <ul>
         <li><b>What we keep.</b> Your email, which list you joined, the kind of computer if you chose one, and the date. It’s kept in a database on Cloudflare. We don’t keep your IP address, and the site sets no cookies.</li>
         <li><b>What it’s for.</b> Writing to you about what you asked for, once it’s ready. There’s no newsletter, and the list is never sold or shared. Cloudflare stores it for us.</li>
@@ -80,11 +85,11 @@
       </form>
 
       <h2 id="chrome">In the Loop for Chrome</h2>
-      <p>We receive nothing from the Chrome extension, and it has no analytics. When you point at something, the extension sends your note and that element’s text and HTML to a small server on your own computer (<code>127.0.0.1</code>). It sends the page’s address and a screenshot of the tab too, and on a development build, the source file and line the page gives for that element. With pins, it also sends the page’s console errors and failed requests since it loaded, and a second screenshot of the page at a phone’s width. On a site you have pointed at, a small script keeps that list of errors in the page itself and passes it on only when you send. Your Claude Code session started that server. From there it goes into that session, which sends it to Anthropic as it would anything you typed. The screenshot is a temporary file, removed when the session ends, and so are the before and after pictures the panel shows under Claude’s replies (those aren’t sent to Claude). The extension remembers which project each site was last sent to, in Chrome’s storage on your computer. It has no analytics. If you hold ⌥ to say a note, the extension asks Chrome to turn your speech into text. Chrome does that on your computer when it can, and otherwise sends the audio to Google’s speech service, as Chrome’s own voice typing does. The extension gets only the text, and only while you hold the key. The only other address it calls is the page’s own server: to read a development build’s source map for the line number, and to load the page again at a phone’s width for that screenshot.</p>
+      <p>We receive nothing from the Chrome extension, and it has no analytics. When you point at something, the extension sends your note and that element’s text and HTML to a small server on your own computer (<code>127.0.0.1</code>). It sends the page’s address and a screenshot of the tab too, and on a development build, the source file and line the page gives for that element. With pins, it also sends the page’s console errors and failed requests since it loaded, and a second screenshot of the page at a phone’s width. On a site you have pointed at, a small script keeps that list of errors in the page itself and passes it on only when you send. Your Claude Code session started that server. From there it goes into that session, which sends it to Anthropic as it would anything you typed. The screenshot is a temporary file, removed when the session ends, and so are the before and after pictures the panel shows under Claude’s replies (those aren’t sent to Claude). Notes you send as Later keep their pictures on your computer until you remove them or they age out. Once a day, the <code>loop</code> command also looks through that project’s recent Claude Code sessions for things that went wrong and asks Claude for fixes; <code>loop review off</code> stops it. The extension remembers which project each site was last sent to, in Chrome’s storage on your computer. It has no analytics. If you hold ⌥ to say a note, the extension asks Chrome to turn your speech into text. Chrome does that on your computer when it can, and otherwise sends the audio to Google’s speech service, as Chrome’s own voice typing does. The extension gets only the text, and only while you hold the key. The only other address it calls is the page’s own server: to read a development build’s source map for the line number, and to load the page again at a phone’s width for that screenshot.</p>
 
       <h2>Check it yourself</h2>
       <p class="mac-soon">In the Loop’s code goes public with the Mac app. Then every claim on this page can be checked against it.</p>
-      <p class="mac-out">In the Loop is open source, so every claim on this page can be checked against <a href="https://github.com/jackinthesandbox/intheloop">the code</a>. If you find something that sends your words, files or audio anywhere this page doesn’t list, please <a href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">report it privately</a>.</p>
+      <p class="mac-out">In the Loop is open source, so every claim on this page can be checked against <a href="https://github.com/joinintheloop/intheloop">the code</a>. If you find something that sends your words, files or audio anywhere this page doesn’t list, please <a href="https://github.com/joinintheloop/intheloop/blob/main/SECURITY.md">report it privately</a>.</p>
     </article>
   </main>
 
@@ -92,7 +97,7 @@
     <div class="foot-in">
       <img src="/assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="privacy">Your work stays yours: plain files on your Mac.</p>
-      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="links"><a href="/">Home</a><a href="/starting-points.html">Starting points</a><a href="/setup.html">Set up Claude</a><a href="/built.html">How it was built</a><a href="/privacy.html">Privacy</a><a class="mac-out" href="https://github.com/joinintheloop/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/joinintheloop/intheloop">GitHub</a></p>
     </div>
   </footer>
   <script src="/waitlist.js" defer></script>

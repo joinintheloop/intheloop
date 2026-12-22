@@ -112,6 +112,15 @@ export interface MeetingJobsDeps {
   tickMs?: number;
 }
 
+/**
+ * What the worker may use. With a shared folder in reach it searches but doesn't open pages: a
+ * hostile page could ask it to put a shared file's words in the next address it opens (#272).
+ */
+export function workerTools(web: boolean, sharing: boolean): string[] {
+  const online = sharing ? ['WebSearch'] : ['WebSearch', 'WebFetch'];
+  return ['Read', 'Glob', 'Grep', ...(web ? online : [])];
+}
+
 export class MeetingJobs {
   readonly book: JobBook;
   private ids: string[] = [];
@@ -252,11 +261,9 @@ export class MeetingJobs {
       meetingId: this.d.meetingId,
     });
     const c = this.d.context();
-    const tools = config.meeting.workers.web
-      ? ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
-      : ['Read', 'Glob', 'Grep'];
     // The folders the person shared with the loop: read only, their keys never (ADR-110).
     const readRoots = sharedReadRoots(store.dir);
+    const tools = workerTools(config.meeting.workers.web, readRoots.length > 0);
     const options: Options = {
       model: config.models.worker,
       effort: 'medium',

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>In the Loop: work with AI in meetings, not chat</title>
   <meta name="description" content="A free Mac app for big things that take more than one sitting. You and your AI meet on a schedule. It works in between, shows you what it made, and you decide. Runs on the Claude plan you already have.">
-  <!-- LAUNCH: remove this line when the site is announced (docs/PUBLIC-RELEASE.md). -->
-  <meta name="robots" content="noindex">
+  <meta property="og:url" content="https://joinintheloop.com/">
+  <link rel="canonical" href="https://joinintheloop.com/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="In the Loop: work with AI in meetings, not chat">
   <meta property="og:description" content="Book a meeting. Your AI works in between, then shows you what it made. You point, talk and decide. A free Mac app.">
-  <meta property="og:image" content="assets/og.jpg">
+  <meta property="og:image" content="https://joinintheloop.com/assets/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon-ios.svg">
@@ -97,10 +97,6 @@
       </figure>
     </section>
 
-    <section class="also-chrome" aria-label="In the Loop for Chrome">
-      <a href="chrome.html"><b>For developers</b><span><span class="chrome-soon">Coming soon: </span>point at your page in Chrome and type what should change. It goes to Claude Code.</span><i>In the Loop for Chrome →</i></a>
-    </section>
-
     <section class="what">
       <h2 class="big">A website, a business plan, an event, a logo. Instead of a chat that scrolls away, you and your AI meet on a schedule, like you would with someone you hired.</h2>
       <div class="facts">
@@ -137,7 +133,7 @@
     <section class="samples" id="made" aria-labelledby="made-title">
       <div class="samples-head">
         <h2 id="made-title">What it makes between meetings</h2>
-        <p>Pages, decks and spreadsheets you can open and click through. Here are three sample loops, as the app shows them: full size on a Mac, and fitted to a phone.</p>
+        <p>Pages, decks and spreadsheets, which you open and click through in the app. Here’s some of the work from three sample loops.</p>
       </div>
       <div class="sample-list">
         <figure class="sample">
@@ -171,6 +167,7 @@
     </section>
 
     <section class="how" id="how">
+      <div class="how-turn">
       <div class="how-head">
         <h2>How a meeting works</h2>
         <p>Every project is a loop: a meeting, the work after it, and the next meeting. Here’s one turn round it.</p>
@@ -207,9 +204,10 @@
           <p>Your AI goes back to work, and the next meeting is already booked.</p>
         </li>
       </ol>
+      </div>
       <figure class="real-meeting">
-        <a class="zoom" href="assets/work/meeting-decision.jpg"><img src="assets/work/meeting-decision.jpg" alt="A real meeting in the app: a bakery’s home page on the stage, Claude’s clay orb beside it, and a card asking whether to use the Instagram logo or keep the drawn emblem, with Decide later." width="1600" height="1000" loading="lazy"></a>
-        <figcaption>A real meeting in the app. Claude asks: “Do you want to use your Instagram logo, or keep the drawn emblem?” You click an answer, press its number, or just say it.<span class="phone-only"> Tap the picture to see it full size.</span></figcaption>
+        <img src="assets/work/meeting-decision.jpg" alt="A real meeting in the app: a bakery’s home page on the stage, Claude’s clay orb beside it, and a card asking whether to use the Instagram logo or keep the drawn emblem, with Decide later." width="1600" height="1000" loading="lazy">
+        <figcaption>A real meeting in the app. Claude asks: “Do you want to use your Instagram logo, or keep the drawn emblem?” You click an answer, press its number, or just say it.</figcaption>
       </figure>
     </section>
 
@@ -306,9 +304,9 @@
       </div>
       <div class="plan-list">
         <div>
-          <p class="plan-state is-on">Supported</p>
+          <p class="plan-state is-on">Works today</p>
           <h3>A Claude plan</h3>
-          <p>Pro or Max. You sign in once, on your own Mac, and your plan covers the meetings and the work in between. The app shows how much of the plan you’ve used.</p>
+          <p>Pro or Max. You sign in to Anthropic’s own Claude Code, on your own Mac, and your plan covers the meetings and the work in between. Anthropic recommends an API key for apps like this one, so the app offers both.</p>
         </div>
         <div>
           <p class="plan-state">Coming next</p>
@@ -332,15 +330,16 @@
         <ul class="needs">
           <li>A Mac with Apple silicon, on macOS 14 or later</li>
           <li>A Claude plan (Pro or Max), or an Anthropic key</li>
+          <li>English, for talking out loud</li>
         </ul>
         <ol class="get-steps">
-          <li><b>Set up Claude on your Mac.</b> A one-time step, about ten minutes. <a href="setup.html">The guide walks you through it</a>. Skip it if you already use Claude Code.</li>
+          <li><b>Check you have a Claude plan or an Anthropic key.</b> In the Loop helps you connect it when you first open it. <a href="setup.html">See each step</a>.</li>
           <li><b>Download In the Loop</b> and drag it to Applications.</li>
           <li><b>Have your first meeting.</b> It asks a few questions, and you book the next one together.</li>
         </ol>
         <div class="get-ctas mac-out">
-          <a class="btn" href="https://github.com/jackinthesandbox/intheloop/releases/latest">Download for Mac</a>
-          <a class="quiet" href="https://github.com/jackinthesandbox/intheloop">See the code on GitHub</a>
+          <a class="btn" href="https://github.com/joinintheloop/intheloop/releases/latest/download/InTheLoop-arm64.dmg">Download for Mac</a>
+          <a class="quiet" href="https://github.com/joinintheloop/intheloop">See the code on GitHub</a>
         </div>
         <form class="waitlist is-main mac-soon" id="mac-list" action="/waitlist" method="post" aria-label="Waitlist for the Mac download">
           <input type="hidden" name="wants" value="mac">
@@ -411,6 +410,10 @@
       </div>
     </section>
 
+    <section class="also-chrome" aria-label="In the Loop for Chrome">
+      <a href="chrome.html"><b>For developers</b><span><span class="chrome-soon">Coming soon: </span>point at your page in Chrome and type what should change. It goes to Claude Code.</span><i>In the Loop for Chrome →</i></a>
+    </section>
+
     <section class="also-chrome also-built" aria-label="How In the Loop was built">
       <a href="built.html"><b>How it was built</b><span>One person and AI, in the same loop the app gives you. The tests, the evaluations and every decision, written down.</span><i>Read how →</i></a>
     </section>
@@ -418,7 +421,7 @@
     <section class="faq" id="questions" aria-labelledby="faq-title">
       <h2 id="faq-title">Questions people ask</h2>
       <div class="faq-list">
-        <details><summary>Do I need to know how to code?</summary><p>No. You talk, point at things and decide. The AI does the making. Setting up Claude for the first time means pasting two lines into Terminal, and <a href="setup.html">the setup guide</a> walks you through it.</p></details>
+        <details><summary>Do I need to know how to code?</summary><p>No. You talk, point at things and decide. The AI does the making. In the Loop installs what it needs and signs you in through your browser. <a href="setup.html">The setup guide</a> shows each step.</p></details>
         <details><summary>What does it cost?</summary><p>The app is free. You need a Claude plan (Pro or Max), or an Anthropic key that Anthropic bills by use. The work counts towards your plan’s limits or your key’s bill, like using Claude anywhere else, and the app shows how much of your plan you’ve used.</p></details>
         <details><summary>Do I have to talk out loud?</summary><p>Meetings are made for talking, like a call. You can also type, and you can turn the voice off and read its replies instead.</p></details>
         <details><summary>What happens between meetings?</summary><p>Your AI works through what you agreed, on your Mac. That keeps going as long as the app is open, and stops when your Mac is off or asleep. When the work is ready before the booked time, you can meet early.</p></details>
@@ -429,7 +432,7 @@
         <details><summary>Which AI is it, exactly?</summary><p>Claude, made by Anthropic, through your own account. In the Loop is the room you meet in: the calendar, the voice, the work on screen and the record of what you decided.</p></details>
         <details><summary>Does it work on Windows, or on an older Mac?</summary><p>Not yet. It needs a Mac with Apple silicon (an M1 chip or newer) on macOS Sonoma (14) or later. <a href="#other-list">Leave your email</a> to hear when it runs on yours.</p></details>
         <details><summary>Is there an iPhone app?</summary><p>Not yet. In the Loop for iPhone is on its way, with no date. It joins the meetings your Mac runs, so you’ll need the Mac app too. <a href="#iphone">Leave your email</a> to hear when it’s out.</p></details>
-        <details><summary>Who makes it?</summary><p>One person, in the open, working with AI the same way the app does. In the Loop is an independent project and isn’t made or endorsed by Anthropic or OpenAI. <a href="built.html">How it was built</a>.<span class="mac-out"> The code, the decisions behind it and the work log are all <a href="https://github.com/jackinthesandbox/intheloop">on GitHub</a>.</span><span class="mac-soon"> The code, the decisions behind it and the work log go public on GitHub with the Mac app.</span></p></details>
+        <details><summary>Who makes it?</summary><p><span class="mac-out"><a href="https://github.com/jackinthesandbox">Jack</a>, one person</span><span class="mac-soon">One person</span>, working with AI the same way the app does. In the Loop is an independent project and isn’t made or endorsed by Anthropic or OpenAI. <a href="built.html">How it was built</a>.<span class="mac-out"> The code, the decisions behind it and the work log are all <a href="https://github.com/joinintheloop/intheloop">on GitHub</a>.</span><span class="mac-soon"> The code, the decisions behind it and the work log go public on GitHub with the Mac app.</span></p></details>
       </div>
     </section>
   </main>
@@ -438,7 +441,7 @@
     <div class="foot-in">
       <img src="assets/wordmark-dark.svg" alt="in the loop" width="168" height="36">
       <p class="privacy">The voice and the listening run on your Mac. What you say goes to your AI as text so it can answer you, and your work stays in plain files you can open.</p>
-      <p class="links"><a class="wide-only" href="starting-points.html">Starting points</a><a href="chrome.html">For Chrome</a><a href="setup.html">Set up Claude</a><a href="built.html">How it was built</a><a href="privacy.html">Privacy</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/jackinthesandbox/intheloop">GitHub</a></p>
+      <p class="links"><a class="wide-only" href="starting-points.html">Starting points</a><a href="chrome.html">For Chrome</a><a href="setup.html">Set up Claude</a><a href="built.html">How it was built</a><a href="privacy.html">Privacy</a><a class="mac-out" href="https://github.com/joinintheloop/intheloop/blob/main/SECURITY.md">Security</a><a class="mac-out" href="https://github.com/joinintheloop/intheloop">GitHub</a></p>
       <p class="privacy"><span class="mac-out">In the Loop is free and open source (MIT), and an independent project.</span><span class="mac-soon">In the Loop is free, and an independent project. Its code goes public (MIT) with the Mac app.</span> Claude is a trademark of Anthropic. ChatGPT is a trademark of OpenAI.</p>
     </div>
   </footer>

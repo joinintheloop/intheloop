@@ -30,8 +30,18 @@ enum Account {
     case .login:
       return ["INLOOP_AUTH": "inherit-local-cli"]
     case .none:
-      return [:]
+      // Nothing chosen yet: the packaged app doesn't quietly use a Claude login it finds on this Mac
+      // (ADR-002). With no key to go with it, Claude isn't started.
+      return Service.Launch.packaged() == nil ? [:] : ["INLOOP_AUTH": "api-key"]
     }
+  }
+
+  /// The environment for running the person's Claude Code from here. Apps opened from Finder get a
+  /// minimal PATH, and a Claude Code installed with npm is a script that needs `node` on it.
+  static func toolEnv() -> [String: String] {
+    var env = ProcessInfo.processInfo.environment
+    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
+    return env
   }
 
   static func status() -> [String: Any] {
@@ -57,6 +67,7 @@ enum Account {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: bin)
     p.arguments = ["auth", "status", "--json"]
+    p.environment = toolEnv()
     let out = Pipe()
     p.standardOutput = out
     p.standardError = FileHandle.nullDevice

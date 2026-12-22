@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { getBrowser, screenshotProvider } from '../builder/screenshot.js';
+import { getBrowser, localHost, screenshotProvider } from '../builder/screenshot.js';
 
 /**
  * Turns a loop's picture (an SVG, or the person's photo) into a small square JPEG for the phone
@@ -74,6 +74,10 @@ export const rasterize: Rasterize = async (src, px) => {
   let shot: Buffer;
   if (provider) {
     const server = createServer((req, res) => {
+      if (!localHost(req.headers.host)) {
+        res.writeHead(421).end();
+        return;
+      }
       if (req.url !== '/') {
         res.writeHead(404).end();
         return;

@@ -137,7 +137,7 @@ export async function prepareMeeting(
   opts: { fresh?: boolean } = {},
 ): Promise<MeetingScript> {
   const last = store.lastHeldMeeting();
-  if (!last) {
+  if (!last || store.kickoffPending()) {
     const loop = store.loop().loop;
     const { description } = store.info();
     const started = store.startedFrom();

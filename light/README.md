@@ -76,7 +76,8 @@ Chrome                                   your computer
   right one is already selected.
 - **What Claude gets** for each pin: your note, the element (tag, text, a CSS selector, size,
   key styles), the page address, and a screenshot with the pin numbered on it, saved to a
-  temporary file that is removed when the session ends.
+  temporary file that is removed when the session ends (a note sent as Later keeps its picture in
+  `~/.intheloop/later/` until you remove it or it ages out).
 - **What the page already knows.** With pins, the page's console errors and failed requests
   since it loaded go too (up to ten of each, counted, marked as page data), and a second
   screenshot of the same page 390 pixels wide, with the pins drawn where they land there. The

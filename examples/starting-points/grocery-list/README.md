@@ -2,7 +2,7 @@
 
 **A shared grocery list for your phone, sorted by aisle, with what's for dinner.**
 
-This is a *starting point* for [In the Loop](https://github.com/jackinthesandbox/intheloop), the Mac app where you work with Claude in meetings instead of chat. It's a small, finished-looking web page you can copy and make your own: your shop's aisles, your household's dinners, your colours.
+This is a *starting point* for [In the Loop](https://github.com/joinintheloop/intheloop), the Mac app where you work with Claude in meetings instead of chat. It's a small, finished-looking web page you can copy and make your own: your shop's aisles, your household's dinners, your colours.
 
 ![The grocery list on a phone](moodboard/aisles.png)
 
@@ -18,9 +18,9 @@ Your own list on your phone, in your shop's aisle order, with this week's dinner
 
 1. Install In the Loop on your Mac.
 2. Click **Use this starting point** on In the Loop’s Starting points page, or open this link:
-   `inloop://start?from=github.com/jackinthesandbox/inloop-grocery-list`
+   `inloop://start?from=github.com/joinintheloop/inloop-grocery-list`
 3. Or, in the app, start a new project and paste this page's address:
-   `https://github.com/jackinthesandbox/inloop-grocery-list`
+   `https://github.com/joinintheloop/inloop-grocery-list`
 
 In the Loop shows you a review card first: what this is, who made it, its license (MIT), and anything it removed. Then **Start my loop from this** makes your own copy on your Mac, a new project with its own history. Nothing is shared back, and you don't need a GitHub account.
 

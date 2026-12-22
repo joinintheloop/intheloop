@@ -1511,7 +1511,10 @@ final class AppModel: ObservableObject {
       if e["status"] as? String == "started", !meetingOpen, status != .meeting { status = .building }
       if e["status"] as? String == "done" || e["status"] as? String == "failed" {
         // Another project's build finishing doesn't make a meeting in progress "ready".
-        if !meetingOpen { status = e["status"] as? String == "done" ? .ready : .idle }
+        // Nor does it end another loop's build, which keeps the Mac awake and asks before quitting.
+        if !meetingOpen {
+          status = !building.isEmpty ? .building : e["status"] as? String == "done" ? .ready : .idle
+        }
         // The service decides whether it earns a notification (notices.ts, the nudge limit).
         if let notice = e["notice"] as? [String: Any] { post(notice, category: "build") }
         syncReminders()

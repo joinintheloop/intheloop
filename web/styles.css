@@ -6,7 +6,7 @@
    Before a piece is public, its `-out` parts (the download, the install steps' links, the code on
    GitHub) are hidden and its `-soon` parts (what to do meanwhile) show. On its launch day, change
    that piece's line to hide `-soon` instead, e.g. `.mac-soon { display: none !important; }`. */
-.mac-out { display: none !important; }
+.mac-soon { display: none !important; }
 .chrome-out { display: none !important; }
 
 @font-face {
@@ -641,7 +641,8 @@ main > section {
 }
 
 /* ── How a meeting works ─────────────────────────────────────── */
-.how {
+/* The heading stays in view beside the steps and stops with them, so the picture is outside. */
+.how-turn {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
   gap: clamp(32px, 6vw, 96px);
@@ -1304,7 +1305,6 @@ blockquote {
   object-position: center;
 }
 .real-meeting {
-  grid-column: 1 / -1;
   margin-top: clamp(40px, 5vw, 64px);
 }
 .real-meeting img {
@@ -1577,7 +1577,7 @@ blockquote {
 /* ── Narrow ──────────────────────────────────────────────────── */
 @media (max-width: 1020px) {
   .hero,
-  .how,
+  .how-turn,
   .iphone,
   .mb-wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -1621,6 +1621,7 @@ blockquote {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    white-space: nowrap;
   }
   .top nav .wide-only {
     display: none;
@@ -2041,17 +2042,7 @@ blockquote {
 .also-built {
   padding-top: clamp(56px, 7vw, 96px) !important;
 }
-.real-meeting .zoom {
-  display: block;
-  border-radius: 16px;
-}
-.phone-only {
-  display: none;
-}
 @media (max-width: 760px) {
-  .phone-only {
-    display: inline;
-  }
   /* The sample loops at the width of the phone they were made for, so their words read at
      about their real size. */
   .sample:first-child .sample-shot,

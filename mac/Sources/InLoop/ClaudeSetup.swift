@@ -47,6 +47,7 @@ enum ClaudeSetup {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: bin)
     p.arguments = ["auth", "login", "--claudeai"]
+    p.environment = Account.toolEnv()
     run(p, slot: \.signingIn, limit: 600, label: "sign-in") { code, _ in
       if code == nil { return done("Signing in took too long. Try again.") }
       DispatchQueue.global(qos: .userInitiated).async {

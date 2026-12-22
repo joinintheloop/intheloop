@@ -1,10 +1,12 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
 import {
   KokoroTTS,
+  loadWhole,
+  readyTimeoutMs,
   splitForSpeech,
   stopKokoro,
   toPcm16,
@@ -212,5 +214,49 @@ describe('the voice worker', () => {
     await expect(tts.generate('Two.', { voice: 'af_heart' })).rejects.toThrow('stopping');
     // Speech still finishing can't start another worker for the exit to cut off mid-load.
     await expect(warmKokoro()).rejects.toThrow('quitting');
+  });
+});
+
+describe('a voice model cut off mid-download', () => {
+  const half = (dir: string) => {
+    mkdirSync(join(dir, 'onnx-community'), { recursive: true });
+    writeFileSync(join(dir, 'onnx-community', 'model.onnx'), 'half');
+  };
+
+  it('is thrown away and downloaded again, once', async () => {
+    const dir = tmp('inloop-voice-');
+    half(dir);
+    let tries = 0;
+    const load = async () => {
+      tries++;
+      if (existsSync(join(dir, 'onnx-community', 'model.onnx'))) throw new Error('bad model');
+      return 'voice';
+    };
+    expect(await loadWhole(dir, load)).toBe('voice');
+    expect(tries).toBe(2);
+  });
+
+  it('gets the long limit until the model has loaded once', async () => {
+    const dir = tmp('inloop-voice-');
+    half(dir);
+    expect(readyTimeoutMs(dir)).toBeGreaterThan(5 * 60_000);
+    await loadWhole(dir, async () => 'voice');
+    expect(readyTimeoutMs(dir)).toBe(45_000);
+  });
+
+  it('keeps a model that loaded before when a load fails, unless its files changed', async () => {
+    const dir = tmp('inloop-voice-');
+    half(dir);
+    await loadWhole(dir, async () => 'voice');
+    const fail = async () => {
+      throw new Error('no memory');
+    };
+    await expect(loadWhole(dir, fail)).rejects.toThrow('no memory');
+    expect(existsSync(join(dir, 'onnx-community'))).toBe(true);
+    await expect(loadWhole(dir, fail)).rejects.toThrow('no memory');
+    expect(existsSync(join(dir, 'onnx-community'))).toBe(true);
+    writeFileSync(join(dir, 'onnx-community', 'model.onnx'), 'ha');
+    await expect(loadWhole(dir, fail)).rejects.toThrow('no memory');
+    expect(existsSync(join(dir, 'onnx-community'))).toBe(false);
   });
 });

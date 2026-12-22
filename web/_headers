@@ -2,6 +2,7 @@
 # file). Nothing on the site may be framed by another site, so a waitlist form can't be laid
 # under someone else's page. A full script policy waits on an audit of the inline scripts.
 /*
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

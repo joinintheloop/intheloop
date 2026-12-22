@@ -854,9 +854,9 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 ## 2026-11-04: More hosts, and measuring how fast the host feels
 
 **Built:**
-- Bring-your-own-key hosts: Gemini or any OpenAI-compatible server, in a collapsed "More hosts" section with a consent step; Claude stays the default ([#118](https://github.com/jackinthesandbox/intheloop/pull/118), ADR-101).
-- The host lab now scores speed: when you first hear something, when the answer starts, slow and silent turns ([#117](https://github.com/jackinthesandbox/intheloop/pull/117)).
-- `advance_phase` walks through the phases in between instead of refusing an out-of-order request ([#119](https://github.com/jackinthesandbox/intheloop/pull/119)).
+- Bring-your-own-key hosts: Gemini or any OpenAI-compatible server, in a collapsed "More hosts" section with a consent step; Claude stays the default (#118, ADR-101).
+- The host lab now scores speed: when you first hear something, when the answer starts, slow and silent turns (#117).
+- `advance_phase` walks through the phases in between instead of refusing an out-of-order request (#119).
 
 **Broke:** Six more rounds of the self-improving prompt loop were all rejected (paired −0.31 to −0.60, more severe failures). Apple's on-device model invented answers, then failed under memory pressure (ModelManager error 1013). The free Gemini key allows 20 Flash requests a day, so a live Gemini-hosted meeting fell back to Claude after the first reply. The voice-exit test failed twice on GitHub's runner because a cold timing probe overestimated; it now warms up first.
 
@@ -869,8 +869,8 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 ## 2026-11-05: The host speaks before its tools
 
 **Built:**
-- The host says its words first and calls its tools after them, so people stop waiting in silence ([#122](https://github.com/jackinthesandbox/intheloop/pull/122), ADR-099 amendment).
-- A booked time now means the person's clock, so a guessed time zone can't turn 8 AM into 8 PM ([#121](https://github.com/jackinthesandbox/intheloop/pull/121)).
+- The host says its words first and calls its tools after them, so people stop waiting in silence (#122, ADR-099 amendment).
+- A booked time now means the person's clock, so a guessed time zone can't turn 8 AM into 8 PM (#121).
 
 **Broke:** The first test was faster, but the judge preferred the old host 20–12. Two causes. A booking bug that was already there: all 31 bookings with a wrong offset were refused, and 89 of the other 90 went through. And narration: telling the prompt not to say "The agenda is up" made the eval fail 3 of 3 instead of 2 of 3. Codex then found that a refused tool never reached the new rule with Claude as host.
 
@@ -910,11 +910,11 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 ## 2026-11-08: A smoother room, and "What is *your* role?"
 
 **Built:**
-- Your self-view's Bloom look no longer jitters. It used to follow the raw mic level, which comes in bursts and drops to zero whenever Claude talks. Now it opens quickly with your voice and settles slowly ([#126](https://github.com/jackinthesandbox/intheloop/pull/126)).
+- Your self-view's Bloom look no longer jitters. It used to follow the raw mic level, which comes in bursts and drops to zero whenever Claude talks. Now it opens quickly with your voice and settles slowly (#126).
 - Claude's clay ball stays a ball. When it points at something, it sits beside it with the spotlight on that part, instead of turning into an outline. It breathes visibly, and in its tile it moves while it speaks. Before, it sat still there, because the tile only got your mic's level.
 - The first meeting's role card now asks "What is *your* role?", from the least work for you (the board: Claude does everything) to the most. The suggestion is ringed, and the cards sit in one row that scrolls, with the next card peeking in.
 - The loop picture sheet scrolls instead of cutting off its last sections on a short window.
-- Starting a new loop is now one question, a box and a short row of common starts, with everything else behind "More ways to start" ([#127](https://github.com/jackinthesandbox/intheloop/pull/127), ADR-104).
+- Starting a new loop is now one question, a box and a short row of common starts, with everything else behind "More ways to start" (#127, ADR-104).
 
 **Broke:** Four agents running test suites at once pushed the Mac mini's load to about 35. The git- and browser-heavy tests (sharing, presentation, voice exit) timed out, then passed when run alone.
 
@@ -925,10 +925,10 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 ## 2026-11-08: A first meeting that knows its words
 
 **Built:**
-- **The host knows what it's going to say.** The kickoff's fixed questions (the welcome, your role, how far before checking in, the goals, and the look for websites, brands and events) are now said by the app the moment they're due, from speech made on the pre-join screen. The host only reads back what you said. A card pick is said back at once ("The client, then. I do the work, and you make the big calls."), and after you answer you hear "Mm-hm." instead of "Let me have a look." ([#132](https://github.com/jackinthesandbox/intheloop/pull/132), [#134](https://github.com/jackinthesandbox/intheloop/pull/134), ADR-105).
+- **The host knows what it's going to say.** The kickoff's fixed questions (the welcome, your role, how far before checking in, the goals, and the look for websites, brands and events) are now said by the app the moment they're due, from speech made on the pre-join screen. The host only reads back what you said. A card pick is said back at once ("The client, then. I do the work, and you make the big calls."), and after you answer you hear "Mm-hm." instead of "Let me have a look." (#132, #134, ADR-105).
 - **"Let me check with Claude."** is the hand-off line now, like a coworker's.
-- **The orb brings focus in the kickoff.** It sits in the part of the charter being asked and moves on with the meeting; the charter reads as a document being written, with the empty parts folded into one line ([#133](https://github.com/jackinthesandbox/intheloop/pull/133), ADR-106).
-- **The first meeting is explained before it starts:** about ten minutes and its five parts, on the New loop sheet, the loop's page and the pre-join; the empty Home got the New loop design ([#131](https://github.com/jackinthesandbox/intheloop/pull/131), ADR-107).
+- **The orb brings focus in the kickoff.** It sits in the part of the charter being asked and moves on with the meeting; the charter reads as a document being written, with the empty parts folded into one line (#133, ADR-106).
+- **The first meeting is explained before it starts:** about ten minutes and its five parts, on the New loop sheet, the loop's page and the pre-join; the empty Home got the New loop design (#131, ADR-107).
 - Cleanup: the owner's Mac app runs from main again (it was still the Nov 3 preview), and three old worktrees are gone.
 
 **Broke:** The first version asked about the look and the details in every loop. The evals caught it: a public-speaking loop's kickoff ran out before the standard and the booking (3/3 → 1/3). Only loops whose look always matters ask it now. Two parallel test runs kernel-panicked the Mac mini twice this morning; heavy runs now go through `local-status run`, one at a time.
@@ -1225,3 +1225,20 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** in the real session, the queued item started 19 seconds after launch, as soon as the server was up. Under the permission mode that normally asks nothing, `npm install` still waited for a click. The side panel showed it with Allow and Not now, and after Not now nothing was installed and Claude said why it stopped. The plan's weekly figure was saved, and the owner's own status line still showed.
 
 **Next:** have the panel say that the Later guard held a call and why, as the terminal does (#288).
+
+## 2026-12-22: Launch day for the Mac app
+
+**Built:**
+- The site as it is after launch: the Mac download, search engines let in, one address per page on `joinintheloop.com`, a sitemap, and tests that fail if "not out yet" wording comes back.
+- The setup guide now matches the app. It still sent people to Terminal, eleven days after the app learned to install Claude Code itself.
+- The public repository is an export of this one, and publishing again is the same script (ADR-144).
+
+**Broke,** all found by reading the first hour as a stranger, and fixed with a test each unless noted:
+- Installing Claude Code from the app, and signing in, were cut off after 30 seconds while they were still running.
+- Connecting Claude while the voice was still downloading left half a voice model, and Claude kept the basic Mac voice for good. It's now thrown away and downloaded again.
+- A first meeting that failed (a plan limit, a dropped connection) counted as held, so the next one skipped the kickoff.
+- Claude Code kept its own copy of every meeting in `~/.claude/projects`, though the README says everything lives in the loop's folder.
+- With a folder shared, a hostile web page could have asked the meeting's background Claude to leak a file's words. It no longer opens pages then.
+- One loop's finished build let the Mac sleep while another was still building (no test: Swift).
+
+**Next:** five people through a first meeting on their own Macs, and the version check for an old Claude Code.

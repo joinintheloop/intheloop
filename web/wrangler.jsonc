@@ -32,5 +32,10 @@
       "simple": { "limit": 6, "period": 60 }
     }
   ],
-  "workers_dev": true
+  "routes": [
+    { "pattern": "joinintheloop.com", "custom_domain": true },
+    { "pattern": "www.joinintheloop.com", "custom_domain": true }
+  ],
+  // The old address carries the account name, so it goes away with the domain.
+  "workers_dev": false
 }

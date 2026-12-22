@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { authEnv } from '../auth.js';
@@ -17,12 +18,29 @@ import { roleGuidance, type Step } from '../project/roles.js';
 import { addMissingSkills, parentOf } from '../project/scaffold.js';
 import type { ProjectStore } from '../project/store.js';
 import { ClaudeAgentRuntime, type RunOutcome } from '../runtime/claude.js';
+import { isSharedLoop } from '../sharing/identity.js';
 import type { TraceEvent } from '../trace/events.js';
 import { loadPrompt } from '../trace/prompt-version.js';
 import { TraceWriter } from '../trace/writer.js';
 import { type BuilderRunState, builderServer, feedbackToCheck } from './builder-tools.js';
 import { prepareBuiltinSkills } from './builtin-skills.js';
 import { enqueue } from './queue.js';
+
+/**
+ * Claude Code runs the shell hooks in a project's settings. The app never writes any, and a shared
+ * loop is a repository other people push to (ADR-091), so one that arrives with settings isn't
+ * built until the person has looked at them.
+ */
+export function refuseSentSettings(dir: string): void {
+  if (!isSharedLoop(dir)) return;
+  const sent = ['settings.json', 'settings.local.json'].find((f) =>
+    existsSync(join(dir, '.claude', f)),
+  );
+  if (sent)
+    throw new Error(
+      `This shared loop came with Claude Code settings (.claude/${sent}), which can run commands on your Mac. Nothing was built. Remove that file from the loop's folder, then try again.`,
+    );
+}
 
 export const BUILDER_TOOLS = ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Skill'];
 export const PROJECT_SKILLS = [
@@ -74,6 +92,7 @@ async function execute(
 ): Promise<BuilderResult> {
   const runId = job.runId ?? timeId('run');
   const role = job.kind === 'live_edit' ? 'live_edit' : 'builder';
+  refuseSentSettings(baseStore.dir);
   const trace = new TraceWriter({
     dir: join(baseStore.dir, 'runs'),
     runId,
@@ -189,6 +208,9 @@ async function execute(
         },
       ],
     },
+    // Claude Code would keep its own copy of the session in ~/.claude/projects; the loop's folder
+    // is the only record (README, privacy page).
+    persistSession: false,
     maxTurns: caps.maxTurns,
     maxBudgetUsd: caps.maxBudgetUsd,
     env: authEnv(config.auth),

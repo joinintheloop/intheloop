@@ -20,8 +20,9 @@ const server = createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
   try {
+    const body = await readFile(join(root, p)); // first: the video isn't in the repo, so it can 404
     res.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream' });
-    res.end(await readFile(join(root, p)));
+    res.end(body);
   } catch {
     res.writeHead(404);
     res.end();

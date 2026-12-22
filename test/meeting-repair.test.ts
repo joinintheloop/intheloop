@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { prepareMeeting } from '../src/core/meeting/prepare.js';
 import { repairInterrupted } from '../src/core/meeting/repair.js';
 import { createProject, openProject } from '../src/core/project/scaffold.js';
 import { tmp } from './helpers.js';
@@ -15,7 +16,9 @@ function traceLine(type: string, data: object): string {
 
 beforeAll(async () => {
   home = tmp('inloop-repair-');
-  await createProject('bakery', home, { title: 'Bakery' });
+  const store = await createProject('bakery', home, { title: 'Bakery' });
+  // Its first meeting was had, so the ones below are regular ones.
+  store.upsertMeeting({ id: 'mtg_first', mode: 'live', status: 'held', agenda: [] });
 });
 
 describe('repairInterrupted', () => {
@@ -99,5 +102,20 @@ describe('repairInterrupted', () => {
     expect(byId.mtg_dead?.status).toBe('held');
     expect(byId.mtg_dead?.transcript).toBe('transcripts/2026-11-22.md');
     expect(byId.mtg_dead?.pid).toBeUndefined();
+  });
+
+  it('leaves a first meeting that never got to a plan still to be had', async () => {
+    const store = await createProject('cut-off', home, { title: 'Cut off' });
+    store.upsertMeeting({
+      id: 'mtg_kickoff',
+      mode: 'live',
+      status: 'in_progress',
+      started_at: new Date(Date.now() - HOUR).toISOString(),
+      agenda: [],
+    });
+    expect(repairInterrupted(store)).toEqual(['mtg_kickoff']);
+    // Held, so its transcript, recap and calendar link still work.
+    expect(store.meetings()[0]).toMatchObject({ status: 'held', kickoff_unfinished: true });
+    expect((await prepareMeeting(store, 'mtg_next')).kind).toBe('onboarding');
   });
 });

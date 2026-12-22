@@ -163,6 +163,7 @@ export function readRootDenyRules(root: string): string[] {
       '.pypirc',
       '.dockercfg',
       '.terraformrc',
+      'credentials.json',
       'credentials.tfrc.json',
       'application_default_credentials.json',
       'service-account*.json',
@@ -173,6 +174,8 @@ export function readRootDenyRules(root: string): string[] {
       'id_ecdsa*',
       'id_dsa*',
     ].flatMap((f) => [`Read(${r}/${f})`, `Read(${r}/**/${f})`]),
-    ...['pem', 'p12', 'pfx', 'keychain', 'keychain-db', 'kdbx'].map((e) => `Read(${r}/**/*.${e})`),
+    ...['pem', 'p8', 'p12', 'pfx', 'keychain', 'keychain-db', 'kdbx'].map(
+      (e) => `Read(${r}/**/*.${e})`,
+    ),
   ];
 }

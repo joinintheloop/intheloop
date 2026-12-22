@@ -26,7 +26,7 @@ import {
   sameQuestion,
   WORKER_LIMITS,
 } from '../src/core/meeting/jobs.js';
-import { type JobChannel, MeetingJobs } from '../src/core/meeting/meeting-jobs.js';
+import { type JobChannel, MeetingJobs, workerTools } from '../src/core/meeting/meeting-jobs.js';
 import { speechSentences } from '../src/core/meeting/speech-stream.js';
 import { checkWorkerResult, type WorkerResult } from '../src/core/meeting/worker-result.js';
 import { gitInit } from '../src/core/project/git.js';
@@ -492,6 +492,12 @@ describe('a meeting’s background jobs, race by race', () => {
       file: fileJob,
       limits: { fiveHourMax: 2, weekMax: 2 },
     });
+  });
+
+  it('searches but opens no pages when a folder is shared with the loop (#272)', () => {
+    expect(workerTools(true, true)).toEqual(['Read', 'Glob', 'Grep', 'WebSearch']);
+    expect(workerTools(true, false)).toContain('WebFetch');
+    expect(workerTools(false, false)).toEqual(['Read', 'Glob', 'Grep']);
   });
 
   it('writes the question down before the worker starts, and says the hand-off at once', async () => {

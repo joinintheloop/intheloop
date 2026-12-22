@@ -74,6 +74,10 @@ describe('bridge time limits', () => {
     expect(timeoutFor('say')).toBeNull();
     expect(timeoutFor('leave')).toBeNull();
     expect(timeoutFor('media.allowMic')).toBeNull();
+    expect(timeoutFor('saveRecap')).toBeNull();
+    // The shell times these itself, at 5 and 10 minutes; 30 s cut both off mid-way.
+    expect(timeoutFor('account.installClaudeCode')).toBeNull();
+    expect(timeoutFor('account.signIn')).toBeNull();
   });
 
   it('fails a call that never answers, at its own limit', async () => {
