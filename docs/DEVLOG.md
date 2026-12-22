@@ -1241,4 +1241,9 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 - With a folder shared, a hostile web page could have asked the meeting's background Claude to leak a file's words. It no longer opens pages then.
 - One loop's finished build let the Mac sleep while another was still building (no test: Swift).
 
+**Then, the launch itself:**
+- The repository, release 0.1.0 and both starting points are public, and `joinintheloop.com` has the Download button. The downloaded file was fetched signed out and matches the build.
+- The export's own check stopped the first try: one old commit credited the owner by full name. A second model then found four more ways a name could slip through, so only an exact Claude credit is kept now.
+- "How a meeting works" stayed pinned while the picture under it scrolled over it. Found by the owner in a minute; every page check we had looks at a page standing still.
+
 **Next:** five people through a first meeting on their own Macs, and the version check for an old Claude Code.
