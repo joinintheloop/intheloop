@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AskRequest, MoodModel } from '../src/core/moodboard/model.js';
 import { readItems } from '../src/core/moodboard/store.js';
-import { cleanPasted, hidePrivate, PastWork, readLog } from '../src/core/pastwork/past-work.js';
-import { HIDDEN, redactSecrets } from '../src/core/pastwork/redact.js';
+import { cleanPasted, PastWork, readLog } from '../src/core/pastwork/past-work.js';
+import { HIDDEN, hidePrivate, redactSecrets } from '../src/core/pastwork/redact.js';
 import {
   findFolders,
   foldWorktree,

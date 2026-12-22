@@ -245,6 +245,8 @@ const MAC_ONLY = new Set<string>([
   // ADR-067: they only tell the hub which snapshot to send again.
   'settings-changed',
   'loop-changed',
+  // The New loop sheet's own progress (ADR-146).
+  'folder-start',
 ]);
 /** Events after which Today is out of date. */
 const HOME_CHANGES = new Set<string>([

@@ -81,6 +81,7 @@ import { savePhoneItem } from '../core/moodboard/inbox.js';
 import { MoodboardKeeper } from '../core/moodboard/keeper.js';
 import { claudeModel, type MoodModel } from '../core/moodboard/model.js';
 import { OuterLoop, startSuggestedLoop } from '../core/outer/outer-loop.js';
+import { FolderStart } from '../core/pastwork/folder-start.js';
 import { loopName, PastWork } from '../core/pastwork/past-work.js';
 import { type PastWorkPaths, tilde } from '../core/pastwork/scan.js';
 import { notePhoneFirst, type PhoneFirst } from '../core/phone-firsts.js';
@@ -324,6 +325,12 @@ function projectTitle(store: ReturnType<typeof openProject>, name: string): stri
   }
 }
 
+/** The cheap model that reads past work (ADR-064) and picked folders (ADR-146). */
+const pastWorkModel = () => {
+  const config = loadConfig();
+  return claudeModel(config, inloopHome(), { role: 'past_work', model: config.models.pastWork });
+};
+
 /** An archived loop still has its folder, so a new one with its name takes the next free name. */
 function freeName(name: string): string {
   return isActiveLoop(name) || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(name) || !isArchived(name)
@@ -458,18 +465,22 @@ export class InLoopService {
   private get pastWork(): PastWork {
     this.pastWorkRun ??= new PastWork({
       ...(this.opts.pastWorkPaths && { paths: this.opts.pastWorkPaths }),
-      model:
-        this.opts.pastWorkModel ??
-        (() => {
-          const config = loadConfig();
-          return claudeModel(config, inloopHome(), {
-            role: 'past_work',
-            model: config.models.pastWork,
-          });
-        }),
+      model: this.opts.pastWorkModel ?? pastWorkModel,
       billed: () => (loadConfig().auth.mode === 'inherit-local-cli' ? 'plan' : 'api'),
     });
     return this.pastWorkRun;
+  }
+
+  /** Starting a loop from a folder (ADR-146): the folders picked in this run, by id. */
+  private folderStartRun?: FolderStart;
+  private get folderStart(): FolderStart {
+    this.folderStartRun ??= new FolderStart({
+      ...(this.opts.pastWorkPaths && { paths: this.opts.pastWorkPaths }),
+      model: this.opts.pastWorkModel ?? pastWorkModel,
+      billed: () => (loadConfig().auth.mode === 'inherit-local-cli' ? 'plan' : 'api'),
+      onProgress: (p) => this.opts.emit({ type: 'folder-start', ...p }),
+    });
+    return this.folderStartRun;
   }
 
   /** The Outer Loop (ADR-069): brain dumps, the set-up interview, and what Claude sorted. */
@@ -926,6 +937,27 @@ export class InLoopService {
         if (unshareFolder(store.dir, str(b, 4096) ?? ''))
           this.opts.emit({ type: 'loop-changed', project: name });
         return sharedFolderViews(store.dir);
+      }
+      // Starting from a folder (ADR-146). `folderstart:pick` is reached only through the Mac
+      // shell's folder window, like `folders:add`; everything after it goes by id.
+      case 'folderstart:pick':
+        return this.folderStart.pick(str(a, 4096) ?? '');
+      case 'folderstart:look':
+        return this.folderStart.look(a);
+      case 'folderstart:read':
+        return this.folderStart.read(a);
+      case 'folderstart:cancel':
+        this.folderStart.cancel(a);
+        return undefined;
+      case 'folderstart:start': {
+        const r = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
+        const name = await this.folderStart.start(a, {
+          title: str(r.title, 200) ?? '',
+          ...(r.parts && typeof r.parts === 'object' ? { parts: r.parts as Charter } : {}),
+          ...(Array.isArray(r.agenda) && { agenda: r.agenda.slice(0, 20) as string[] }),
+        });
+        this.opts.emit({ type: 'projects-changed' });
+        return this.summary(name);
       }
       case 'pastwork:available':
         return { available: this.pastWork.available() };
@@ -1520,6 +1552,7 @@ export class InLoopService {
         startedFrom: {
           kind: 'past-work' as const,
           ...(from.folder && { folder: tilde(from.folder) }),
+          ...(from.name && { name: from.name }),
           draft,
         },
       }),
@@ -1713,6 +1746,7 @@ export class InLoopService {
     const info = store.info();
     const { mode } = store.mode();
     const started = store.startedFrom();
+    const origin = store.origin();
     let visual: ProjectSummary['visual'];
     try {
       visual = this.visuals.summary(name);
@@ -1747,6 +1781,14 @@ export class InLoopService {
       ...(started && {
         startedFrom: { repo: started.repo, ...(started.name && { name: started.name }) },
       }),
+      ...(origin?.kind === 'past-work' &&
+        origin.via === 'folder' && {
+          startedFolder: {
+            name: origin.name ?? '',
+            read: Boolean(store.charter().what),
+            agenda: origin.agenda ?? [],
+          },
+        }),
       ...(!now && this.builds.last(name) && { lastBuild: this.builds.last(name) }),
       ...(now?.kind === 'building' && {
         progress: {

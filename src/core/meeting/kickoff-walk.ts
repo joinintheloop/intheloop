@@ -36,15 +36,18 @@ const DETAILS: CharterField[] = ['audience', 'constraints', 'dates', 'budget', '
 export function completes(seg: ScriptSegment, answer: KickoffAnswer, current?: string): boolean {
   const saved = (fields: CharterField[]) =>
     answer.kind === 'charter' && answer.parts.some((p) => fields.includes(p));
+  const focus = seg.stage.kind === 'charter' ? seg.stage.focus : undefined;
   switch (seg.id) {
     case 'opening':
-      return saved(['what']);
+      // A loop from their folder opens on what they want next (ADR-146): correcting what it is
+      // doesn't answer that.
+      return saved([focus === 'goals' ? 'goals' : 'what']);
     case 'role':
       return answer.kind === 'role';
     case 'step':
       return answer.kind === 'step' || (answer.kind === 'role' && answer.step === true);
     case 'goals':
-      return saved(['goals', 'done']);
+      return saved(focus === 'done' ? ['done'] : ['goals', 'done']);
     case 'look':
       return saved(['look']);
     case 'details':

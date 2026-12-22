@@ -51,10 +51,26 @@ const rel = (root: string, p: string) => p.slice(root.length).split(sep).filter(
 const PATTERN_CHARS = /[[\]{}*?\\()!]/;
 
 /**
+ * The two places in the Library that hold the person's own files, not an app's: iCloud Drive, and
+ * where macOS keeps Dropbox, Google Drive and OneDrive (ADR-146). `p` is the path inside home.
+ * A folder in one may be shared; the drive itself may not, like any other whole drive.
+ */
+function cloudDrive(p: string[]): 'whole' | 'folder' | undefined {
+  const [lib, place, drive, top] = p.map((s) => s.toLowerCase());
+  if (lib !== 'library') return undefined;
+  if (place === 'mobile documents' && drive === 'com~apple~clouddocs')
+    return top ? 'folder' : 'whole';
+  if (place !== 'cloudstorage' || !drive) return undefined;
+  const root = !top || (p.length === 4 && ['my drive', 'shared drives'].includes(top));
+  return root ? 'whole' : 'folder';
+}
+
+/**
  * Whether a folder may be shared with a loop. Allowed: a folder inside the person's home folder
  * or on another drive. Refused, in plain words: the whole home folder or anything above it,
- * hidden folders and the Library (settings, keys, other apps' data), system folders, and In the
- * Loop's own folder (every loop already has its place there).
+ * hidden folders and the Library (settings, keys, other apps' data) apart from folders in iCloud
+ * Drive and other cloud drives, system folders, and In the Loop's own folder (every loop already
+ * has its place there).
  */
 export function checkSharedFolder(
   requested: string,
@@ -93,7 +109,10 @@ export function checkSharedFolder(
         ok: false,
         reason: 'Hidden folders hold settings and keys, so they can’t be shared.',
       };
-    if (p[0]?.toLowerCase() === 'library')
+    const cloud = cloudDrive(p);
+    if (cloud === 'whole')
+      return { ok: false, reason: 'That’s your whole cloud drive. Choose a folder inside it.' };
+    if (p[0]?.toLowerCase() === 'library' && !cloud)
       return {
         ok: false,
         reason: 'The Library holds other apps’ data and passwords, so it can’t be shared.',

@@ -41,6 +41,7 @@ import {
 } from './PutAway';
 import { JoinCard, JoinSheet, PersonDiscs, SharedStrip } from './Sharing';
 import { Sheet, SheetActions } from './Sheet';
+import { FOLDER_TITLE, FolderRow, type PickedFolder, StartFolder } from './StartFolder';
 import { START_TITLE, type StartingFrom, StartingPoints } from './StartingPoints';
 import { sharedShow, sharedSideLine, sharingEntries } from './sharing-logic';
 import { FREQUENCIES, LENGTHS, startRequest, suggestName, withCurrent } from './start';
@@ -111,6 +112,15 @@ export function Home({
   const openStartingPoint = useCallback((from?: StartingFrom) => {
     setStarting(false);
     setStartingPoint({ from });
+  }, []);
+  /** Start from a folder (ADR-146): the folder picked, which opens its sheet. */
+  const [fromFolder, setFromFolder] = useState<PickedFolder | null>(null);
+  const closeFolder = useCallback(() => setFromFolder(null), []);
+  const [folderTitle, setFolderTitle] = useState(FOLDER_TITLE);
+  const [folderBusy, setFolderBusy] = useState(false);
+  const openFolder = useCallback((p: PickedFolder) => {
+    setStarting(false);
+    setFromFolder(p);
   }, []);
   const [charterFor, setCharterFor] = useState<ProjectSummary | null>(null);
   const closeCharter = useCallback(() => setCharterFor(null), []);
@@ -214,6 +224,7 @@ export function Home({
   const covered = Boolean(
     starting ||
       startingPoint ||
+      fromFolder ||
       joining ||
       charterFor ||
       pictureFor ||
@@ -366,6 +377,7 @@ export function Home({
             projects={[]}
             onCreated={onStart}
             onStartingPoint={openStartingPoint}
+            onFolder={openFolder}
             {...(entries.join && { onJoinShared: openJoin })}
             needsTools={needsTools}
           />
@@ -502,8 +514,35 @@ export function Home({
             onCreated={onStart}
             onCancel={close}
             onStartingPoint={openStartingPoint}
+            onFolder={openFolder}
             {...(entries.join && { onJoinShared: openJoin })}
             labelHidden
+            needsTools={needsTools}
+          />
+        </Sheet>
+      )}
+      {fromFolder && (
+        <Sheet
+          title={folderTitle}
+          className="loop-sheet start-sheet sp-sheet sf-sheet"
+          eyebrow={
+            <>
+              <OpenO size={16} tone="mono" /> New loop from a folder
+            </>
+          }
+          onClose={closeFolder}
+          busy={folderBusy}
+        >
+          <StartFolder
+            picked={fromFolder}
+            onCreated={(p) => {
+              setFromFolder(null);
+              refresh();
+              onStart(p);
+            }}
+            onCancel={closeFolder}
+            onTitle={setFolderTitle}
+            onBusy={setFolderBusy}
             needsTools={needsTools}
           />
         </Sheet>
@@ -701,8 +740,8 @@ function NextUp({
             See the work
           </button>
         )}
-        {/* A new loop's charter is set up in its kickoff; one from a starting point already has a draft to read. */}
-        {onCharter && (p.status !== 'new' || p.startedFrom) && (
+        {/* A new loop's charter is set up in its kickoff; one from a starting point or a folder already has a draft to read. */}
+        {onCharter && (p.status !== 'new' || p.startedFrom || p.startedFolder?.read) && (
           <button type="button" className="quiet" onClick={onCharter}>
             Loop charter
           </button>
@@ -745,6 +784,7 @@ function StartProject({
   onCreated,
   onCancel,
   onStartingPoint,
+  onFolder,
   onJoinShared,
   labelHidden,
   foot,
@@ -759,6 +799,8 @@ function StartProject({
   onJoinShared?: (() => void) | undefined;
   /** Opens the starting points (ADR-065): the gallery, or a pasted GitHub link's review. */
   onStartingPoint?: (from?: StartingFrom) => void;
+  /** A folder of existing work was picked (ADR-146). */
+  onFolder?: (p: PickedFolder) => void;
   /** The empty home asks the question in its own heading. */
   labelHidden?: boolean;
   /** Under the actions, on the paper (the empty home's one line on how building works). */
@@ -865,6 +907,8 @@ function StartProject({
         )}
       </div>
       <div className="start-paper">
+        {/* Only where the shell has the Mac's folder window. */}
+        {onFolder && api().folderStart && <FolderRow onPicked={onFolder} />}
         {!more && quick.length > 0 && (
           <fieldset className="start-quick">
             <legend className="start-quick-label">Or start from</legend>
@@ -1140,6 +1184,7 @@ function FirstRun({
   projects,
   onCreated,
   onStartingPoint,
+  onFolder,
   onJoinShared,
   needsTools,
 }: {
@@ -1149,6 +1194,7 @@ function FirstRun({
   projects: ProjectSummary[];
   onCreated: (p: ProjectSummary) => void;
   onStartingPoint?: (from?: StartingFrom) => void;
+  onFolder?: (p: PickedFolder) => void;
   onJoinShared?: () => void;
 }) {
   return (
@@ -1163,6 +1209,7 @@ function FirstRun({
         projects={projects}
         onCreated={onCreated}
         onStartingPoint={onStartingPoint}
+        onFolder={onFolder}
         onJoinShared={onJoinShared}
         labelHidden
         needsTools={needsTools}

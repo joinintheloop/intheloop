@@ -15,6 +15,11 @@ import type {
   OuterView,
 } from '../../core/outer/shared.js';
 import type {
+  FolderLook,
+  FolderPick,
+  FolderProgress,
+  FolderReadResult,
+  FolderStartRequest,
   PastIdeas,
   PastIdeasRequest,
   PastReadEntry,
@@ -43,6 +48,13 @@ import type { LoopVisual, VisualChange, VisualView } from '../../core/visual/sha
 import type { LoginItemState } from './login-item.js';
 
 export type {
+  FolderDraft,
+  FolderKind,
+  FolderLook,
+  FolderPick,
+  FolderProgress,
+  FolderReadResult,
+  FolderStartRequest,
   PastFolderView,
   PastIdeas,
   PastIdeasRequest,
@@ -136,6 +148,8 @@ export interface ProjectSummary {
   };
   /** It began as a starting point (ADR-065): its name and repo. */
   startedFrom?: { name?: string; repo: string };
+  /** It began from a folder of the person's work (ADR-146), and what its first meeting covers. */
+  startedFolder?: { name: string; read: boolean; agenda: string[] };
   /** Its picture (ADR-080): Claude's drawing, the person's emoji or photo, or the pattern. */
   visual?: LoopVisual;
   /**
@@ -383,7 +397,8 @@ export interface CharterView {
         name?: string;
         draft: boolean;
       }
-    | { kind: 'past-work'; folder?: string; draft: boolean }
+    /** `name`: started from a folder they picked (ADR-146), by name. */
+    | { kind: 'past-work'; folder?: string; name?: string; draft: boolean }
     | { kind: 'idea'; draft: boolean };
 }
 
@@ -760,6 +775,8 @@ export type UiEvent =
   | { type: 'speaking'; on: boolean }
   /** A project's status changed (a build started, progressed, paused or finished). */
   | { type: 'projects-changed' }
+  /** How far looking at, or reading, a folder to start from has got (ADR-146). Mac only. */
+  | ({ type: 'folder-start' } & FolderProgress)
   /** A moodboard or its inbox changed (ADR-056): a save arrived, Claude filed one, a summary. */
   | { type: 'moodboard-changed' }
   /** The Outer Loop changed: a brain dump was sorted, or something in it kept (ADR-069). */
@@ -1258,6 +1275,20 @@ export interface InLoopApi {
       via?: 'picker' | 'meeting',
     ): Promise<{ folders: SharedFolderView[]; added?: string; refused?: string } | null>;
     remove(project: string, path: string): Promise<SharedFolderView[]>;
+  };
+  /**
+   * Starting a loop from any folder (ADR-146). The Mac app only: `choose` opens the Mac's own
+   * window and the folder goes by id from then on, so the page never sends a path.
+   */
+  folderStart?: {
+    /** Null: nothing was picked. */
+    choose(): Promise<FolderPick | null>;
+    /** Counts what's in it, from names alone. */
+    look(id: string): Promise<FolderLook>;
+    /** Reads a capped amount and asks Claude for the draft. */
+    read(id: string): Promise<FolderReadResult>;
+    cancel(id: string): Promise<void>;
+    start(id: string, req: FolderStartRequest): Promise<ProjectSummary>;
   };
   pastWork?: {
     /** Is there anything to look at (folder names only)? */

@@ -106,9 +106,12 @@ export function Sheet({
   children,
   className,
   eyebrow,
+  busy,
 }: {
   title: string;
   onClose: () => void;
+  /** Something that can't be left half done is under way: Esc, × and the backdrop wait for it. */
+  busy?: boolean;
   children: React.ReactNode;
   className?: string;
   /** A small line over the title, for a sheet with a header of its own (the new loop). */
@@ -117,12 +120,13 @@ export function Sheet({
   const box = useRef<HTMLDivElement>(null);
   const [foot, setFoot] = useState<HTMLDivElement | null>(null);
   const titleId = useId();
-  const onKeyDown = useDialog(box, onClose, '.sheet-body');
+  const close = busy ? () => {} : onClose;
+  const onKeyDown = useDialog(box, close, '.sheet-body');
 
   return createPortal(
     // Clicking the dimmed window closes the sheet, as Esc does.
     // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is a mouse convenience
-    <div className="sheet-back" role="presentation" onClick={onClose}>
+    <div className="sheet-back" role="presentation" onClick={close}>
       <div
         ref={box}
         className={`sheet${className ? ` ${className}` : ''}`}
@@ -148,7 +152,8 @@ export function Sheet({
             aria-label="Close"
             data-tip="Close"
             data-tip-key="Esc"
-            onClick={onClose}
+            disabled={busy}
+            onClick={close}
           >
             <CloseIcon />
           </button>

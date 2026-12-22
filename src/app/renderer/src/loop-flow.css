@@ -2151,3 +2151,191 @@ button.start-more-link:hover:not(:disabled) {
     gap: 10px;
   }
 }
+
+/* ── Start from a folder (ADR-146) ─────────────────────────────────────────────────────────────
+   One row under the box, before the templates: a sheet of paper with the folder on it. Its sheet
+   is the starting points' (.sp-*), so the two ways of beginning from something look alike. */
+.sf-row-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+button.sf-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  min-height: 64px;
+  padding: 12px 16px 12px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+  color: var(--ink);
+  text-align: left;
+}
+button.sf-row:hover:not(:disabled) {
+  background: var(--lf-paper);
+  box-shadow:
+    0 0 0 1.5px var(--pine),
+    var(--lf-card-shadow);
+}
+.sf-row .pw-folder-tile {
+  flex: none;
+}
+.sf-row-text,
+.sf-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sf-row-title {
+  font: 600 var(--t-body) / 1.3 var(--ui);
+}
+.sf-row-sub {
+  font: var(--t-small) / 1.4 var(--ui);
+  color: var(--ink-3);
+}
+.sp-hero.sf-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.sf-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.sf-name {
+  overflow: hidden;
+  font: 600 18px / 1.3 var(--ui);
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sf-path {
+  overflow: hidden;
+  font: 12px / 1.4 var(--mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sf-files,
+.sf-say p,
+p.sf-say {
+  max-width: 68ch;
+  margin: 0;
+  font: var(--t-body) / 1.55 var(--ui);
+  color: var(--ink);
+}
+.sf-files:empty {
+  display: none;
+}
+.sf-files .oo {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+.sf-say {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sf-promises {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--lf-paper);
+  box-shadow: var(--lf-card-shadow);
+  list-style: none;
+  font: var(--t-body) / 1.5 var(--ui);
+  color: var(--ink-2);
+}
+.sf-promises strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sf-another {
+  margin-right: auto;
+}
+.sf-count {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.sf-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 28px;
+}
+.sf-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.sf-col .start-gallery-label {
+  margin: 0;
+}
+.sf-part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: var(--t-small) / 1.4 var(--ui);
+  color: var(--ink-3);
+}
+.sf-part input,
+.sf-grow textarea,
+.sf-grow::after {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--lf-paper);
+  font: var(--t-body) / 1.45 var(--ui);
+  color: var(--ink);
+}
+.sf-grow {
+  display: grid;
+  min-width: 0;
+}
+.sf-grow textarea,
+.sf-grow::after {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  resize: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sf-grow::after {
+  content: attr(data-text);
+  visibility: hidden;
+}
+.sf-first {
+  margin: 0;
+  font: var(--t-small) / 1.5 var(--ui);
+  color: var(--ink-2);
+}
+.sf-agenda {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sf-agenda li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}

@@ -998,7 +998,7 @@ function KeptNote({ kept }: { kept: NonNullable<PastIdeas['aboutMe']> }) {
   return <>{say} </>;
 }
 
-function Usage({ usage }: { usage: PastUsage }) {
+export function Usage({ usage }: { usage: PastUsage }) {
   if (usage.billed === 'plan') return <>This used a little of your Claude plan.</>;
   return (
     <>

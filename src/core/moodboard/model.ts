@@ -23,6 +23,8 @@ export interface AskRequest {
   images?: { label: string; path: string }[];
   /** The answer's JSON schema. */
   schema: Record<string, unknown>;
+  /** Stops the call when the person cancels (starting from a folder, ADR-146). */
+  signal?: AbortSignal;
 }
 
 export interface AskResult {
@@ -81,6 +83,10 @@ export function claudeModel(
     async function* once() {
       yield message;
     }
+    req.signal?.throwIfAborted();
+    const abortController = new AbortController();
+    const stop = () => abortController.abort();
+    req.signal?.addEventListener('abort', stop, { once: true });
     let structured: unknown;
     const model = use.model ?? config.models.moodboard;
     const outcome = await new ClaudeAgentRuntime().run({
@@ -95,18 +101,32 @@ export function claudeModel(
         maxTurns: 3,
         outputFormat: { type: 'json_schema', schema: req.schema },
         env: authEnv(config.auth),
+        abortController,
       },
       meta: { model, authMode: config.auth.mode, inputs: { purpose: req.purpose } },
       onMessage: (m) => {
         if (m.type === 'result' && m.subtype === 'success') structured = m.structured_output;
       },
     });
-    if (structured === undefined)
-      throw new Error(
-        `Claude didn't answer (${outcome.subtype}${outcome.errors.length ? `: ${outcome.errors.join('; ')}` : ''})`,
-      );
+    if (structured === undefined) throw new Error(noAnswer(outcome));
     return { json: structured, costUsd: outcome.totalCostUsd, runId };
   };
+}
+
+/**
+ * Why there's no answer. Signed out, or at the plan's limit, Claude Code ends the turn as a
+ * "success" flagged as an error, with the reason as its result ("Not logged in · Please run
+ * /login"), so the reason is kept for `friendlyError`. A result that isn't an error is the
+ * model's own words, and stays out.
+ */
+export function noAnswer(o: {
+  subtype: string;
+  isError: boolean;
+  errors: string[];
+  result?: string;
+}): string {
+  const why = [...(o.isError && o.result ? [o.result.slice(0, 300)] : []), ...o.errors].join('; ');
+  return `Claude didn't answer (${o.subtype}${why ? `: ${why}` : ''})`;
 }
 
 function mimeOf(b: Buffer): string {

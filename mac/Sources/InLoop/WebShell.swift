@@ -74,6 +74,13 @@ let bridgeScript = """
       remove: (word) => call('says:remove', word),
       hear: (word, like) => call('says:hear', word, like ?? null),
     },
+    folderStart: {
+      choose: () => call('folderstart:choose'),
+      look: (id) => call('folderstart:look', id),
+      read: (id) => call('folderstart:read', id),
+      cancel: (id) => call('folderstart:cancel', id),
+      start: (id, req) => call('folderstart:start', id, req),
+    },
     folders: {
       list: (p) => call('folders:list', p),
       choose: (p, via) => call('folders:choose', p, via ?? 'picker'),

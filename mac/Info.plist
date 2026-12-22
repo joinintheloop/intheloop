@@ -18,6 +18,18 @@
   <string>In the Loop turns what you say in meetings into text on this Mac, so Claude can respond. Nothing is sent to Apple.</string>
   <key>NSCameraUsageDescription</key>
   <string>Optional: shows your camera to you, like a video call's self-view. Video stays on this Mac and is never sent or saved.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>In the Loop reads a folder only when you choose it: to start a loop from your work, or to share it with one. It never changes what’s in there.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>In the Loop reads a folder only when you choose it: to start a loop from your work, or to share it with one. It never changes what’s in there.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>In the Loop reads a folder only when you choose it: to start a loop from your work, or to share it with one. It never changes what’s in there.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>In the Loop reads a folder only when you choose it: to start a loop from your work, or to share it with one. It never changes what’s in there.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>In the Loop reads a folder only when you choose it: to start a loop from your work, or to share it with one. It never changes what’s in there.</string>
+  <key>NSFileProviderDomainUsageDescription</key>
+  <string>In the Loop reads a folder only when you choose it: to start a loop from your work, or to share it with one. It never changes what’s in there.</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>

@@ -155,6 +155,18 @@ export function firstMeeting(p: ProjectSummary): FirstMeeting | undefined {
       agenda: FIRST_MEETING_AGENDA,
     };
   }
+  // The kickoff opens on the folder (ADR-146), then takes the agenda they kept, in this order.
+  if (p.startedFolder) {
+    const { name, read, agenda } = p.startedFolder;
+    const [involved, what, ...rest] = FIRST_MEETING_AGENDA;
+    return {
+      when,
+      story: read
+        ? `Claude has read some of “${name}”. It says what it found and asks what you want to do with it next.`
+        : `You start from your folder, “${name}”. Claude asks what it is and what you want to do with it next.`,
+      agenda: [...agenda, involved, read ? 'When it’s done' : what, ...rest],
+    };
+  }
   return {
     when,
     story:

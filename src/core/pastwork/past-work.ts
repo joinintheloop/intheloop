@@ -10,7 +10,7 @@ import { loopNames } from '../project/loop-folders.js';
 import { listLoops } from '../project/loops.js';
 import { ROLE_INFO } from '../project/role-info.js';
 import { createProject, openProject } from '../project/scaffold.js';
-import { HIDDEN, redactSecrets } from './redact.js';
+import { hidePrivate, redactSecrets } from './redact.js';
 import {
   defaultPaths,
   type FolderRead,
@@ -83,6 +83,31 @@ export function readLog(home = inloopHome(), limit = 300): PastReadEntry[] {
   } catch {
     return [];
   }
+}
+
+/** Appends to the read log and returns the entries as the window shows them. */
+export function logReads(
+  entries: ReadEntry[],
+  forWhat: PastReadEntry['for'],
+  at: string,
+  paths: PastWorkPaths,
+): PastReadEntry[] {
+  const out = entries.map((e) => ({
+    at,
+    path: e.path.startsWith('/') ? tilde(e.path, paths.home) : e.path,
+    what: e.what,
+    ...(e.folder && { folder: e.folder }),
+    chars: e.chars,
+    hidden: e.hidden,
+    ...(e.skipped && { skipped: e.skipped }),
+    for: forWhat,
+  }));
+  if (out.length) {
+    const file = readLogFile(paths.inloopHome);
+    mkdirSync(join(file, '..'), { recursive: true });
+    appendFileSync(file, out.map((e) => `${JSON.stringify(e)}\n`).join(''));
+  }
+  return out;
 }
 
 /** A folder name for a new loop from its title, not taken in `home`. */
@@ -379,25 +404,8 @@ export class PastWork {
     return { path, what, chars: text.length, hidden: 0 };
   }
 
-  /** Appends to the read log and returns the entries as the window shows them. */
   private log(entries: ReadEntry[], forWhat: 'summary' | 'ideas'): PastReadEntry[] {
-    const at = (this.opts.now?.() ?? new Date()).toISOString();
-    const out = entries.map((e) => ({
-      at,
-      path: e.path.startsWith('/') ? tilde(e.path, this.paths.home) : e.path,
-      what: e.what,
-      ...(e.folder && { folder: e.folder }),
-      chars: e.chars,
-      hidden: e.hidden,
-      ...(e.skipped && { skipped: e.skipped }),
-      for: forWhat,
-    }));
-    if (out.length) {
-      const file = readLogFile(this.home);
-      mkdirSync(join(file, '..'), { recursive: true });
-      appendFileSync(file, out.map((e) => `${JSON.stringify(e)}\n`).join(''));
-    }
-    return out;
+    return logReads(entries, forWhat, this.at(), this.paths);
   }
 
   private view(s: Suggestion): PastSuggestionView {
@@ -440,22 +448,6 @@ export function cleanPasted(text: string): string {
     .replace(/^```[a-z]*\s*\n/i, '')
     .replace(/\n```\s*$/, '')
     .trim();
-}
-
-/**
- * Lines that name a password, PIN or account number are hidden whole. The redactor knows the
- * shapes of keys and tokens, not "my password is correct horse", and a pasted profile is prose.
- */
-export function hidePrivate(text: string): string {
-  const PRIVATE =
-    /\b(passwords?|passcodes?|passphrases?|social security|account numbers?|card numbers?|routing numbers?|sort codes?)\b/i;
-  const SHOUTED = /\b(PINs?|SSN|IBAN)\b/; // as capitals only: "pins" on a moodboard are fine
-  return text
-    .split('\n')
-    .map((l) =>
-      PRIVATE.test(l) || SHOUTED.test(l) ? `${l.match(/^\s*(?:[-*]\s+)?/)?.[0] ?? ''}${HIDDEN}` : l,
-    )
-    .join('\n');
 }
 
 /** About me, without the starter text every new home has. */

@@ -35,6 +35,9 @@ const TIMEOUTS: Record<string, number | null> = {
   'media.checkSpeech': null,
   // The folder picker waits for the person too.
   'folders.choose': null,
+  'folderStart.choose': null,
+  // The first look can wait on macOS's "allow access" question (ADR-146).
+  'folderStart.look': 2 * 60_000,
   // A save sheet waits for the person.
   saveRecap: null,
   sendCopy: null,
@@ -55,6 +58,9 @@ const TIMEOUTS: Record<string, number | null> = {
   'pastWork.read': 5 * 60_000,
   'pastWork.ideas': 3 * 60_000,
   'pastWork.add': 2 * 60_000,
+  // Reading takes up to a minute and Claude's draft up to three; the sheet has Cancel.
+  'folderStart.read': 6 * 60_000,
+  'folderStart.start': 2 * 60_000,
   connectors: 2 * 60_000,
   workPreview: 60_000,
   traceRuns: 60_000,

@@ -83,7 +83,18 @@ export const DESCRIPTION_MAX = 2000;
  * an idea Claude suggested is `{ kind: 'idea', at }`.
  */
 export type PastOrigin =
-  | { kind: 'past-work'; folder?: string; at?: string }
+  | {
+      kind: 'past-work';
+      folder?: string;
+      /**
+       * Started from a folder picked in the New loop sheet (ADR-146): the folder's name, never
+       * its path (this file travels in a shared loop), and what the first meeting should cover.
+       */
+      via?: 'folder';
+      name?: string;
+      agenda?: string[];
+      at?: string;
+    }
   | { kind: 'idea'; at?: string };
 export type Origin = ({ kind: 'starting-point' } & StartedFrom) | PastOrigin;
 
@@ -638,6 +649,15 @@ export class ProjectStore {
         kind: 'past-work',
         ...(typeof r.folder === 'string' &&
           r.folder.startsWith('/') && { folder: r.folder.slice(0, 500) }),
+        ...(r.via === 'folder' &&
+          typeof r.name === 'string' && {
+            via: 'folder' as const,
+            name: r.name.replace(/\s+/g, ' ').slice(0, 120),
+            agenda: (Array.isArray(r.agenda) ? r.agenda : [])
+              .filter((x): x is string => typeof x === 'string' && Boolean(x.trim()))
+              .map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 120))
+              .slice(0, 5),
+          }),
         ...at,
       };
     return undefined;

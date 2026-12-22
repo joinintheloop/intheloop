@@ -208,6 +208,24 @@ describe('a loop’s first meeting, said before it starts (ADR-107)', () => {
     expect(firstMeeting(copied)?.story).toMatch(/“Household groceries”/);
   });
 
+  it('says what Claude read for a loop started from a folder, and lists the agenda they kept', () => {
+    const from = (read: boolean, agenda: string[]) =>
+      firstMeeting(
+        project({
+          name: 'crumb',
+          status: 'new',
+          startedFolder: { name: 'Bakery plan', read, agenda },
+        }),
+      );
+    const drafted = from(true, ['Six prices are blank']);
+    expect(drafted?.story).toMatch(/has read some of “Bakery plan”.*do with it next/);
+    expect(drafted?.agenda[0]).toBe('Six prices are blank');
+    const undrafted = from(false, []);
+    expect(undrafted?.story).toMatch(/Claude asks what it is/);
+    expect(undrafted?.story).not.toMatch(/has read/);
+    expect(undrafted?.agenda[0]).toBe(FIRST_MEETING_AGENDA[0]);
+  });
+
   it('is nothing once the loop has met, or for a loop that isn’t new', () => {
     expect(firstMeeting(project({ name: 'p', status: 'new', lastMeeting: inHours(-24) }))).toBe(
       undefined,

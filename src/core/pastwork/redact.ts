@@ -103,3 +103,19 @@ export function redactSecrets(input: string): Redacted {
   text = text.replace(OPAQUE, (m) => (m.includes(HIDDEN) ? m : count()));
   return { text, hidden };
 }
+
+/**
+ * Lines that name a password, PIN or account number are hidden whole. The redactor knows the
+ * shapes of keys and tokens, not "my password is correct horse", and a pasted profile is prose.
+ */
+export function hidePrivate(text: string): string {
+  const PRIVATE =
+    /\b(passwords?|passcodes?|passphrases?|social security|account numbers?|card numbers?|routing numbers?|sort codes?)\b/i;
+  const SHOUTED = /\b(PINs?|SSN|IBAN)\b/; // as capitals only: "pins" on a moodboard are fine
+  return text
+    .split('\n')
+    .map((l) =>
+      PRIVATE.test(l) || SHOUTED.test(l) ? `${l.match(/^\s*(?:[-*]\s+)?/)?.[0] ?? ''}${HIDDEN}` : l,
+    )
+    .join('\n');
+}

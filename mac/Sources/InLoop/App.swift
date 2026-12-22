@@ -1045,6 +1045,29 @@ final class AppModel: ObservableObject {
     }
   }
 
+  /// The Mac's own folder window, over the app's. Gives the folder's path, or nil for Cancel.
+  private func pickFolder(
+    title: String, message: String, prompt: String, _ picked: @escaping (String?) -> Void
+  ) {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.allowsMultipleSelection = false
+    panel.canCreateDirectories = false
+    panel.title = title
+    panel.message = message
+    panel.prompt = prompt
+    panel.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+    let done: (NSApplication.ModalResponse) -> Void = { response in
+      picked(response == .OK ? panel.url?.path : nil)
+    }
+    if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+      panel.beginSheetModal(for: window, completionHandler: done)
+    } else {
+      panel.begin(completionHandler: done)
+    }
+  }
+
   /// Everything else goes to the service, with a few shell hand-offs on the way.
   /// Asks where a file the service made should go, and puts a copy there. Automated runs name the
   /// folder (`INLOOP_SAVE_TO`) instead of clicking through the sheet.
@@ -1117,26 +1140,30 @@ final class AppModel: ObservableObject {
         service.call("folders:add", [project, fake, via], done: reply)
         return
       }
-      let panel = NSOpenPanel()
-      panel.canChooseDirectories = true
-      panel.canChooseFiles = false
-      panel.allowsMultipleSelection = false
-      panel.canCreateDirectories = false
-      panel.title = "Share a folder with Claude"
-      panel.message = "Claude will be able to read this folder for this loop. It can’t change anything in it."
-      panel.prompt = "Share with Claude"
-      panel.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-      let done: (NSApplication.ModalResponse) -> Void = { response in
-        guard response == .OK, let url = panel.url else {
-          reply(.success(NSNull()))
-          return
-        }
-        service.call("folders:add", [project, url.path, via], done: reply)
+      pickFolder(
+        title: "Share a folder with Claude",
+        message: "Claude will be able to read this folder for this loop. It can’t change anything in it.",
+        prompt: "Share with Claude"
+      ) { path in
+        guard let path else { return reply(.success(NSNull())) }
+        service.call("folders:add", [project, path, via], done: reply)
       }
-      if let window = NSApp.keyWindow ?? NSApp.mainWindow {
-        panel.beginSheetModal(for: window, completionHandler: done)
-      } else {
-        panel.begin(completionHandler: done)
+    case "folderstart:pick":
+      // Only the picker below names a folder to start from (ADR-146), as for folders:add.
+      reply(.failure(Service.Failure(message: "Choose the folder with Start from a folder.")))
+    case "folderstart:choose":
+      // New loop › Start from a folder (ADR-146). Nothing picked: null. Picking reads nothing.
+      if let fake = ProcessInfo.processInfo.environment["INLOOP_PICK_FOLDER"] {
+        service.call("folderstart:pick", [fake], done: reply)
+        return
+      }
+      pickFolder(
+        title: "Start from a folder",
+        message: "Choose a folder of work you already have. You’ll see what Claude will read before it reads anything, and it never changes what’s in there.",
+        prompt: "Choose"
+      ) { path in
+        guard let path else { return reply(.success(NSNull())) }
+        service.call("folderstart:pick", [path], done: reply)
       }
     case "recap:save":
       // The recap picture (B31): the service makes it, then a save sheet asks where a copy goes.

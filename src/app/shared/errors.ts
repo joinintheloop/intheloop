@@ -59,7 +59,10 @@ const RULES: [Exclude<ErrorKind, 'said' | 'unknown'>, RegExp][] = [
     'sign-in',
     /\b(401|403)\b|unauthori[sz]ed|invalid[ _-]?(x-)?api[ _-]?key|authentication|not (signed|logged) in|log ?in again|credentials?/i,
   ],
-  ['limit', /\b(429|529)\b|rate[ _-]?limit|usage limit|overloaded|quota|max[ _-]?budget/i],
+  [
+    'limit',
+    /\b(429|529)\b|rate[ _-]?limit|usage limit|hit your [\w ]{0,20}limit|limit reached|overloaded|quota|max[ _-]?budget/i,
+  ],
   [
     'offline',
     /ENOTFOUND|ECONNREFUSED|ECONNRESET|EAI_AGAIN|ENETUNREACH|network|fetch failed|offline|socket hang up/i,

@@ -97,6 +97,10 @@ export function pastWorkNote(o: { kind: 'past-work'; folder?: string } | { kind:
     : `${DRAFT_PREFIX} an idea Claude suggested. Check it: these parts are Claude’s draft until you agree them.`;
 }
 
+/** The draft line for a charter Claude wrote from a folder the person picked (ADR-146). */
+export const folderNote = (name: string): string =>
+  `${DRAFT_PREFIX} your folder “${name.replace(/\s+/g, ' ')}”. Check it: Claude wrote these parts from some of the files there, and that folder stays as it is.`;
+
 /** Writes `charter.md`: every part in order, empty ones marked, so the file shows what's left. */
 export function formatCharter(c: Charter, note?: string): string {
   return [

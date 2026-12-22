@@ -482,6 +482,17 @@ function mockBridge(args: {
     changes: 0,
     openQuestions: 0,
   };
+  // Started from a folder a minute ago (ADR-146).
+  const opening = {
+    ...party,
+    name: 'opening-crumb',
+    title: 'Opening Crumb & Co',
+    startedFolder: {
+      name: 'Bakery plan',
+      read: true,
+      agenda: ['Six prices in the list are still blank', 'The pitch has no slide on opening costs'],
+    },
+  };
   // Pictures (ADR-080): Claude's for these; the garden club has none yet, so its pattern shows.
   for (const p of [crumb, launch, wedding] as Record<string, unknown>[]) {
     const v = visuals[p.name as string];
@@ -577,9 +588,11 @@ function mockBridge(args: {
           ? [wedding, garden]
           : scenario === 'sp-created'
             ? [groceries]
-            : scenario === 'landing-new'
-              ? [crumb, groceries, party]
-              : [crumb, launch, wedding, garden];
+            : scenario === 'folder-made'
+              ? [opening]
+              : scenario === 'landing-new'
+                ? [crumb, groceries, party]
+                : [crumb, launch, wedding, garden];
   const archived =
     scenario === 'home-archived' || scenario === 'home-all-archived'
       ? [
@@ -2809,6 +2822,111 @@ function mockBridge(args: {
       choose: async () => null,
       remove: async () => [],
     },
+    // Start from a folder (ADR-146): one scenario for each way it can go.
+    folderStart: {
+      choose: async () =>
+        scenario === 'folder-refused'
+          ? {
+              ok: false,
+              reason:
+                'That’s your whole home folder (or above it). Choose a folder inside it, like one in Documents.',
+            }
+          : {
+              ok: true,
+              id: 'pick-1',
+              name: scenario === 'folder-wide' ? 'Documents' : 'Bakery plan',
+              path: scenario === 'folder-wide' ? '~/Documents' : '~/Documents/Bakery plan',
+              wide: scenario === 'folder-wide',
+            },
+      look: async () => {
+        if (scenario === 'folder-looking') await new Promise(() => {});
+        const none = { files: 0, more: false, kinds: [], willRead: 0, cloud: 0, kept: 0 };
+        if (scenario === 'folder-empty') return { ...none, denied: false };
+        if (scenario === 'folder-denied') return { ...none, denied: true };
+        return {
+          files: scenario === 'folder-wide' ? 4210 : 38,
+          more: scenario === 'folder-wide',
+          kinds: [
+            { kind: 'picture', n: 17 },
+            { kind: 'document', n: 12 },
+            { kind: 'sheet', n: 5 },
+            { kind: 'slides', n: 2 },
+            { kind: 'page', n: 2 },
+          ],
+          willRead: scenario === 'folder-wide' ? 24 : 18,
+          cloud: 3,
+          kept: 1,
+          denied: false,
+        };
+      },
+      read: async () => {
+        if (scenario === 'folder-reading') {
+          setTimeout(
+            () => emit({ type: 'folder-start', id: 'pick-1', step: 'reading', n: 7, of: 18 }),
+            50,
+          );
+          await new Promise(() => {});
+        }
+        const read = ['Opening plan.docx', 'Price list.xlsx', 'Pitch to the landlord.pptx'].map(
+          (f, i) => ({
+            at: '2026-12-22T10:00:00.000Z',
+            path: `~/Documents/Bakery plan/${f}`,
+            what: 'The start of a file',
+            folder: 'Bakery plan',
+            chars: 2400,
+            hidden: i === 0 ? 1 : 0,
+            for: 'start',
+          }),
+        );
+        const usage = { costUsd: 0.004, billed: 'plan' };
+        if (scenario === 'folder-limit')
+          return { none: 'failed', failed: 'Claude usage limit reached', read, hidden: 1 };
+        return {
+          draft: {
+            title: 'Opening Crumb & Co',
+            parts: [
+              {
+                field: 'what',
+                heading: 'What it is',
+                text: 'A plan to open Crumb & Co, a small sourdough bakery on Alberta Street, with its price list and a pitch to the landlord.',
+              },
+              { field: 'goals', heading: 'End goals', text: 'Open the shop in the spring' },
+              {
+                field: 'audience',
+                heading: 'Who it’s for',
+                text: 'The landlord first, then neighbours within a short walk',
+              },
+              {
+                field: 'assets',
+                heading: 'What you already have',
+                text: 'An opening plan, a price list with 14 items, a nine-slide pitch and photos of the shop front',
+              },
+            ],
+            agenda: [
+              'Six prices in the list are still blank',
+              'The pitch has no slide on opening costs',
+              'What the first week of opening looks like',
+            ],
+          },
+          read,
+          hidden: 1,
+          usage,
+        };
+      },
+      cancel: async () => {},
+      start: async (_id: string, req: { title: string; parts?: object; agenda?: string[] }) => ({
+        ...(scenario === 'folder-starting' && (await new Promise<object>(() => {}))),
+        ...garden,
+        name: 'opening-crumb',
+        title: req.title,
+        status: 'new',
+        startedFolder: {
+          name: 'Bakery plan',
+          read: Boolean(req.parts),
+          agenda: req.agenda ?? [],
+        },
+      }),
+    },
     pastWork: {
       available: async () => ({ available: true }),
       list: async () => ({ folders: PAST_FOLDERS }),
@@ -3454,7 +3572,47 @@ const DESCRIBE: Action = {
 /** The new-loop sheet's one quiet way past the short row (ADR-104). */
 const MORE = '.start-more-link';
 const PASTE: Action = { fill: '#new-about', text: 'https://github.com/maya-cooks/bake-sale-page' };
+/** New loop › Start from a folder (ADR-146), up to its sheet, and to the draft. */
+const FOLDER = ['.side-new', '.sf-row'];
+const FOLDER_READ = [...FOLDER, '.sf-sheet button.join'];
 const START_STEPS: Step[] = [
+  { name: 'folder-refused', scenario: 'folder-refused', go: FOLDER },
+  { name: 'folder-looking', scenario: 'folder-looking', go: FOLDER },
+  { name: 'folder-look', scenario: 'home-ready', go: FOLDER, min: true },
+  { name: 'folder-wide', scenario: 'folder-wide', go: FOLDER },
+  { name: 'folder-empty', scenario: 'folder-empty', go: FOLDER },
+  { name: 'folder-denied', scenario: 'folder-denied', go: FOLDER },
+  { name: 'folder-reading', scenario: 'folder-reading', go: FOLDER_READ },
+  { name: 'folder-draft', scenario: 'home-ready', go: FOLDER_READ, min: true },
+  {
+    name: 'folder-draft-read',
+    scenario: 'home-ready',
+    go: [...FOLDER_READ, '.sf-log summary'],
+    scroll: '.sf-sheet .sheet-body',
+  },
+  {
+    name: 'folder-dropped',
+    scenario: 'home-ready',
+    go: [...FOLDER_READ, 'button:has-text("Drop the draft")'],
+  },
+  { name: 'folder-limit', scenario: 'folder-limit', go: FOLDER_READ },
+  // Making it: Esc, the backdrop and × all wait, so nobody lands in a meeting they closed.
+  {
+    name: 'folder-starting',
+    scenario: 'folder-starting',
+    go: [...FOLDER_READ, '.sf-sheet .sheet-foot .join'],
+    act: async (page: Page) => {
+      await page.keyboard.press('Escape');
+      await page.mouse.click(5, 5);
+      await page.waitForTimeout(300);
+      if (!(await page.locator('.sf-sheet').isVisible())) throw new Error('the sheet closed');
+      if (await page.locator('.sf-sheet .sheet-close').isEnabled())
+        throw new Error('the sheet’s close button works while the loop is made');
+    },
+  },
+  // Made: its hero, and its pre-join with the agenda they kept.
+  { name: 'folder-made', scenario: 'folder-made' },
+  { name: 'folder-made-prejoin', scenario: 'folder-made', go: ['.nextup .join'] },
   { name: 'start-sheet', scenario: 'home-ready', go: ['.side-new'], min: true },
   // Starting points (ADR-065): the gallery, a pasted link, checking, and the review cards.
   { name: 'sp-gallery', scenario: 'home-ready', go: ['.side-new', MORE, '.sp-entry'], min: true },

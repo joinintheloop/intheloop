@@ -164,6 +164,16 @@ export function StartedFrom({ view }: { view: CharterView }) {
         {from.repo}@{from.sha.slice(0, 7)}
       </>
     );
+  else if (from.kind === 'past-work' && from.name)
+    // A folder they picked (ADR-146), by name: its path stays on this Mac.
+    words = from.draft ? (
+      <>
+        <strong>From your folder “{from.name}”, check it.</strong> Claude drafted these parts from
+        some of the files there. That folder stays as it is.
+      </>
+    ) : (
+      <>Started from your folder “{from.name}”</>
+    );
   else if (from.kind === 'past-work')
     words = from.draft ? (
       <>
