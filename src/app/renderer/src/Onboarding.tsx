@@ -465,6 +465,8 @@ export function AccountPanel({
   };
   const block = status ? claudeBlock(status) : null;
   const ready = Boolean(status && !block);
+  // Installed, but too old for the models this app builds with (ADR-148). The same installer fixes it.
+  const updating = block === 'update';
   // Sign in with Claude: the browser opens on claude.ai, and Claude Code keeps the login.
   const signInButton = acct.signIn && (
     <div className="ob-signin">
@@ -510,14 +512,17 @@ export function AccountPanel({
         ) : (
           <Pending label="Checking how Claude is set up on this Mac" />
         ))}
-      {status && !status.claudeCode && (
+      {status && (block === 'install' || updating) && (
         <div className="ob-guide" role="status">
-          <p className="ob-guide-title">First, install Claude Code</p>
+          <p className="ob-guide-title">
+            {updating ? 'Claude Code needs an update' : 'First, install Claude Code'}
+          </p>
           {acct.installClaudeCode && (
             <>
               <p className="ob-guide-copy">
-                It's Anthropic's own app for doing the work, and In the Loop runs on it. In the Loop
-                installs it for you from claude.ai, in about a minute.
+                {updating
+                  ? `This Mac has version ${status.outdated}, which can't run the models that build your work. In the Loop updates it for you from claude.ai, in about a minute. Your login and settings stay as they are.`
+                  : "It's Anthropic's own app for doing the work, and In the Loop runs on it. In the Loop installs it for you from claude.ai, in about a minute."}
               </p>
               <div className="ob-command-actions">
                 <button
@@ -527,7 +532,13 @@ export function AccountPanel({
                   disabled={installing}
                   onClick={() => void install()}
                 >
-                  {installing ? 'Installing Claude Code…' : 'Install Claude Code'}
+                  {updating
+                    ? installing
+                      ? 'Updating Claude Code…'
+                      : 'Update Claude Code'
+                    : installing
+                      ? 'Installing Claude Code…'
+                      : 'Install Claude Code'}
                 </button>
               </div>
               <ErrorNote
@@ -540,7 +551,7 @@ export function AccountPanel({
                 aria-expanded={showTerminal}
                 onClick={() => setShowTerminal((v) => !v)}
               >
-                Or install it from Terminal
+                {updating ? 'Or update it from Terminal' : 'Or install it from Terminal'}
               </button>
             </>
           )}
@@ -590,7 +601,7 @@ export function AccountPanel({
           </a>
         </p>
       )}
-      {status?.mode === 'login' && block !== 'sign-in' && (
+      {status?.mode === 'login' && block !== 'sign-in' && !updating && (
         <p className="ob-found" role="status">
           Using your Claude Code login on this Mac.
         </p>

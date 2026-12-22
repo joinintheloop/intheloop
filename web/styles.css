@@ -134,6 +134,9 @@ a {
 
 /* ── Buttons ─────────────────────────────────────────────────── */
 .btn {
+  /* Also on a real button: without these it keeps the browser's own edge and font. */
+  border: 0;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   justify-content: center;

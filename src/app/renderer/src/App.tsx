@@ -248,8 +248,8 @@ export function App() {
   // The Mac app needs a way to reach Claude before anything else works (ADR-002).
   useEffect(() => {
     void api.account?.status().then((s) => {
-      // No way to reach Claude, or Claude Code itself is gone: nothing works until that's fixed.
-      if ((s.mode === 'none' || !s.claudeCode) && viewRef.current.kind === 'lobby') {
+      // No way to reach Claude, or Claude Code itself is gone or too old: fix that first.
+      if ((s.mode === 'none' || !s.claudeCode || s.outdated) && viewRef.current.kind === 'lobby') {
         setView({ kind: 'onboarding', start: 'account' });
       }
     });

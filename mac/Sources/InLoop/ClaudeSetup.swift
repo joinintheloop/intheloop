@@ -27,7 +27,15 @@ enum ClaudeSetup {
     env["PATH"] = "\(home)/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
     p.environment = env
     run(p, slot: \.installing, limit: 300, label: "install") { code, tail in
-      if code == 0, Account.claudeCode() != nil { return done(nil) }
+      if code == 0, Account.claudeCode() != nil {
+        // An update that left an older copy first in line would loop on "needs an update".
+        return DispatchQueue.global(qos: .userInitiated).async {
+          let old = Account.outdatedClaudeCode()
+          DispatchQueue.main.async {
+            done(old.map { "Claude Code is still version \($0) on this Mac. Update it from Terminal (below)." })
+          }
+        }
+      }
       if code == nil { return done("Installing Claude Code took too long. Check your connection and try again.") }
       done(
         tail.localizedCaseInsensitiveContains("could not resolve")

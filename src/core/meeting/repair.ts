@@ -63,6 +63,7 @@ export function repairInterrupted(
     store.upsertMeeting({
       ...rest,
       status: 'held',
+      notes_unsaved: true,
       ...(undone && { kickoff_unfinished: true }),
       ended_at: new Date(lastMoved || now).toISOString(),
       ...(transcript && { transcript }),

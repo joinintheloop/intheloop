@@ -46,7 +46,7 @@ enum Account {
 
   static func status() -> [String: Any] {
     let key = apiKey()
-    return [
+    var s: [String: Any] = [
       "mode": mode == .none ? "none" : mode == .apiKey ? "api-key" : "login",
       "keyHint": key.map { "…" + $0.suffix(4) } ?? "",
       // A hint only: the app never reads Claude Code's credentials; Claude Code says itself.
@@ -54,6 +54,42 @@ enum Account {
       // Every mode runs the person's own Claude Code (ADR-021); dev builds use the SDK's copy.
       "claudeCode": Service.Launch.packaged() == nil || claudeCode() != nil,
     ]
+    if Service.Launch.packaged() != nil, let old = outdatedClaudeCode() { s["outdated"] = old }
+    return s
+  }
+
+  /// The oldest Claude Code the app works on (ADR-148). Keep in step with `OLDEST_CLAUDE_CODE` in
+  /// src/core/runtime/claude-bin.ts.
+  static let oldestClaudeCode = "2.1.280"
+
+  /// The version of the person's Claude Code when it's too old, else nil. Nil too when it won't
+  /// say: nobody is stopped on a guess. Runs `claude --version`: call it off the main thread.
+  static func outdatedClaudeCode() -> String? {
+    guard let bin = claudeCode(), let data = ask(bin, ["--version"]) else { return nil }
+    // "2.1.356 (Claude Code)"
+    let text = String(decoding: data, as: UTF8.self)
+    guard let r = text.range(of: #"^\d+\.\d+\.\d+"#, options: .regularExpression) else { return nil }
+    let version = String(text[r])
+    return version.compare(oldestClaudeCode, options: .numeric) == .orderedAscending ? version : nil
+  }
+
+  /// What `bin args` prints, or nil when it doesn't start or answer in five seconds.
+  private static func ask(_ bin: String, _ args: [String]) -> Data? {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: bin)
+    p.arguments = args
+    p.environment = toolEnv()
+    let out = Pipe()
+    p.standardOutput = out
+    p.standardError = FileHandle.nullDevice
+    let done = DispatchSemaphore(value: 0)
+    p.terminationHandler = { _ in done.signal() }
+    do { try p.run() } catch { return nil }
+    if done.wait(timeout: .now() + 5) == .timedOut {
+      p.terminate()
+      return nil
+    }
+    return out.fileHandleForReading.readDataToEndOfFile()
   }
 
   /// Whether the person's Claude Code is signed in, from its own `claude auth status --json`
@@ -63,26 +99,9 @@ enum Account {
   static func claudeCodeSignedIn() -> Bool {
     let fallback = FileManager.default.fileExists(
       atPath: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude").path)
-    guard let bin = claudeCode() else { return fallback }
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: bin)
-    p.arguments = ["auth", "status", "--json"]
-    p.environment = toolEnv()
-    let out = Pipe()
-    p.standardOutput = out
-    p.standardError = FileHandle.nullDevice
-    let done = DispatchSemaphore(value: 0)
-    p.terminationHandler = { _ in done.signal() }
-    do {
-      try p.run()
-    } catch {
+    guard let bin = claudeCode(), let data = ask(bin, ["auth", "status", "--json"]) else {
       return fallback
     }
-    if done.wait(timeout: .now() + 5) == .timedOut {
-      p.terminate()
-      return fallback
-    }
-    let data = out.fileHandleForReading.readDataToEndOfFile()
     // Only a real answer counts; a usage error from an older Claude Code isn't "signed out".
     guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let loggedIn = json["loggedIn"] as? Bool

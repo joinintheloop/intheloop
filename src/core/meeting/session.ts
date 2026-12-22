@@ -81,6 +81,7 @@ import {
   unspoken,
 } from './speech-stream.js';
 import type { Beat, MeetingScript } from './stage.js';
+import { planCutOffNotes } from './unfinished.js';
 
 /**
  * Runs one meeting: prepares the script, opens one streaming host session, pumps turns between
@@ -1508,6 +1509,8 @@ export async function runMeeting(
   // never did.
   await Promise.race([Promise.allSettled(pinShots), new Promise((r) => setTimeout(r, 15_000))]);
   store.dropMissingShots();
+  // What they asked for before it stopped still gets built (the service starts it).
+  if (hostTrouble && !undone) planCutOffNotes(store, meetingId);
   const feedbackCount = store.feedback().filter((f) => f.attrs.mtg === meetingId).length;
   const sha = await commit(
     root,

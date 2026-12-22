@@ -937,6 +937,8 @@ export interface AccountStatus {
   loginLikely: boolean;
   /** The person's own Claude Code is installed, which every mode runs on (ADR-021). */
   claudeCode: boolean;
+  /** Set when that Claude Code is too old for this app (ADR-148): its version, e.g. "2.1.144". */
+  outdated?: string;
   /** Only from `setKey`: the key was saved, but its account has no credit (B3). */
   noCredit?: boolean;
 }
@@ -1122,6 +1124,16 @@ export interface InLoopApi {
   workExports(project: string): Promise<Record<string, GoogleExport>>;
   /** Makes a Google Doc, Sheet or Slides copy through the person's own connectors. */
   workExport(project: string, path: string): Promise<GoogleExport>;
+  /**
+   * A copy of one piece of work that opens anywhere (ADR-150): `share` opens the Mac's share menu
+   * under `at` (where the button is, in window points), `save` asks where to put it.
+   */
+  sendCopy?(
+    project: string,
+    path: string,
+    how: 'share' | 'save',
+    at?: { x: number; y: number; width: number; height: number },
+  ): Promise<CopySent>;
   /** The connectors the person has in Claude (refresh: ask Claude Code again). */
   connectors(refresh?: boolean): Promise<Connector[]>;
   /** The loops you can start a project from, with their suggested defaults (the open loop too). */
@@ -1415,6 +1427,11 @@ export interface InLoopApi {
    */
   takeover?(talk?: boolean): Promise<TakeoverResult>;
 }
+
+/** What sending a copy came to. `partial`: something the page loads as it runs couldn't come. */
+export type CopySent = ({ saved: string } | { shared: true } | { cancelled: true }) & {
+  partial?: boolean;
+};
 
 /** What saving a recap picture came to: where it went, the save sheet cancelled, or nothing to show. */
 export type RecapSaved = { saved: string } | { cancelled: true } | { empty: true };

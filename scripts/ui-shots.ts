@@ -2615,6 +2615,7 @@ function mockBridge(args: {
     },
     workPreview: async () => ({ origin: site.replace(/\/$/, '') }),
     workNote: async () => ({ id: 'fb_1', building: true }),
+    sendCopy: async () => ({ saved: '/Users/you/Desktop/Crumb and Co website.html' }),
     workExports: async () => ({
       'budget.csv': {
         path: 'budget.csv',
@@ -3052,9 +3053,17 @@ function mockBridge(args: {
       status: async () =>
         scenario === 'no-claude'
           ? { mode: 'none', keyHint: '', loginLikely: false, claudeCode: false }
-          : scenario === 'claude-signed-out'
-            ? { mode: 'login', keyHint: '', loginLikely: false, claudeCode: true }
-            : { mode: 'login', keyHint: '', loginLikely: true, claudeCode: true },
+          : scenario === 'claude-old'
+            ? {
+                mode: 'login',
+                keyHint: '',
+                loginLikely: true,
+                claudeCode: true,
+                outdated: '2.1.144',
+              }
+            : scenario === 'claude-signed-out'
+              ? { mode: 'login', keyHint: '', loginLikely: false, claudeCode: true }
+              : { mode: 'login', keyHint: '', loginLikely: true, claudeCode: true },
       setKey: ok,
       chooseLogin: ok,
       forgetKey: ok,
@@ -3652,6 +3661,8 @@ const STEPS: Step[] = [
     expect: { '1180': '.cal-group .cal-group-list' },
   },
   { name: 'account-no-claude', scenario: 'no-claude' },
+  // ADR-148: installed, but too old for the models that build.
+  { name: 'account-claude-old', scenario: 'claude-old' },
   // B35: the app installs Claude Code and runs its browser sign-in itself.
   {
     name: 'account-installing',
@@ -4679,6 +4690,13 @@ const STEPS: Step[] = [
   },
   { name: 'meeting-tiles-left', scenario: 'meeting-chat', go: JOIN, act: dragTilesTopLeft },
   { name: 'work-view', scenario: 'home-ready', go: ['text=See the work'] },
+  // ADR-150: a copy that opens anywhere, and what it says once saved.
+  { name: 'work-send', scenario: 'home-ready', go: ['text=See the work', '.wb-send .mb-trigger'] },
+  {
+    name: 'work-send-saved',
+    scenario: 'home-ready',
+    go: ['text=See the work', '.wb-send .mb-trigger', '.wb-send [data-index="1"]'],
+  },
   // ADR-084: a new loop's Work view before (the placeholder listed, the white page) and now.
   { name: 'work-empty-before', scenario: 'work-before', go: ['text=See the work'] },
   { name: 'work-empty', scenario: 'work-new', go: ['text=See the work'], min: true },

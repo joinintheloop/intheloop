@@ -1046,6 +1046,55 @@ final class AppModel: ObservableObject {
   }
 
   /// Everything else goes to the service, with a few shell hand-offs on the way.
+  /// Asks where a file the service made should go, and puts a copy there. Automated runs name the
+  /// folder (`INLOOP_SAVE_TO`) instead of clicking through the sheet.
+  private func saveCopy(
+    of path: String, named name: String, title: String,
+    reply: @escaping (Result<Any, Error>) -> Void
+  ) {
+    let save: (URL) -> Void = { url in
+      // Copied beside the target first, then swapped in: a failed copy never costs the file
+      // already there.
+      let fm = FileManager.default
+      let staged = url.deletingLastPathComponent()
+        .appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+      do {
+        try fm.copyItem(at: URL(fileURLWithPath: path), to: staged)
+        if fm.fileExists(atPath: url.path) {
+          _ = try fm.replaceItemAt(url, withItemAt: staged)
+        } else {
+          try fm.moveItem(at: staged, to: url)
+        }
+        reply(.success(["saved": url.path]))
+      } catch {
+        try? fm.removeItem(at: staged)
+        reply(.failure(error))
+      }
+    }
+    if let dir = ProcessInfo.processInfo.environment["INLOOP_SAVE_TO"] {
+      return save(URL(fileURLWithPath: dir).appendingPathComponent(name))
+    }
+    let panel = NSSavePanel()
+    panel.title = title
+    panel.nameFieldStringValue = name
+    if let type = UTType(filenameExtension: (name as NSString).pathExtension) {
+      panel.allowedContentTypes = [type]
+    }
+    panel.canCreateDirectories = true
+    panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+    let done: (NSApplication.ModalResponse) -> Void = { response in
+      guard response == .OK, let url = panel.url else {
+        return reply(.success(["cancelled": true]))
+      }
+      save(url)
+    }
+    if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+      panel.beginSheetModal(for: window, completionHandler: done)
+    } else {
+      panel.begin(completionHandler: done)
+    }
+  }
+
   private func forward(
     _ service: Service, _ method: String, _ params: [Any],
     _ reply: @escaping (Result<Any, Error>) -> Void
@@ -1092,55 +1141,47 @@ final class AppModel: ObservableObject {
     case "recap:save":
       // The recap picture (B31): the service makes it, then a save sheet asks where a copy goes.
       // Saving where the person chose needs no permission prompt (Desktop, Downloads included).
-      service.call("recap:make", params) { r in
+      service.call("recap:make", params) { [weak self] r in
         guard case .success(let made as [String: Any]) = r, let path = made["path"] as? String,
           let name = made["name"] as? String
         else {
           reply(r)
           return
         }
-        let save: (URL) -> Void = { url in
-          // Copied beside the target first, then swapped in: a failed copy never costs the
-          // picture already there.
-          let fm = FileManager.default
-          let staged = url.deletingLastPathComponent()
-            .appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
-          do {
-            try fm.copyItem(at: URL(fileURLWithPath: path), to: staged)
-            if fm.fileExists(atPath: url.path) {
-              _ = try fm.replaceItemAt(url, withItemAt: staged)
-            } else {
-              try fm.moveItem(at: staged, to: url)
-            }
-            reply(.success(["saved": url.path]))
-          } catch {
-            try? fm.removeItem(at: staged)
-            reply(.failure(error))
-          }
-        }
-        // Automated runs name the folder instead of clicking through the sheet.
-        if let dir = ProcessInfo.processInfo.environment["INLOOP_SAVE_TO"] {
-          save(URL(fileURLWithPath: dir).appendingPathComponent(name))
+        self?.saveCopy(of: path, named: name, title: "Save the recap picture", reply: reply)
+      }
+    case "work:send":
+      // A copy of the work that opens anywhere (ADR-150): the service makes the file, then the
+      // Mac's own share menu sends it, or a save sheet asks where it goes.
+      let how = params.count > 2 ? params[2] as? String : nil
+      let at = params.count > 3 ? params[3] as? [String: Any] : nil
+      service.call("work:copy", Array(params.prefix(2))) { [weak self] r in
+        guard case .success(let made as [String: Any]) = r, let path = made["path"] as? String,
+          let name = made["name"] as? String
+        else {
+          reply(r)
           return
         }
-        let panel = NSSavePanel()
-        panel.title = "Save the recap picture"
-        panel.nameFieldStringValue = name
-        panel.allowedContentTypes = [.png]
-        panel.canCreateDirectories = true
-        panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
-        let done: (NSApplication.ModalResponse) -> Void = { response in
-          guard response == .OK, let url = panel.url else {
-            reply(.success(["cancelled": true]))
-            return
+        let partial = made["partial"] as? Bool == true
+        let done: (Result<Any, Error>) -> Void = { r in
+          if partial, case .success(var v as [String: Any]) = r {
+            v["partial"] = true
+            return reply(.success(v))
           }
-          save(url)
+          reply(r)
         }
-        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
-          panel.beginSheetModal(for: window, completionHandler: done)
-        } else {
-          panel.begin(completionHandler: done)
+        guard how == "share", ProcessInfo.processInfo.environment["INLOOP_SAVE_TO"] == nil,
+          let web = self?.web.view
+        else {
+          self?.saveCopy(of: path, named: name, title: "Save a copy", reply: done)
+          return
         }
+        // The web view's points are the page's, from the top left, at its own zoom.
+        let n = { (k: String) in (at?[k] as? Double ?? 0) * web.pageZoom }
+        let rect = NSRect(x: n("x"), y: n("y"), width: max(n("width"), 1), height: max(n("height"), 1))
+        NSSharingServicePicker(items: [URL(fileURLWithPath: path)])
+          .show(relativeTo: rect, of: web, preferredEdge: .maxY)
+        done(.success(["shared": true]))
       }
     case "calendar:add":
       // The service says what to open; opening it is the shell's job.

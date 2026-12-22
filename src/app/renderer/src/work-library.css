@@ -281,6 +281,39 @@
   background: var(--btn-hover);
 }
 
+/* Send a copy (ADR-150): quiet beside Present, its answer on a slip under it. */
+.wb-send {
+  position: relative;
+  flex: none;
+}
+.wb-send .mb-trigger {
+  min-height: 30px;
+  border-radius: var(--r-pill);
+}
+.wb-send .mb-list {
+  right: 0;
+  left: auto;
+}
+.wb-said {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: 320px;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: var(--r-sm);
+  background: var(--menu-bg, var(--field-bg));
+  box-shadow: 0 6px 20px rgb(20 33 28 / 0.18);
+  color: var(--quiet-ink);
+  font-size: var(--t-small, 14px);
+  line-height: 1.4;
+}
+.wb-said.bad {
+  color: var(--error, #a5362b);
+}
+
 /* The library across loops: the title on the field, the search and the list on paper. */
 .library-sheet {
   --lf-split: 150px;

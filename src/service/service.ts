@@ -70,6 +70,7 @@ import { repairInterrupted } from '../core/meeting/repair.js';
 import { ScreenAssembler, saveScreen, screenPath } from '../core/meeting/screens.js';
 import { runMeeting } from '../core/meeting/session.js';
 import type { StageItem } from '../core/meeting/stage.js';
+import { saveCutOffWork } from '../core/meeting/unfinished.js';
 import { savePhoneItem } from '../core/moodboard/inbox.js';
 import { MoodboardKeeper } from '../core/moodboard/keeper.js';
 import { claudeModel, type MoodModel } from '../core/moodboard/model.js';
@@ -174,6 +175,7 @@ import {
   sayAsReader,
   setSayAs,
 } from '../core/voice/say-as.js';
+import { copyWork } from '../core/work/copy.js';
 import { type LibraryResult, workLibrary } from '../core/work/library.js';
 import { listWork } from '../core/work/list.js';
 import type { WorkKind } from '../core/work/render.js';
@@ -518,12 +520,53 @@ export class InLoopService {
    */
   repairInterrupted(): string[] {
     const repaired: string[] = [];
+    const saving: Promise<void>[] = [];
     for (const n of this.projectNames()) {
       try {
-        repaired.push(...repairInterrupted(openProject(n)));
+        const store = openProject(n);
+        const ids = repairInterrupted(store);
+        repaired.push(...ids);
+        // Marked in the same write that closed the meeting, so a quit before its notes are saved
+        // (now, or on an earlier start) leaves it to be done here.
+        const unsaved = store.meetings().filter((m) => m.notes_unsaved);
+        if (unsaved.length) {
+          const cut = unsaved.map((m) => ({ id: m.id, again: !ids.includes(m.id) }));
+          saving.push(this.oweBuildFor(n, store, cut));
+        }
       } catch {}
     }
+    this.repairing = Promise.all(saving).then(() => undefined);
     return repaired;
+  }
+
+  /** Set at start while cut-off meetings' notes are being saved; `resumeBuilds` waits for it. */
+  private repairing: Promise<void> = Promise.resolve();
+
+  /**
+   * What was agreed before the app was force-quit is built, not left for the next meeting (#302).
+   * `paused` is the ledger's word for a build that should be running and isn't.
+   */
+  private async oweBuildFor(
+    name: string,
+    store: ReturnType<typeof openProject>,
+    cut: { id: string; again: boolean }[],
+  ): Promise<void> {
+    try {
+      let left = false;
+      for (const { id, again } of cut) {
+        left = (await saveCutOffWork(store, id)) || left;
+        // An earlier try may have saved the notes and quit before the build was written down.
+        if (again && !store.kickoffPending())
+          left ||= allTasks(store.readPlan()).some((t) => t.status === 'todo');
+      }
+      if (left) this.builds.set(name, 'paused');
+      for (const { id } of cut) {
+        const m = store.meetings().find((x) => x.id === id);
+        if (m) store.upsertMeeting({ ...m, notes_unsaved: undefined });
+      }
+    } catch (err) {
+      console.warn(`[repair] ${name}: ${(err as Error).message}`);
+    }
   }
 
   startSharing(): void {
@@ -718,6 +761,12 @@ export class InLoopService {
       }
       case 'work:export':
         return this.exportWork(str(a, 63) ?? '', str(b, 500) ?? '');
+      case 'work:copy': {
+        // A copy that opens anywhere (ADR-150); the shell shares or saves the file it names.
+        const store = openProject(str(a, 63) ?? '');
+        const title = projectTitle(store, basename(store.dir)) || basename(store.dir);
+        return copyWork(store.dir, str(b, 500) ?? '', title);
+      }
       case 'connectors:list':
         return this.connectorList(a === true);
       case 'work:preview':
@@ -2199,6 +2248,9 @@ export class InLoopService {
     // Run in the background; the shell drives it through calls.
     void (async () => {
       let meetingRun: { runId: string; meetingId: string } | undefined;
+      // Why it stopped early, and whether it left work behind (#302).
+      let stoppedBy: string | undefined;
+      const planBefore = store.planRevision();
       try {
         const m = await runMeeting(store, config, channel, {
           liveEdits: config.meeting.liveEdits,
@@ -2235,10 +2287,11 @@ export class InLoopService {
           sayPreparedOpening: true,
         });
         // The host stopped answering: say so, instead of "That's a wrap" and a build that would
-        // hit the same wall. What was said is kept, and builds when Claude is reachable again.
+        // hit the same wall. What was said is kept, and is built below when Claude can be reached.
         // It still goes out as the meeting's end, so every screen (a phone over Connect too)
         // closes the meeting; `failed` is what the Mac's stage shows instead of the wrap-up.
         if (!m.hostFailed) meetingRun = { runId: m.runId, meetingId: m.meetingId };
+        else stoppedBy = m.hostFailed;
         emit({
           type: 'meeting-ended',
           meetingId: m.meetingId,
@@ -2280,6 +2333,13 @@ export class InLoopService {
             }));
         if (meetingRun && mayBuild)
           this.buildInBackground(name, store, config, meetingRun.runId, meetingRun.meetingId);
+        // It stopped early, but what was agreed before that still gets built (#302).
+        else if (
+          stoppedBy !== undefined &&
+          mayBuild &&
+          (pausedBuild || store.planRevision() !== planBefore)
+        )
+          await this.buildAfterStop(name, store, config, stoppedBy);
         // The meeting didn't end as one (it failed): the build it paused carries on.
         else if (pausedBuild && mayBuild) this.buildInBackground(name, store, config);
         else emit({ type: 'projects-changed' });
@@ -2289,6 +2349,29 @@ export class InLoopService {
         this.busy = false;
       }
     })();
+  }
+
+  /**
+   * The build a meeting owes when Claude dropped out of it. If a build would stop on the same
+   * thing (the usage limit, signed out, no credit, offline), it isn't started: Home says why, with
+   * Try again, and a plan's limit tries again by itself when it resets (B6). Anything else may
+   * have been the host's own trouble, so the build starts.
+   */
+  private async buildAfterStop(
+    name: string,
+    store: ReturnType<typeof openProject>,
+    config: ReturnType<typeof loadConfig>,
+    reason: string,
+  ): Promise<void> {
+    if (!sameWall(reason)) return this.buildInBackground(name, store, config);
+    const retryAt = this.limitRetryAt(reason);
+    const text = waitingText(reason, retryAt);
+    this.builds.set(name, 'failed', text, retryAt);
+    if (retryAt !== undefined) this.scheduleLimitRetry(name, retryAt);
+    // This Mac isn't working on it now: a shared loop's claim passes on, as after any build.
+    if (this.sharedActive(name)) await this.shared?.afterBuild(name);
+    this.opts.emit({ type: 'build', project: name, status: 'failed', text });
+    this.opts.emit({ type: 'projects-changed' });
   }
 
   /**
@@ -2468,6 +2551,7 @@ export class InLoopService {
    * early and said so, isn't restarted: that one waits for Try again or the next meeting.
    */
   async resumeBuilds(): Promise<string[]> {
+    await this.repairing;
     const resumed: string[] = [];
     let waiting = false;
     for (const name of this.builds.interrupted()) {
@@ -2959,9 +3043,26 @@ export function stoppedText(raw: string, changes: number, retryAt?: number): str
       ? `Claude reached its usage limit and stopped ${after}. Try again in a little while.`
       : `Claude reached its usage limit and stopped ${after}. It tries again ${formatWhen(retryAt, { midSentence: true })}, when the limit resets.`;
   // A key with no credit passes the key check (B3), so this is often where it's first seen.
-  if (why.kind === 'sign-in' || why.kind === 'offline' || why.kind === 'billing')
+  if (['sign-in', 'offline', 'billing', 'outdated'].includes(why.kind))
     return `${why.line} The build stopped ${after}.`;
   return `The build stopped ${after}.`;
+}
+
+/** Whether a build would stop on the same thing that just stopped the meeting (#302). */
+export function sameWall(reason: string): boolean {
+  return ['limit', 'sign-in', 'billing', 'outdated', 'offline'].includes(
+    friendlyError(reason).kind,
+  );
+}
+
+/** What Home says while the work agreed in a meeting that stopped is waiting. */
+export function waitingText(reason: string, retryAt?: number): string {
+  const why = friendlyError(reason);
+  if (why.kind === 'limit')
+    return retryAt === undefined
+      ? 'Claude reached its usage limit in your meeting. What you agreed is saved. Try again in a little while.'
+      : `Claude reached its usage limit in your meeting. What you agreed is saved, and Claude starts on it ${formatWhen(retryAt, { midSentence: true })}, when the limit resets.`;
+  return `${why.line} What you agreed in the meeting is saved.`;
 }
 
 /** Home's card for a loop whose files couldn't be read: its folder name and that it's unreadable. */

@@ -37,6 +37,7 @@ const TIMEOUTS: Record<string, number | null> = {
   'folders.choose': null,
   // A save sheet waits for the person.
   saveRecap: null,
+  sendCopy: null,
   // Installing Claude Code takes a minute or more, and signing in happens in the browser. The shell
   // gives up on each by itself (ClaudeSetup.swift: 5 and 10 minutes) and says why.
   'account.installClaudeCode': null,

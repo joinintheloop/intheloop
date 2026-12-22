@@ -735,9 +735,11 @@ function Interview({ onCancel, onDone }: { onCancel: () => void; onDone: () => v
 // ── Home's entry, and the quiet offers ───────────────────────────────────────────────────────
 
 /** Home's sidebar card: the Outer Loop, with Brain dump (and Set me up until it's done). */
-export function OuterCard() {
+export function OuterCard({ firstRun = false }: { firstRun?: boolean }) {
   const [view] = useOuterView();
   if (!api().outer) return null;
+  // Before a first loop there's nothing for it to go around, so it waits, unless it's been used.
+  if (firstRun && !view?.dumps.length && !view?.interviewed) return null;
   const pending = pendingTotal(view);
   const sorting = view?.dumps.some((d) => d.status === 'sorting');
   return (

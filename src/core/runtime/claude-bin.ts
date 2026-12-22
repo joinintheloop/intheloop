@@ -35,6 +35,14 @@ export function findClaudeCode(
   });
 }
 
+/**
+ * The oldest Claude Code the app works on (ADR-148), measured with `scripts/claude-code-floor.ts`:
+ * before 2.1.280 a meeting runs, but the builder's model is refused, so every build fails. Raise
+ * it when a default model or the Agent SDK needs more. Keep in step with
+ * `Account.oldestClaudeCode` in the Mac shell (a test checks).
+ */
+export const OLDEST_CLAUDE_CODE = '2.1.280';
+
 export const CLAUDE_CODE_INSTALL = 'curl -fsSL https://claude.ai/install.sh | bash';
 
 /**

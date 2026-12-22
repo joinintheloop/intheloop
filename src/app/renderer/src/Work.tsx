@@ -9,6 +9,7 @@ import { anchorFor } from './look';
 import { MenuButton } from './MenuButton';
 import { useMe } from './me';
 import { usePreviewPin } from './preview-pin';
+import { SendCopy } from './SendCopy';
 import {
   Presenting,
   SearchField,
@@ -112,6 +113,8 @@ export function WorkBar(props: {
   extra?: React.ReactNode;
   /** Between meetings: the open piece on the whole screen (ADR-084). */
   onPresent?: () => void;
+  /** Between meetings: Send a copy (ADR-150), beside Present. */
+  send?: React.ReactNode;
 }) {
   // A deck's page carries its slide (`pitch.slides.md#3`); the item is the file.
   const file = props.page?.split('#')[0];
@@ -193,6 +196,7 @@ export function WorkBar(props: {
           </button>
         </fieldset>
       )}
+      {props.send}
       {props.onPresent && current && (
         <button type="button" className="wb-present" onClick={props.onPresent}>
           Present
@@ -556,6 +560,12 @@ export function WorkView({
         <main className="work-main">
           <WorkBar
             onPresent={() => setPresenting(true)}
+            send={
+              <SendCopy
+                project={project.name}
+                item={items.find((i) => i.path === history.page?.split('#')[0])}
+              />
+            }
             items={items}
             page={history.page}
             onOpen={open}

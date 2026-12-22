@@ -100,6 +100,7 @@ const api: InLoopApi = {
   go: (req) => ipcRenderer.invoke('meeting:go', req),
   retryBuild: (project) => ipcRenderer.invoke('build:retry', project),
   saveRecap: (project) => ipcRenderer.invoke('recap:save', project),
+  sendCopy: (project, path, how) => ipcRenderer.invoke('work:send', project, path, how),
   showingPage: (page) => ipcRenderer.invoke('meeting:page', page),
   putBack: (change) => ipcRenderer.invoke('meeting:put-back', change),
   jobAction: (id, action) => ipcRenderer.invoke('meeting:job', { id, action }),

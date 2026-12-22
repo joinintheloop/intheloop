@@ -13,8 +13,9 @@ import {
   systemPreferences,
 } from 'electron';
 import { type InLoopLink, linkFromArgv, parseLink, SCHEME } from '../../core/links.js';
+import type { WorkCopy } from '../../core/work/copy.js';
 import { type CalendarTarget, InLoopService } from '../../service/service.js';
-import type { RecapSaved, UiEvent } from '../shared/ipc.js';
+import type { CopySent, RecapSaved, UiEvent } from '../shared/ipc.js';
 
 /**
  * The Electron shell: the window, permissions, links and OS hand-offs. Everything the app
@@ -153,6 +154,25 @@ const SERVICE_METHODS = [
 
 function registerIpc(): void {
   for (const m of SERVICE_METHODS) handle(m, (...args) => service!.call(m, args));
+  /** Asks where a file the service made should go, and puts a copy there. */
+  const saveCopyOf = async (made: {
+    path: string;
+    name: string;
+  }): Promise<{ saved: string } | { cancelled: true }> => {
+    const to = process.env.INLOOP_SAVE_TO
+      ? join(process.env.INLOOP_SAVE_TO, made.name)
+      : (
+          await dialog.showSaveDialog(win!, {
+            defaultPath: join(homedir(), 'Desktop', made.name),
+          })
+        ).filePath;
+    if (!to) return { cancelled: true };
+    // Copied beside the target, then renamed over it: a failed copy leaves any old file whole.
+    const staged = `${to}.${process.pid}.tmp`;
+    copyFileSync(made.path, staged);
+    renameSync(staged, to);
+    return { saved: to };
+  };
   // Opening the invite is the shell's job: the service says what to open.
   handle('calendar:add', async (project, meetingId, where) => {
     const t = (await service!.call('calendar:target', [
@@ -170,20 +190,12 @@ function registerIpc(): void {
       | { path: string; name: string }
       | { empty: true };
     if ('empty' in made) return made;
-    const to = process.env.INLOOP_SAVE_TO
-      ? join(process.env.INLOOP_SAVE_TO, made.name)
-      : (
-          await dialog.showSaveDialog(win!, {
-            defaultPath: join(homedir(), 'Desktop', made.name),
-            filters: [{ name: 'PNG picture', extensions: ['png'] }],
-          })
-        ).filePath;
-    if (!to) return { cancelled: true };
-    // Copied beside the target, then renamed over it: a failed copy leaves any old file whole.
-    const staged = `${to}.${process.pid}.tmp`;
-    copyFileSync(made.path, staged);
-    renameSync(staged, to);
-    return { saved: to };
+    return saveCopyOf(made);
+  });
+  // A copy of the work (ADR-150). This shell has no share menu, so both ways save it.
+  handle('work:send', async (project, path): Promise<CopySent> => {
+    const made = (await service!.call('work:copy', [project, path])) as WorkCopy;
+    return { ...(await saveCopyOf(made)), ...(made.partial && { partial: true }) };
   });
   handle('link:pending', async () => {
     const link = pendingLink;
@@ -334,6 +346,13 @@ app.whenReady().then(async () => {
   service.startSharing();
   registerIpc();
   createWindow();
+  // Builds the last run left unfinished, once the app has settled, as the Mac app's service does.
+  if (process.env.INLOOP_RESUME_BUILDS !== '0') {
+    service.scheduleLimitRetries();
+    setTimeout(() => {
+      void service?.resumeBuilds().catch((err: Error) => console.error(`[build] ${err.message}`));
+    }, 8000);
+  }
 });
 
 app.on('window-all-closed', () => {

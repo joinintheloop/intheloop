@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BLOCK_LINE } from '../src/app/renderer/src/account-ready.js';
-import { CLAUDE_CODE_INSTALL } from '../src/core/runtime/claude-bin.js';
+import { CLAUDE_CODE_INSTALL, OLDEST_CLAUDE_CODE } from '../src/core/runtime/claude-bin.js';
 
 /** The handler for `method` in App.swift's `local(...)` switch. */
 function handler(app: string, method: string): string {
@@ -35,6 +35,15 @@ describe('Setup without Terminal (B35)', () => {
     expect(fn).toContain('code == 0 && Account.claudeCodeSignedIn()');
   });
 
+  it('knows the oldest Claude Code it works on, the same in both halves (ADR-148)', () => {
+    const account = readFileSync('mac/Sources/InLoop/Account.swift', 'utf8');
+    expect(account).toContain(`static let oldestClaudeCode = "${OLDEST_CLAUDE_CODE}"`);
+    // "2.1.99" is older than "2.1.280": compared as numbers, not text.
+    expect(account).toContain('compare(oldestClaudeCode, options: .numeric)');
+    // An update that changed nothing says so, instead of asking for the same update again.
+    expect(setup).toContain('Account.outdatedClaudeCode()');
+  });
+
   it("runs Anthropic's own installer and Claude Code's own sign-in, with no terminal", () => {
     // The same installer the Terminal fallback shows.
     expect(setup).toContain(`static let installLine = "${CLAUDE_CODE_INSTALL}"`);
@@ -52,9 +61,9 @@ describe('Setup without Terminal (B35)', () => {
 
   it('offers Terminal only as the fallback, and says so nowhere else', () => {
     const guide = panel.slice(panel.indexOf('First, install Claude Code'));
-    expect(
-      guide.indexOf("{installing ? 'Installing Claude Code…' : 'Install Claude Code'}"),
-    ).toBeLessThan(guide.indexOf('<CopyLine text={CLAUDE_CODE_INSTALL} />'));
+    expect(guide.indexOf("? 'Installing Claude Code…'")).toBeLessThan(
+      guide.indexOf('<CopyLine text={CLAUDE_CODE_INSTALL} />'),
+    );
     expect(guide).toContain('(showTerminal || !acct.installClaudeCode) &&');
     expect(BLOCK_LINE['sign-in']).not.toMatch(/Terminal/);
     expect(BLOCK_LINE['sign-in']).toContain('Sign in with Claude');

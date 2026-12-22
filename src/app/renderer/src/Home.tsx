@@ -183,7 +183,7 @@ export function Home({
           <Wordmark height={24} />
         </p>
         {/* The Outer Loop (ADR-069): you and everything around your loops, above them and quieter. */}
-        {projects && <OuterCard />}
+        {projects && <OuterCard firstRun={firstRun} />}
         {/* First run: nothing to list yet, so the hero carries the start (H8). */}
         {projects && !firstRun && (
           <section aria-labelledby="side-loops">

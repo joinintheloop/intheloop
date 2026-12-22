@@ -111,6 +111,8 @@ export const MeetingSchema = z.object({
   kind: z.enum(['regular', 'catch-up']).optional(),
   /** A first meeting Claude dropped out of before there was a plan: the next one starts it again. */
   kickoff_unfinished: z.boolean().optional(),
+  /** Cut off by a force-quit, and its notes aren't saved with a build owed yet: tried each start. */
+  notes_unsaved: z.boolean().optional(),
   /** While in progress: the process running it, so a hard-quit one can be told from a live one. */
   pid: z.number().int().optional(),
 });
