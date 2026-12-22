@@ -412,6 +412,9 @@ function toSegment(
 
 // ── the run ────────────────────────────────────────────────────────────────────────────────
 
+/** How `submit_meeting_plan` begins its answer when `checkDraft` finds problems. */
+const NOT_SAVED = 'Not saved:';
+
 export interface PrepareResult {
   runId?: string;
   outcome?: RunOutcome;
@@ -453,6 +456,14 @@ export async function writeMeetingPlan(
   const anchors = anchorInventory(store.path('site'));
   let saved: MeetingScript | undefined;
   let lastErrors: string[] = [];
+  // A plan that doesn't fit the schema is refused before the tool below runs, so its reason is
+  // read from the trace. Without this the run was blamed on an earlier try's mistakes (#315).
+  trace.onEvent((e) => {
+    if (e.type !== 'tool.result' || saved) return;
+    const r = e.data as { is_error: boolean; content: string };
+    if (r.is_error && !r.content.startsWith(NOT_SAVED))
+      lastErrors = [r.content.replace(/\s+/g, ' ').slice(0, 500)];
+  });
 
   const server = createSdkMcpServer({
     name: 'prep',
@@ -468,7 +479,9 @@ export async function writeMeetingPlan(
           if (!r.ok) {
             lastErrors = r.errors;
             return {
-              content: [{ type: 'text' as const, text: `Not saved:\n- ${r.errors.join('\n- ')}` }],
+              content: [
+                { type: 'text' as const, text: `${NOT_SAVED}\n- ${r.errors.join('\n- ')}` },
+              ],
               isError: true,
             };
           }

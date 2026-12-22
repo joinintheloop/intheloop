@@ -1314,4 +1314,11 @@ The owner asked for big things that keep the core and make it work better. Walki
 **Learned:** when a model keeps breaking a rule, check whether the rules can all be met at once. Both planner faults were ours. Also, the site's roles section used names the app had dropped. Words on the site that name things in the app need checking against it at each release.
 
 **Next:** five people through a first meeting, and a first plan that asks for what's in the person's head (#314).
-||||||| bbb8bfa8
+
+## 2026-12-22: The log names the right reason
+
+**Built:** when no meeting plan is saved, the run now reports the last refusal (#315). The gap itself was closed in 0.2.0: related changes share a part.
+
+**Broke:** the ticket blamed missing words, because the log did. The recording (`run_01mafxdet7yd1zjn10r65tec68`) showed the planner had fixed those on its second try, then was refused for sending 19 parts when 14 were allowed. That refusal happens before our code sees the plan, so the log kept the first try's errors.
+
+**Learned:** two sessions fixed this on the same day without knowing. The new tests send plans through the real tool, limits included: `test/plan-long-build.test.ts`.
