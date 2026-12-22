@@ -400,6 +400,8 @@ describe('the Claude host provider', () => {
     expect(o.permissionMode).toBe('dontAsk');
     // No second copy of the meeting in ~/.claude/projects (README, privacy page).
     expect(o.persistSession).toBe(false);
+    // Nor Claude Code's own memory for the folder, read or written (#303).
+    expect(o.settings).toMatchObject({ autoMemoryEnabled: false });
     expect(o.includePartialMessages).toBe(true);
     expect(Object.keys(o.mcpServers as object)).toEqual(['host']);
   }, 30_000);

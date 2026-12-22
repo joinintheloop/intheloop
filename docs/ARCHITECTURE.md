@@ -27,7 +27,7 @@ How In the Loop works today. Updated in the same PR as any change it describes. 
 
 | Path | What it does |
 |---|---|
-| `src/core/runtime/claude.ts` | The only `query()` call site. Maps SDK messages to trace events, infers reasons, and applies session isolation (ADR-005). |
+| `src/core/runtime/claude.ts` | The only `query()` call site. Maps SDK messages to trace events, infers reasons, and applies session isolation (ADR-005): no claude.ai connectors, skills or plugins, and none of Claude Code's own memory for the folder. |
 | `src/core/runtime/worker.ts` | A background worker's handle (ADR-093): `done` settles once with a validated structured result, `cancel()` stops it and its owner waits at most 2 s, `expedite()` asks for what it has (best effort). `FakeWorkerRunner` (`fake:<ms>`, `fake:fail`, `fake:hang`) for tests, evals and the bench. |
 | `src/core/trace/` | Event schema (zod), JSONL writer and reader, lint invariants, prompt manifest (ADR-004). `explore.ts` builds the trace viewer's runs, timelines and why chains (ADR-009). |
 | `src/core/guards/` | `PreToolUse` guard, path containment, Stop hook, deny rules (ADR-003). |

@@ -29,3 +29,6 @@ Option 3, plus an explicit `skills` allowlist on the builder (bundled and plugin
 - It also makes runs reproducible: what an agent sees no longer depends on which connectors the person happens to have on their account. That matters for evals and replay (M2).
 
 Lesson for the devlog: **read the cache-write column, not just the total.** One number (cache writes on request 2) pointed straight at a context leak that cost and prompt reading couldn't explain.
+
+## Update, 2026-12-22: Claude Code's own memory (#303)
+`ISOLATION_SETTINGS` also carries `autoMemoryEnabled: false`. Claude Code keeps notes per folder in `~/.claude/projects/<folder>/memory/`, on by default. A build on Opus 5.5 tried to save two there: the guard stopped both, but the turns were spent. A session could also have read notes left by the person's own Claude Code sessions in that folder. The runtime sets `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` as well, because `0` in the person's shell turns the memory back on over the setting (Claude Code's docs on environment variables). In the Loop's own brain and memory files are unaffected.

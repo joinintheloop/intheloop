@@ -77,13 +77,18 @@ export function modelRefused(text: string): boolean {
  * Applied to every session. When a run uses the person's own Claude login, Claude Code otherwise
  * attaches their claude.ai connectors (Gmail, Slack, Drive…), skills and plugins. That's private
  * to them, irrelevant to the project, and measured at 65–100k extra context tokens per session
- * (ADR-005).
+ * (ADR-005). Claude Code's own memory for the folder (`~/.claude/projects/<folder>/memory/`) stays off
+ * too: it holds notes from the person's own sessions, and a build would save its own there (#303).
  */
 export const ISOLATION_SETTINGS = {
   disableClaudeAiConnectors: true,
   syncClaudeAiSkills: false,
   syncClaudeAiPlugins: false,
+  autoMemoryEnabled: false,
 } as const;
+
+/** Set to `0` in the person's shell, this variable would turn auto memory back on over the setting. */
+export const ISOLATION_ENV = { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' } as const;
 
 /**
  * How settings and MCP servers reach Claude Code. The app runs the person's own (ADR-021), and one
@@ -134,6 +139,8 @@ export class ClaudeAgentRuntime implements AgentRuntime {
               ...ANY_CLAUDE_CODE,
               ...o,
               settings,
+              // `env` replaces process.env, so a session that gave none still starts from it.
+              env: { ...(o.env ?? process.env), ...ISOLATION_ENV },
               ...(bin && { pathToClaudeCodeExecutable: bin }),
             },
           });

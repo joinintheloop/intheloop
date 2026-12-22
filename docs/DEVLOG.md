@@ -1264,3 +1264,9 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** over the same nine build cases, Opus 5.6 at medium took 201 seconds on average, against 269 for Opus 5.5 at high, with 530k tokens against 871k and about the same picture grades (0.78 and 0.79). High effort on 5.6 took 310 seconds and graded no better.
 
 **Next:** the spreadsheet test, which fails on every model because its grader sees one sheet of several (#305).
+
+## 2026-12-22: Claude Code's own memory stays out
+
+**Built:** builds, meetings and planning no longer read or write the notes Claude Code keeps for a folder in `~/.claude/projects` (#303). Those belong to the person's own sessions, and one build had spent turns trying to save its own there.
+
+**Learned:** the setting alone wasn't enough. With `CLAUDE_CODE_DISABLE_AUTO_MEMORY=0` in the shell, a planted note was still read, so the app sets that variable too. A live build afterwards made no attempt to write there.
