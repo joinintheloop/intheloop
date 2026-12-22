@@ -117,8 +117,20 @@ const markOnboarded = () => {
   }
 };
 
-export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone: () => void }) {
-  const [step, setStep] = useState<Step>(start);
+export function Onboarding({
+  start = 'welcome',
+  afterSample = false,
+  onSample,
+  onDone,
+}: {
+  start?: Step;
+  /** They've just seen the sample meeting: the whole setup, from the step after Welcome. */
+  afterSample?: boolean;
+  /** Opens the sample meeting (ADR-147), from the first screen. */
+  onSample?: (() => void) | undefined;
+  onDone: () => void;
+}) {
+  const [step, setStep] = useState<Step>(afterSample ? 'account' : start);
   // Past work is a step only when Claude Code has worked on this Mac (from folder names alone).
   const [hasPast, setHasPast] = useState<boolean | null>(null);
   useEffect(() => {
@@ -178,7 +190,7 @@ export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone
   return (
     <main className="onboarding">
       {dots}
-      {step === 'welcome' && <Welcome onNext={next} onSkip={finish} />}
+      {step === 'welcome' && <Welcome onNext={next} onSkip={finish} onSample={onSample} />}
       {step === 'account' && (
         <section className="ob-card">
           <h1 className="ob-title">Connect Claude</h1>
@@ -203,7 +215,15 @@ export function Onboarding({ start = 'welcome', onDone }: { start?: Step; onDone
   );
 }
 
-function Welcome({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
+function Welcome({
+  onNext,
+  onSkip,
+  onSample,
+}: {
+  onNext: () => void;
+  onSkip: () => void;
+  onSample?: (() => void) | undefined;
+}) {
   return (
     <section className="ob-card">
       <Wordmark height={34} className="ob-wordmark" />
@@ -228,10 +248,20 @@ function Welcome({ onNext, onSkip }: { onNext: () => void; onSkip: () => void })
         <button type="button" className="join" onClick={onNext}>
           Get started
         </button>
+        {onSample && (
+          <button type="button" className="quiet" onClick={onSample}>
+            See a sample meeting
+          </button>
+        )}
         <button type="button" className="link" onClick={onSkip}>
           Skip setup
         </button>
       </div>
+      {onSample && (
+        <p className="ob-sample-note">
+          The sample takes about two minutes. No account or microphone needed.
+        </p>
+      )}
     </section>
   );
 }

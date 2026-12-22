@@ -163,6 +163,12 @@ let bridgeScript = """
     audio: (wav, target) => call('meeting:audio', { base64: b64(wav) }, target),
     answer: (a) => call('meeting:answer', a),
     leave: () => call('meeting:leave'),
+    sample: {
+      start: () => call('sample:start'),
+      leave: () => call('sample:leave'),
+      act: (action) => call('sample:do', action),
+      work: () => call('sample:work'),
+    },
     stopSpeaking: () => call('tts:stop'),
     go: (req) => call('meeting:go', req),
     retryBuild: (p) => call('build:retry', p),

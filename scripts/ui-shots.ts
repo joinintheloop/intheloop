@@ -32,6 +32,7 @@ import { listLoops } from '../src/core/project/loops.js';
 import { ROLE_CARD_QUESTION, roleOptions } from '../src/core/project/role-info.js';
 import { featuredCards, reviewFeatured, reviewFolder } from '../src/core/starting/review.js';
 import { renderWork } from '../src/core/work/render.js';
+import { parseSampleAction, SampleMeeting } from '../src/service/sample-meeting.js';
 
 const outDir = resolve(process.argv[2] ?? 'scratch/uishots');
 
@@ -2905,7 +2906,7 @@ function mockBridge(args: {
       claude: 'af_heart',
       naturalReady: true,
       // The orb is the default (#38); most shots keep the tile so they compare with earlier runs.
-      presenter: scenario.startsWith('meeting-orb') ? 'orb' : 'classic',
+      presenter: /^(meeting|firstrun)-orb/.test(scenario) ? 'orb' : 'classic',
       host: 'claude-haiku-5-5',
       ...(scenario === 'hosts-in-use' && {
         otherHost: { kind: 'gemini', name: 'Gemini', model: 'gemini-3.5-flash-lite' },
@@ -3097,6 +3098,13 @@ function mockBridge(args: {
       });
       emit({ type: 'note', text: `You went to ${seg?.title ?? r.to}` });
     },
+    // The sample meeting (ADR-147) is the real one, played in this script (`playSample`).
+    sample: {
+      start: () => (window as unknown as SampleHook).__sample('start'),
+      leave: () => (window as unknown as SampleHook).__sample('leave'),
+      act: (a: unknown) => (window as unknown as SampleHook).__sample('act', a),
+      work: () => (window as unknown as SampleHook).__sample('work'),
+    },
     onEvent: (fn: (e: unknown) => void) => {
       listeners.push(fn);
       return () => listeners.splice(listeners.indexOf(fn), 1);
@@ -3226,6 +3234,68 @@ function mockBridge(args: {
 
 /** A step's actions: a selector to click, or text to type into a field. */
 type Action = string | { fill: string; text: string };
+type SampleHook = { __sample: (call: string, a?: unknown) => Promise<unknown> };
+
+/**
+ * The real sample meeting behind the page's fake bridge, with a silent voice: what the shots show
+ * is what ships. Returns how to end it.
+ */
+async function playSample(page: Page): Promise<() => void> {
+  let sample: SampleMeeting | undefined;
+  // Events reach the page in the order they were sent.
+  let sent: Promise<unknown> = Promise.resolve();
+  const emit = (e: unknown) => {
+    sent = sent
+      .then(() =>
+        page.evaluate(
+          (x) => (window as unknown as { __emit: (e: unknown) => void }).__emit(x),
+          e as object,
+        ),
+      )
+      .catch(() => undefined);
+  };
+  await page.exposeFunction('__sample', async (call: string, a?: unknown) => {
+    if (call === 'start') {
+      sample?.end(true);
+      sample = new SampleMeeting({
+        emit,
+        // Each sentence is up for a moment, as if it were said.
+        tts: {
+          speak: (_t, signal, o) => {
+            o?.onStart?.();
+            return new Promise((r) => {
+              const t = setTimeout(r, 350);
+              signal?.addEventListener('abort', () => {
+                clearTimeout(t);
+                r();
+              });
+            });
+          },
+        },
+        speak: true,
+        presenter: 'orb',
+        now: () => new Date('2026-11-03T09:00:00'),
+      });
+      await sample.start();
+    } else if (call === 'leave') sample?.end();
+    else if (call === 'act') await sample?.act(parseSampleAction(a));
+    else if (call === 'work') return sample?.work() ?? [];
+    return undefined;
+  });
+  return () => sample?.end(true);
+}
+const SAMPLE = 'text=See a sample meeting';
+const NEXT = '.nav-next';
+/** Clicks Next `n` times, giving each section time to come up. */
+const nexts = async (page: Page, n: number) => {
+  for (let i = 0; i < n; i++) {
+    await page.waitForTimeout(900);
+    await page.click(NEXT, { timeout: 5000 });
+  }
+  await page.waitForTimeout(1500);
+};
+const inStage = (page: Page) => page.frameLocator('iframe.site').first();
+
 type Step = {
   name: string;
   scenario: string;
@@ -3687,6 +3757,117 @@ const STEPS: Step[] = [
     ],
   },
   { name: 'home-ready', scenario: 'home-ready' },
+  // The sample meeting (ADR-147), from the first screen to its end card.
+  { name: 'sample-0-welcome', scenario: 'firstrun', min: true },
+  { name: 'sample-1-opening', scenario: 'firstrun-orb', go: [SAMPLE], min: true },
+  {
+    name: 'sample-2-before-after',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: async (page) => {
+      await nexts(page, 1);
+      await page.waitForTimeout(2500);
+    },
+  },
+  {
+    name: 'sample-3-levels',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: (page) => nexts(page, 2),
+  },
+  {
+    name: 'sample-4-pointed',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: async (page) => {
+      await nexts(page, 2);
+      await inStage(page).locator('.p-float .can').click({ timeout: 5000 });
+      await page.waitForTimeout(700);
+    },
+  },
+  {
+    name: 'sample-5-decision',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    min: true,
+    act: (page) => nexts(page, 3),
+  },
+  ...(['A', 'B'] as const).map((o, i) => ({
+    name: `sample-6-built-${o.toLowerCase()}`,
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: async (page: Page) => {
+      await nexts(page, 3);
+      await page.keyboard.press(String(i + 1));
+      await page.waitForTimeout(3200);
+    },
+  })),
+  {
+    name: 'sample-7-wrap',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: async (page) => {
+      await nexts(page, 2);
+      await inStage(page).locator('.p-float .can').click({ timeout: 5000 });
+      await nexts(page, 1);
+      await page.keyboard.press('1');
+      await page.waitForTimeout(2500);
+      await nexts(page, 1);
+    },
+  },
+  {
+    name: 'sample-8-booked',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: async (page) => {
+      await nexts(page, 3);
+      await page.click('.ask .link', { timeout: 5000 });
+      await nexts(page, 1);
+      await page.click('.ask .primary', { timeout: 5000 });
+      await page.waitForTimeout(600);
+    },
+  },
+  {
+    name: 'sample-9-end',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    min: true,
+    act: async (page) => {
+      await nexts(page, 3);
+      await page.click('.ask .link', { timeout: 5000 });
+      await nexts(page, 1);
+      await page.click('.ask .primary', { timeout: 5000 });
+      await page.waitForTimeout(400);
+      await page.click('.leave', { timeout: 5000 });
+      await page.waitForTimeout(600);
+    },
+  },
+  {
+    name: 'sample-mic',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: async (page) => {
+      await page.waitForTimeout(800);
+      await page.click('.callbar-center .round >> nth=0', { timeout: 5000 });
+    },
+  },
+  {
+    name: 'sample-chat',
+    scenario: 'firstrun-orb',
+    go: [SAMPLE],
+    act: async (page) => {
+      await page.waitForTimeout(800);
+      await page.keyboard.type('Can you do this for my bakery?');
+      await page.waitForTimeout(300);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: 'sample-settings',
+    scenario: 'home-ready',
+    go: [SETTINGS, '[data-pane="about"]'],
+  },
   // A loop's page (ADR-087): picked in the sidebar, it opens in Home's main pane.
   { name: 'loop-landing', scenario: 'home-ready', go: ['.proj-item >> nth=0'], min: true },
   // Folders of existing work shared with the loop (ADR-110): the card, scrolled to.
@@ -5081,6 +5262,7 @@ for (const size of SIZES.filter(
       sp: SP,
       visuals: VISUALS,
     });
+    const endSample = step.name.startsWith('sample-') ? await playSample(page) : undefined;
     await page.goto(base);
     await page.waitForTimeout(400);
     try {
@@ -5130,6 +5312,7 @@ for (const size of SIZES.filter(
     );
     if (overflow) problems.push(`${step.name}@${size.tag}: page scrolls sideways`);
     await page.screenshot({ path: join(outDir, `${step.name}-${size.tag}.png`) });
+    endSample?.();
     await page.close();
     const video = page.video();
     if (video) await video.saveAs(`${process.env.UISHOTS_VIDEO}/${step.name}-${size.tag}.webm`);

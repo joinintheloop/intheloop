@@ -1000,6 +1000,7 @@ export function SettingsWindow({
   paneAt,
   onClose,
   onPastWork,
+  onSample,
 }: {
   pane?: SettingsPane;
   /** When `pane` was asked for: asking again for the same pane goes back to it. */
@@ -1007,6 +1008,8 @@ export function SettingsWindow({
   onClose: () => void;
   /** Opens the past-work flow full-window (ADR-064). */
   onPastWork?: () => void;
+  /** Plays the sample meeting again (ADR-147). */
+  onSample?: (() => void) | undefined;
 }) {
   const [pane, setPaneState] = useState<SettingsPane>(initial ?? lastPane);
   const setPane = (p: SettingsPane) => {
@@ -1122,7 +1125,7 @@ export function SettingsWindow({
             {current.id === 'phone' && <PhonePane />}
             {current.id === 'pastwork' && onPastWork && <PastWorkPane onFind={onPastWork} />}
             {current.id === 'beta' && <BetaPane />}
-            {current.id === 'about' && <AboutApp />}
+            {current.id === 'about' && <AboutApp onSample={onSample} />}
           </div>
         </div>
       </section>
@@ -1252,7 +1255,7 @@ function BetaPane() {
 }
 
 /** About In the Loop: what it is and where things live, said once (H7). */
-function AboutApp() {
+function AboutApp({ onSample }: { onSample?: (() => void) | undefined }) {
   // Which build this is (for a bug report), and whether developer tools are shown.
   const [about, setAbout] = useState<{ developer?: boolean; version?: string } | null>(null);
   useEffect(() => {
@@ -1273,6 +1276,22 @@ function AboutApp() {
         notification when your next meeting is ready. Your loops, and what Claude remembers, are
         plain files in the InTheLoop folder in your home folder.
       </p>
+      {onSample && (
+        <section className="set-section" aria-labelledby="sample-title">
+          <div className="connect-row">
+            <div>
+              <h3 id="sample-title">Sample meeting</h3>
+              <p className="set-note">
+                A scripted two-minute meeting about a made-up swim school. It doesn’t use your plan
+                or touch your loops.
+              </p>
+            </div>
+            <button type="button" className="quiet" onClick={onSample}>
+              Watch it
+            </button>
+          </div>
+        </section>
+      )}
       <TipsSwitch />
       <OpenAtLogin />
       <p className="set-note">

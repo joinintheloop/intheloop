@@ -13,7 +13,7 @@ describe('Check for a newer version (B10)', () => {
 
   it('is offered in Settings › About, opening in the browser', () => {
     const settings = readFileSync('src/app/renderer/src/Settings.tsx', 'utf8');
-    const about = settings.slice(settings.indexOf('function AboutApp()'));
+    const about = settings.slice(settings.indexOf('function AboutApp('));
     expect(about).toMatch(/href=\{RELEASES_URL\} target="_blank"/);
     expect(about).toContain('Check for a newer version');
   });

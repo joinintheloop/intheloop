@@ -105,6 +105,12 @@ const api: InLoopApi = {
   audio: (wav, target) => ipcRenderer.invoke('meeting:audio', wav, target),
   answer: (a) => ipcRenderer.invoke('meeting:answer', a),
   leave: () => ipcRenderer.invoke('meeting:leave'),
+  sample: {
+    start: () => ipcRenderer.invoke('sample:start'),
+    leave: () => ipcRenderer.invoke('sample:leave'),
+    act: (action) => ipcRenderer.invoke('sample:do', action),
+    work: () => ipcRenderer.invoke('sample:work'),
+  },
   stopSpeaking: () => ipcRenderer.invoke('tts:stop'),
   go: (req) => ipcRenderer.invoke('meeting:go', req),
   retryBuild: (project) => ipcRenderer.invoke('build:retry', project),

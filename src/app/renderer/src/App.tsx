@@ -30,6 +30,7 @@ import type {
   PresenterStyle,
   ProjectSummary,
   PutBackChange,
+  SampleApi,
   SessionLinkInfo,
   UiEvent,
   VoiceSettings,
@@ -115,6 +116,7 @@ import { AudioLine, PreJoin } from './PreJoin';
 import { Presence as PresenceView, savedPresenceStyle } from './presence/Presence';
 import { useWidth } from './presenter';
 import { type SettingsPane, SettingsWindow } from './Settings';
+import { type RoomApi, sampleRoom } from './sample-bridge';
 import { ClaudeTip, fireTip, showPhoneTip, useTip } from './Tips';
 import { TooltipLayer } from './Tooltip';
 import { TracePanel } from './TracePanel';
@@ -133,11 +135,39 @@ const focusInWork = () =>
 
 const api = window.inloop;
 
+type SampleFrom = 'welcome' | 'home' | 'settings';
+/** The sample meeting's loop, as the room sees it (ADR-147). It exists nowhere else. */
+const SAMPLE_PROJECT: ProjectSummary = {
+  name: 'sample-meeting',
+  title: 'Sample: Harbor Swim School',
+  goal: '',
+  openTasks: 0,
+  doneTasks: 0,
+  status: 'ready',
+  loop: 'website',
+  workCount: 0,
+  changes: 0,
+  openQuestions: 0,
+};
+/** Why something's off in the sample: one short line each, where the toasts go. */
+const NOT_IN_SAMPLE = {
+  mic: 'No mic in the sample. Just click along.',
+  camera: 'No camera in the sample.',
+  trace: 'In your own meetings, this shows Claude’s steps.',
+};
+
 type Usage = Extract<UiEvent, { type: 'usage' }>;
 type Build = { status: string; note: string; lines: string[] };
 type View =
   | { kind: 'lobby' }
-  | { kind: 'onboarding'; start?: 'welcome' | 'account' | 'voice' | 'pastwork' }
+  | {
+      kind: 'onboarding';
+      start?: 'welcome' | 'account' | 'voice' | 'pastwork';
+      /** From the sample meeting: the whole setup, past its first screen. */
+      afterSample?: boolean;
+    }
+  /** The sample meeting (ADR-147), and where to go back to. `done`: its end card. */
+  | { kind: 'sample'; from: SampleFrom; done?: boolean }
   | { kind: 'prejoin'; link: SessionLinkInfo; loading?: boolean }
   | {
       kind: 'meeting';
@@ -222,6 +252,8 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        // The sample has no trace; its room says so.
+        if (viewRef.current.kind === 'sample') return;
         e.preventDefault();
         setSettings(false);
         setTrace((t) => (t ? null : {}));
@@ -233,7 +265,7 @@ export function App() {
     window.addEventListener('keydown', onKey);
     const off = api.onEvent((e) => {
       if (e.type !== 'menu') return;
-      if (e.command === 'trace') {
+      if (e.command === 'trace' && viewRef.current.kind !== 'sample') {
         setSettings(false);
         setTrace((t) => t ?? {});
       }
@@ -264,7 +296,8 @@ export function App() {
       const k = viewRef.current.kind;
       // A loop's page is Home, so it can also leave the Work view or a moodboard (B12).
       const away = isLoopLink(link) && (k === 'work' || k === 'moodboard');
-      if (k !== 'lobby' && k !== 'prejoin' && k !== 'onboarding' && !away) return;
+      // The sample gives way too: nothing in it is lost.
+      if (k !== 'lobby' && k !== 'prejoin' && k !== 'onboarding' && k !== 'sample' && !away) return;
       // A blog post's starting point (ADR-065): Home opens its review card.
       if (isStartLink(link)) {
         setView({ kind: 'lobby' });
@@ -351,19 +384,54 @@ export function App() {
   }, []);
 
   const inRoom = view.kind === 'meeting' || view.kind === 'after';
+  // The sample meeting (ADR-147), offered where the app can play it.
+  const seeSample = (from: SampleFrom) =>
+    api.sample
+      ? () => {
+          setSettings(false);
+          setView({ kind: 'sample', from });
+        }
+      : undefined;
+  /** Out of the sample, back to the screen it was opened from. */
+  const leaveSample = (from: SampleFrom) => {
+    setView(from === 'welcome' ? { kind: 'onboarding' } : { kind: 'lobby' });
+    if (from === 'settings') {
+      setSettingsPane({ pane: 'about', at: Date.now() });
+      setSettings(true);
+    }
+  };
   return (
     <>
       {view.kind === 'onboarding' && (
         <Onboarding
           {...(view.start && { start: view.start })}
+          {...(view.afterSample && { afterSample: true })}
+          onSample={seeSample('welcome')}
           onDone={() => setView({ kind: 'lobby' })}
         />
       )}
+      {view.kind === 'sample' &&
+        (view.done ? (
+          <SampleEnd
+            setUp={!onboarded()}
+            onStart={() =>
+              setView(onboarded() ? { kind: 'lobby' } : { kind: 'onboarding', afterSample: true })
+            }
+            onAgain={() => setView({ kind: 'sample', from: view.from })}
+          />
+        ) : (
+          <SampleMeeting
+            sample={api.sample!}
+            onFinished={() => setView({ ...view, done: true })}
+            onLeft={() => leaveSample(view.from)}
+          />
+        ))}
       {view.kind === 'lobby' && (
         <Home
           onStart={joinFromHome}
           onCatchUp={(p) => joinFromHome(p, 'catch-up')}
           onSettings={() => openSettings()}
+          onSample={seeSample('home')}
           onWork={(p, start) => setView({ kind: 'work', project: p, ...(start && { start }) })}
           onMoodboard={(board) => setView({ kind: 'moodboard', start: { board } })}
           startLink={startLink}
@@ -427,6 +495,7 @@ export function App() {
         <SettingsWindow
           {...(settingsPane && { pane: settingsPane.pane, paneAt: settingsPane.at })}
           onClose={closeSettings}
+          onSample={seeSample('settings')}
           onPastWork={() => {
             setSettings(false);
             setView({ kind: 'onboarding', start: 'pastwork' });
@@ -471,10 +540,83 @@ export function App() {
   );
 }
 
+// ── The sample meeting (ADR-147) ─────────────────────────────────────────────────────────
+
+/** The real meeting room, playing the sample. Closing it any way at all ends the sample. */
+function SampleMeeting(props: { sample: SampleApi; onFinished: () => void; onLeft: () => void }) {
+  const on = useRef(props);
+  on.current = props;
+  const [room] = useState(() =>
+    sampleRoom(
+      { sample: props.sample, onEvent: api.onEvent, getVoice: api.getVoice },
+      (finished) => (finished ? on.current.onFinished() : on.current.onLeft()),
+    ),
+  );
+  // Gone from the screen some other way (a calendar link): it ends too.
+  useEffect(() => () => void on.current.sample.leave().catch(() => undefined), []);
+  return (
+    <Meeting
+      project={SAMPLE_PROJECT}
+      sample={room}
+      talk={false}
+      after={false}
+      onEnded={props.onFinished}
+      onDone={props.onLeft}
+      onTrace={() => undefined}
+    />
+  );
+}
+
+/** The sample's end: what it showed, and the one next step. */
+function SampleEnd(props: {
+  /** Setup hasn't been done yet, so that comes first. */
+  setUp: boolean;
+  onStart: () => void;
+  onAgain: () => void;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    title.current?.focus();
+  }, []);
+  return (
+    <div className="room call ended">
+      <div className="room-top" data-drag-region />
+      <main className="after-card sample-end" aria-labelledby="sample-end-title">
+        <div className="after-orb" aria-hidden="true">
+          <OpenO size={76} state="close" />
+        </div>
+        <p className="after-project">End of the sample</p>
+        <h1 id="sample-end-title" ref={title} tabIndex={-1}>
+          Now try it with your own work
+        </h1>
+        <p className="sample-end-note">
+          You talk with Claude for a few minutes. It builds on this Mac after you hang up, and shows
+          you what changed next time. A website, a deck, a plan: whatever you’re working on.
+        </p>
+        <div className="after-leave">
+          <button type="button" className="quiet" onClick={props.onAgain}>
+            Watch it again
+          </button>
+          <button type="button" className="join" onClick={props.onStart}>
+            {props.setUp ? 'Set up and start your own' : 'Start your own'}
+          </button>
+        </div>
+        {props.setUp && (
+          <p className="after-share-note">
+            Next: connect Claude, with a Claude plan or an API key.
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}
+
 // ── Meeting ──────────────────────────────────────────────────────────────────────────────
 
 function Meeting(props: {
   project: ProjectSummary;
+  /** The sample meeting's bridge (ADR-147): the same room, with no loop, mic or camera. */
+  sample?: RoomApi;
   bookingId?: string;
   /** False: joined without the mic, to listen or read and type (#25). */
   talk: boolean;
@@ -488,6 +630,9 @@ function Meeting(props: {
   onTrace: (why?: string) => void;
 }) {
   const { project } = props;
+  const sample = Boolean(props.sample);
+  // Everything the room asks for goes through this one: the app's bridge, or the sample's.
+  const api: RoomApi = props.sample ?? window.inloop;
   const [lines, setLines] = useState<Line[]>([]);
   const [stage, setStage] = useState<StageState | null>(null);
   const [booked, setBooked] = useState<{ meetingId: string; when: string } | null>(null);
@@ -512,17 +657,19 @@ function Meeting(props: {
   // The loop charter (ADR-055): on stage in the kickoff, filling in as the host saves parts.
   const [charter, setCharter] = useState<CharterView | null>(null);
   useEffect(() => {
-    void window.inloop
+    void api
       .charter?.(project.name)
       .then(setCharter)
       .catch(() => {});
-  }, [project.name]);
+  }, [api, project.name]);
   const [audio, setAudio] = useState<AudioStatus | null>(null);
-  const [camOn, setCamOn] = useState(cameraPrefs.on);
+  const [camOn, setCamOn] = useState(!sample && cameraPrefs.on);
   const selfView = useRef<HTMLVideoElement>(null);
   const typeBox = useRef<HTMLTextAreaElement>(null);
   const chatButton = useRef<HTMLButtonElement>(null);
   const [panelOpen, setPanelOpen] = useState(() => {
+    // The sample is watched and clicked through, so nothing covers it.
+    if (sample) return false;
     // Without the mic, the chat is how you take part, so it starts open.
     if (!props.talk) return true;
     try {
@@ -544,6 +691,7 @@ function Meeting(props: {
   const setPanel = (open: boolean, tab?: PanelTab) => {
     setPanelOpen(open);
     if (tab) setPanelTab(tab);
+    if (sample) return;
     try {
       // Only a voice meeting's choice is remembered; a chat meeting always opens on the chat.
       if (micOnRef.current) localStorage.setItem('inloop.panel', open ? 'open' : 'closed');
@@ -560,7 +708,7 @@ function Meeting(props: {
   });
   const setLayout = (next: MeetingLayout) => {
     setLayoutState(next);
-    saveLayout(localStorage, next);
+    if (!sample) saveLayout(localStorage, next);
   };
   // The stage's box: the orb presenter measures the room it has to move in from here.
   const stageBox = useRef<HTMLElement>(null);
@@ -999,9 +1147,10 @@ function Meeting(props: {
             setPresence('idle');
             setFailure({
               title: startedRef.current ? 'The meeting stopped' : "Couldn't start the meeting",
-              message: startedRef.current
-                ? `${errorLine(e.message)} What you said so far is saved.`
-                : errorLine(e.message),
+              message:
+                startedRef.current && !sample
+                  ? `${errorLine(e.message)} What you said so far is saved.`
+                  : errorLine(e.message),
             });
           }
           break;
@@ -1059,7 +1208,7 @@ function Meeting(props: {
     return () => {
       alive = false;
     };
-  }, [props.after, project.name]);
+  }, [api, props.after, project.name]);
   const retryBuild = () => {
     if (retryingBuild || !api.retryBuild) return;
     setRetryingBuild(true);
@@ -1091,7 +1240,7 @@ function Meeting(props: {
   // Only a change of floor or hold is sent.
   useEffect(() => {
     void api.meetingFloor?.(floor, holdNudge).catch(() => undefined);
-  }, [floor, holdNudge]);
+  }, [api, floor, holdNudge]);
   // What Claude's tile and orb show: thinking until its voice really sounds, listening while you
   // talk (over it, too).
   const shownState = shownPresence(floor);
@@ -1348,7 +1497,7 @@ function Meeting(props: {
           : null,
     );
     if (!pointed) frame.current?.contentWindow?.postMessage({ type: 'inloop:clear-pin' }, '*');
-  }, [pointed, stage]);
+  }, [api, pointed, stage]);
   useEffect(() => {
     const sel = stage?.item.kind === 'site' ? stage.item.selector : undefined;
     const t = setTimeout(
@@ -1394,12 +1543,15 @@ function Meeting(props: {
   // ── Sending (Codex 06): a message shows at once, and stays with Retry if it didn't go ─────
   const linesRef = useRef(lines);
   linesRef.current = lines;
-  const deliver = useCallback((id: string, text: string, target?: string) => {
-    api.say(text, target, id).then(
-      () => setLines((l) => settle(l, id, true)),
-      () => setLines((l) => settle(l, id, false)),
-    );
-  }, []);
+  const deliver = useCallback(
+    (id: string, text: string, target?: string) => {
+      api.say(text, target, id).then(
+        () => setLines((l) => settle(l, id, true)),
+        () => setLines((l) => settle(l, id, false)),
+      );
+    },
+    [api],
+  );
   /** Sends words as your turn: shown now as "Sending…", confirmed by the service's echo. */
   const sendText = useCallback(
     (text: string, target?: string, shownTarget?: string) => {
@@ -1453,6 +1605,11 @@ function Meeting(props: {
   };
   const leave = () => {
     if (leaving) return;
+    // The sample never got going: there's nothing to end, so just go back.
+    if (sample && failure) {
+      props.onDone();
+      return;
+    }
     setLeaving(true);
     api.leave().catch((err: unknown) => {
       setLeaving(false);
@@ -1465,7 +1622,7 @@ function Meeting(props: {
   // once a meeting is booked, it leaves. Leave in the control bar always leaves at once.
   const [wrapAsked, setWrapAsked] = useState(false);
   const finish = () => {
-    if (booked || wrapAsked) {
+    if (booked || wrapAsked || sample) {
       leave();
       return;
     }
@@ -1475,11 +1632,30 @@ function Meeting(props: {
 
   /** Someone who joined without the mic turns it on (asks macOS the first time). */
   const turnOnMic = () => {
+    if (sample) {
+      setToast({ id: 'sample-mic', text: NOT_IN_SAMPLE.mic });
+      return;
+    }
     setMicOn(true);
     setMuted(false);
     void api.nativeVoice?.start?.();
   };
   turnOnMicRef.current = turnOnMic;
+  const toggleCamera = () => {
+    if (sample) {
+      setToast({ id: 'sample-camera', text: NOT_IN_SAMPLE.camera });
+      return;
+    }
+    setCamOn((on) => {
+      cameraPrefs.on = !on;
+      return !on;
+    });
+  };
+  /** What Claude did and why; the sample has no such record, so it says what it would show. */
+  const openTrace = (why?: string) => {
+    if (sample) setToast({ id: 'sample-trace', text: NOT_IN_SAMPLE.trace });
+    else props.onTrace(why);
+  };
 
   // ── Going next (#36): a slide at a time through a deck, else a section of the plan ──────
   const segments = plan?.segments ?? [];
@@ -1559,13 +1735,16 @@ function Meeting(props: {
   useEffect(() => {
     if (!plan || props.after) return;
     try {
-      if (localStorage.getItem('inloop.hint.next')) return;
-      localStorage.setItem('inloop.hint.next', '1');
+      // The sample is where they learn it, so it shows there every time and isn't used up.
+      if (!sample) {
+        if (localStorage.getItem('inloop.hint.next')) return;
+        localStorage.setItem('inloop.hint.next', '1');
+      }
     } catch {
       return;
     }
     setNavHint(true);
-  }, [plan, props.after]);
+  }, [plan, props.after, sample]);
   // The guide is a hint, so any click elsewhere (a point on the page included) puts it away.
   useEffect(() => {
     if (!navHint) return;
@@ -1600,11 +1779,11 @@ function Meeting(props: {
   );
   // Stuck on the mic: talking while muted, after the start (ADR-092). The meeting's one kind of
   // tip; the start notice already covers a meeting that starts muted.
-  const micTip = useTip(props.after || startNotice ? null : 'meeting', { muted });
+  const micTip = useTip(props.after || startNotice || sample ? null : 'meeting', { muted });
   // Joined without the mic: said once, then the mic button carries it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, at join
   useEffect(() => {
-    if (props.talk || props.after) return;
+    if (props.talk || props.after || sample) return;
     setToast({
       id: 'no-mic',
       text: "You're in without the mic",
@@ -1616,6 +1795,14 @@ function Meeting(props: {
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per booking
   useEffect(() => {
     if (!booked || props.after) return;
+    if (sample) {
+      setToast({
+        id: 'sample-booked',
+        text: <>Booked, just for the sample</>,
+        ms: 10_000,
+      });
+      return;
+    }
     setToast({
       id: `booked-${booked.meetingId}`,
       text: (
@@ -1701,20 +1888,21 @@ function Meeting(props: {
         setPanelOpen(true);
       });
     return () => m.stop();
-  }, [voice, props.after, currentAnchor, micOn, failure, setPresence]);
+  }, [api, voice, props.after, currentAnchor, micOn, failure, setPresence]);
   useEffect(() => {
     if (mic.current) mic.current.paused = presence === 'speaking' || presence === 'thinking';
   }, [presence]);
 
   // Mute (⌘D, as in a video call): the native shell stops capturing; Electron's mic drops audio.
   useEffect(() => {
+    if (sample) return;
     if (mic.current) mic.current.muted = muted;
     void media.setMuted(muted);
     if (muted) {
       setLevel(0);
       setHearing(false);
     }
-  }, [muted]);
+  }, [muted, sample]);
 
   // The self-view: the same local camera stream as the pre-join tile. Never sent anywhere.
   useEffect(() => {
@@ -1792,18 +1980,15 @@ function Meeting(props: {
       case 'camera':
         // Likewise the camera: a forwarded key can turn it off, not on.
         if (fromFrame && !camOn) return false;
-        setCamOn((on) => {
-          cameraPrefs.on = !on;
-          return !on;
-        });
+        toggleCamera();
         return true;
       case 'panel':
         setPanelOpen((o) => !o);
         return true;
       case 'trace':
         // Over the app, the window's own ⌘⇧D toggles it; from inside the work it opens it.
-        if (!fromFrame) return false;
-        props.onTrace();
+        if (!fromFrame && !sample) return false;
+        openTrace();
         return true;
       case 'choose': {
         // The number keys pick a choice's option, as the card's keycaps say (M12), unless a menu
@@ -2006,7 +2191,14 @@ function Meeting(props: {
     >
       {/* The title bar's strip: the traffic lights and somewhere to drag the window by. The
           project's name is in the bar's left, once (M19); the phase rail is gone (M4). */}
-      <div className="room-top" data-drag-region />
+      <div className="room-top" data-drag-region>
+        {sample && (
+          // Up the whole time, so nobody takes it for their own work or for live AI.
+          <p className="sample-tag" role="note">
+            <b>Sample meeting</b> Scripted, not live AI. Nothing is saved.
+          </p>
+        )}
+      </div>
 
       <section
         ref={stageBox}
@@ -2192,11 +2384,7 @@ function Meeting(props: {
                 </span>
               )}
               {changeShown?.sha && /^[0-9a-f]{7,40}$/.test(changeShown.sha) && (
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => props.onTrace(changeShown.sha)}
-                >
+                <button type="button" className="link" onClick={() => openTrace(changeShown.sha)}>
                   Why this changed
                 </button>
               )}
@@ -2424,8 +2612,8 @@ function Meeting(props: {
               type="button"
               className="round off"
               aria-pressed={false}
-              aria-label="Turn on mic (⌘D)"
-              data-tip="You're typing. Turn on mic"
+              aria-label={sample ? 'Microphone: off in the sample' : 'Turn on mic (⌘D)'}
+              data-tip={sample ? 'No mic in the sample' : "You're typing. Turn on mic"}
               data-tip-key="⌘D"
               onClick={turnOnMic}
             >
@@ -2439,12 +2627,7 @@ function Meeting(props: {
             aria-label={camOn ? 'Turn off camera (⌘E)' : 'Turn on camera (⌘E)'}
             data-tip={camOn ? 'Turn off camera' : 'Turn on camera'}
             data-tip-key="⌘E"
-            onClick={() =>
-              setCamOn((c) => {
-                cameraPrefs.on = !c;
-                return !c;
-              })
-            }
+            onClick={toggleCamera}
           >
             <CamIcon off={!camOn} />
           </button>
@@ -2492,7 +2675,7 @@ function Meeting(props: {
               onToggle: () => setPresenter(presenter === 'classic' ? 'orb' : 'classic'),
             }}
             voice={{ on: speaking, onToggle: () => void api.setSpeaking(!speaking) }}
-            onTrace={() => props.onTrace()}
+            onTrace={() => openTrace()}
             foot={usage && !usageIsHigh(usage) ? <UsageMeter usage={usage} /> : undefined}
             listening={
               micOn && voice ? (
@@ -3092,7 +3275,7 @@ function Booked({
 /** The pinned point, as a chip: on the stage, or in the chat's composer in chat mode. */
 function PinChip({ look, onClear }: { look: Look; onClear: () => void }) {
   return (
-    <span className="pin">
+    <span className="point-pin">
       <span className="pin-dot" aria-hidden="true" />
       <span className="pin-label" title={look.text || undefined}>
         {pinLabel(look.text, look.chose)}

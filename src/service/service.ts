@@ -211,6 +211,7 @@ import { meetingRecords } from '../phone/snapshots.js';
 import { AppChannel, prepareLine } from './app-channel.js';
 import { BuildLedger } from './build-ledger.js';
 import { buildNotice, elsewhereNotice, jobsNotice, NudgeLedger, reminderPlan } from './notices.js';
+import { PacedVoice, parseSampleAction, SampleMeeting } from './sample-meeting.js';
 
 /**
  * Everything the app does, with no window in it: projects, voice settings, running a meeting
@@ -1349,6 +1350,14 @@ export class InLoopService {
         return this.retryBuild(str(a, 63) ?? '');
       case 'meeting:leave':
         return this.channel?.leave();
+      case 'sample:start':
+        return this.startSample();
+      case 'sample:leave':
+        return this.sample?.end();
+      case 'sample:do':
+        return this.sample?.act(parseSampleAction(a));
+      case 'sample:work':
+        return this.sample?.work() ?? [];
       case 'meeting:away':
         // The phone app left the foreground (true) or the person pressed Resume (false): ADR-083.
         if (typeof a !== 'boolean') throw new Error('away or back');
@@ -2109,6 +2118,8 @@ export class InLoopService {
   ): Promise<void> {
     if (this.busy) throw new Error('A meeting is already running.');
     if (this.leaving.has(name)) throw new Error('This loop is being put away.');
+    // A real meeting (from the phone, say) always wins over the sample.
+    this.sample?.end();
     openProject(name);
     this.busy = true;
     this.busyLoop = name;
@@ -2767,13 +2778,41 @@ export class InLoopService {
     return new SaidRight(this.voiceFor(config), this.saidLike);
   }
   private saidLike = sayAsReader(inloopHome());
+  /** The voice that comes with the Mac: nothing to download, no permission. */
+  private macVoice(config: ReturnType<typeof loadConfig>): TextToSpeech {
+    return this.opts.tts?.(config) ?? new MacSayTTS(config.voice.ttsVoice);
+  }
   /** The voice itself, before any corrections. */
   private voiceFor(config: ReturnType<typeof loadConfig>): TextToSpeech {
-    const mac = this.opts.tts ? this.opts.tts(config) : new MacSayTTS(config.voice.ttsVoice);
-    const fallback = mac ?? new MacSayTTS(config.voice.ttsVoice);
+    const fallback = this.macVoice(config);
     return isNaturalVoice(config.voice.claude)
       ? new KokoroTTS(config.voice.claude, this.opts.audioOut ?? new AfplayOut(), fallback)
       : fallback;
+  }
+
+  /** The sample meeting being shown (ADR-147), apart from `channel`: it isn't a meeting. */
+  private sample: SampleMeeting | undefined;
+  private async startSample(): Promise<void> {
+    if (this.busy) throw new Error('A meeting is already running.');
+    this.previewSpeech?.abort();
+    this.sample?.end(true);
+    const config = loadConfig();
+    // Claude's own voice only when it's loaded already, so one voice says all of it and nothing
+    // is downloaded for a sample.
+    const ready = isNaturalVoice(config.voice.claude) && kokoroReady();
+    const sample = new SampleMeeting({
+      emit: (e) => this.opts.emit(e),
+      tts: new PacedVoice(ready ? this.voiceFor(config) : this.macVoice(config)),
+      speak: config.voice.speak,
+      presenter: config.meeting.presenter,
+    });
+    this.sample = sample;
+    try {
+      await sample.start();
+    } catch (err) {
+      sample.end(true);
+      throw err;
+    }
   }
 
   /**
@@ -3053,6 +3092,7 @@ export class InLoopService {
     this.keeper?.stop();
     this.shared?.stop();
     this.channel?.leave();
+    this.sample?.end();
     for (const job of this.jobs.values()) job.abort.abort();
     void this.browse?.preview.stop();
   }

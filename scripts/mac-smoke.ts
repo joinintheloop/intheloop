@@ -371,7 +371,7 @@ try {
     check(
       'a decision option selects, with no point left behind',
       await waitFor(
-        `!document.querySelector('.ask .option') && !document.querySelector('.wb-extra .pin')`,
+        `!document.querySelector('.ask .option') && !document.querySelector('.wb-extra .point-pin')`,
         10_000,
       ),
     );

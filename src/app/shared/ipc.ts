@@ -491,6 +491,32 @@ export interface CalendarEvent {
 }
 
 /** The plan for the meeting in progress, for the sidebar. */
+/**
+ * What the window tells the sample meeting (ADR-147). The same moves as a real meeting's, sent
+ * apart from it so nothing here can reach a loop.
+ */
+export type SampleAction =
+  | { do: 'say'; text: string; target?: string; id?: string }
+  | { do: 'answer'; answer: Answer }
+  | { do: 'go'; go: GoRequest }
+  | { do: 'stop' }
+  | { do: 'speaking'; on: boolean }
+  | { do: 'presenter'; style: PresenterStyle }
+  | { do: 'play'; text: string }
+  | { do: 'page'; page: string }
+  /** What they clicked on the page (an anchor, as JSON), or null when it was cleared. */
+  | { do: 'point'; at: string | null };
+
+export interface SampleApi {
+  /** Starts it from the top. Nothing is asked of Claude, the network or the microphone. */
+  start(): Promise<void>;
+  /** Ends it, at any moment; nothing was saved, so nothing is lost. */
+  leave(): Promise<void>;
+  act(action: SampleAction): Promise<void>;
+  /** The sample's pages, for the Work menu. */
+  work(): Promise<WorkItem[]>;
+}
+
 export interface MeetingPlanView {
   author: 'code' | 'model';
   story?: string;
@@ -839,6 +865,13 @@ export type UiEvent =
     }
   /** `failed`: the host stopped answering, so the meeting ended early; why, to say on the stage. */
   | { type: 'meeting-ended'; meetingId: string; endedIn: string; failed?: string }
+  /**
+   * The sample meeting (ADR-147). Its room events travel inside this one, so the Mac shell, a
+   * phone and Home never take them for a real meeting's. `ended`: it's over; `finished` when
+   * they got to its last section. Mac only.
+   */
+  | { type: 'sample'; event: UiEvent }
+  | { type: 'sample'; ended: { finished: boolean } }
   | {
       type: 'build';
       status: 'started' | 'progress' | 'done' | 'failed' | 'paused';
@@ -1461,6 +1494,8 @@ export interface InLoopApi {
   };
   /** Tests only (INLOOP_FAKE_MIC): a WAV to feed the mic pipeline instead of the OS microphone. */
   fakeMic(): Promise<ArrayBuffer | null>;
+  /** The sample meeting (ADR-147); absent in a copy too old to have it. */
+  sample?: SampleApi;
   /** Present in the native app: the companion phone (ADR-040, ADR-041). */
   phone?: {
     status(): Promise<PhoneStatus>;

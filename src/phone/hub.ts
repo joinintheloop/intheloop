@@ -871,6 +871,8 @@ export class PhoneHub {
 
   /** Every event the window gets. Meeting events go out in batches; Today follows changes. */
   publish(e: UiEvent): void {
+    // The sample meeting (ADR-147) is only ever on the Mac's window.
+    if (e.type === 'sample') return;
     if (e.type === 'hears') this.hears = e.words.length ? e : undefined;
     if (e.type === 'meeting-ended') this.hears = undefined;
     // Kept whether or not a phone listens: its log may arrive after the meeting (ADR-086).

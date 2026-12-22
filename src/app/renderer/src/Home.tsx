@@ -63,6 +63,7 @@ const api = (): InLoopApi => window.inloop;
 export function Home({
   onStart,
   onSettings,
+  onSample,
   onWork,
   onMoodboard,
   startLink,
@@ -77,6 +78,8 @@ export function Home({
   onCatchUp?: (p: ProjectSummary) => void;
   /** Opens Settings (also Settings… ⌘, in the menu bar). */
   onSettings: () => void;
+  /** Plays the sample meeting (ADR-147). Offered on an empty Home. */
+  onSample?: (() => void) | undefined;
   /** Opens a loop's Work view; from the library, on one piece, maybe presenting it (ADR-084). */
   onWork?: (p: ProjectSummary, start?: { path: string; present?: boolean }) => void;
   /** Opens the moodboards, on one loop's board or the account's (`null`), ADR-056. */
@@ -359,6 +362,7 @@ export function Home({
         )}
         {firstRun && (
           <FirstRun
+            onSample={onSample}
             projects={[]}
             onCreated={onStart}
             onStartingPoint={openStartingPoint}
@@ -1132,12 +1136,15 @@ function StartPicked({ picked }: { picked: Starter | undefined }) {
 }
 
 function FirstRun({
+  onSample,
   projects,
   onCreated,
   onStartingPoint,
   onJoinShared,
   needsTools,
 }: {
+  /** Plays the sample meeting (ADR-147), for someone who hasn't seen one yet. */
+  onSample?: (() => void) | undefined;
   needsTools?: boolean;
   projects: ProjectSummary[];
   onCreated: (p: ProjectSummary) => void;
@@ -1163,7 +1170,12 @@ function FirstRun({
           // Said once, where it matters: the first time, before anything is built (H7).
           <p className="nextup-foot">
             Claude builds on this Mac while In the Loop is open (closing the window is fine). You
-            get a notification when your next meeting is ready.
+            get a notification when your next meeting is ready.{' '}
+            {onSample && (
+              <button type="button" className="link" onClick={onSample}>
+                See a sample meeting
+              </button>
+            )}
           </p>
         }
       />
