@@ -2,7 +2,7 @@
  * The host lab (ADR-099): a test environment for the meeting host, where a strong model plays
  * the person, judges the meeting, and proposes the next host prompt, and every run is kept.
  *
- *   npx tsx scripts/host-lab.ts gen [--n 24] [--model claude-opus-5-5]
+ *   npx tsx scripts/host-lab.ts gen [--n 24] [--model claude-opus-5-6]
  *       Opus writes scenarios (persona, goals, beats that probe known failure modes) over the
  *       eval cases, into evals/host-lab/scenarios/ (synthetic, committed; a third of them holdout).
  *   npx tsx scripts/host-lab.ts run --name <label> [--provider claude-haiku|claude-sonnet|
@@ -97,7 +97,7 @@ const positional = args.filter(
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const scenarioDir = join(repoRoot, 'evals', 'host-lab', 'scenarios');
-const OPUS = 'claude-opus-5-5';
+const OPUS = 'claude-opus-5-6';
 /** Bumped whenever the person, the judge or how a meeting is measured changes (ADR-099). */
 const LAB_VERSION = 6;
 const personModel = () => opt('--person-model') ?? OPUS;

@@ -581,6 +581,8 @@ const evalCmd = program
   .option('--host <model>', 'the model that hosts meetings, in place of the configured one')
   .option('--host-thinking <mode>', 'adaptive or off: whether the host thinks first (ADR-078)')
   .option('--host-effort <level>', "the host's effort: low, medium or high (ADR-078)")
+  .option('--builder <model>', 'the model that builds, in place of the configured one (ADR-151)')
+  .option('--builder-effort <level>', "the builder's effort: low, medium, high, xhigh or max")
   .action(
     async (
       cases: string[],
@@ -591,18 +593,28 @@ const evalCmd = program
         host?: string;
         hostThinking?: string;
         hostEffort?: string;
+        builder?: string;
+        builderEffort?: string;
       },
     ) => {
       const loaded = loadConfig();
       // Compares hosts without touching config.json (ADR-076, ADR-078).
       const config = ConfigSchema.parse({
         ...loaded,
-        models: { ...loaded.models, ...(opts.host && { host: opts.host }) },
+        models: {
+          ...loaded.models,
+          ...(opts.host && { host: opts.host }),
+          ...(opts.builder && { builder: opts.builder }),
+        },
         meeting: {
           ...loaded.meeting,
           ...(opts.hostThinking && { hostThinking: opts.hostThinking }),
         },
-        effort: { ...loaded.effort, ...(opts.hostEffort && { host: opts.hostEffort }) },
+        effort: {
+          ...loaded.effort,
+          ...(opts.hostEffort && { host: opts.hostEffort }),
+          ...(opts.builderEffort && { builder: opts.builderEffort }),
+        },
       });
       const names = cases.length ? cases : listCases();
       console.log(color.dim(`${names.length} case(s) × ${opts.repeat}: ${names.join(', ')}`));

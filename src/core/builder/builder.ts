@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { authEnv } from '../auth.js';
 import { BRAIN_CONTEXT, BRAIN_READ_TOOLS, brainMcpServer } from '../brain-link.js';
-import type { Config } from '../config.js';
+import { builderFallback, type Config } from '../config.js';
 import { denyRules, guardHook, stopHook } from '../guards/hooks.js';
 import { canonicalize } from '../guards/paths.js';
 import { timeId } from '../ids.js';
@@ -145,8 +145,10 @@ async function execute(
       : undefined;
   };
 
+  const fallbackModel = builderFallback(config.models.builder);
   const options: Options = {
     model: config.models.builder,
+    ...(fallbackModel && { fallbackModel }),
     effort,
     cwd: root,
     systemPrompt: { type: 'preset', preset: 'claude_code', append: loadPrompt('builder.md') },

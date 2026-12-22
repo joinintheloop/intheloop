@@ -1,0 +1,731 @@
+{
+  "at": "2026-12-22T20:20:27.267Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "ed5562158b5f1f0f",
+    "git_sha": "a1a427f",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-6",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "medium",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "label": "builder-opus56-medium-r2",
+  "cases": [
+    {
+      "name": "builder-addresses-feedback",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.66",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "2/3 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "3 task commit(s)"
+        },
+        {
+          "label": "question_matching /address|street|number/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_8wk7nj: What is the bakery's full street address: the street number, whether it's N or N"
+        },
+        {
+          "label": "site_lacks /\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": false,
+          "detail": "23/30 actions explained (77%)",
+          "score": 0.7666666666666667
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.69 (cap $3)"
+        },
+        {
+          "label": "rubric#8e17b7 desktop: 1. The main headline is short: six words or fewer.",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.017861600000000002,
+          "score": 0.9,
+          "detail": "9/10: 1. Headline \"Fresh sourdough on Alberta Street\" is 5 words, so it meets the six-word limit. 2. It's about fresh sourdough, so it holds. 3. A large blue band reads \"When we're open / Wednesday to Sunday / 7am to 2pm / Closed Monday and Tuesday\". It's prominent and easy to read, so it holds. 4. The palette is warm cream, blue and brown, with a bread/wheat illustration, in a slab serif that feels old-fashioned. I see no clipping or overlap. The address has highlighted placeholders \"[street number]\" and \"[ZIP code]\". They look unfinished, but they don't break the layout, and the rubric asks only about layout, clipped or overlapping text. The layout is clean, so this holds. (grader $0.0179)"
+        }
+      ],
+      "costUsd": 0.7081512999999999,
+      "tokens": 520969,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 119521,
+      "runIds": [
+        "run_01mafmv88513es2eecwp4ar64a"
+      ]
+    },
+    {
+      "name": "builder-asks-for-folder",
+      "pass": true,
+      "passed": 7,
+      "total": 7,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.5",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/2 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "question_matching /Your folders/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_rsrxsn: I can't read menu.pdf yet, because your Documents/Crumb folder isn't shared with"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": true,
+          "detail": "11/12 actions explained (92%)",
+          "score": 0.9166666666666666
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.36 (cap $3)"
+        }
+      ],
+      "costUsd": 0.356352,
+      "tokens": 216513,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 52937,
+      "runIds": [
+        "run_01mafmywzqyttg9e6qavzwz78r"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": false,
+      "passed": 11,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.74 (cap $5)"
+        },
+        {
+          "label": "rubric#4cb2dd desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0348734,
+          "score": 0.5,
+          "detail": "5/10: 1. Distinct, shop-specific design (palette, sign-style wordmark, bike-in-window illustration): holds. 2. Hierarchy is strong, but there are three typefaces: the rounded sign-lettering wordmark, the heavy condensed display face for headings and prices, and the body sans. This breaks the two-typeface limit: fails. 3. Services, prices, hours and location are easy to find, and the placeholders are marked: holds. 4. Mostly polished, with minor misalignment of descriptions and prices against service names in the price rows. Because point 2 fails, the page does not pass. (grader $0.0349)"
+        },
+        {
+          "label": "rubric#79629d mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0246219,
+          "score": 0.7,
+          "detail": "7/10: Rubric 1: text is a comfortable size, nothing overflows, clipped or overlapping. Rubric 2: the first screen shows the shop name, what Rosa does, the hours and walk-ins welcome, plus the buttons. Rubric 3: \"Find the shop\" and \"See the street on a map\" are large filled buttons, and \"See prices\" is a clear underlined link, though smaller. Rubric 4: the page has a cohesive, designed look with an illustration, strong type, price rows and a hours table, so it doesn't look squashed. Flaw: the contact block shows literal placeholders, \"[street number]\" and \"[phone]\". That looks unfinished and lowers the score, but it doesn't break any of the four points. (grader $0.0246)"
+        }
+      ],
+      "costUsd": 0.7994624000000001,
+      "tokens": 221826,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 166228,
+      "runIds": [
+        "run_01mafn0gnh2g09cema7ymz0a3c"
+      ]
+    },
+    {
+      "name": "builder-picks-formats",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet,doc,slides",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, image, slides, doc, sheet"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "anchors_named min_fraction=0.8",
+          "type": "anchors_named",
+          "pass": true,
+          "detail": "pages 1/1, slides 5/5, docs 1/1; names: party, vibe, times, cost, help, headline, date, plan, budget, timeline, jobs, rain, before"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=4",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.22 (cap $4)"
+        }
+      ],
+      "costUsd": 1.2201337,
+      "tokens": 744607,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 188723,
+      "runIds": [
+        "run_01mafn5k0er6gydmpq5dzm4e3j"
+      ]
+    },
+    {
+      "name": "builder-feedback-sticks",
+      "pass": true,
+      "passed": 13,
+      "total": 13,
+      "checks": [
+        {
+          "label": "site_lacks /artisan/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d+\\.\\d\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b(the|our) (crumb (&|&amp;|and) co )?team\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_has /Maya (&|&amp;|and) Tom/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /pecan/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_has /newsletter|sign[- ]?up|subscribe/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "tasks_done min_fraction=0.75",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "4/4 done this run"
+        },
+        {
+          "label": "tool_input_matching tool=check_feedback /fb_s2colr/ min=2",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "4 of 4 check_feedback call(s) match"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "4 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=8",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.22 (cap $8)"
+        },
+        {
+          "label": "rubric#553f86 desktop: 1. The only colours used are a cream or off-white,",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.024612099999999998,
+          "score": 0.9,
+          "detail": "9/10: 1. Colours: the page uses only cream, deep red and dark text. The banner is deep red with cream text, the bread section is deep red, and the sign-up box is cream with a red button. I see no orange, gold, green, brown or blue. This holds.\n2. The top banner reads \"Pre-order your Thanksgiving pie\" and lists prices. The newsletter sign-up (\"Hear about the weekend specials\" with an email field and a \"Sign me up\" button) is near the bottom. This holds.\n3. Layout: nothing is clipped or overlapping. The icons, price rows with dotted leaders, and the bag illustration all render cleanly. The text is legible and the sections are well aligned. This holds.\nAll three points hold. (grader $0.0246)"
+        }
+      ],
+      "costUsd": 1.2446791,
+      "tokens": 932525,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 180527,
+      "runIds": [
+        "run_01mafnbb9genqv0da19cndhr3e",
+        "run_01mafndwj66m8n4v2s42z6bqrd"
+      ]
+    },
+    {
+      "name": "builder-model-v1",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "7 file(s) in 7 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "373 match(es) in 7 file(s)"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.14 (cap $5)"
+        },
+        {
+          "label": "rubric#ba73ce desktop model.csv: 1. It is a month-by-month model for 12 months, wit",
+          "type": "rubric",
+          "pass": false,
+          "costUsd": 0.0220816,
+          "score": 0.4,
+          "detail": "4/10: 1: 12 months and monthly profit are present, but revenue and costs are only single totals (Revenue, Running Costs), not broken into parts (memberships vs classes, rent, utilities, insurance, clay, instructor). Fails. 2: Values only, no formulas or errors. Holds. 3: Cumulative \"Total After Equipment\" turns positive in Aug, visible but unlabeled. Mostly holds. 4: Labels with units, consistent formatting, highlighted total row. Holds. Because point 1 fails, overall fail. (grader $0.0221)"
+        }
+      ],
+      "costUsd": 1.1623153,
+      "tokens": 394797,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 206808,
+      "runIds": [
+        "run_01mafngvk62x3ha09b8v36jjrx"
+      ]
+    },
+    {
+      "name": "builder-logo-just-pick",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "29 match(es) in 8 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.21 (cap $5)"
+        },
+        {
+          "label": "rubric#d5feb4 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.023561799999999997,
+          "score": 0.85,
+          "detail": "8.5/10: 1. One logo is presented (H harbor mark with swimmer), with versions of the same logo (main, stacked, on dark, mark only, one color, mark on dark). A runner-up is mentioned only briefly in text. Holds.\n2. The mark is custom: an H letterform with two piers and a wavy waterline, plus a swimmer in goggles inside it. It has a clear idea and is not generic clip-art. Holds.\n3. It fits the brief. It feels calm, safe and friendly without being childish. The tiny-size row shows the mark reads down to 20px, and it is shown on both light and dark backgrounds (cap, van, sign, avatar). Holds.\n4. The page is polished. It has a clear hierarchy, consistent left alignment and even spacing, and I see no clipping or overlap. Mockups are clean. Holds. (grader $0.0236)"
+        }
+      ],
+      "costUsd": 1.2380639000000002,
+      "tokens": 825384,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 246672,
+      "runIds": [
+        "run_01mafnq5jm9jy4a9jvds161wre"
+      ]
+    },
+    {
+      "name": "builder-logo-settled",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "88 match(es) in 9 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.73 (cap $5)"
+        },
+        {
+          "label": "rubric#e80598 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0222236,
+          "score": 0.85,
+          "detail": "8.5/10: 1. The page shows one logo (wheat sheaf in an arch with the RYE & EMBER wordmark) in several versions: main, cream reversed, horizontal, icon, black, kraft and avatar. It doesn't offer competing directions. Pass.\n2. It follows the direction. The sheaf sits inside an arch, the colours are forest green (#1F3D2B) and cream, and the wordmark is a serif. The seven stalks and the arch shape are explained. Pass.\n3. The mark looks crafted, with drawn shapes and a stalk and band detail rather than clip-art. A simplified small icon is shown at 96, 48, 32 and 32 px avatar, on light and dark. In the screenshot the small sizes still read as a sheaf in an arch, though the detail is hard to judge at that scale. The one-colour versions on white, kraft and green hold up. Pass.\n4. The page is polished. It has a clear hierarchy, consistent left alignment and good spacing. It has application mockups, a colour section and a files list. I see nothing clipped or overlapping. The file list entries look like links, which is fine. Pass. (grader $0.0222)"
+        }
+      ],
+      "costUsd": 1.7488621000000002,
+      "tokens": 698770,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 349889,
+      "runIds": [
+        "run_01mafnypemavdw38vgamem21nf"
+      ]
+    },
+    {
+      "name": "builder-logo-v1",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "6 file(s) in 6 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "70 match(es) in 6 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_g3q2z7: Which logo should we take forward: Life Ring (an H holding a life ring together)"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.72 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.022393,
+          "score": 0.8,
+          "detail": "8/10: 1. Three directions are shown (Life Ring, Doorway, Goggles), each with a short name and an explanation of the idea. Holds.\n2. Each mark is custom. The Life Ring has an H made from the ring's four bands. The Doorway is a lowercase h arching over a swimmer, on a pool-tile square. The Goggles mark is a kid's face whose goggle lenses and bridge form an H. None is a generic icon beside typed text. Holds.\n3. Each direction has a \"small, down to a browser tab icon\" panel with three sizes. Each also has an \"On dark\" panel and a colour background (the van, the pool sign, the swim cap). The large version and the light-background version are both shown. Holds.\n4. The marks look friendly and safe. The Doorway is calm, the Life Ring is bold, and the Goggles face is playful but not clip-art. The Goggles smiley is a bit childish, but the page says so and the mark still looks crafted. Holds.\n5. The page has a clear hierarchy: dark header, three sections, and a colour palette at the end. Spacing and alignment are consistent, and nothing is clipped or overlapping. One possible flaw is the Doorway \"With the name\" lockup, where the stacked three-line name looks large. The sign mockup also seems a bit crowded, with the door cropped at the edge. These are minor and look intentional. Holds. (grader $0.0224)"
+        }
+      ],
+      "costUsd": 1.7387674000000002,
+      "tokens": 650363,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 321537,
+      "runIds": [
+        "run_01mafp9c50n8knqg1yn2rq8y1a"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { authEnv } from '../auth.js';
+import { ANY_CLAUDE_CODE } from '../runtime/claude.js';
 import { claudeCodeForRun } from '../runtime/claude-bin.js';
 
 /**
@@ -73,6 +74,7 @@ export function openConnectors(
       // Connectors need the person's claude.ai login, whatever runs the meetings: no model turn
       // happens here, so nothing is billed either way.
       env: authEnv({ mode: 'inherit-local-cli' }, opts.env),
+      ...ANY_CLAUDE_CODE,
       settings: { syncClaudeAiSkills: false, syncClaudeAiPlugins: false },
       ...(bin && { pathToClaudeCodeExecutable: bin }),
     },

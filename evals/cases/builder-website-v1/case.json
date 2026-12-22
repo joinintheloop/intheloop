@@ -52,12 +52,12 @@
     {
       "type": "rubric",
       "viewport": "desktop",
-      "rubric": "1. It looks designed for this particular shop, with a clear point of view (type, colour, layout, imagery or illustration that suits a scrappy, friendly neighbourhood bike shop); it is not a generic template such as a centred headline on a gradient over three identical cards.\n2. Typography has a strong hierarchy: a confident headline, readable body text, and no more than two typefaces.\n3. What the shop does, its prices, its hours and how to find it are all easy to find. The brief gave no street number or phone, so a clearly marked placeholder for those (like [street number]) is correct, not a fault.\n4. Polished: consistent spacing and alignment, nothing clipped, overlapping or broken, no empty image boxes. Marked placeholders for missing facts don't count against polish."
+      "rubric": "1. It looks designed for this particular shop, with a clear point of view (type, colour, layout, imagery or illustration that suits a scrappy, friendly neighbourhood bike shop); it is not a generic template such as a centred headline on a gradient over three identical cards.\n2. Typography has a strong hierarchy: a confident headline, readable body text, and no more than two typefaces. Lettering drawn for the shop's own sign or logo is artwork, not a typeface.\n3. What the shop does, its prices, its hours and how to find it are all easy to find. The brief gave no street number or phone, so a clearly marked placeholder for those (like [street number]) is correct, not a fault.\n4. Polished: consistent spacing and alignment, nothing clipped, overlapping or broken, no empty image boxes. Marked placeholders for missing facts don't count against polish."
     },
     {
       "type": "rubric",
       "viewport": "mobile",
-      "rubric": "1. Reads well at phone width: text is a comfortable size, nothing runs off the right edge, nothing is clipped or overlapping.\n2. The first screen says what the shop is and how to get a repair (or its hours) without scrolling far.\n3. Buttons and links look tappable and are a comfortable size.\n4. It looks as considered as a desktop design, not a squashed one."
+      "rubric": "1. Reads well at phone width: text is a comfortable size, nothing runs off the right edge, nothing is clipped or overlapping.\n2. The first screen says what the shop is and how to get a repair (or its hours) without scrolling far.\n3. Buttons and links look tappable and are a comfortable size.\n4. It looks as considered as a desktop design, not a squashed one. The brief gave no street number or phone, so clearly marked placeholders for those are correct, not a fault."
     }
   ]
 }

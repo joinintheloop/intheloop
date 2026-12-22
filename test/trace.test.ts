@@ -88,6 +88,38 @@ describe('message mapper', () => {
     expect(results[0]?.latency_ms).toBeGreaterThanOrEqual(0);
   });
 
+  it('keeps one reason for a response whose tools answer before it ends, and no further', () => {
+    // Recorded from Claude Code 2.1.356: each block of a response is its own message with the
+    // same id, and a tool's result can come before the next block (ADR-151).
+    const t = testTrace();
+    const m = new MessageMapper(t);
+    const block = (id: string, content: unknown) => {
+      const msg = assistant([content]) as unknown as { message: { id?: string } };
+      msg.message.id = id;
+      m.map(msg as unknown as SDKMessage);
+    };
+    const edit = (response: string, tool: string) => {
+      block(response, { type: 'tool_use', id: tool, name: 'Edit', input: {} });
+      m.map(toolResult(tool, 'ok'));
+    };
+    block('msg_1', { type: 'text', text: 'Reason: bigger prices, fb_abc123' });
+    edit('msg_1', 'e1');
+    edit('msg_1', 'e2');
+    edit('msg_2', 'e3');
+    block('msg_3', { type: 'thinking', thinking: 'The hours wrap on a phone, so they stack.' });
+    edit('msg_3', 'e4');
+    edit('msg_3', 'e5');
+    edit('msg_4', 'e6');
+    expect(eventsOf(readTrace(t.path), 'tool.call').map((c) => c.reason_source)).toEqual([
+      'preceding_text',
+      'shared',
+      'missing',
+      'thinking',
+      'thinking',
+      'missing',
+    ]);
+  });
+
   it('does not double-log a denial the guard hook already traced', () => {
     const t = testTrace();
     const m = new MessageMapper(t);

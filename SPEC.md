@@ -72,7 +72,7 @@ Google Calendar API. The next meeting is a real invite with the deep link and ag
 - Only custom tools. No shell, no file tools
 
 **Builder** does the work
-- Model configurable, default `claude-opus-5-5`
+- Model configurable, default `claude-opus-5-6`
 - `systemPrompt: { type: 'preset', preset: 'claude_code', append: <prompts/builder.md> }`
 - `settingSources: ['project']` so the project CLAUDE.md loads
 - `cwd` is the project folder

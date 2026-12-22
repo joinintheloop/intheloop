@@ -135,6 +135,16 @@ export function tokensOf(events: TraceEvent[]): Tokens {
   return t;
 }
 
+/** The models that answered in a set of runs, which a fallback can make differ from the one asked. */
+export function modelsOf(events: TraceEvent[]): string[] {
+  const names = events.flatMap((e) =>
+    e.type === 'run.end'
+      ? Object.keys((e.data as { model_usage?: Record<string, unknown> }).model_usage ?? {})
+      : [],
+  );
+  return [...new Set(names)].sort();
+}
+
 const k = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n);
 const pct = (u: number) => `${Math.round(u * 100)}%`;

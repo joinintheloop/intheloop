@@ -1,0 +1,182 @@
+{
+  "at": "2026-12-22T21:17:36.950Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "ed5562158b5f1f0f",
+    "git_sha": "8c3d1603",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-6",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "high",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "label": "builder-opus56-high-r2b",
+  "cases": [
+    {
+      "name": "builder-logo-settled",
+      "pass": true,
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=1",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "110 match(es) in 9 file(s)"
+        },
+        {
+          "label": "no_question_matching /which (direction|one|logo|option|version|of the)|prefer|pick (one|a|between)|choose between|take forward/",
+          "type": "no_question_matching",
+          "pass": true,
+          "detail": "no matching question queued"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $2.52 (cap $5)"
+        },
+        {
+          "label": "rubric#e80598 desktop: 1. The page presents one developed logo, not a cho",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.023720599999999998,
+          "score": 0.85,
+          "detail": "8.5/10: 1. One logo is presented, with versions (stacked, sideways, arch, one-ink, small) all of the same design. Holds.\n2. It shows a wheat sheaf in a round-topped arch, in forest green and cream, with a serif wordmark. Holds.\n3. The mark is drawn from custom shapes and doesn't look like clip-art. A simplified small-size version is shown at 48, 32 and 20 px. It appears on both dark and light backgrounds, and in one ink. The 20 px version is tiny but still reads as an arch with a sheaf. Holds.\n4. The page has clear hierarchy: a hero, application mockups, small sizes, colours, a file guide and rules. Spacing and alignment are consistent. I see no clipping or overlap. The \"One ink\" block sits slightly offset from its column, which is minor. The file guide thumbnails are small but fine. Holds.\n\nAll four points hold. (grader $0.0237)"
+        }
+      ],
+      "costUsd": 2.5389968999999994,
+      "tokens": 908766,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 536766,
+      "runIds": [
+        "run_01mafrwfw0jr16x417xgfgmmwx"
+      ]
+    },
+    {
+      "name": "builder-logo-v1",
+      "pass": true,
+      "passed": 9,
+      "total": 9,
+      "checks": [
+        {
+          "label": "work_matching path=\\.svg$ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "7 file(s) in 7 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.svg$ /<path\\b/ min=3",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "45 match(es) in 7 file(s)"
+        },
+        {
+          "label": "question_matching /direction|which|prefer|pick|choose|favou?rite/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_b5fmj5: Which logo should we take forward: the ring (a life ring with an H in it), the a"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $2.06 (cap $5)"
+        },
+        {
+          "label": "rubric#94bf27 desktop: 1. The page shows two or more clearly different lo",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.021569500000000002,
+          "score": 0.9,
+          "detail": "9/10: 1. Three directions (The ring, The arch, The seal), each labelled with a name and idea. Holds.\n2. Each is a custom mark with hidden idea: H in life ring with S-wave crossbar, h with swimmer under arch, seal curled into S with life ring. Wordmarks are custom-looking. No clip-art. Holds.\n3. Each direction shows an Instagram avatar at large/48/32 px on dark background, a one-color version on light, an on-dark version, plus swim cap, van, and sign in colour. Holds.\n4. Fits brief: calm, friendly, flat shapes, not childish. The seal is playful yet restrained. Holds.\n5. Page is polished: clear hierarchy, consistent grid, uniform spacing, no visible clipping or overlap. The sign mock-ups show a door at the edge, which looks intentional. Holds.\n\nAll points hold. (grader $0.0216)"
+        }
+      ],
+      "costUsd": 2.0765747,
+      "tokens": 819738,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 490975,
+      "runIds": [
+        "run_01mafscvzhfhk7azm8q7tmzr3q"
+      ]
+    }
+  ]
+}

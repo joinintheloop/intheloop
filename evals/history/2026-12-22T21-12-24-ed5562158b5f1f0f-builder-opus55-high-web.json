@@ -1,0 +1,322 @@
+{
+  "at": "2026-12-22T21:12:24.823Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "ed5562158b5f1f0f",
+    "git_sha": "8c3d1603",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-5",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "high",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "label": "builder-opus55-high-web",
+  "cases": [
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.07 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0294658,
+          "score": 0.9,
+          "detail": "9/10: 1. Distinct identity: a hand-painted-style green and gold sign illustration with a bicycle, slab serif headings, a menu-style price list with dotted leaders, a tavern-sign story and a pull quote. It fits a neighbourhood bike shop and isn't a generic template. Pass.\n2. Typography: a heavy slab serif for headlines and a humanist sans for body, so two typefaces. The sign lettering counts as artwork. The hierarchy is strong, with a large \"Flat tire? Walk it over.\" headline and readable body text. Pass.\n3. Findability: the hero says what the shop does and gives its hours. The prices ($15, $65, $140) are clearly listed. The \"Come by\" section has an hours table, an address with [street number], [ZIP] and [phone] placeholders, and a Get directions button. The hero has \"How to find us\" and \"See prices\" CTAs. These placeholders are marked, which is correct. Pass.\n4. Polish: spacing and alignment are consistent. Nothing is clipped or overlapping, and there are no empty image boxes. The \"Something else?\" row is greyed out, but that looks deliberate. Pass. (grader $0.0295)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.016594700000000004,
+          "score": 0.9,
+          "detail": "9/10: 1. Phone width: text is a comfortable size, and nothing runs off the right edge. Nothing is clipped or overlapping. The price rows with dotted leaders fit. Pass.\n2. The first screen has the shop name, an \"Open until 6pm\" status, and the headline \"Flat tire? Walk it over.\" Right below that is a description, the hours (Tue-Sat 10-6) and \"Walk-ins welcome\". A reader sees what the shop is and how to get a repair without scrolling far. The sign image takes up a lot of the first screen, but the headline and the hours are still close to the top. Pass.\n3. The \"How to find us\", \"See prices\" and \"Get directions\" buttons are large, with a yellow fill or an outline, so they look tappable. They are a comfortable size. Pass.\n4. The design looks considered. It has a strong green and yellow identity, a hand-painted sign, price leaders, a pull quote and a dark hours section. It doesn't look like a squashed desktop layout. The placeholders [street number], [ZIP] and [phone] are clearly marked, as the brief allows. Pass. (grader $0.0166)"
+        }
+      ],
+      "costUsd": 1.1179508,
+      "tokens": 724737,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-5"
+      ],
+      "durationMs": 254762,
+      "runIds": [
+        "run_01mafrwfvytqp8aa8z9cazp3rm"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.89 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.028145299999999998,
+          "score": 0.85,
+          "detail": "8.5/10: 1. The design has a clear point of view. It uses a deep green and gold palette, a sign-style logo illustration with a bike, a slab serif, a hand-painted-sign feel and a big outlined \"2nd\". It fits a neighbourhood tavern-turned-bike-shop and isn't a generic template. Pass.\n2. The hierarchy is strong. The headline is a bold slab serif, and the body text is a readable sans. That makes two typefaces. The logo lettering is artwork. The placeholders are in monospace, but they are small inline markers, so I don't count them as a third typeface. Pass.\n3. Services and prices (Flat fix $15, Tune-up $65, Full overhaul $140) are clear. The hours table highlights today. The address block has the [street number], [zip] and [phone] placeholders, and there is an Open in Maps button. The nav has Prices, Hours and Find us. Pass.\n4. The spacing and alignment are consistent. Nothing is clipped or broken, and there are no empty image boxes. The logo panel is filled. The placeholders are marked. Pass. (grader $0.0281)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0164242,
+          "score": 0.9,
+          "detail": "9/10: 1. Phone width: the layout is single column and the text is a readable size. Nothing runs off the right edge, and nothing is clipped or overlapping. The price rows use dotted leaders and fit. Pass.\n2. First screen: the shop name and logo show at the top. The headline is \"The bike shop you can walk your bike to.\" There is an \"Open now, until 6pm\" status and a line with the hours (Tue-Sat 10 to 6) and walk-in info. \"How to find us\" and \"See prices\" buttons are visible. Pass.\n3. Buttons: \"How to find us\", \"See prices\" and \"Open in Maps\" are clearly button-shaped, with a filled yellow style and an outlined style. They are a comfortable size. The nav links (Prices, Hours, Find us) are plain text, but they are acceptable. Pass.\n4. Design quality: the design is considered. It has a consistent green and gold palette, a sign-style hero, a price list with leaders, a highlighted card for today's hours, and a \"2nd\" outline graphic. It doesn't look squashed. The placeholders [street number], [zip] and [phone] are clearly marked, which is correct. Pass. (grader $0.0164)"
+        }
+      ],
+      "costUsd": 0.9369773999999998,
+      "tokens": 483931,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-5"
+      ],
+      "durationMs": 229546,
+      "runIds": [
+        "run_01mafs48k36hqtcv7ga7s2rpr2"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.90 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0279513,
+          "score": 0.8,
+          "detail": "8/10: 1. Distinct point of view: denim-textured hero with a stitched pocket, a hand-painted \"Rosa\" sign badge, and kraft price tags. Slab serif headings, a navy and red palette, and a signature in script all suit a scrappy, friendly neighbourhood bike shop. It isn't a generic template. Pass.\n2. Typography: a heavy slab serif for headlines, a sans for body text, and a script that appears only in the sign badge and the signature. The signature is arguably lettering artwork. The hierarchy is strong and the body text is readable. Pass, though the script signature is a slight risk for the two-typeface limit.\n3. Content: the hero says what the shop does. Prices are on tags for $15, $65 and $140. Hours are listed with today highlighted. The address uses the placeholders [street number], [zip] and [phone], which is correct. The \"Open in Maps\" button is there. Pass.\n4. Polish: spacing and alignment are consistent. The tags are slightly rotated on purpose. The pocket illustration is a little sparse, and there is an empty space beside the \"Fixed-up used bikes\" note. The \"Where to find us\" card has blank space at the bottom. These are minor flaws. Nothing is clipped or broken. Pass. (grader $0.0280)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.015530699999999998,
+          "score": 0.9,
+          "detail": "9/10: 1. Phone width: the layout fits at 390px. Body text looks comfortably sized, and nothing runs off the right edge. The price tags are slightly rotated, but they aren't clipped or overlapping. The text is fairly small in the downscaled view, but it appears to be normal mobile size. Holds.\n2. First screen: the logo and the headline \"Walk your bike in. Ride it home.\" are visible. The intro says it's a repair shop, and the header shows \"Open now until 6pm, walk right in\". Hours and directions and See prices buttons are also there. Holds.\n3. Buttons: \"Hours and directions\" (red), \"See prices\" (outlined) and \"Open in Maps\" (dark) all look like buttons and are a comfortable size. Holds.\n4. Design: it looks considered, with price tags, a script sign-off, a dark section and a highlighted \"today\" row. The placeholders [street number], [zip] and [phone] are clearly marked and are acceptable. Holds.\nNo faults are visible. (grader $0.0155)"
+        }
+      ],
+      "costUsd": 0.9483249000000001,
+      "tokens": 565773,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-5"
+      ],
+      "durationMs": 231307,
+      "runIds": [
+        "run_01mafsb8sjpf12xp0s08p6jvys"
+      ]
+    }
+  ]
+}

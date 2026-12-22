@@ -1247,3 +1247,20 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 - "How a meeting works" stayed pinned while the picture under it scrolled over it. Found by the owner in a minute; every page check we had looks at a page standing still.
 
 **Next:** five people through a first meeting on their own Macs, and the version check for an old Claude Code.
+
+## 2026-12-22: Builds run on Opus 5.6
+
+**Built:**
+- Claude now builds with Opus 5.6 between meetings, at medium effort where it used to be high (ADR-151). If a person's plan doesn't have Opus 5.6, the build runs on Opus 5.5, so nobody loses a build over it.
+- `inloop eval --builder` and `--builder-effort` compare builders without touching settings, and a case fails if its build quietly ran on the other model.
+
+**Broke:**
+- Opus 5.6 looked much worse at saying why it makes each edit: 77 to 89% explained, against a bar of 90%. The fault was ours. Claude Code now hands back a tool's result while the rest of Claude's response is still arriving, and our trace forgot the stated reason each time (#297). Re-reading the same 20 recordings with the fix gives 100% for both models.
+- The website test failed good pages, because its grader counted a hand-drawn shop sign as a third typeface. The wording is clearer now, and every setup was run again on it.
+- The newer Agent SDK wouldn't have started builds for someone with the Brain app connected and an older Claude Code. Caught before merging by running real older versions, and fixed with a test.
+
+**Learned:** when a new model fails a check, read the recording before changing the prompt. Both failures were in how we measured.
+
+**Numbers:** over the same nine build cases, Opus 5.6 at medium took 201 seconds on average, against 269 for Opus 5.5 at high, with 530k tokens against 871k and about the same picture grades (0.78 and 0.79). High effort on 5.6 took 310 seconds and graded no better.
+
+**Next:** the spreadsheet test, which fails on every model because its grader sees one sheet of several (#305).

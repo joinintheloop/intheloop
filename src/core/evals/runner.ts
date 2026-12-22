@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { runBuilder } from '../builder/builder.js';
 import { closeBrowser, screenshotSite, serveSite } from '../builder/screenshot.js';
-import type { Config } from '../config.js';
+import { builderFallback, type Config } from '../config.js';
 import { RecordedTranscript } from '../meeting/channels.js';
 import { inputsKey, PREPARED_FILE, type PreparedPlan } from '../meeting/prepare.js';
 import { writeMeetingPlan } from '../meeting/presenter.js';
@@ -26,7 +26,7 @@ import type { ProjectStore } from '../project/store.js';
 import type { TraceEvent } from '../trace/events.js';
 import { promptManifest } from '../trace/prompt-version.js';
 import { eventsOf, readTrace } from '../trace/reader.js';
-import { tokensOf } from '../usage.js';
+import { modelsOf, tokensOf } from '../usage.js';
 import { type AnchorInventory, anchorInventory, pageKey } from '../work/anchors.js';
 import { listWork, type WorkItem } from '../work/list.js';
 import { renderedText } from '../work/page-text.js';
@@ -62,12 +62,24 @@ export interface CaseResult {
   /** The SDK's dollar estimate. Shown only for API billing; on a subscription, tokens are shown. */
   costUsd: number;
   tokens: number;
+  /** Every model that answered: a refused model falls back quietly, and that isn't a fair run. */
+  modelsUsed?: string[];
   durationMs: number;
   runIds: string[];
   projectDir: string;
   error?: string;
   /** Presentation cases: the meeting's scorecard (ADR-043). */
   presentation?: Scorecard;
+}
+
+/**
+ * The fallback model, when a case's builds ran on it (ADR-151). For a person that's a build saved;
+ * here it would score one model's work as another's.
+ */
+export function fellBackTo(events: TraceEvent[], config: Config): string | undefined {
+  const fallback = builderFallback(config.models.builder);
+  const built = events.filter((e) => e.role === 'builder' || e.role === 'live_edit');
+  return fallback && modelsOf(built).includes(fallback) ? fallback : undefined;
 }
 
 export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> {
@@ -208,6 +220,8 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
   }
   const traces = runIds.map((id) => join(store.dir, 'runs', `${id}.jsonl`)).filter(existsSync);
   const events = traces.flatMap((p) => readTrace(p));
+  const builtOn = fellBackTo(events, config);
+  if (builtOn) error ??= `built on ${builtOn}, not ${config.models.builder}`;
   const ctx: CheckContext = {
     c,
     store,
@@ -252,6 +266,7 @@ export async function runCase(c: EvalCase, config: Config): Promise<CaseResult> 
       const t = tokensOf(events);
       return t.input + t.output + t.cached;
     })(),
+    modelsUsed: modelsOf(events),
     durationMs: Date.now() - started,
     runIds,
     projectDir: removed ? '(removed: the case passed)' : store.dir,

@@ -62,6 +62,18 @@ export interface AgentRuntime {
 const MAX_RESULT_CHARS = 4000;
 
 /**
+ * What a refusal of the model itself reads like: no access to it, a Claude Code too old for it, or
+ * an organization with zero data retention, which Opus 5.6 doesn't allow (ADR-151). Not a usage
+ * limit, a sign-in problem or an outage: another model wouldn't help with those.
+ */
+const MODEL_REFUSED =
+  /issue with the selected model|does not support this model|must have data retention enabled|\bclaude-[\w.-]+\W{0,3}\s*(?:is restricted by your organization|is(?: not|n['’]t) available)|not have access to (?:the )?(?:model )?\W?claude-/i;
+
+export function modelRefused(text: string): boolean {
+  return MODEL_REFUSED.test(text);
+}
+
+/**
  * Applied to every session. When a run uses the person's own Claude login, Claude Code otherwise
  * attaches their claude.ai connectors (Gmail, Slack, Drive…), skills and plugins. That's private
  * to them, irrelevant to the project, and measured at 65–100k extra context tokens per session
@@ -71,6 +83,16 @@ export const ISOLATION_SETTINGS = {
   disableClaudeAiConnectors: true,
   syncClaudeAiSkills: false,
   syncClaudeAiPlugins: false,
+} as const;
+
+/**
+ * How settings and MCP servers reach Claude Code. The app runs the person's own (ADR-021), and one
+ * older than 2.1.327 can't read them the SDK's newer way, over stdin: the session wouldn't start
+ * (ADR-151). The command line is readable by other users of the Mac, so nothing secret goes in either.
+ */
+export const ANY_CLAUDE_CODE = {
+  settingsDelivery: 'argv',
+  mcpServersDelivery: 'argv',
 } as const;
 
 export class ClaudeAgentRuntime implements AgentRuntime {
@@ -101,21 +123,57 @@ export class ClaudeAgentRuntime implements AgentRuntime {
           : { ...ISOLATION_SETTINGS, ...options.settings };
       // The packaged Mac app runs the person's own Claude Code (ADR-021).
       const bin = claudeCodeForRun();
-      const q = query({
-        prompt,
-        options: { ...options, settings, ...(bin && { pathToClaudeCodeExecutable: bin }) },
-      });
-      onQuery?.(q);
-      for await (const message of q) {
-        onMessage?.(message);
-        mapper.map(message);
-        if (message.type === 'result') last = message;
+      const attempt = async (o: Options) => {
+        last = undefined;
+        thrown = undefined;
+        let worked = false;
+        try {
+          const q = query({
+            prompt,
+            options: {
+              ...ANY_CLAUDE_CODE,
+              ...o,
+              settings,
+              ...(bin && { pathToClaudeCodeExecutable: bin }),
+            },
+          });
+          onQuery?.(q);
+          for await (const message of q) {
+            onMessage?.(message);
+            mapper.map(message);
+            if (message.type === 'result') last = message;
+            else if (message.type === 'assistant' && !message.error) worked = true;
+          }
+        } catch (err) {
+          // query() throws after yielding an error result (max turns, budget). The result is what
+          // matters; only record the throw when there was no result at all.
+          thrown = err instanceof Error ? err.message : String(err);
+          if (!last) trace.emit('error', { message: thrown, where: 'query' });
+        }
+        return worked;
+      };
+      const worked = await attempt(options);
+      // Claude Code moves to `fallbackModel` itself for most refusals, but its docs leave some 400s
+      // from Anthropic's own API out (ADR-151). Nothing has happened yet, so the same prompt starts
+      // over on the fallback. A streamed prompt is already used up, so it can't.
+      const refusal = refusedWith(last, thrown);
+      if (
+        !worked &&
+        refusal &&
+        typeof prompt === 'string' &&
+        options.fallbackModel &&
+        !options.abortController?.signal.aborted
+      ) {
+        trace.emit('error', {
+          message: `${options.model} refused, trying ${options.fallbackModel}: ${refusal}`,
+          where: 'model',
+        });
+        const { fallbackModel, ...rest } = options;
+        await attempt({ ...rest, model: fallbackModel });
       }
     } catch (err) {
-      // query() throws after yielding an error result (max turns, budget). The result is what
-      // matters; only record the throw when there was no result at all.
       thrown = err instanceof Error ? err.message : String(err);
-      if (!last) trace.emit('error', { message: thrown, where: 'query' });
+      trace.emit('error', { message: thrown, where: 'query' });
     }
 
     const outcome: RunOutcome = last
@@ -156,12 +214,24 @@ export class ClaudeAgentRuntime implements AgentRuntime {
   }
 }
 
+/** The error text when a run ended because the model itself was refused. */
+function refusedWith(last: SDKResultMessage | undefined, thrown?: string): string | undefined {
+  if (last && !last.is_error) return undefined;
+  const text = [last?.subtype === 'success' ? last.result : last?.errors.join(' '), thrown]
+    .filter(Boolean)
+    .join(' ');
+  return modelRefused(text) ? text.slice(0, 300) : undefined;
+}
+
 /** Turns SDK messages into trace events. Separate class so it can be unit tested on fixtures. */
 export class MessageMapper {
   private toolStarted = new Map<string, number>();
   private lastText = '';
   private reasonUses = 0;
   private lastThinking = '';
+  /** The model response being read, and whether a tool result or user turn came since its start. */
+  private responseId: string | undefined;
+  private answered = false;
   private hookDenied = new Set<string>();
 
   constructor(private trace: TraceWriter) {
@@ -177,6 +247,7 @@ export class MessageMapper {
     this.lastText = '';
     this.lastThinking = '';
     this.reasonUses = 0;
+    this.answered = false;
   }
 
   map(message: SDKMessage): void {
@@ -200,6 +271,11 @@ export class MessageMapper {
         return;
 
       case 'assistant': {
+        // Claude Code runs tools while the response is still arriving, so results land between
+        // its blocks (ADR-151). Only a new response is a new decision that needs a new reason.
+        const id = message.message.id;
+        if (this.answered && (!id || id !== this.responseId)) this.resetReason();
+        this.responseId = id;
         for (const block of message.message.content) {
           if (block.type === 'text' && block.text.trim()) {
             this.lastText = block.text;
@@ -240,9 +316,8 @@ export class MessageMapper {
       }
 
       case 'user': {
-        // Tool results or a new user turn: the model's next action is a new decision and needs a
-        // new reason.
-        this.resetReason();
+        // The next response needs its own reason; the rest of this one doesn't (see 'assistant').
+        this.answered = true;
         const content = message.message.content;
         if (typeof content === 'string') return;
         for (const block of content) {
@@ -335,6 +410,7 @@ function snapshotOptions(o: Options): Record<string, unknown> {
   const sp = o.systemPrompt;
   return {
     model: o.model,
+    ...(o.fallbackModel && { fallbackModel: o.fallbackModel }),
     cwd: o.cwd,
     tools: o.tools,
     allowedTools: o.allowedTools,

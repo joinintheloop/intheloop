@@ -6,6 +6,18 @@ import { DEFAULT_APPEARANCE, toAppearance } from './appearance.js';
 import { DEFAULT_HOST_MODEL } from './host-model.js';
 import { HOST_KINDS } from './hosts.js';
 
+/** Does the work between meetings (ADR-151). */
+export const DEFAULT_BUILDER_MODEL = 'claude-opus-5-6';
+
+/**
+ * The model a build runs on when the default is refused: an Enterprise plan has Opus 5.6 off until
+ * an admin turns it on, and zero data retention rules it out (ADR-151). Any other builder set in
+ * config.json has none: it runs, or says why not.
+ */
+export function builderFallback(model: string): string | undefined {
+  return model === DEFAULT_BUILDER_MODEL ? 'claude-opus-5-5' : undefined;
+}
+
 const EffortSchema = z.enum(['low', 'medium', 'high', 'xhigh', 'max']);
 
 const AuthSchema = z.discriminatedUnion('mode', [
@@ -121,7 +133,7 @@ export const ConfigSchema = z.object({
     .object({
       // Hosts meetings: Haiku by default, Sonnet when the person picks it (ADR-076).
       host: z.string().default(DEFAULT_HOST_MODEL),
-      builder: z.string().default('claude-opus-5-5'),
+      builder: z.string().default(DEFAULT_BUILDER_MODEL),
       // Writes the next meeting's plan after a build. Nobody waits on it, so it can think (ADR-016).
       prep: z.string().default('claude-sonnet-5-5'),
       // Grades screenshots against eval rubrics. Needs good vision; it's cheap per call.
@@ -174,7 +186,8 @@ export const ConfigSchema = z.object({
     .catch({ use: 'claude', gemini: {}, openai: {} }),
   effort: z
     .object({
-      builder: EffortSchema.default('high'),
+      // Levels moved on Opus 5.6: medium did as well as high there, in two thirds the time (ADR-151).
+      builder: EffortSchema.default('medium'),
       liveEdit: EffortSchema.default('medium'),
       /** The meeting host's effort; unset is the model's default (ADR-078). */
       host: EffortSchema.optional(),

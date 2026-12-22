@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../config.js';
 import type { PromptManifestT } from '../trace/events.js';
@@ -15,6 +16,8 @@ export interface SuiteResult {
   at: string;
   prompts: PromptManifestT;
   models: Config['models'];
+  /** Set from ADR-151 on; older files didn't record it. */
+  effort?: Config['effort'];
   billing: Billing;
   label?: string;
   cases: CaseResult[];
@@ -56,6 +59,7 @@ export async function runSuite(
     at: new Date().toISOString(),
     prompts: promptManifest(),
     models: config.models,
+    effort: config.effort,
     billing: billingMode(config),
     ...(opts.label && { label: opts.label }),
     cases,
@@ -72,7 +76,8 @@ export function saveHistory(result: SuiteResult): string {
   );
   // Temp project paths are machine-specific noise in a committed file.
   const portable = { ...result, cases: result.cases.map(({ projectDir: _p, ...c }) => c) };
-  writeFileSync(file, `${JSON.stringify(portable, null, 2)}\n`);
+  // So is the home folder, which a check's detail can name; this repo's history is published.
+  writeFileSync(file, `${JSON.stringify(portable, null, 2).replaceAll(homedir(), '~')}\n`);
   return file;
 }
 

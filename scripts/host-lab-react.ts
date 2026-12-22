@@ -166,7 +166,7 @@ if (!args.includes('--no-judge') && used.length) {
     const config = ConfigSchema.parse(loadConfig());
     const a = await askModel({
       config,
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       text,
       schema: SCHEMA,
       traceDir,

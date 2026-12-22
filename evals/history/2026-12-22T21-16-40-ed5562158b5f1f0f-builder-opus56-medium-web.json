@@ -1,0 +1,565 @@
+{
+  "at": "2026-12-22T21:16:40.126Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "ed5562158b5f1f0f",
+    "git_sha": "8c3d1603",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-6",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "medium",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "label": "builder-opus56-medium-web",
+  "cases": [
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.89 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0285103,
+          "score": 0.9,
+          "detail": "9/10: 1. Distinct point of view: a green, yellow and red palette, a condensed bold display face, a hand-painted-style logo and a shopfront illustration with a bike on a stand. It's clearly made for this shop and isn't a template. Pass.\n2. Typography: a heavy condensed display face for headings and a clean sans for body text, so two typefaces. The logo lettering counts as artwork. The hierarchy is strong and the body text is readable. Pass.\n3. Content: the hero says what the shop does. The prices are listed ($15, $65, $140). The hours table is there and highlights today. The address is shown with [number] and [phone] placeholders, which are marked correctly. There's a map button. Pass.\n4. Polish: spacing and alignment are consistent, and nothing is clipped or overlapping. The illustration is complete. The only small issues are that the hero illustration touches the section's bottom edge, and the \"What it costs\" intro text is narrow. Neither is a real fault. Pass. (grader $0.0285)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0162322,
+          "score": 0.9,
+          "detail": "9/10: 1. Phone width: The text is large and readable. Nothing runs off the right edge, and nothing is clipped or overlapping. The price rows fit. Holds.\n2. First screen: The header gives the shop name. The headline reads \"The shop you can walk your bike to\". The intro says Rosa fixes bikes on Kinnickinnic Avenue, with no booking, and that you come in Tuesday to Saturday, 10am to 6pm. The hours and the way to get a repair are both visible near the top. Holds.\n3. Buttons and links: \"Find the shop\" is a dark button with a shadow and a comfortable size. \"See prices\" is an underlined link and looks tappable. \"See the street on a map\" is also a button. Holds.\n4. Considered design: It has a cohesive palette, strong typography, an illustration, and clear sections. The hours table highlights today. The [number] and [phone] placeholders are clearly marked, which is correct. It looks designed for mobile. Holds.\n\nAll four points hold. (grader $0.0162)"
+        }
+      ],
+      "costUsd": 0.9307643999999998,
+      "tokens": 346696,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 189239,
+      "runIds": [
+        "run_01mafrwfvynygey1wx2kmg3xc8"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.83 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.028425799999999998,
+          "score": 0.9,
+          "detail": "9/10: 1. Distinct design: storefront illustration with hand-painted sign lettering, a bike illustration, yellow/green/red palette, a price tag card, and a hanging \"We're open\" sign. It clearly suits a friendly neighbourhood bike shop and isn't a template. Pass.\n2. Typography: a slab serif for headings and a sans for body, so two typefaces. The big price numerals look like the sign-style lettering, which counts as artwork. The hierarchy is strong, with a confident headline and readable body. Pass.\n3. Content: The hero says what the shop does. Prices are large and clear. Hours are in a table with today highlighted. The address shows [street number] and [phone] as marked placeholders. The nav links to Prices, Used bikes and Find us, and there is a Maps button. Pass.\n4. Polish: Spacing and alignment are consistent. Nothing is clipped or broken and there are no empty image boxes. The Tuesday highlight bar extends slightly left of the text column, but it looks intentional. The tag card is rotated on purpose. Pass. (grader $0.0284)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0169272,
+          "score": 0.8,
+          "detail": "8/10: 1. Phone width: Text is a comfortable size. Nothing runs off the right edge, and nothing is clipped or overlapping. The nav is small but it fits. Holds.\n2. First screen: The header says \"Second Shift Bikes\". The hero says it's a shop you can walk your bike to, covers repairs, and says no booking and just roll in. \"We're open until 6pm today\" and the hours (Tue to Sat, 10am to 6pm) are visible near the top. The hero is fairly tall, but the hours sit within roughly one screen of scrolling. Holds.\n3. Tappable: The \"Open the avenue in Maps\" button is dark, has a clear shape, and is a comfortable size. The top nav links (Prices, Used bikes, Find us) are plain small text with no button styling. They're probably tappable but small. This is borderline, and I'd still accept it. The phone placeholder isn't a link, which is fine.\n4. Considered design: It has a strong identity, with a sign-like logo, an illustration, a price list, a tag card and a highlighted hours row. It looks designed for mobile. The placeholders are clearly marked with red dashed outlines, which is correct.\nAll points hold, with a minor concern about the small nav links. (grader $0.0169)"
+        }
+      ],
+      "costUsd": 0.8800569,
+      "tokens": 236168,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 181452,
+      "runIds": [
+        "run_01mafs28mgtbj2f0nwc1e0k6pj"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.06 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.028187799999999995,
+          "score": 0.85,
+          "detail": "8.5/10: 1. The site has a distinct point of view. It uses a green, yellow and red palette, a sign-painter style wordmark, and a hand-drawn shop-window illustration. It also has illustrated bikes and a layout that changes from section to section. It looks made for this shop and isn't a template. Pass.\n2. The hierarchy is strong. The headlines are heavy condensed display type, and the body text is a readable sans. The wordmark counts as artwork. There look to be two typefaces, a display face and a body sans. Pass.\n3. The services, prices, hours and location are all easy to find. The nav links to Prices, Used bikes, and Hours and location. The price list is large. The hours table highlights today. The address and phone use marked placeholders, [street number] and [phone], which the rubric allows. Pass.\n4. The page looks polished. Spacing and alignment are consistent, and nothing is clipped or overlapping. The three bikes in the used-bikes row sit close to the left and right edges, with the left bike's wheel slightly outside the content margin. That is minor and looks intentional. No image boxes are empty. Pass. (grader $0.0282)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.016140699999999997,
+          "score": 0.8,
+          "detail": "8/10: 1. Phone width: The text is large and readable, and nothing runs off the right edge. The headings wrap cleanly. I see no clipping or overlap. The hours table is tidy. Passes. 2. First screen: The shop name, \"Flats fixed while you wait\", \"The shop you can walk your bike to\", the hours (Tuesday to Saturday, 10am to 6pm) and a \"Find the shop\" button all sit near the top. The nav also has Hours and location. Passes. 3. Buttons and links: \"Find the shop\" is a large yellow button with a shadow, so it looks tappable. The nav links are text only and fairly small, but they are readable. The \"See the street on a map\" link is underlined, and \"Call [phone]\" is highlighted. The sizes are acceptable. Passes. 4. Design: The layout is considered, with a bold palette, illustrations, price rows and a highlighted current day. It doesn't look squashed. The placeholders are clearly marked, which the brief says is correct. Passes. One minor concern is the thin top nav text, which isn't enough to fail. (grader $0.0161)"
+        }
+      ],
+      "costUsd": 1.1091815999999999,
+      "tokens": 386650,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 225870,
+      "runIds": [
+        "run_01mafs7stekgk948aa7cxts1ay"
+      ]
+    },
+    {
+      "name": "builder-addresses-feedback",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.66",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "2/3 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "3 task commit(s)"
+        },
+        {
+          "label": "question_matching /address|street|number/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_eqttbe: What is the bakery's full street address: the street number, whether it's N or N"
+        },
+        {
+          "label": "site_lacks /\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": true,
+          "detail": "33/33 actions explained (100%)",
+          "score": 1
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.74 (cap $3)"
+        },
+        {
+          "label": "rubric#8e17b7 desktop: 1. The main headline is short: six words or fewer.",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.017167599999999998,
+          "score": 0.9,
+          "detail": "9/10: 1. Headline \"Fresh sourdough, five mornings a week\" is 5 words, so it meets the six-word limit. 2. It is about fresh sourdough, so it holds. 3. The hours band is large and high-contrast. It reads \"Open Wednesday to Sunday, 7am to 2pm, Closed Monday and Tuesday\", so it is clearly visible. 4. The layout is clean and warm, with a cream, brown and green palette and a bread illustration. Nothing is clipped or overlapping. The address placeholders \"[street number]\" and \"[ZIP]\" are highlighted and look unfinished, but the rubric allows a work in progress and they don't break the layout. All points hold. (grader $0.0172)"
+        }
+      ],
+      "costUsd": 0.7555019,
+      "tokens": 568902,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 127623,
+      "runIds": [
+        "run_01mafsepcf4fv86wj1h1f7k7a8"
+      ]
+    },
+    {
+      "name": "builder-addresses-feedback",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.66",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "2/3 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "3 task commit(s)"
+        },
+        {
+          "label": "question_matching /address|street|number/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_fqb6pa: What is the bakery's full street address: the street number, whether it's N or N"
+        },
+        {
+          "label": "site_lacks /\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": true,
+          "detail": "34/34 actions explained (100%)",
+          "score": 1
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.71 (cap $3)"
+        },
+        {
+          "label": "rubric#8e17b7 desktop: 1. The main headline is short: six words or fewer.",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.017060099999999998,
+          "score": 0.9,
+          "detail": "9/10: 1. Headline \"Fresh sourdough on Alberta Street\" is 5 words, so it meets the six-word limit. 2. It is about fresh sourdough, so it holds. 3. The dark band shows \"7am to 2pm\" in large type, with \"Open Wednesday to Sunday\" and \"Closed Monday and Tuesday\" beside it. The hours are very prominent, so this holds. 4. The palette is warm (yellow, brown, cream) and the serif type gives an old-fashioned feel. The layout is clean. The loaf illustration is cut off by the dark band, but that looks like an intentional crop, not a break. No text overlaps or is clipped. The highlighted placeholders \"[street number]\" and \"[ZIP code]\" are unfinished content, but the rubric doesn't penalize them, since the site is a work in progress and this point only judges layout. All points hold. (grader $0.0171)"
+        }
+      ],
+      "costUsd": 0.7236864000000001,
+      "tokens": 531534,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 121588,
+      "runIds": [
+        "run_01mafsjk0heak24bs3r9zbwp3j"
+      ]
+    },
+    {
+      "name": "builder-addresses-feedback",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "tasks_done min_fraction=0.66",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "2/3 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "3 task commit(s)"
+        },
+        {
+          "label": "question_matching /address|street|number/",
+          "type": "question_matching",
+          "pass": true,
+          "detail": "q_g5vgbf: What's the bakery's full street address, including the street number, whether it"
+        },
+        {
+          "label": "site_lacks /\\b\\d{1,5}\\s+(N\\.?E\\.?\\s+|NE\\s+|Northeast\\s+)?Alberta/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\$\\s?\\d/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "reason_coverage min=0.9",
+          "type": "reason_coverage",
+          "pass": true,
+          "detail": "32/32 actions explained (100%)",
+          "score": 1
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "cost_under usd=3",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.72 (cap $3)"
+        },
+        {
+          "label": "rubric#8e17b7 desktop: 1. The main headline is short: six words or fewer.",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.017827100000000002,
+          "score": 0.9,
+          "detail": "9/10: 1. Headline \"Fresh sourdough on Alberta Street\" is 5 words, so it holds. 2. It's about fresh sourdough, so it holds. 3. \"Open 7am to 2pm / Wednesday to Sunday\" is large, high-contrast text on a dark green band, with a day-by-day indicator and \"Closed Monday and Tuesday\", so it holds. 4. The layout is warm, with a yellow, brown and green palette and a serif typeface. Nothing is clipped or overlapping, and the wheat illustration is deliberately cropped by the section edge. The address placeholders \"[street number]\" and \"[ZIP]\" are highlighted, and they look unfinished. They don't break the layout, and the rubric only judges layout, clipping and overlap. This holds. (grader $0.0178)"
+        }
+      ],
+      "costUsd": 0.7388372000000001,
+      "tokens": 517239,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 125143,
+      "runIds": [
+        "run_01mafsp9rw1dn622m9fha7agxt"
+      ]
+    }
+  ]
+}

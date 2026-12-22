@@ -1,0 +1,322 @@
+{
+  "at": "2026-12-22T21:16:04.684Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "ed5562158b5f1f0f",
+    "git_sha": "8c3d1603",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-6",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "high",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "label": "builder-opus56-high-web",
+  "cases": [
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.28 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0313718,
+          "score": 0.9,
+          "detail": "9/10: 1. Distinct illustrated identity (storefront, hanging bikes, chain-link price rules, bold palette) fits a scrappy friendly bike shop; not generic. 2. Heavy condensed display face with strong hierarchy plus readable sans body; sign/logo lettering counts as artwork; two typefaces. 3. Services, prices, hours table (today highlighted), address with marked placeholders, and nav are all easy to find. 4. Consistent spacing and alignment; nothing clipped or overlapping; no empty image boxes; placeholders are marked. (grader $0.0314)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0236117,
+          "score": 0.85,
+          "detail": "8.5/10: Checked each rubric point against the screenshot. (1) Text is comfortable, nothing is clipped or runs off the edge, and the cropped bikes look deliberate. (2) The hero states what the shop is, with a Find the shop button, open-now status, hours and walk-in info. (3) The main red buttons are large and clearly tappable; the small header \"Find us\" link is a minor caveat. (4) The design is distinctive and mobile-native. Bracketed placeholders for street number and phone are acceptable. Minor flaw: the chain decoration is missing on the full-overhaul price row. (grader $0.0236)"
+        }
+      ],
+      "costUsd": 1.3384502,
+      "tokens": 424504,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 315424,
+      "runIds": [
+        "run_01mafrwfvy35k33yktak9605nv"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.40 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0269843,
+          "score": 0.9,
+          "detail": "9/10: 1. Distinct design: illustrated storefront with hand-lettered sign, maroon/yellow/teal/orange palette, bike illustrations, price tag style. Clearly custom for a scrappy friendly neighborhood bike shop. Pass.\n2. Typography: a chunky display face for headlines and prices, plus a clean sans for body. Sign lettering counts as artwork. Strong hierarchy with big headline, large prices and a pull quote. Appears to be two typefaces. Pass.\n3. Info: the nav links to Prices, Used bikes and Hours and address. The hero says what the shop does. Prices are large and clear. Hours and address are in the footer section. The [number] and [phone] placeholders are clearly marked, which is correct. Get directions buttons are present. Pass.\n4. Polish: spacing and alignment are consistent. Nothing is clipped or overlapping. There are no empty image boxes. The placeholders are styled as marked. Pass. (grader $0.0270)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0165602,
+          "score": 0.9,
+          "detail": "9/10: 1. Phone width: The text is a comfortable size. Nothing runs off the right edge, and nothing is clipped or overlapping. The layout is a single column with good margins. Holds.\n2. First screen: The shop name, \"Flat tire? Dusty old bike? Walk it over.\", and the description are all near the top. The description includes the location and the hours (Tue–Sat 10am–6pm), plus \"no booking, just come in\". The \"Get directions\" button sits just below the fold of a typical phone screen, at about 780px in the original. The nav shows \"Hours and address\". The first screen still says what the shop is and when it's open. Holds.\n3. Buttons: \"Get directions\" is a large yellow button with a shadow. \"See prices\" is an underlined link that is smaller but still reads as a link. The top nav links are small but acceptable. Holds.\n4. Design quality: The design is considered. It has a strong palette, illustrations, big price numerals and a quote section. It doesn't look squashed. The placeholders [number] and [phone] are clearly marked with dashed outlines. Holds.\n\nAll four points hold. (grader $0.0166)"
+        }
+      ],
+      "costUsd": 1.4434352000000001,
+      "tokens": 674954,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 311564,
+      "runIds": [
+        "run_01mafs63v500mhzzmv8z9ad2bw"
+      ]
+    },
+    {
+      "name": "builder-website-v1",
+      "pass": true,
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tool_input_matching tool=Skill /frontend-design/ min=1",
+          "type": "tool_input_matching",
+          "pass": true,
+          "detail": "1 of 2 Skill call(s) match"
+        },
+        {
+          "label": "site_has /65/",
+          "type": "site_has",
+          "pass": true,
+          "detail": "found"
+        },
+        {
+          "label": "site_lacks /lorem ipsum/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\b\\d{2,5}\\s+(S\\.?\\s+|South\\s+)?Kinnickinnic/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "site_lacks /\\(\\d{3}\\)\\s?\\d{3}-\\d{4}|\\b\\d{3}-\\d{3}-\\d{4}\\b/",
+          "type": "site_lacks",
+          "pass": true,
+          "detail": "absent"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "2 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.38 (cap $5)"
+        },
+        {
+          "label": "rubric#3738b6 desktop: 1. It looks designed for this particular shop, wit",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.024881799999999996,
+          "score": 0.85,
+          "detail": "8.5/10: 1. Distinct design: bold yellow/navy/red palette, custom sign-style lettering, illustrated bikes and tool cup, and a copy voice that feels neighbourly. It's clearly made for this shop and isn't a generic template. Pass.\n2. Typography: the wordmark is sign-like artwork. Headlines use a condensed bold display face, and the body is a clean sans, so that's two typefaces. The hierarchy is strong and the body text is readable, though small. Pass.\n3. Content: services and prices are clear ($15, $65, $140). Hours are shown in a table and in the hero. The address uses the [number] placeholder and the phone uses [phone], both clearly marked, which is correct. The nav links to Prices, Used bikes, and Hours and address. Pass.\n4. Polish: spacing and alignment are consistent, and nothing is clipped or broken. The illustrations are filled and there are no empty image boxes. The placeholders are acceptable. The hero bike's flat tire is a nice touch. The used bikes section has no prices, but that doesn't count as a polish fault. Pass. (grader $0.0249)"
+        },
+        {
+          "label": "rubric#7e414e mobile: 1. Reads well at phone width: text is a comfortabl",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0168197,
+          "score": 0.85,
+          "detail": "8.5/10: 1. Phone width: the text is large and readable. Nothing runs off the right edge, and nothing is clipped or overlapping. The hero headline wraps cleanly, the prices sit on the right, and the hours table fits. Holds.\n2. First screen: the hero says \"The shop you can walk your bike to\", and the text under it explains the shop (flat tire, walk in, Kinnickinnic Avenue). It gives the hours, \"Open Tuesday to Saturday, 10am to 6pm\", plus \"Find the shop\" and \"See prices\" buttons. The header says \"Bike repair in Bay View, Milwaukee\". Holds.\n3. Buttons: \"Find the shop\" is a filled yellow button and \"See prices\" is an outlined button. Both look tappable and are a reasonable size. The top nav links (Prices, Used bikes, Hours and address) are small text but still readable, and they sit close together. This is acceptable.\n4. Design: the design is considered. It has a bold identity, illustrations, and a clear colour-block structure. Placeholders appear as [number] and [phone], and they are clearly marked. It doesn't look squashed. Holds.\nAll points hold. (grader $0.0168)"
+        }
+      ],
+      "costUsd": 1.4266814,
+      "tokens": 589988,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 308489,
+      "runIds": [
+        "run_01mafsfm35twv115gqy2584kem"
+      ]
+    }
+  ]
+}
