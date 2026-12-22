@@ -1,9 +1,9 @@
-import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../config.js';
 import type { MeetingScript } from '../meeting/stage.js';
 import { claudeModel } from '../moodboard/model.js';
 import { commit, head, setCommitIdentity } from '../project/git.js';
+import { type ArchivedLoops, isArchived, loopFolders } from '../project/loop-folders.js';
 import { catchUpAgenda, catchUpScript } from './catch-up.js';
 import {
   buildDone,
@@ -150,12 +150,9 @@ export class SharedLoops {
     return join(this.o.home, project);
   }
 
-  sharedNames(): string[] {
-    if (!existsSync(this.o.home)) return [];
-    return readdirSync(this.o.home, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-      .map((e) => e.name)
-      .filter((n) => isSharedLoop(this.dir(n)));
+  /** The shared loops here. An archived one stops syncing on this Mac until it's restored. */
+  sharedNames(archived: ArchivedLoops = 'skip'): string[] {
+    return loopFolders(this.o.home, archived).filter((n) => isSharedLoop(this.dir(n)));
   }
 
   isShared(project: string): boolean {
@@ -321,7 +318,8 @@ export class SharedLoops {
     const gh = this.github();
     const [invs, repos] = await Promise.all([gh.invitations(), gh.repos()]);
     const have = new Set(
-      this.sharedNames()
+      // An archived one is still here: it's restored, not joined again.
+      this.sharedNames('include')
         .map((n) => readMembers(this.dir(n))?.repo)
         .filter(Boolean),
     );
@@ -450,7 +448,12 @@ export class SharedLoops {
     // A meeting here is mid-way: its own start and end sync.
     if (this.o.inMeeting(project)) return;
     const dir = this.dir(project);
-    const r = await this.serial(project, () => syncLoop(this.ctx(), dir));
+    // Archived or deleted while it waited its turn: leave its folder alone (ADR-145).
+    const here = () => isSharedLoop(dir) && !isArchived(project, this.o.home);
+    const r = await this.serial(project, async () =>
+      here() ? syncLoop(this.ctx(), dir) : undefined,
+    );
+    if (!r || !here()) return;
     const me = this.identity()!;
     // The claim passed to this Mac (a meeting here queued behind another): build now.
     const claim = readClaim(dir);

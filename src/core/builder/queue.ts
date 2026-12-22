@@ -1,10 +1,18 @@
-import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 /**
  * One builder per project at a time. Inside a process, jobs chain on a promise. Across
  * processes (two terminals, or the app plus the CLI), a lock file holds the pid of the owner and
- * is reclaimed if that process is gone.
+ * is reclaimed if that process is gone. Archiving and deleting a loop hold it too (ADR-145).
  */
 
 const chains = new Map<string, Promise<unknown>>();
@@ -30,6 +38,8 @@ function alive(pid: number): boolean {
 async function withLock<T>(projectDir: string, job: () => Promise<T>): Promise<T> {
   const dir = join(projectDir, '.inloop');
   const lock = join(dir, 'builder.lock');
+  // Deleted while this waited its turn (ADR-145): making the lock would bring the folder back.
+  if (!existsSync(projectDir)) throw new Error('This loop isn’t here any more.');
   mkdirSync(dir, { recursive: true });
   let fd: number;
   try {

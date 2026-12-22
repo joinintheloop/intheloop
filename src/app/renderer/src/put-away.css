@@ -1,0 +1,258 @@
+/* ── Putting a loop away, and moving its meeting (ADR-145) ───────────────────────────────────── */
+
+/* What was just done, at the top of Home, with its undo. It stays until it's dismissed. */
+.home-note {
+  /* Changing a meeting happens far down a loop's page: what it says stays in view. */
+  position: sticky;
+  z-index: 15;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  flex: none;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--r-md);
+  background: var(--panel);
+  box-shadow: var(--lift-2);
+  font-size: var(--t-small);
+  color: var(--ink);
+  animation: rise-in var(--dur-spring) var(--spring) backwards;
+}
+.home-note .oo {
+  flex: none;
+  color: var(--pine);
+}
+.home-note p {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.45;
+}
+.home-note.bad {
+  background: var(--amber-soft);
+}
+.home-note button.quiet.small {
+  flex: none;
+  font-weight: 600;
+}
+.home-note button.home-note-close {
+  flex: none;
+  border-color: transparent;
+}
+
+/* The ⋯ at the end of the loop page's bar. */
+.loop-menu {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+/* Share, when it's there, already pushes to the end. */
+.landing-share + .loop-menu {
+  margin-left: 0;
+}
+.loop-menu > button.quiet.icon-only {
+  min-width: 32px;
+  min-height: 32px;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+.loop-menu > button.quiet.icon-only:hover,
+.loop-menu > button.quiet.icon-only[aria-expanded="true"] {
+  background: var(--panel);
+  box-shadow: var(--lift-1);
+}
+.loop-menu-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 270px;
+  padding: 6px;
+  border-radius: var(--r-md);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 20px 44px -14px rgb(var(--shade) / 0.45);
+  animation: pop-in var(--dur-fast) var(--ease);
+}
+.loop-menu-list button {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--t-small);
+  font-weight: 600;
+  text-align: left;
+}
+.loop-menu-list button:hover,
+.loop-menu-list button:focus-visible {
+  background: var(--row-hover);
+}
+.loop-menu-list button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.loop-menu-list button.is-delete {
+  color: var(--red-ink);
+}
+.loop-menu-list small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-small);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* Archived, under Home's list of loops. */
+button.side-archived {
+  margin-top: -10px;
+}
+.side-count {
+  margin-left: auto;
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+
+/* The next meeting's own actions, at the end of its row. */
+.landing-soon-when {
+  flex: 1 0 auto;
+}
+.landing-soon-acts {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Small sheets: a question, a time, a short list. */
+.sheet.delete-sheet,
+.sheet.time-sheet,
+.sheet.archived-sheet {
+  width: min(520px, calc(100vw - 64px));
+}
+.time-sheet .sheet-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.time-sheet .sheet-eyebrow + h2 {
+  margin-top: 2px;
+}
+.delete-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.delete-lines li:first-child {
+  color: var(--ink);
+}
+.delete-error {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--amber-soft);
+  font-size: var(--t-small);
+  color: var(--ink);
+}
+.sheet-foot .delete-instead,
+.sheet-foot .time-off {
+  margin-right: auto;
+}
+
+.time-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.time-now,
+.time-says {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.time-says {
+  font-weight: 600;
+  color: var(--ink);
+}
+.time-says.bad {
+  font-weight: 400;
+  color: var(--amber-ink);
+}
+.time-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.time-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.time-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.time-fields input {
+  min-width: 150px;
+  font-size: var(--t-body);
+}
+
+.archived-note {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.archived-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.archived-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.archived-list li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: auto;
+}
+.archived-list b {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.archived-list small {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.archived-list button.danger-quiet {
+  margin-right: 0;
+}

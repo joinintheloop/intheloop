@@ -68,6 +68,9 @@ export function LoopLanding({
   onMoodboard,
   onCatchUp,
   onPicture,
+  menu,
+  onChangeTime,
+  onCancelMeeting,
   covered = false,
 }: {
   project: ProjectSummary;
@@ -82,6 +85,11 @@ export function LoopLanding({
   onCatchUp?: (() => void) | undefined;
   /** Opens the loop's picture sheet (ADR-080); the hero's picture does too. */
   onPicture?: (() => void) | undefined;
+  /** The loop's own menu, at the end of the bar (ADR-145). */
+  menu?: React.ReactNode;
+  /** Moves the next meeting, or cancels it (ADR-145). */
+  onChangeTime?: (() => void) | undefined;
+  onCancelMeeting?: (() => void) | undefined;
   /** A sheet is over the page, so its tip waits. */
   covered?: boolean;
 }) {
@@ -144,6 +152,7 @@ export function LoopLanding({
             <ShareButton project={p} show={shared} onOpen={() => setSharing(true)} />
           </span>
         )}
+        {menu}
       </header>
       {hero}
       {elsewhere && (
@@ -159,7 +168,13 @@ export function LoopLanding({
       <div className="landing-grid">
         <div className="landing-col">
           <WorkCard items={work} onWork={onWork} fresh={elsewhere && workPaths(elsewhere.work)} />
-          <MeetingsCard project={p} events={events} detail={detail} />
+          <MeetingsCard
+            project={p}
+            events={events}
+            detail={detail}
+            onChangeTime={onChangeTime}
+            onCancel={onCancelMeeting}
+          />
           <FoldersCard project={name} />
         </div>
         <div className="landing-col">
@@ -297,10 +312,14 @@ function MeetingsCard({
   project: p,
   events,
   detail,
+  onChangeTime,
+  onCancel,
 }: {
   project: ProjectSummary;
   events: CalendarEvent[] | null | undefined;
   detail: LoopDetail | null | undefined;
+  onChangeTime?: (() => void) | undefined;
+  onCancel?: (() => void) | undefined;
 }) {
   const soon = upcoming(events ?? [], p.name);
   const past = detail?.meetings.slice(0, 3) ?? [];
@@ -325,6 +344,16 @@ function MeetingsCard({
                       {i === 0 ? 'Next meeting' : 'Booked'} · until {formatTime(e.end)}
                     </small>
                   </span>
+                  {onChangeTime && e.meetingId === p.nextMeetingId && (
+                    <span className="landing-soon-acts">
+                      <button type="button" className="quiet small" onClick={onChangeTime}>
+                        Change time
+                      </button>
+                      <button type="button" className="quiet small" onClick={onCancel}>
+                        Cancel meeting
+                      </button>
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { MoodModel } from '../moodboard/model.js';
 import { readItems, writeAtomic } from '../moodboard/store.js';
@@ -280,6 +280,8 @@ export class VisualKeeper {
     } catch (err) {
       drawing = { error: (err as Error).message };
     }
+    // The loop was deleted while Claude drew: don't make its folder again (ADR-145).
+    if (!existsSync(store.dir)) return;
     // Whatever happened meanwhile (a pick on the phone) is kept: read again before writing.
     const now = this.now();
     const s = readState(store) ?? s0;
@@ -327,7 +329,8 @@ export class VisualKeeper {
         composeSvg(store, { ...next, kind: 'drawn', chosen: ids[i], color: undefined }, name) ??
         v.svg;
       const jpeg = await this.opts.raster?.({ svg }, VISUAL_PX).catch(() => undefined);
-      if (jpeg) writeAtomic(join(store.dir, '.inloop', 'visual', `variant-${ids[i]}.jpg`), jpeg);
+      if (jpeg && existsSync(store.dir))
+        writeAtomic(join(store.dir, '.inloop', 'visual', `variant-${ids[i]}.jpg`), jpeg);
     }
     this.opts.log?.(
       `[visual] ${name}: drew ${variants.length} (${why}${drawing.dropped.length ? `, dropped ${drawing.dropped.length}` : ''}; est. $${cost.toFixed(3)} at API prices)`,
@@ -349,7 +352,7 @@ export class VisualKeeper {
       .raster?.(svg ? { svg } : { jpeg: photo! }, VISUAL_PX)
       .catch(() => undefined);
     // No picture this time: better the pattern on the phone than the last one.
-    if (jpeg) writeAtomic(join(dir, 'current.jpg'), jpeg);
+    if (jpeg && existsSync(store.dir)) writeAtomic(join(dir, 'current.jpg'), jpeg);
     else rmSync(join(dir, 'current.jpg'), { force: true });
   }
 

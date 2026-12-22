@@ -46,6 +46,10 @@ export class BuildLedger {
       ...(retryAt !== undefined &&
         state === 'failed' && { retryAt: new Date(retryAt).toISOString() }),
     };
+    this.save();
+  }
+
+  private save(): void {
     try {
       // Whole file or nothing: a half-written ledger would forget every loop's build.
       const tmp = `${this.file}.tmp`;
@@ -54,6 +58,14 @@ export class BuildLedger {
     } catch {
       // Still right in memory for this run; not worth failing a build over.
     }
+  }
+
+  /** The loop was deleted: a new one with its name starts clean (ADR-145). */
+  forget(project: string): void {
+    this.entries ??= this.load();
+    if (!(project in this.entries)) return;
+    delete this.entries[project];
+    this.save();
   }
 
   /** What Home says about a build that isn't running: it stopped early, or it's paused. */

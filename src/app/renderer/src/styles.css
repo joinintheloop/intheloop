@@ -4012,8 +4012,9 @@ button.settings-item[aria-current="page"] .settings-icon,
   position: relative;
   isolation: isolate;
   /* Clips the loop; flex-shrink keeps the clip from also letting the hero shrink past its own
-     content (and its Join button) in a short window, where Home scrolls instead (Codex). */
-  overflow: hidden;
+     content (and its Join button) in a short window, where Home scrolls instead (Codex). Not
+     hidden: that can still be scrolled by focus, which slid the whole hero sideways. */
+  overflow: clip;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;

@@ -290,3 +290,17 @@ export const SparkIcon = ({ size }: { size?: number }) => (
     <path d="M8 1.8v3.4M8 10.8v3.4M1.8 8h3.4M10.8 8h3.4M3.6 3.6l2 2M10.4 10.4l2 2M12.4 3.6l-2 2M5.6 10.4l-2 2" />
   </Small>
 );
+
+/** A box with its lid on: the archived loops (ADR-145). */
+export const ArchiveIcon = ({ size = 20 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+    <path
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M4 5h16v4H4zM5.5 9v10h13V9M10 13h4"
+    />
+  </svg>
+);

@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inloopHome } from '../config.js';
 import type { MoodModel } from '../moodboard/model.js';
@@ -6,6 +6,7 @@ import { addItem } from '../moodboard/store.js';
 import { keepInAboutMe, readAboutMe, SHARED_MEMORY, sharedMemoryList } from '../project/brain.js';
 import { CHARTER_FIELDS, CHARTER_PARTS, pastWorkNote } from '../project/charter.js';
 import { shareFolder } from '../project/folders.js';
+import { loopNames } from '../project/loop-folders.js';
 import { listLoops } from '../project/loops.js';
 import { ROLE_INFO } from '../project/role-info.js';
 import { createProject, openProject } from '../project/scaffold.js';
@@ -371,13 +372,7 @@ export class PastWork {
   }
 
   private loopTitles(): string[] {
-    try {
-      return readdirSync(this.home, { withFileTypes: true })
-        .filter((d) => d.isDirectory() && existsSync(join(this.home, d.name, 'plan.md')))
-        .map((d) => d.name);
-    } catch {
-      return [];
-    }
+    return loopNames(this.home);
   }
 
   private entry(path: string, what: string, text: string): ReadEntry {

@@ -166,6 +166,8 @@ export async function summarize(
     costUsd: answer.costUsd,
   };
   if (!summary.oneLine && !summary.style) throw new Error('Claude’s reading came back empty.');
+  // The loop was deleted while Claude read its board: don't make its folder again (ADR-145).
+  if (key !== null && !existsSync(join(home, key))) return undefined;
   writeAtomic(file, `${JSON.stringify(summary, null, 2)}\n`);
   return summary;
 }

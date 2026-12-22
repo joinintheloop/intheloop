@@ -47,6 +47,9 @@ const TIMEOUTS: Record<string, number | null> = {
   previewClaudeVoice: 16 * 60_000, // the first use downloads the voice (kokoro.ts allows 15)
   startMeeting: 3 * 60_000, // pauses this project's build first
   createProject: 2 * 60_000,
+  // Putting a loop away stops its build first, and tells a shared loop's other Mac (ADR-145).
+  'loops.archive': 3 * 60_000,
+  'loops.delete': 3 * 60_000,
   // Finding past work (ADR-064): reading is quick, Claude's summaries take a minute or two.
   'pastWork.list': 60_000,
   'pastWork.read': 5 * 60_000,

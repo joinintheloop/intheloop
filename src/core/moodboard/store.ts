@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -12,6 +11,7 @@ import {
 import { basename, dirname, extname, join } from 'node:path';
 import { z } from 'zod';
 import { inloopHome } from '../config.js';
+import { isActiveLoop, loopNames } from '../project/loop-folders.js';
 import { parsePlan } from '../project/plan.js';
 import { moodboardRoot, moodId, sniff, webUrl } from './inbox.js';
 import { LinkKind, linkKindFor } from './link-kind.js';
@@ -144,9 +144,9 @@ export function boardDir(key: BoardKey, home = inloopHome()): string {
   return checkKey(key) === null ? moodboardRoot(home) : join(home, key as string, 'moodboard');
 }
 
-/** A loop's folder exists (it has a plan). */
+/** A loop to pin to: it's there and not archived (ADR-145). */
 export function loopExists(name: string, home = inloopHome()): boolean {
-  return NAME.test(name) && existsSync(join(home, name, 'plan.md'));
+  return NAME.test(name) && isActiveLoop(name, home);
 }
 
 function parentOfLoop(name: string, home: string): string | undefined {
@@ -164,13 +164,13 @@ function parentOfLoop(name: string, home: string): string | undefined {
 
 /**
  * The boards a loop sees, nearest first: its own, its parent's (for a sub-loop), and the
- * account's. Three levels at most; a parent that's gone is skipped.
+ * account's. Three levels at most; a parent that's gone is skipped, an archived one still counts.
  */
 export function boardChain(key: BoardKey, home = inloopHome()): BoardKey[] {
   if (checkKey(key) === null) return [null];
   const chain: BoardKey[] = [key];
   const parent = parentOfLoop(key as string, home);
-  if (parent && loopExists(parent, home)) chain.push(parent);
+  if (parent && existsSync(join(home, parent, 'plan.md'))) chain.push(parent);
   chain.push(null);
   return chain;
 }
@@ -205,15 +205,7 @@ function loopTitle(name: string, home: string): { title: string; goal: string } 
 
 /** Every board in the home: the account's, then each loop with its sub-loops after it. */
 export function listBoards(home = inloopHome()): BoardInfo[] {
-  let names: string[] = [];
-  try {
-    names = readdirSync(home, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && loopExists(e.name, home))
-      .map((e) => e.name)
-      .sort();
-  } catch {
-    // No home yet.
-  }
+  const names = loopNames(home).filter((n) => NAME.test(n));
   const info = names.map((name) => {
     const parent = parentOfLoop(name, home);
     const { title, goal } = loopTitle(name, home);
@@ -267,6 +259,9 @@ export function changeBoard<T>(
   fn: (items: MoodItem[]) => T,
   home = inloopHome(),
 ): T {
+  // A loop deleted while Claude was reading its board: its folder isn't made again (ADR-145).
+  if (key !== null && !existsSync(join(home, key)))
+    throw new Error('That loop isn’t here any more.');
   const dir = boardDir(key, home);
   mkdirSync(dir, { recursive: true });
   return withLock(join(dir, '.lock'), () => {

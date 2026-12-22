@@ -8,6 +8,7 @@ import './tips.css';
 import './outer-loop.css';
 import './loop-picture.css';
 import './loop-landing.css';
+import './put-away.css';
 import './work-library.css';
 import { guardNativeBridge } from './bridge-guard';
 import { Recovery } from './Recovery';

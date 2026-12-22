@@ -35,7 +35,7 @@ import type {
   VoiceSettings,
   WorkItem,
 } from '../../shared/ipc';
-import { isLoopLink, isStartLink } from '../../shared/ipc';
+import { isAwayLink, isLoopLink, isStartLink } from '../../shared/ipc';
 import { mergeJob } from '../../shared/job-chip';
 import {
   frameKey,
@@ -257,6 +257,7 @@ export function App() {
 
   // A calendar link (inloop://session/…) opens that meeting's pre-join screen, unless you're
   // already in a meeting or the build after one. A starting point's link opens its review.
+  const [away, setAway] = useState<{ text: string; n: number }>();
   const [startLink, setStartLink] = useState<{ link: string; n: number }>();
   useEffect(() => {
     const show = (link: OpenLinkInfo) => {
@@ -274,6 +275,13 @@ export function App() {
       if (isLoopLink(link)) {
         setView({ kind: 'lobby' });
         setHomeLoop(link.loop);
+        return;
+      }
+      // Its loop is archived or deleted (ADR-145): Home says so.
+      if (isAwayLink(link)) {
+        setView({ kind: 'lobby' });
+        setHomeLoop(null);
+        setAway({ text: link.away, n: Date.now() });
         return;
       }
       setView({ kind: 'prejoin', link });
@@ -359,6 +367,7 @@ export function App() {
           onWork={(p, start) => setView({ kind: 'work', project: p, ...(start && { start }) })}
           onMoodboard={(board) => setView({ kind: 'moodboard', start: { board } })}
           startLink={startLink}
+          away={away}
           loop={homeLoop}
           onLoop={setHomeLoop}
         />

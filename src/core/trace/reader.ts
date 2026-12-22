@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { loopFolders } from '../project/loop-folders.js';
 import { type EventData, type EventType, type TraceEvent, validateEvent } from './events.js';
 
 export function readTrace(path: string): TraceEvent[] {
@@ -23,9 +24,7 @@ export function findRun(home: string, runIdOrPath: string): string | undefined {
   const file = `${runIdOrPath}.jsonl`;
   if (!existsSync(home)) return undefined;
   const roots = [join(home, '.inloop', 'runs')];
-  for (const entry of readdirSync(home, { withFileTypes: true })) {
-    if (entry.isDirectory()) roots.push(join(home, entry.name, 'runs'));
-  }
+  for (const name of loopFolders(home)) roots.push(join(home, name, 'runs'));
   for (const root of roots) {
     const candidate = join(root, file);
     if (existsSync(candidate)) return candidate;

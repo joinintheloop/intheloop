@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { loopFolders } from '../core/project/loop-folders.js';
 import type { PhoneLogAck, PhoneLogBatch, PhoneLogLine } from './protocol.js';
 
 /**
@@ -395,10 +396,8 @@ export function meetingWindow(
   home: string,
   id: string,
 ): { project: string; run: string; meeting?: string; since: number; until: number } | undefined {
-  if (!existsSync(home) || !/^[\w-]{1,80}$/.test(id)) return undefined;
-  const projects = readdirSync(home, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-    .map((e) => e.name);
+  if (!/^[\w-]{1,80}$/.test(id)) return undefined;
+  const projects = loopFolders(home);
   const window = (project: string, file: string) => {
     const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
     const first = safeJson(lines[0]);

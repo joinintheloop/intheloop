@@ -744,6 +744,14 @@ export class ProjectStore {
     });
   }
 
+  /** Its parent was deleted (ADR-145): it stands on its own, and says nothing else changed. */
+  clearParent(parent: string): void {
+    this.locked(() => {
+      const { parent: was, ...rest } = this.rawInfoOrThrow('changing its parent');
+      if (was === parent) this.write('project.json', `${JSON.stringify(rest, null, 2)}\n`);
+    });
+  }
+
   private rawInfoOrThrow(doing: string): Record<string, unknown> {
     try {
       return this.rawInfo();
@@ -1021,9 +1029,10 @@ export class ProjectStore {
   /**
    * Serializes read-modify-write across processes (a meeting in one terminal and `inloop build`
    * in another). It's a lock directory: mkdir is atomic, and a lock older than 10s is treated
-   * as stale. Re-entrant within one call chain.
+   * as stale. Re-entrant within one call chain. Public for a change that has to read, decide and
+   * write in one step (a booking, ADR-145).
    */
-  private locked<T>(fn: () => T): T {
+  locked<T>(fn: () => T): T {
     if (this.depth > 0) return fn();
     const lock = this.path('.inloop/store.lock');
     mkdirSync(dirname(lock), { recursive: true });

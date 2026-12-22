@@ -19,6 +19,8 @@ export interface InviteInput {
   agenda: string[];
   /** Bumped when the same meeting is rebooked, so calendars update the event instead of adding one. */
   sequence?: number;
+  /** The meeting is off: opening the file takes the event out of the calendar (ADR-145). */
+  cancelled?: boolean;
   now?: Date;
 }
 
@@ -47,22 +49,27 @@ export function buildInvite(input: InviteInput): Invite {
     'VERSION:2.0',
     'PRODID:-//In the Loop//Meeting invite//EN',
     'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
+    `METHOD:${input.cancelled ? 'CANCEL' : 'PUBLISH'}`,
     'BEGIN:VEVENT',
     `UID:${input.meetingId}@intheloop.local`,
     `DTSTAMP:${icsTime(input.now ?? new Date())}`,
     `SEQUENCE:${input.sequence ?? 0}`,
     `DTSTART:${icsTime(start)}`,
     `DTEND:${icsTime(end)}`,
+    ...(input.cancelled ? ['STATUS:CANCELLED'] : []),
     `SUMMARY:${icsText(summary)}`,
     `DESCRIPTION:${icsText(details)}`,
     `LOCATION:${icsText('In the Loop on your Mac')}`,
     `URL:${link}`,
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    'TRIGGER:-PT10M',
-    `DESCRIPTION:${icsText(summary)}`,
-    'END:VALARM',
+    ...(input.cancelled
+      ? []
+      : [
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          'TRIGGER:-PT10M',
+          `DESCRIPTION:${icsText(summary)}`,
+          'END:VALARM',
+        ]),
     'END:VEVENT',
     'END:VCALENDAR',
   ];
@@ -117,7 +124,12 @@ function fold(line: string): string {
 }
 
 /** The invite for a booking, from the project's title and preferred meeting length. */
-export function inviteFor(store: ProjectStore, meeting: Meeting, sequence = meeting.sequence ?? 0) {
+export function inviteFor(
+  store: ProjectStore,
+  meeting: Meeting,
+  sequence = meeting.sequence ?? 0,
+  cancelled = meeting.status === 'cancelled',
+) {
   if (!meeting.scheduled_for) throw new Error(`${meeting.id} has no time`);
   const project = basename(store.dir);
   return buildInvite({
@@ -128,12 +140,14 @@ export function inviteFor(store: ProjectStore, meeting: Meeting, sequence = meet
     minutes: Number(store.preferences()['meeting.lengthMinutes']) || 25,
     agenda: meeting.agenda,
     sequence,
+    cancelled,
   });
 }
 
 /**
  * Writes a booking's invite to `meetings/<id>/invite.ics`. Rebooking the same meeting bumps the
- * sequence, so the event moves in the person's calendar instead of appearing twice.
+ * sequence, so the event moves in the person's calendar instead of appearing twice. A cancelled
+ * meeting's invite takes the event out again.
  */
 export function writeInvite(
   store: ProjectStore,

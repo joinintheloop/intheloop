@@ -506,7 +506,49 @@ export interface StartLinkInfo {
 }
 
 /** What an `inloop://` link opens. */
-export type OpenLinkInfo = SessionLinkInfo | StartLinkInfo | LoopLinkInfo;
+export type OpenLinkInfo = SessionLinkInfo | StartLinkInfo | LoopLinkInfo | AwayLinkInfo;
+
+/** A link into a loop that's archived or deleted (ADR-145): Home says so, in these words. */
+export interface AwayLinkInfo {
+  away: string;
+}
+
+export const isAwayLink = (l: OpenLinkInfo): l is AwayLinkInfo => 'away' in l;
+
+/** A loop put away, as the Archived sheet lists it (ADR-145). */
+export interface ArchivedLoop {
+  name: string;
+  title: string;
+  /** When (ISO); absent when its mark can't be read. */
+  at?: string;
+}
+
+/** What archiving or restoring a loop also did. */
+export interface ArchiveResult {
+  name: string;
+  /** Archiving cancelled this meeting; restoring booked it again. */
+  booking?: { id: string; when: string };
+  /** Archiving stopped a build. */
+  stopped?: boolean;
+}
+
+/** What deleting a loop takes and leaves, for the question before it and the note after. */
+export interface DeleteFacts {
+  name: string;
+  title: string;
+  archived: boolean;
+  shared: boolean;
+  /** Titles of the loops inside it, which stay. */
+  inside: string[];
+  booking?: { id: string; when: string };
+  building?: boolean;
+}
+
+/** A booking after it was moved or cancelled. */
+export interface BookingChange {
+  id: string;
+  when: string;
+}
 
 export const isStartLink = (l: OpenLinkInfo): l is StartLinkInfo => 'start' in l;
 
@@ -1288,8 +1330,28 @@ export interface InLoopApi {
     /** Pull and push now. */
     sync(project: string): Promise<SharedLoopView>;
   };
-  /** Opens a booking's invite in Calendar, or a prefilled event in Google Calendar. */
-  addToCalendar(project: string, meetingId: string, where: 'ics' | 'google'): Promise<void>;
+  /**
+   * Opens a booking's invite in Calendar, or a prefilled event in Google Calendar. `cancelled`:
+   * the invite that takes a cancelled booking's event out again (ADR-145).
+   */
+  addToCalendar(
+    project: string,
+    meetingId: string,
+    where: 'ics' | 'google' | 'cancelled',
+  ): Promise<void>;
+  /** Moves a booking, or books a cancelled or missed one again. Older shells have none. */
+  moveBooking?(project: string, meetingId: string, when: string): Promise<BookingChange>;
+  cancelBooking?(project: string, meetingId: string): Promise<BookingChange>;
+  /** Archiving, restoring and deleting loops (ADR-145). Older shells have none. */
+  loops?: {
+    archive(project: string): Promise<ArchiveResult>;
+    restore(project: string): Promise<ArchiveResult>;
+    archived(): Promise<ArchivedLoop[]>;
+    /** What deleting it would take and leave. */
+    beforeDelete(project: string): Promise<DeleteFacts>;
+    /** Moves the loop's folder to the Mac's Trash. */
+    delete(project: string): Promise<DeleteFacts>;
+  };
   /** A link the app was opened with before the window was ready. */
   pendingLink(): Promise<OpenLinkInfo | null>;
   /** What the pre-join screen shows for a project (and a booking, if one is given or due). */

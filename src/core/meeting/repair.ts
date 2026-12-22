@@ -19,6 +19,20 @@ export function processAlive(pid: number): boolean {
   }
 }
 
+/** Another live process (the CLI, a second copy of the app) is in this loop's meeting. */
+export function inMeetingElsewhere(store: ProjectStore): boolean {
+  return store
+    .meetings()
+    .some(
+      (m) =>
+        m.status === 'in_progress' &&
+        m.pid !== undefined &&
+        m.pid > 0 &&
+        m.pid !== process.pid &&
+        processAlive(m.pid),
+    );
+}
+
 /**
  * A meeting left `in_progress` (the app was force-quit, the Mac lost power) is never closed out,
  * so it stays "in progress" forever. At service start, mark each one held (a first meeting

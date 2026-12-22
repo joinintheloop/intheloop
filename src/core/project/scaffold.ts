@@ -12,6 +12,7 @@ import { inloopHome } from '../config.js';
 import { PACKAGE_ROOT } from '../version.js';
 import { ensureHomeBrain, NOTES, sharedMemories } from './brain.js';
 import { commit, gitInit } from './git.js';
+import { isArchived, LoopArchived, loopTitle } from './loop-folders.js';
 import { type Loop, listLoops, OPEN_LOOP, personalLoopsDir } from './loops.js';
 import { formatPlan } from './plan.js';
 import { DESCRIPTION_MAX, type PastOrigin, ProjectStore } from './store.js';
@@ -25,10 +26,20 @@ export function projectDir(name: string, home = inloopHome()): string {
   return join(home, name);
 }
 
-export function openProject(name: string, home = inloopHome()): ProjectStore {
+/**
+ * Opens a loop to work on it. An archived one refuses (ADR-145), so a meeting, a build or a change
+ * can't start in a loop the person put away; `archived: true` is for reading it anyway.
+ */
+export function openProject(
+  name: string,
+  home = inloopHome(),
+  opts: { archived?: boolean } = {},
+): ProjectStore {
   const dir = projectDir(name, home);
   if (!existsSync(join(dir, 'plan.md'))) throw new Error(`no project "${name}" at ${dir}`);
-  return new ProjectStore(dir);
+  const store = new ProjectStore(dir);
+  if (!opts.archived && isArchived(name, home)) throw new LoopArchived(loopTitle(store));
+  return store;
 }
 
 export interface CreateProjectOptions {
@@ -232,7 +243,8 @@ export function parentOf(store: ProjectStore): ProjectStore | undefined {
   // Beside the project, or in the real home when the project is a copy (a replay).
   for (const home of [dirname(store.dir), inloopHome()]) {
     try {
-      return openProject(parent, home);
+      // An archived parent still shares what it knows.
+      return openProject(parent, home, { archived: true });
     } catch {
       // try the next place
     }

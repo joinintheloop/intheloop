@@ -136,6 +136,18 @@ export class NudgeLedger {
   record(project: string, day: string): void {
     this.days ??= this.load();
     this.days[project] = day;
+    this.save();
+  }
+
+  /** The loop was deleted (ADR-145). */
+  forget(project: string): void {
+    this.days ??= this.load();
+    if (!(project in this.days)) return;
+    delete this.days[project];
+    this.save();
+  }
+
+  private save(): void {
     try {
       writeFileSync(this.file, `${JSON.stringify({ lastNudge: this.days }, null, 2)}\n`);
     } catch {

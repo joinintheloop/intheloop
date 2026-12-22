@@ -6,10 +6,14 @@ import { REQUEST_ID } from '../app/shared/chat.js';
 import { friendlyError } from '../app/shared/errors.js';
 import {
   type Answer,
+  type ArchivedLoop,
+  type ArchiveResult,
+  type BookingChange,
   type BrainView,
   type CalendarEvent,
   type CharterView,
   CLAUDE_VOICES,
+  type DeleteFacts,
   type GoRequest,
   type LoopDetail,
   type Notice,
@@ -27,7 +31,9 @@ import { toAppearance } from '../core/appearance.js';
 import { readBrainLink } from '../core/brain-link.js';
 import { runBuilder, stepTotal } from '../core/builder/builder.js';
 import { COMMIT_PATHS } from '../core/builder/builder-tools.js';
+import { enqueue, ProjectBusy } from '../core/builder/queue.js';
 import { closeBrowser, screenshotSite } from '../core/builder/screenshot.js';
+import { cancelBooking, moveBooking } from '../core/calendar/bookings.js';
 import { inviteFor } from '../core/calendar/invite.js';
 import { ConfigSchema, inloopHome, loadConfig } from '../core/config.js';
 import {
@@ -75,10 +81,18 @@ import { savePhoneItem } from '../core/moodboard/inbox.js';
 import { MoodboardKeeper } from '../core/moodboard/keeper.js';
 import { claudeModel, type MoodModel } from '../core/moodboard/model.js';
 import { OuterLoop, startSuggestedLoop } from '../core/outer/outer-loop.js';
-import { PastWork } from '../core/pastwork/past-work.js';
+import { loopName, PastWork } from '../core/pastwork/past-work.js';
 import { type PastWorkPaths, tilde } from '../core/pastwork/scan.js';
 import { notePhoneFirst, type PhoneFirst } from '../core/phone-firsts.js';
 import { LivePreview } from '../core/preview/live.js';
+import {
+  archiveLoop,
+  busyElsewhere,
+  deleteLoop,
+  deletePreview,
+  goneInvite,
+  restoreLoop,
+} from '../core/project/archive.js';
 import {
   addSharedMemory,
   editSharedMemory,
@@ -103,6 +117,14 @@ import {
 } from '../core/project/charter.js';
 import { sharedFolderViews, shareFolder, unshareFolder } from '../core/project/folders.js';
 import { commit, discardChanges, setCommitIdentity } from '../core/project/git.js';
+import {
+  archivedMark,
+  isActiveLoop,
+  isArchived,
+  loopNames,
+  loopTitle,
+  ownLoopDir,
+} from '../core/project/loop-folders.js';
 import { listLoops } from '../core/project/loops.js';
 import { isMode, modeChip } from '../core/project/modes.js';
 import { dropTarget, saveToInbox } from '../core/project/moodboard-inbox-shim.js';
@@ -120,8 +142,14 @@ import {
   STEP_INFO,
   STEPS,
 } from '../core/project/roles.js';
-import { createProject, openProject, startingRhythm } from '../core/project/scaffold.js';
+import {
+  createProject,
+  openProject,
+  projectDir,
+  startingRhythm,
+} from '../core/project/scaffold.js';
 import { DESCRIPTION_MAX, dueBooking } from '../core/project/store.js';
+import { macTrash, type Trash } from '../core/project/trash.js';
 import type { GitHubPort, TokenStore } from '../core/sharing/github.js';
 import { commitIdentityFor } from '../core/sharing/identity.js';
 import { pausedView, SharedLoops } from '../core/sharing/manager.js';
@@ -222,6 +250,8 @@ export interface ServiceOptions {
   sharing?: { github?: GitHubPort; tokens?: TokenStore; merge?: MergeModel; intervalMs?: number };
   /** Keys for other hosts (ADR-101). Default: the macOS Keychain; tests pass one in memory. */
   hostKeys?: KeyStore;
+  /** Where a deleted loop's folder goes (ADR-145). Default: the Mac's Trash; tests pass a folder. */
+  trash?: Trash;
   /** For tests: the network, for Settings' Test of another host. */
   hostFetch?: typeof fetch;
 }
@@ -293,6 +323,13 @@ function projectTitle(store: ReturnType<typeof openProject>, name: string): stri
   }
 }
 
+/** An archived loop still has its folder, so a new one with its name takes the next free name. */
+function freeName(name: string): string {
+  return isActiveLoop(name) || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(name) || !isArchived(name)
+    ? name
+    : loopName(name, inloopHome());
+}
+
 export class InLoopService {
   private channel: AppChannel | undefined;
   /**
@@ -303,6 +340,10 @@ export class InLoopService {
   private preview: LivePreview | undefined;
   private stt: SpeechToText | undefined;
   private busy = false;
+  /** The loop the meeting that made this busy is in, from its first moment to its last. */
+  private busyLoop: string | undefined;
+  /** Loops being archived or deleted right now: nothing starts in them (ADR-145). */
+  private leaving = new Set<string>();
   /** Sends the live meeting's words for the recognizer again (B23); unset between meetings. */
   private hearsAgain: (() => void) | undefined;
   /** A voice sample playing in setup or pre-join; a new one, or a meeting, stops it. */
@@ -364,6 +405,8 @@ export class InLoopService {
 
   private jobFiled(e: JobEvent & { meetingId: string; projectDir: string }): void {
     if (e.type !== 'filed') return;
+    // An archived loop keeps the answer, and says nothing about it (ADR-145).
+    if (isArchived(basename(e.projectDir))) return;
     const n = (this.lateFiled.get(e.meetingId) ?? 0) + 1;
     this.lateFiled.set(e.meetingId, n);
     if (new JobBook(e.projectDir).forMeeting(e.meetingId).some((j) => WORKING.includes(j.state)))
@@ -718,7 +761,7 @@ export class InLoopService {
       case 'projects:list':
         return this.listProjects();
       case 'projects:create': {
-        const n = str(a, 63) ?? '';
+        const n = freeName(str(a, 63) ?? '');
         const o = (b ?? {}) as Record<string, unknown>;
         const title = str(o.title, 80)?.trim();
         const loop = str(o.loop, 31) ?? str(o.kind, 31);
@@ -745,6 +788,20 @@ export class InLoopService {
         this.kickVisual(n);
         return this.summary(n);
       }
+      case 'projects:archive':
+        return this.archive(str(a, 63) ?? '');
+      case 'projects:restore':
+        return this.restore(str(a, 63) ?? '');
+      case 'projects:archived':
+        return this.archivedLoops();
+      case 'projects:before-delete':
+        return this.beforeDelete(str(a, 63) ?? '');
+      case 'projects:delete':
+        return this.deleteLoop(str(a, 63) ?? '');
+      case 'booking:move':
+        return this.changeBooking(a, b, (s, id) => moveBooking(s, id, str(c, 40) ?? ''));
+      case 'booking:cancel':
+        return this.changeBooking(a, b, cancelBooking);
       case 'loop:detail':
         return this.loopDetail(str(a, 63) ?? '');
       case 'work:list': {
@@ -832,7 +889,7 @@ export class InLoopService {
       case 'starting:start': {
         const id = str(a, 40) ?? '';
         const o = (b ?? {}) as Record<string, unknown>;
-        const n = str(o.name, 63) ?? '';
+        const n = freeName(str(o.name, 63) ?? '');
         const title = str(o.title, 80)?.trim();
         await startFromReview(id, { name: n, ...(title && { title }) });
         this.opts.emit({ type: 'projects-changed' });
@@ -1665,7 +1722,8 @@ export class InLoopService {
       mode,
       modeChip: roleChip(store, mode, info.loop),
       role: store.role().role,
-      ...(info.parent && { parent: info.parent }),
+      // A loop inside an archived or deleted one shows on its own (ADR-145).
+      ...(info.parent && isActiveLoop(info.parent) && { parent: info.parent }),
       title: plan.title || name,
       // A new project's plan says "_Not set yet._"; show nothing rather than raw markdown.
       goal: /^_.*_$/.test(plan.goal.trim()) ? '' : plan.goal,
@@ -1814,13 +1872,7 @@ export class InLoopService {
 
   private projectNames(): string[] {
     const home = inloopHome();
-    if (!existsSync(home)) return [];
-    return readdirSync(home, { withFileTypes: true })
-      .filter(
-        (e) =>
-          e.isDirectory() && !e.name.startsWith('.') && existsSync(join(home, e.name, 'plan.md')),
-      )
-      .map((e) => e.name);
+    return loopNames(home);
   }
 
   /**
@@ -2056,7 +2108,10 @@ export class InLoopService {
     opts: { channel?: 'phone'; kind?: 'catch-up' } = {},
   ): Promise<void> {
     if (this.busy) throw new Error('A meeting is already running.');
+    if (this.leaving.has(name)) throw new Error('This loop is being put away.');
+    openProject(name);
     this.busy = true;
+    this.busyLoop = name;
     // How long each step of the start took, for one line in the shell log once Claude speaks.
     const started = Date.now();
     const marks: [string, number][] = [];
@@ -2385,6 +2440,8 @@ export class InLoopService {
     parentRunId?: string,
     meetingId?: string,
   ): void {
+    // Archived or on its way out: nothing is built there until it's restored (ADR-145).
+    if (this.leaving.has(project) || isArchived(project)) return;
     const emit = this.opts.emit;
     const abort = new AbortController();
     const open = allTasks(store.readPlan()).filter(
@@ -2550,11 +2607,14 @@ export class InLoopService {
    * right after a meeting) start again, one at a time. A build that finished its step, or stopped
    * early and said so, isn't restarted: that one waits for Try again or the next meeting.
    */
-  async resumeBuilds(): Promise<string[]> {
+  async resumeBuilds(only?: string): Promise<string[]> {
     await this.repairing;
     const resumed: string[] = [];
     let waiting = false;
     for (const name of this.builds.interrupted()) {
+      if (only !== undefined && name !== only) continue;
+      // An archived loop's build is still owed, once it's restored (ADR-145).
+      if (this.leaving.has(name) || isArchived(name)) continue;
       try {
         if (this.jobs.has(name)) continue;
         // A meeting is starting or running: these wait, and are looked at again after it.
@@ -2607,6 +2667,8 @@ export class InLoopService {
     const timer = setTimeout(
       () => {
         this.limitTimers.delete(project);
+        // Archived meanwhile: restoring it schedules this again (ADR-145).
+        if (this.leaving.has(project) || isArchived(project)) return;
         const e = this.builds.get(project);
         if (e?.state !== 'failed' || !e.retryAt || Date.parse(e.retryAt) !== at) return;
         if (this.busy || this.channel || this.jobs.has(project)) {
@@ -2638,7 +2700,7 @@ export class InLoopService {
 
   /** At launch: the tries again a quit or restart cut off (B6). */
   scheduleLimitRetries(): string[] {
-    const due = this.builds.retries();
+    const due = this.builds.retries().filter((r) => !isArchived(r.project));
     for (const r of due) this.scheduleLimitRetry(r.project, r.at);
     return due.map((r) => r.project);
   }
@@ -2820,7 +2882,8 @@ export class InLoopService {
     // it waits for the next build.
     const project = basename(store.dir);
     // Not while a meeting is starting or running (busy covers the gap before the channel exists).
-    const now = !this.busy && !this.channel && !this.jobs.has(project);
+    const now =
+      !this.busy && !this.channel && !this.jobs.has(project) && !this.leaving.has(project);
     if (now) this.buildInBackground(project, store, loadConfig());
     this.opts.emit({ type: 'projects-changed' });
     return { id: fb.id, building: now };
@@ -2833,9 +2896,152 @@ export class InLoopService {
   private retryBuild(project: string): { building: boolean } {
     const store = openProject(project);
     const name = basename(store.dir);
-    if (this.busy || this.channel || this.jobs.has(name)) return { building: this.jobs.has(name) };
+    if (this.busy || this.channel || this.jobs.has(name) || this.leaving.has(name))
+      return { building: this.jobs.has(name) };
     this.buildInBackground(name, store, loadConfig());
     return { building: true };
+  }
+
+  // ── putting a loop away, and changing its booking (ADR-145) ───────────────────────────────
+
+  /**
+   * Runs `fn` with nothing going on in the loop: refused during its meeting or while another copy
+   * of the app works in it, and with its build here stopped. Says whether a build was stopped.
+   */
+  private async withLoopStill<T>(
+    name: string,
+    doing: 'archive' | 'delete',
+    fn: (stopped: boolean) => Promise<T>,
+  ): Promise<T> {
+    const dir = ownLoopDir(name);
+    const title = loopTitle(openProject(name, undefined, { archived: true }));
+    const refuse = (why: string) => new Error(`“${title}” ${why}, then ${doing} it.`);
+    if (this.leaving.has(name)) throw new Error(`“${title}” is already being put away.`);
+    const building = () =>
+      refuse('is being worked on by another copy of In the Loop. Let that finish');
+    const check = () => {
+      if (this.busy && this.busyLoop === name) throw refuse('is in a meeting. End the meeting');
+      const other = busyElsewhere(dir);
+      if (other === 'meeting') throw refuse('is in a meeting. End the meeting');
+      if (other === 'building') throw building();
+    };
+    check();
+    this.leaving.add(name);
+    try {
+      const wasBuilding = this.jobs.get(name)?.kind === 'building';
+      await this.pauseBuild(name);
+      check();
+      // It may have finished building just before it was told to stop.
+      const stopped = wasBuilding && this.builds.get(name)?.state === 'paused';
+      if (stopped) {
+        this.builds.set(name, 'paused', 'Paused when you put this loop away.');
+        // Another person's Mac may be waiting for this one to finish (ADR-091). Briefly: offline
+        // mustn't hold up putting a loop away.
+        if (this.sharedActive(name))
+          await Promise.race([
+            this.sharing().afterBuild(name),
+            new Promise((r) => setTimeout(r, 8000).unref()),
+          ]);
+      }
+      clearTimeout(this.limitTimers.get(name));
+      this.limitTimers.delete(name);
+      // The Work view's own server reads the folder.
+      if (this.browse?.project === name) await this.workPreview(name, false);
+      // The builder's own lock, so no other copy can start a build there until this is done.
+      return await enqueue(dir, async () => {
+        check();
+        return fn(stopped);
+      });
+    } catch (err) {
+      if (err instanceof ProjectBusy) throw building();
+      throw err;
+    } finally {
+      this.leaving.delete(name);
+      this.opts.emit({ type: 'projects-changed' });
+      this.opts.emit({ type: 'moodboard-changed' });
+    }
+  }
+
+  private archive(name: string): Promise<ArchiveResult> {
+    return this.withLoopStill(name, 'archive', async (stopped) => ({
+      name,
+      ...archiveLoop(name, inloopHome()),
+      ...(stopped && { stopped: true }),
+    }));
+  }
+
+  private async restore(name: string): Promise<ArchiveResult> {
+    if (this.leaving.has(name)) throw new Error('This loop is being put away. Try again shortly.');
+    const r = restoreLoop(name, inloopHome());
+    this.opts.emit({ type: 'projects-changed' });
+    this.opts.emit({ type: 'moodboard-changed' });
+    // The build archiving stopped, or one waiting on the plan's usage limit, carries on.
+    void this.resumeBuilds(name).catch(() => undefined);
+    const retry = this.builds.retries().find((x) => x.project === name);
+    if (retry) this.scheduleLimitRetry(name, retry.at);
+    return { name, ...r };
+  }
+
+  /** The archived loops, latest first. One that can't be read is still listed, by its folder. */
+  private archivedLoops(): ArchivedLoop[] {
+    const home = inloopHome();
+    return loopNames(home, 'only')
+      .map((name) => {
+        const at = archivedMark(name, home)?.at;
+        return {
+          name,
+          title: loopTitle(openProject(name, home, { archived: true })),
+          ...(at && { at }),
+        };
+      })
+      .sort((x, y) => (y.at ?? '').localeCompare(x.at ?? ''));
+  }
+
+  private beforeDelete(name: string): DeleteFacts {
+    return {
+      ...deletePreview(name, inloopHome()),
+      building: this.jobs.get(name)?.kind === 'building',
+    };
+  }
+
+  /** Moves the loop's own folder to the Trash; the question before it was the window's. */
+  private async deleteLoop(name: string): Promise<DeleteFacts> {
+    const home = inloopHome();
+    try {
+      return await this.withLoopStill(name, 'delete', async () => {
+        const dir = ownLoopDir(name, home);
+        const gone = await deleteLoop(name, home, this.opts.trash ?? macTrash);
+        // Answers still being looked up for it have nowhere to go now. Not before: if the Trash
+        // refuses, the loop still wants them.
+        this.supervisor?.abandon(dir);
+        this.builds.forget(name);
+        new NudgeLedger(home).forget(name);
+        return gone;
+      });
+    } catch (err) {
+      // Not deleted after all: a build stopped for it picks up again.
+      void this.resumeBuilds(name).catch(() => undefined);
+      throw err;
+    }
+  }
+
+  /** Moves or cancels a booking. In that loop's own meeting, Claude does it. */
+  private changeBooking(
+    project: unknown,
+    meetingId: unknown,
+    change: (
+      store: ReturnType<typeof openProject>,
+      id: string,
+    ) => { id: string; scheduled_for?: string },
+  ): BookingChange {
+    const name = str(project, 63) ?? '';
+    const id = str(meetingId, 64) ?? '';
+    if (!MEETING_ID.test(id)) throw new Error('not a meeting id');
+    if (this.busy && this.busyLoop === name)
+      throw new Error('You’re in this loop’s meeting. Ask Claude to change the next one.');
+    const m = change(openProject(name), id);
+    this.opts.emit({ type: 'projects-changed' });
+    return { id: m.id, when: m.scheduled_for ?? '' };
   }
 
   /** Leaving the app mid-meeting: end it cleanly. */
@@ -2862,10 +3068,29 @@ export class InLoopService {
   }
 
   private calendarTarget(project: unknown, meetingId: unknown, where: unknown): CalendarTarget {
-    const store = openProject(str(project, 63) ?? '');
+    const name = str(project, 63) ?? '';
+    const id = str(meetingId, 64) ?? '';
+    const off = where === 'cancelled';
+    // A deleted loop's meeting: the invite that takes it out of a calendar is kept outside it. A
+    // new loop may have its name by now, and doesn't know that meeting.
+    if (
+      off &&
+      !(
+        existsSync(join(projectDir(name), 'plan.md')) &&
+        openProject(name, undefined, { archived: true })
+          .meetings()
+          .some((m) => m.id === id)
+      )
+    ) {
+      const gone = goneInvite(id, inloopHome());
+      if (!existsSync(gone)) throw new Error('That meeting is no longer booked.');
+      return { kind: 'path', value: gone };
+    }
+    // Archiving a loop cancels its meeting, so its invite is read from an archived one too.
+    const store = openProject(name, undefined, { archived: off });
     const booking = store
       .meetings()
-      .find((m) => m.id === str(meetingId, 64) && m.status === 'scheduled');
+      .find((m) => m.id === id && m.status === (off ? 'cancelled' : 'scheduled'));
     if (!booking?.scheduled_for) throw new Error('That meeting is no longer booked.');
     if (where === 'google') return { kind: 'url', value: inviteFor(store, booking).googleUrl };
     // Calendar.app (or whatever opens .ics) shows the event and asks which calendar to add it to.
@@ -2912,6 +3137,15 @@ export class InLoopService {
   async resolveLink(link: InLoopLink): Promise<OpenLinkInfo> {
     // A blog post's starting point: the window opens its review; nothing is fetched yet.
     if (link.kind === 'start') return { start: { from: link.from } };
+    // A calendar event or a notification from before its loop was put away (ADR-145).
+    if (isArchived(link.project))
+      return {
+        away: `“${loopTitle(openProject(link.project, undefined, { archived: true }))}” is archived. To meet about it, restore it from Archived below your loops.`,
+      };
+    if (!existsSync(join(projectDir(link.project), 'plan.md')))
+      return {
+        away: 'That loop isn’t on this Mac any more. You can take its meeting out of your calendar.',
+      };
     // A notification's project link: that project's pre-join, as starting it from home would.
     if (link.kind === 'project') return this.joinInfo(link.project);
     // A stopped build's notification: the loop's own page, where Try again is (B12).

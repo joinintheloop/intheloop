@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { isRole, ROLE_INFO, ROLES } from '../../../core/project/role-info';
 import { looksLikeRepo } from '../../../core/starting/source';
-import type { CalendarEvent, InLoopApi, ProjectSummary, Starter } from '../../shared/ipc';
+import type {
+  ArchivedLoop,
+  CalendarEvent,
+  InLoopApi,
+  ProjectSummary,
+  Starter,
+} from '../../shared/ipc';
 import { formatWhen } from '../../shared/when';
+import { cancelMeeting, TimeSheet } from './Booking';
 import { useBeta } from './beta';
 import { OpenO, Wordmark } from './brand';
 import { CharterEditor } from './Charter';
@@ -17,12 +24,21 @@ import {
   nested,
   statusLine,
 } from './home-logic';
-import { GearIcon, PinIcon, PlusIcon, WorkIcon } from './icons';
-import { Skeleton, Waiting } from './Loading';
+import { ArchiveIcon, GearIcon, PinIcon, PlusIcon, WorkIcon } from './icons';
+import { cleanError, Skeleton, Waiting } from './Loading';
 import { LoopLanding } from './LoopLanding';
 import { LoopTile, PictureSheet } from './LoopPicture';
 import { MenuButton } from './MenuButton';
 import { OuterCard } from './OuterLoop';
+import {
+  ArchivedSheet,
+  archiveLoop,
+  DeleteSheet,
+  HomeNote,
+  LoopMenu,
+  restoreLoop,
+  type Said,
+} from './PutAway';
 import { JoinCard, JoinSheet, PersonDiscs, SharedStrip } from './Sharing';
 import { Sheet, SheetActions } from './Sheet';
 import { START_TITLE, type StartingFrom, StartingPoints } from './StartingPoints';
@@ -53,6 +69,7 @@ export function Home({
   loop,
   onLoop,
   onCatchUp,
+  away,
 }: {
   /** Into a meeting: the pre-join screen for this project. */
   onStart: (p: ProjectSummary) => void;
@@ -66,6 +83,8 @@ export function Home({
   onMoodboard?: (board: string | null) => void;
   /** A starting point's link (ADR-065): opens its review over Home. */
   startLink?: { link: string; n: number } | undefined;
+  /** A link led to a loop that's archived or deleted (ADR-145): says so. */
+  away?: { text: string; n: number } | undefined;
   /** The loop whose page is open (ADR-087), or none for the overview. */
   loop?: string | null;
   /** Opens a loop's page, or (null) goes back to the overview. */
@@ -110,8 +129,27 @@ export function Home({
     return () => window.removeEventListener('keydown', onKey);
   }, [onWork]);
 
+  /** Loops put away (ADR-145), what was just done about one, and the sheets for it. */
+  const [archived, setArchived] = useState<ArchivedLoop[]>([]);
+  const [said, setSaid] = useState<Said | null>(null);
+  const [shelf, setShelf] = useState(false);
+  const [deleting, setDeleting] = useState<Pick<ProjectSummary, 'name' | 'title'> | null>(null);
+  const [timing, setTiming] = useState<{ p: ProjectSummary; missed: boolean } | null>(null);
+  const closeShelf = useCallback(() => setShelf(false), []);
+  const closeDelete = useCallback(() => setDeleting(null), []);
+  const closeTime = useCallback(() => setTiming(null), []);
+  useEffect(() => {
+    if (away) setSaid({ text: away.text });
+  }, [away]);
+  /** Runs one, and says why when it can't. */
+  const attempt = (fn: () => Promise<void>) =>
+    void fn().catch((e) => setSaid({ text: cleanError(e), bad: true }));
+
   const refresh = useCallback(() => {
     void api().listProjects().then(setProjects);
+    void api()
+      .loops?.archived()
+      .then(setArchived, () => {});
   }, []);
   useEffect(() => {
     refresh();
@@ -171,8 +209,17 @@ export function Home({
   const firstRun = projects?.length === 0;
   // A sheet over Home has the window's attention: Home's tips wait (ADR-092).
   const covered = Boolean(
-    starting || startingPoint || joining || charterFor || pictureFor || library,
+    starting ||
+      startingPoint ||
+      joining ||
+      charterFor ||
+      pictureFor ||
+      library ||
+      shelf ||
+      deleting ||
+      timing,
   );
+  const canMove = Boolean(api().moveBooking && api().cancelBooking);
   // Home's one tip (ADR-066): Claude on your iPhone until paired, then the share sheet once.
   const tip = useTip(projects && !firstRun && !covered ? 'home' : null);
 
@@ -234,6 +281,18 @@ export function Home({
             </ul>
           </section>
         )}
+        {/* Out of the way, and always findable: also when every loop is archived. */}
+        {archived.length > 0 && (
+          <button
+            type="button"
+            className="side-settings side-archived"
+            onClick={() => setShelf(true)}
+          >
+            <ArchiveIcon size={15} />
+            Archived
+            <span className="side-count">{archived.length}</span>
+          </button>
+        )}
         {tip?.def.id === 'home-share-sheet' && (
           <ClaudeTip tip={tip} prefer={['right', 'above']} onShowMe={() => showPhoneTip(tip)} />
         )}
@@ -275,6 +334,7 @@ export function Home({
       </aside>
 
       <main className="home-main">
+        {said && <HomeNote said={said} say={setSaid} onClose={() => setSaid(null)} />}
         {needsTools && (
           <div className="lobby-banner" role="alert">
             <p className="lobby-banner-copy">
@@ -317,6 +377,7 @@ export function Home({
                 landing
                 beta={beta}
                 onJoin={() => onStart(picked)}
+                {...(canMove && { onNewTime: () => setTiming({ p: picked, missed: true }) })}
                 {...(onCatchUp && { onCatchUp: () => onCatchUp(picked) })}
                 {...(api().visual && { onPicture: () => setPictureFor(picked) })}
               />
@@ -329,6 +390,21 @@ export function Home({
             }
             onCatchUp={onCatchUp && (() => onCatchUp(picked))}
             {...(api().visual && { onPicture: () => setPictureFor(picked) })}
+            {...(canMove &&
+              picked.nextMeetingId &&
+              picked.status !== 'in-meeting' && {
+                onChangeTime: () => setTiming({ p: picked, missed: false }),
+                onCancelMeeting: () => attempt(() => cancelMeeting(picked, setSaid)),
+              })}
+            menu={
+              api().loops && (
+                <LoopMenu
+                  title={picked.title}
+                  onArchive={() => attempt(() => archiveLoop(picked, setSaid))}
+                  onDelete={() => setDeleting(picked)}
+                />
+              )
+            }
             covered={covered}
           />
         )}
@@ -338,6 +414,7 @@ export function Home({
             now={now}
             beta={beta}
             onJoin={() => onStart(focus)}
+            {...(canMove && { onNewTime: () => setTiming({ p: focus, missed: true }) })}
             {...(onCatchUp && { onCatchUp: () => onCatchUp(focus) })}
             {...(onLoop && { onOpen: () => onLoop(focus.name) })}
             {...(onWork && { onWork: () => onWork(focus) })}
@@ -374,6 +451,27 @@ export function Home({
         </Sheet>
       )}
       {pictureFor && <PictureSheet project={pictureFor} onClose={closePicture} />}
+      {timing && (
+        <TimeSheet project={timing.p} missed={timing.missed} say={setSaid} onClose={closeTime} />
+      )}
+      {deleting && (
+        <DeleteSheet loop={deleting} say={setSaid} onClose={closeDelete} onDeleted={closeDelete} />
+      )}
+      {shelf && !deleting && (
+        <ArchivedSheet
+          loops={archived}
+          onClose={closeShelf}
+          onDelete={(l) => {
+            setShelf(false);
+            setDeleting(l);
+          }}
+          onRestore={async (l) => {
+            await restoreLoop(l, setSaid);
+            setShelf(false);
+            onLoop?.(l.name);
+          }}
+        />
+      )}
       {library && onWork && (
         <LibrarySheet
           projects={projects ?? []}
@@ -462,6 +560,7 @@ function NextUp({
   onCharter,
   onMoodboard,
   onPicture,
+  onNewTime,
   beta = false,
   onCatchUp,
 }: {
@@ -482,6 +581,8 @@ function NextUp({
   onMoodboard?: () => void;
   /** Opens the picture sheet (ADR-080). */
   onPicture?: () => void;
+  /** Books a missed meeting again (ADR-145). */
+  onNewTime?: () => void;
 }) {
   const hero = heroFor(p, now);
   // On a loop's page with nothing booked, the meeting is one you start, not one you join.
@@ -605,6 +706,11 @@ function NextUp({
         {onMoodboard && (
           <button type="button" className="quiet mood-open" onClick={onMoodboard}>
             Moodboard
+          </button>
+        )}
+        {hero.missed && p.nextMeetingId && onNewTime && (
+          <button type="button" className="quiet" onClick={onNewTime}>
+            Pick a new time
           </button>
         )}
         {p.nextMeetingId && !busy && !hero.missed && p.status !== 'in-meeting' && (

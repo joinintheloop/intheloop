@@ -1,7 +1,6 @@
 import {
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -12,6 +11,7 @@ import { basename, dirname, join } from 'node:path';
 import { inloopHome } from '../config.js';
 import { shortId } from '../ids.js';
 import { formatItem, type Item, parseItem } from './items.js';
+import { loopNames } from './loop-folders.js';
 import { parsePlan } from './plan.js';
 import type { ProjectStore } from './store.js';
 
@@ -358,24 +358,11 @@ export interface LoopEntry {
 const GOAL_MAX = 100;
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
-/** The projects in a home: folders with a plan.md, the brain and hidden folders aside. */
+/** The projects in a home: folders with a plan.md, the brain and archived ones aside. */
 function projectFolders(home: string): string[] {
-  try {
-    return readdirSync(home, { withFileTypes: true })
-      .filter(
-        (e) =>
-          e.isDirectory() &&
-          NAME.test(e.name) &&
-          e.name !== 'brain' &&
-          e.name !== 'moodboard' &&
-          e.name !== 'loops' &&
-          existsSync(join(home, e.name, 'plan.md')),
-      )
-      .map((e) => e.name)
-      .sort();
-  } catch {
-    return [];
-  }
+  return loopNames(home).filter(
+    (n) => NAME.test(n) && n !== 'brain' && n !== 'moodboard' && n !== 'loops',
+  );
 }
 
 const INDEX_LINE = /^- \[([ -])\] ([a-z0-9][a-z0-9-]{0,62}):/;

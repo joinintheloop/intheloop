@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { enqueue } from '../builder/queue.js';
 import type { Config } from '../config.js';
 import { timeId } from '../ids.js';
@@ -327,6 +328,8 @@ export class JobSupervisor {
         }
       });
     } catch (err) {
+      // Its loop was deleted while this waited (ADR-145): there's nowhere to file it, or to say so.
+      if (!existsSync(e.store.dir)) return;
       e.start.trace.emit('error', { message: (err as Error).message, where: 'job filing' });
     }
   }
@@ -357,6 +360,21 @@ export class JobSupervisor {
       this.pump();
     }
     return job;
+  }
+
+  /**
+   * Stops every job of a loop whose folder has gone (ADR-145). Nothing is read or written there:
+   * the records went with it, and a write would bring the folder back.
+   */
+  abandon(projectDir: string): void {
+    const gone = [...this.entries].filter(([, e]) => e.store.dir === projectDir);
+    for (const [id] of gone) this.entries.delete(id);
+    this.order = this.order.filter((id) => this.entries.has(id));
+    for (const [, e] of gone) {
+      clearTimeout(e.slowTimer);
+      e.handle?.cancel('deleted');
+    }
+    this.pump();
   }
 
   /** "Tell me now": asks a running worker for what it has. Best effort. */

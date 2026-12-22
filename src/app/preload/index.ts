@@ -82,6 +82,15 @@ const api: InLoopApi = {
   setBrainApp: (patch) => ipcRenderer.invoke('brainapp:set', patch),
   beta: () => ipcRenderer.invoke('beta:get'),
   setBeta: (patch) => ipcRenderer.invoke('beta:set', patch),
+  moveBooking: (p, m, when) => ipcRenderer.invoke('booking:move', p, m, when),
+  cancelBooking: (p, m) => ipcRenderer.invoke('booking:cancel', p, m),
+  loops: {
+    archive: (p) => ipcRenderer.invoke('projects:archive', p),
+    restore: (p) => ipcRenderer.invoke('projects:restore', p),
+    archived: () => ipcRenderer.invoke('projects:archived'),
+    beforeDelete: (p) => ipcRenderer.invoke('projects:before-delete', p),
+    delete: (p) => ipcRenderer.invoke('projects:delete', p),
+  },
   addToCalendar: (project, meetingId, where) =>
     ipcRenderer.invoke('calendar:add', project, meetingId, where),
   pendingLink: () => ipcRenderer.invoke('link:pending'),

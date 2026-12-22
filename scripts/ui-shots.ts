@@ -453,6 +453,8 @@ function mockBridge(args: {
   };
   // A meeting still going, and a booking within three hours: each takes the hero (Codex 39).
   if (scenario === 'home-live') crumb.status = 'in-meeting';
+  // Booked for yesterday and never joined (ADR-145).
+  if (scenario === 'home-missed') crumb.nextMeeting = at(-1, 10);
   if (scenario === 'home-soon') wedding.nextMeeting = at(0, new Date().getHours() + 1, 30);
   const groceries = {
     name: 'groceries',
@@ -568,7 +570,7 @@ function mockBridge(args: {
   const projects =
     scenario === 'work-new' || scenario === 'work-before'
       ? [learn, crumb, wedding, garden]
-      : scenario === 'home-empty'
+      : scenario === 'home-empty' || scenario === 'home-all-archived'
         ? []
         : scenario === 'home-building'
           ? [wedding, garden]
@@ -577,6 +579,13 @@ function mockBridge(args: {
             : scenario === 'landing-new'
               ? [crumb, groceries, party]
               : [crumb, launch, wedding, garden];
+  const archived =
+    scenario === 'home-archived' || scenario === 'home-all-archived'
+      ? [
+          { name: 'choir', title: 'Choir spring concert', at: at(-2, 9) },
+          { name: 'shed', title: 'Rebuild the garden shed before it falls over', at: at(-40, 9) },
+        ]
+      : [];
   const events = [
     { project: 'crumb', title: crumb.title, kind: 'held', start: at(-1, 10), end: at(-1, 10, 25) },
     {
@@ -671,7 +680,7 @@ function mockBridge(args: {
         end: at(0, 9, 40),
       },
     );
-  const shown = events.filter((e) => projects.some((p) => p.name === e.project));
+  const shown = () => events.filter((e) => projects.some((p) => p.name === e.project));
 
   const plan = {
     type: 'plan',
@@ -2477,7 +2486,7 @@ function mockBridge(args: {
     },
     listProjects: async () => {
       if (scenario === 'home-loading') await new Promise(() => {});
-      return projects;
+      return [...projects];
     },
     createProject: async (name: string) => ({ ...garden, name, title: name, status: 'new' }),
     startingFeatured: async () => sp.featured,
@@ -2887,7 +2896,7 @@ function mockBridge(args: {
         );
       return { memories: [...brain.memories], loops: [...brain.loops] };
     },
-    calendar: async () => shown,
+    calendar: async () => shown(),
     getVoice: async () => ({
       listening: 'always',
       speak: !soundOff,
@@ -2912,7 +2921,101 @@ function mockBridge(args: {
       meeting();
     },
     addToCalendar: ok,
-    pendingLink: async () => null,
+    pendingLink: async () =>
+      scenario === 'link-archived'
+        ? {
+            away: '“Choir spring concert” is archived. To meet about it, restore it from Archived below your loops.',
+          }
+        : null,
+    // Putting loops away, and moving a booking (ADR-145). The lists really change, so a shot can
+    // follow a click.
+    moveBooking: async (p: string, id: string, when: string) => {
+      const x = projects.find((x) => x.name === p) as Record<string, unknown>;
+      Object.assign(x, { nextMeeting: when, nextMeetingId: id });
+      const e = events.find((e) => e.meetingId === id);
+      if (e)
+        Object.assign(e, {
+          start: when,
+          end: new Date(Date.parse(when) + 1_500_000).toISOString(),
+        });
+      emit({ type: 'projects-changed' });
+      return { id, when };
+    },
+    cancelBooking: async (p: string, id: string) => {
+      const x = projects.find((x) => x.name === p) as Record<string, unknown>;
+      const when = x.nextMeeting;
+      delete x.nextMeeting;
+      delete x.nextMeetingId;
+      const i = events.findIndex((e) => e.meetingId === id);
+      if (i >= 0) events.splice(i, 1);
+      emit({ type: 'projects-changed' });
+      return { id, when };
+    },
+    loops: {
+      archived: async () => archived,
+      archive: async (p: string) => {
+        if (scenario === 'home-archive-refused')
+          throw new Error(
+            "Error invoking remote method 'projects:archive': Error: “Crumb and Co website” is in a meeting. End the meeting, then archive it.",
+          );
+        const i = projects.findIndex((x) => x.name === p);
+        const [x] = projects.splice(i, 1);
+        // As the service does: its events go, and a loop inside it stands on its own.
+        for (let j = events.length - 1; j >= 0; j--)
+          if (events[j]!.project === p) events.splice(j, 1);
+        for (const c of projects as { parent?: string }[]) if (c.parent === p) delete c.parent;
+        archived.unshift({ name: p, title: x!.title, at: at(0, 9) });
+        emit({ type: 'projects-changed' });
+        const n = x as { nextMeeting?: string };
+        return {
+          name: p,
+          ...(n.nextMeeting && { booking: { id: 'mtg_next_crumb', when: n.nextMeeting } }),
+          ...(x!.status === 'building' && { stopped: true }),
+        };
+      },
+      restore: async (p: string) => {
+        const i = archived.findIndex((x) => x.name === p);
+        const [x] = archived.splice(i, 1);
+        (projects as unknown[]).push({ ...garden, name: p, title: x!.title });
+        emit({ type: 'projects-changed' });
+        return { name: p };
+      },
+      beforeDelete: async (p: string) => {
+        const x = projects.find((x) => x.name === p) as
+          | { title: string; status: string; nextMeeting?: string }
+          | undefined;
+        return {
+          name: p,
+          title: x?.title ?? 'Choir spring concert',
+          archived: !x,
+          shared: false,
+          inside: p === 'crumb' ? ['Opening weekend'] : [],
+          building: x?.status === 'building',
+          ...(x?.nextMeeting && { booking: { id: 'mtg_next_crumb', when: x.nextMeeting } }),
+        };
+      },
+      delete: async (p: string) => {
+        if (scenario === 'home-delete-refused')
+          throw new Error(
+            "Error invoking remote method 'projects:delete': Error: “Crumb and Co website” couldn’t be moved to the Trash, so nothing was deleted. The volume is read only.",
+          );
+        const i = projects.findIndex((x) => x.name === p);
+        const [x] = projects.splice(i, 1);
+        // As the service does: its events go, and a loop inside it stands on its own.
+        for (let j = events.length - 1; j >= 0; j--)
+          if (events[j]!.project === p) events.splice(j, 1);
+        for (const c of projects as { parent?: string }[]) if (c.parent === p) delete c.parent;
+        emit({ type: 'projects-changed' });
+        return {
+          name: p,
+          title: x!.title,
+          archived: false,
+          shared: false,
+          inside: [],
+          booking: { id: 'mtg_next_crumb', when: at(1, 10) },
+        };
+      },
+    },
     joinInfo: async (p: string, _meetingId?: string, kind?: string) => {
       // The meeting's details never arrive, to show the screen while they load.
       if (scenario === 'prejoin-loading') await new Promise(() => {});
@@ -3635,6 +3738,93 @@ const STEPS: Step[] = [
     name: 'loop-landing-back',
     scenario: 'home-ready',
     go: ['.proj-item >> nth=0', '.landing-back'],
+  },
+  // Putting a loop away, and moving its meeting (ADR-145).
+  {
+    name: 'loop-menu',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0', '.loop-menu > button'],
+    min: true,
+  },
+  {
+    name: 'loop-archived-note',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0', '.loop-menu > button', 'text=Off Home'],
+    min: true,
+  },
+  {
+    name: 'loop-archive-refused',
+    scenario: 'home-archive-refused',
+    go: ['.proj-item >> nth=0', '.loop-menu > button', 'text=Off Home'],
+  },
+  {
+    name: 'loop-delete',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0', '.loop-menu > button', '.is-delete'],
+  },
+  {
+    name: 'loop-delete-building',
+    scenario: 'home-ready',
+    go: ['.proj-item:has-text("Wedding planner")', '.loop-menu > button', '.is-delete'],
+  },
+  {
+    name: 'loop-delete-refused',
+    scenario: 'home-delete-refused',
+    go: ['.proj-item >> nth=0', '.loop-menu > button', '.is-delete', 'text=Move to Trash'],
+  },
+  {
+    name: 'loop-deleted-note',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0', '.loop-menu > button', '.is-delete', 'text=Move to Trash'],
+  },
+  { name: 'archived-sheet', scenario: 'home-archived', go: ['.side-archived'], min: true },
+  {
+    name: 'archived-restored',
+    scenario: 'home-archived',
+    go: ['.side-archived', '[aria-label="Restore Choir spring concert"]'],
+  },
+  { name: 'home-all-archived', scenario: 'home-all-archived' },
+  { name: 'home-link-archived', scenario: 'link-archived' },
+  { name: 'home-missed', scenario: 'home-missed' },
+  { name: 'missed-new-time', scenario: 'home-missed', go: ['text=Pick a new time'] },
+  {
+    name: 'loop-meetings-actions',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0'],
+    act: async (page: Page) => {
+      await page.locator('.landing-meetings').scrollIntoViewIfNeeded();
+    },
+    min: true,
+  },
+  {
+    name: 'loop-change-time',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0', 'text=Change time'],
+    min: true,
+  },
+  {
+    name: 'loop-change-time-past',
+    scenario: 'home-ready',
+    go: [
+      '.proj-item >> nth=0',
+      'text=Change time',
+      { fill: '.time-fields input[type=date]', text: '2020-01-01' },
+    ],
+  },
+  {
+    name: 'loop-time-changed',
+    scenario: 'home-ready',
+    go: [
+      '.proj-item >> nth=0',
+      'text=Change time',
+      '.time-offers button >> nth=-1',
+      'text=Move the meeting',
+    ],
+  },
+  {
+    name: 'loop-meeting-cancelled',
+    scenario: 'home-ready',
+    go: ['.proj-item >> nth=0', 'text=Cancel meeting'],
   },
   // The loop charter, opened from the hero to edit by hand (ADR-055).
   {

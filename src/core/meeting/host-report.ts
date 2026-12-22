@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { loopFolders } from '../project/loop-folders.js';
 import type { EventData, TraceEvent } from '../trace/events.js';
 import { readTrace } from '../trace/reader.js';
 import { tokensOf } from '../usage.js';
@@ -55,15 +56,13 @@ export const SLOW_TURN_MS = 8000;
 
 /** Every project folder under the home (a loop, and the loops inside a loop). */
 function projectDirs(home: string): { name: string; dir: string }[] {
-  if (!existsSync(home)) return [];
   const out: { name: string; dir: string }[] = [];
-  for (const e of readdirSync(home, { withFileTypes: true })) {
-    if (!e.isDirectory() || e.name.startsWith('.')) continue;
-    const dir = join(home, e.name);
-    if (existsSync(join(dir, 'runs'))) out.push({ name: e.name, dir });
+  for (const name of loopFolders(home)) {
+    const dir = join(home, name);
+    if (existsSync(join(dir, 'runs'))) out.push({ name, dir });
     for (const s of readdirSync(dir, { withFileTypes: true })) {
       if (s.isDirectory() && !s.name.startsWith('.') && existsSync(join(dir, s.name, 'runs')))
-        out.push({ name: `${e.name}/${s.name}`, dir: join(dir, s.name) });
+        out.push({ name: `${name}/${s.name}`, dir: join(dir, s.name) });
     }
   }
   return out;

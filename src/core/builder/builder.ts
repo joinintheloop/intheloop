@@ -12,6 +12,7 @@ import { brainDigest } from '../project/brain.js';
 import { charterForPrompt } from '../project/charter.js';
 import { sharedFoldersContext, sharedReadRoots } from '../project/folders.js';
 import { changedFiles, hasChanges, head } from '../project/git.js';
+import { hasArchivedMark, LoopArchived, loopTitle } from '../project/loop-folders.js';
 import { modeGuidance } from '../project/modes.js';
 import { allTasks, findTask, nextTask } from '../project/plan.js';
 import { roleGuidance, type Step } from '../project/roles.js';
@@ -92,6 +93,8 @@ async function execute(
 ): Promise<BuilderResult> {
   const runId = job.runId ?? timeId('run');
   const role = job.kind === 'live_edit' ? 'live_edit' : 'builder';
+  // Archived while this waited for the lock (ADR-145).
+  if (hasArchivedMark(baseStore.dir)) throw new LoopArchived(loopTitle(baseStore));
   refuseSentSettings(baseStore.dir);
   const trace = new TraceWriter({
     dir: join(baseStore.dir, 'runs'),

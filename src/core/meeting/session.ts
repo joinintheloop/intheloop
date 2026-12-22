@@ -11,6 +11,7 @@ import { brainDigest } from '../project/brain.js';
 import { charterForPrompt } from '../project/charter.js';
 import { folderGlance, sharedReadRoots } from '../project/folders.js';
 import { changedFiles, commit, head, resolveRev } from '../project/git.js';
+import { hasArchivedMark, LoopArchived, loopTitle } from '../project/loop-folders.js';
 import { modeChip, modeGuidance } from '../project/modes.js';
 import { describeDrop, dropsFor, dropTarget } from '../project/moodboard-inbox-shim.js';
 import { allTasks } from '../project/plan.js';
@@ -213,15 +214,19 @@ export async function runMeeting(
     ...(baseCommit && { base_commit: baseCommit }),
     ...(script.kind === 'catch-up' && { kind: 'catch-up' as const }),
   };
-  // A catch-up (ADR-091) is an extra meeting: it never takes the place of a booked one.
-  const booking =
-    script.kind === 'catch-up'
-      ? undefined
-      : opts.bookingId
-        ? store.meetings().find((m) => m.id === opts.bookingId && m.status === 'scheduled')
-        : dueBooking(store.meetings());
-  if (booking) store.fulfilBooking(booking.id, record);
-  else store.upsertMeeting(record);
+  store.locked(() => {
+    // Another copy of the app archived the loop while this one was getting ready (ADR-145).
+    if (hasArchivedMark(store.dir)) throw new LoopArchived(loopTitle(store));
+    // A catch-up (ADR-091) is an extra meeting: it never takes the place of a booked one.
+    const booking =
+      script.kind === 'catch-up'
+        ? undefined
+        : opts.bookingId
+          ? store.meetings().find((m) => m.id === opts.bookingId && m.status === 'scheduled')
+          : dueBooking(store.meetings());
+    if (booking) store.fulfilBooking(booking.id, record);
+    else store.upsertMeeting(record);
+  });
   // Jobs an earlier meeting left (the app stopped, or they finished after it while nothing could
   // file them) go into the project now, while the build is paused (ADR-093). This meeting's
   // commit takes them.
