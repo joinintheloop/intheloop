@@ -1270,3 +1270,20 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Built:** builds, meetings and planning no longer read or write the notes Claude Code keeps for a folder in `~/.claude/projects` (#303). Those belong to the person's own sessions, and one build had spent turns trying to save its own there.
 
 **Learned:** the setting alone wasn't enough. With `CLAUDE_CODE_DISABLE_AUTO_MEMORY=0` in the shell, a planted note was still read, so the app sets that variable too. A live build afterwards made no attempt to write there.
+
+## 2026-12-22: The spreadsheet test sees the whole spreadsheet
+
+**Built:**
+- The test that asks for a pottery studio's 12-month financial model now shows its grader every sheet, in full, and grades them as one model (#305). It used to show one sheet of five to seven.
+- Formulas that subtract another sheet's cell, like `=B17-model!G14`, work.
+
+**Broke:**
+- That formula showed `#REF!`: we read `B17-model` as the name of a sheet. We had put the error down to Claude's model, but the model was right. Two of seven builds ran into it, and one spent a round working around it.
+- Long sheets scroll inside a box, so even a picture of the right sheet lost everything past about row 15.
+- Once the grader could see everything, it failed good models over a `0` without its dollar sign. The rubric now says that isn't a reason to fail.
+
+**Learned:** try a test on broken work as well as good. We re-graded the seven models already built, plus six copies we broke on purpose (missing cost lines, no break-even month, two sheets that disagree, two kinds of error value, all costs in one column). All seven pass and all six fail, each for the thing we broke. Tests: `test/eval-rubric-sheets.test.ts`, `test/formulas.test.ts`.
+
+**Numbers:** 3 of 3 new builds pass on Opus 5.6 at medium effort, 9 out of 10 each, 386k to 726k tokens and about four minutes a build (`run_01mafyscbev52djjw9y200mqv8`, `run_01mafyscbe6n3npwf2q9326cjq`, `run_01mafyscbe1dmzc5m3db7b6jkd`).
+
+**Next:** a zero in a money column should read `$0` (#313).

@@ -39,6 +39,22 @@ describe('sheet formulas (ADR-058)', () => {
     ]);
   });
 
+  it('takes a cell minus another sheet’s cell as a subtraction, not a hyphenated name (#305)', () => {
+    const plan = 'Month,Cash\nJan,$5\nFeb,$7\n';
+    const sheets = { plan, 'what-if': plan, 'q1-costs': plan };
+    expect(
+      shown('A,B\n9,=A2-plan!B2\n9,=A3-A2-plan!B2\n9,=A4-what-if!B3', sheets).map((r) => r[1]),
+    ).toEqual(['B', '$4', '-$5', '$2']);
+    // Sheets really named with a hyphen still read, even when the name starts like a cell.
+    expect(shown('A,B\n9,=what-if!B2\n9,=q1-costs!B3', sheets).map((r) => r[1])).toEqual([
+      'B',
+      '$5',
+      '$7',
+    ]);
+    // And a sheet that isn't there is still an error.
+    expect(shown('A,B\n9,=A2-nope!B2', sheets)[1]![1]).toBe('#REF!');
+  });
+
   it('reads assumptions from a sibling sheet by name', () => {
     const assumptions = 'Assumption,Value\nRent,"$3,400"\nGrowth,8%\n';
     expect(

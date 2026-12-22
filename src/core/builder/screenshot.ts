@@ -21,6 +21,9 @@ export const VIEWPORTS = {
 } as const;
 export type ViewportName = keyof typeof VIEWPORTS;
 const MAX_SHOT_HEIGHT = 6000;
+const MAX_SHEET_WIDTH = 3000;
+/** A sheet scrolls in a box the height of the window; this opens the box to its full size. */
+const WHOLE_SHEET = '.wrap{max-height:none;overflow:visible}';
 
 export interface Shot {
   viewport: ViewportName;
@@ -211,6 +214,11 @@ export async function screenshotSite(opts: {
   label: string;
   /** The loop whose look the work takes, when `projectDir` is an exported copy (ADR-063). */
   themeFrom?: string;
+  /**
+   * Shoot a sheet with every row and column showing, not the part its box shows before
+   * scrolling. For the eval judge, which can't scroll (#305); Playwright only.
+   */
+  whole?: boolean;
 }): Promise<Shot[]> {
   const page = opts.page ?? 'index.html';
   // A deck's slide (`#3`) is part of the URL, not the file.
@@ -257,6 +265,17 @@ export async function screenshotSite(opts: {
       );
       const p = await context.newPage();
       await p.goto(`${origin}/${shotPath(page)}`, { waitUntil: 'load' });
+      let width: number = VIEWPORTS[viewport].width;
+      if (opts.whole && kindOf(page) === 'sheet') {
+        await p.addStyleTag({ content: WHOLE_SHEET });
+        const needs = (await p.evaluate('document.documentElement.scrollWidth')) as number;
+        width = Math.max(width, needs);
+        await p.setViewportSize({ width, height: VIEWPORTS[viewport].height });
+        const tall = (await p.evaluate('document.documentElement.scrollHeight')) as number;
+        // Never a part of the sheet passed off as all of it (Codex review).
+        if (width > MAX_SHEET_WIDTH || tall > MAX_SHOT_HEIGHT)
+          throw new Error(`${page} is too big to show whole (${width} by ${tall} pixels)`);
+      }
       const path = join(opts.outDir, `${opts.label}-${viewport}.png`);
       const target = opts.selector ? p.locator(opts.selector).first() : undefined;
       const buffer = target
@@ -268,7 +287,7 @@ export async function screenshotSite(opts: {
             clip: {
               x: 0,
               y: 0,
-              width: VIEWPORTS[viewport].width,
+              width,
               height: Math.min(
                 (await p.evaluate('document.documentElement.scrollHeight')) as number,
                 MAX_SHOT_HEIGHT,

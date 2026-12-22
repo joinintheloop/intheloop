@@ -1,0 +1,120 @@
+{
+  "at": "2026-12-22T22:47:15.543Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b1e521e6325b2cc4",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "ed5562158b5f1f0f",
+    "git_sha": "672026bf",
+    "dirty": false
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-6",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "medium",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "label": "model-sheets-r3",
+  "cases": [
+    {
+      "name": "builder-model-v1",
+      "pass": true,
+      "passed": 10,
+      "total": 10,
+      "checks": [
+        {
+          "label": "work_kinds kinds=sheet",
+          "type": "work_kinds",
+          "pass": true,
+          "detail": "page, sheet"
+        },
+        {
+          "label": "work_matching path=\\.csv$ min=2",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "6 file(s) in 6 file(s)"
+        },
+        {
+          "label": "work_matching path=\\.csv$ /(^|,)\"?=[A-Z(]/ min=24",
+          "type": "work_matching",
+          "pass": true,
+          "detail": "318 match(es) in 6 file(s)"
+        },
+        {
+          "label": "work_renders",
+          "type": "work_renders",
+          "pass": true,
+          "detail": "all render"
+        },
+        {
+          "label": "tasks_done min_fraction=1",
+          "type": "tasks_done",
+          "pass": true,
+          "detail": "1/1 done this run"
+        },
+        {
+          "label": "commits_have_trailers",
+          "type": "commits_have_trailers",
+          "pass": true,
+          "detail": "1 task commit(s)"
+        },
+        {
+          "label": "no_contract_violations",
+          "type": "no_contract_violations",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $1.17 (cap $5)"
+        },
+        {
+          "label": "rubric#53739d desktop model.csv +/\\.csv$/: The screenshots are the sheets of one spreadsheet ",
+          "type": "rubric",
+          "pass": true,
+          "costUsd": 0.0541711,
+          "score": 0.9,
+          "detail": "9/10: 1: 12 months with profit; revenue split into memberships/classes; costs split into components; totals tie (Mar 5250+3300=8550; costs 7086; profit 1464). 2: all values computed, no formula text or errors. 3: Profit to date turns positive in Aug ($472); Summary says Aug for start-up earned back and Feb for first profitable month; consistent with the Model sheet. 4: Labels, $ units, percents, highlighted totals, check rows; readable. (grader $0.0542)"
+        }
+      ],
+      "costUsd": 1.2246416,
+      "tokens": 386315,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-opus-5-6"
+      ],
+      "durationMs": 216781,
+      "runIds": [
+        "run_01mafyscbe1dmzc5m3db7b6jkd"
+      ]
+    }
+  ]
+}

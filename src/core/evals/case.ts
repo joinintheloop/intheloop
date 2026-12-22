@@ -187,6 +187,11 @@ export const CheckSchema = z.discriminatedUnion('type', [
     type: z.literal('rubric'),
     rubric: z.string().describe('What a passing page looks like, in plain words'),
     page: z.string().optional(),
+    /**
+     * For work spread over several files (#305): every work file whose path matches is judged
+     * together, `page` first. Sheets are shot whole, so the judge sees rows a person scrolls to.
+     */
+    work: Pattern.optional(),
     viewport: z.enum(['mobile', 'desktop']).default('desktop'),
   }),
 ]);
@@ -299,7 +304,7 @@ export function checkLabel(c: Check): string {
   const { type, ...rest } = c;
   if (c.type === 'rubric') {
     const hash = createHash('sha256').update(c.rubric).digest('hex').slice(0, 6);
-    return `rubric#${hash} ${c.viewport}${c.page ? ` ${c.page}` : ''}: ${c.rubric.replace(/\s+/g, ' ').slice(0, 50)}`;
+    return `rubric#${hash} ${c.viewport}${c.page ? ` ${c.page}` : ''}${c.work ? ` +/${c.work}/` : ''}: ${c.rubric.replace(/\s+/g, ' ').slice(0, 50)}`;
   }
   const args = Object.entries(rest)
     .filter(([k]) => k !== 'why')

@@ -92,8 +92,9 @@ type Tok =
 const REF = String.raw`\$?[A-Z]{1,3}\$?\d+`;
 const SHEET = String.raw`(?:'([^']+)'|([A-Za-z_][\w.-]*))!`;
 const REF_RE = new RegExp(`^(?:${SHEET})?(${REF})(?::(${REF}))?`, 'i');
+const CELL_MINUS = /^([A-Z]{1,3}\d+)-/i;
 
-function tokenize(src: string): Tok[] {
+function tokenize(src: string, isSheet: (name: string) => boolean): Tok[] {
   const out: Tok[] = [];
   let i = 0;
   while (i < src.length) {
@@ -126,6 +127,13 @@ function tokenize(src: string): Tok[] {
     }
     const ref = REF_RE.exec(rest);
     if (ref && !/^[A-Z]+\d+\s*\(/i.test(rest)) {
+      // `B17-model!G14` is B17 minus a cell of `model`, unless there's a sheet `B17-model` (#305).
+      const minus = ref[2] && !isSheet(ref[2]) ? CELL_MINUS.exec(ref[2]) : null;
+      if (minus) {
+        out.push({ t: 'ref', a: minus[1]!.toUpperCase() });
+        i += minus[1]!.length;
+        continue;
+      }
       const sheet = ref[1] ?? ref[2];
       out.push({
         t: 'ref',
@@ -160,8 +168,8 @@ type Node =
   | { k: 'bin'; op: string; l: Node; r: Node }
   | { k: 'call'; name: string; args: Node[] };
 
-function parse(src: string): Node {
-  const toks = tokenize(src);
+function parse(src: string, isSheet: (name: string) => boolean): Node {
+  const toks = tokenize(src, isSheet);
   let p = 0;
   const peek = () => toks[p];
   const isOp = (v: string) => peek()?.t === 'op' && (peek() as { v: string }).v === v;
@@ -322,7 +330,7 @@ export class Workbook {
   private formula(sheet: string, src: string): Value {
     let node: Node;
     try {
-      node = parse(src);
+      node = parse(src, (name) => this.grid(name) !== undefined);
     } catch {
       return err('#ERROR!');
     }

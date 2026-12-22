@@ -32,7 +32,7 @@ import { listWork, type WorkItem } from '../work/list.js';
 import { renderedText } from '../work/page-text.js';
 import { type Check, checkLabel, type EvalCase } from './case.js';
 import { fakeJobs } from './fake-jobs.js';
-import { gradeScreenshot } from './grader.js';
+import { gradeScreenshots, type JudgedImage } from './grader.js';
 import { MEASURES, needsJudge, type Scorecard } from './presentation.js';
 import { scoreMeeting } from './scorecard.js';
 import { ScriptedPerson } from './scripted.js';
@@ -963,16 +963,24 @@ async function evaluate(
       };
     }
     case 'rubric': {
-      const [shot] = await screenshotSite({
-        projectDir: store.dir,
-        ...(check.page && { page: check.page }),
-        viewports: [check.viewport],
-        outDir: join(store.dir, 'runs', 'eval-shots'),
-        label: `rubric-${Date.now()}`,
-      });
-      const g = await gradeScreenshot({
+      const site = join(store.dir, 'site');
+      const { pages, problem } = rubricPages(site, check);
+      if (problem) return result(false, problem);
+      const images: JudgedImage[] = [];
+      for (const [i, page] of pages.entries()) {
+        const [shot] = await screenshotSite({
+          projectDir: store.dir,
+          page,
+          viewports: [check.viewport],
+          outDir: join(store.dir, 'runs', 'eval-shots'),
+          label: `rubric-${Date.now()}-${i + 1}`,
+          whole: check.work !== undefined,
+        });
+        images.push({ page, base64: shot!.base64 });
+      }
+      const g = await gradeScreenshots({
         config: ctx.config,
-        imageBase64: shot!.base64,
+        images,
         rubric: check.rubric,
         context: store.readPlan().goal || ctx.c.description,
         traceDir: join(store.dir, 'runs'),
@@ -991,6 +999,31 @@ async function evaluate(
       };
     }
   }
+}
+
+/** More files than this is not one readable piece of work; real models have 5 to 7 sheets (#305). */
+const MAX_JUDGED_FILES = 12;
+
+/**
+ * The pages a rubric check is judged on: its `page` (the home page without one), or with `work`
+ * every matching file, `page` first. `problem` is a failure no judge is needed for.
+ */
+export function rubricPages(
+  site: string,
+  check: { page?: string | undefined; work?: string | undefined },
+): { pages: string[]; problem?: string } {
+  if (!check.work) return { pages: [check.page ?? 'index.html'] };
+  const re = new RegExp(check.work, 'i');
+  const pages = listWork(site)
+    .map((w) => w.path)
+    .filter((p) => re.test(p))
+    .sort((a, b) => Number(b === check.page) - Number(a === check.page) || a.localeCompare(b));
+  if (check.page && !pages.includes(check.page))
+    return { pages, problem: `${check.page} is missing; found ${pages.join(', ') || 'nothing'}` };
+  if (!pages.length) return { pages, problem: `nothing in site/ matches ${check.work}` };
+  if (pages.length > MAX_JUDGED_FILES)
+    return { pages, problem: `${pages.length} files to judge, more than ${MAX_JUDGED_FILES}` };
+  return { pages };
 }
 
 export function suiteMeta() {
