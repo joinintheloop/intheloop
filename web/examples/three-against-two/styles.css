@@ -1,0 +1,265 @@
+/* Mustard is the three, then the five. Vermilion is whatever it's played against: the two, or the four. */
+:root {
+  --bone: #ebe0c8;
+  --black: #15110d;
+  --vermilion: #e8401c;
+  --mustard: #e9ae1f;
+  --display: "Futura-CondensedExtraBold", "Futura", "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif;
+  --text: "Avenir Next", Avenir, "Century Gothic", "Segoe UI", sans-serif;
+  --gutter: 20px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bone);
+  color: var(--black);
+  font: 500 17px/1.45 var(--text);
+}
+p, h1, h2, ol { margin: 0; }
+[hidden] { display: none !important; }
+
+button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: 700 17px/1.1 var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:focus-visible { outline: 4px solid var(--black); outline-offset: 3px; }
+.week :focus-visible { outline-color: var(--bone); }
+
+/* The sleeve */
+.sleeve {
+  display: grid;
+  gap: 20px;
+  padding: 20px var(--gutter) 36px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+/* The title: each line fills the width on a phone, one line across on a desktop */
+.letters { position: absolute; }
+.cover { background: var(--black); padding: 16px 14px 18px; overflow: hidden; }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.line { display: block; width: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 30; }
+.line.three { color: var(--mustard); }
+.line.against { color: var(--bone); margin-top: 2%; }
+.line.two { color: var(--vermilion); margin-top: -4.6%; } /* the t tucks in beside the tail of the g */
+
+/* The same letters, set as text on phones without Futura */
+.drawn { fill: none; stroke: currentColor; stroke-width: 30; }
+svg.drawn { display: inline-block; flex: none; height: 1.056em; vertical-align: -0.2em; overflow: visible; }
+
+.title, .under { container-type: inline-size; }
+.words {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 2fr;
+  margin: 0 0 14px;
+}
+.word {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  height: 25cqi;
+  padding: 0 0 1.5cqi 1.4cqi;
+  font: 800 11.8cqi/1 var(--display);
+  font-stretch: condensed;
+  letter-spacing: -0.01em;
+}
+.word.both { background: var(--black); color: var(--bone); }
+.word.three, .word.five { background: var(--mustard); }
+.word.two, .word.four { background: var(--vermilion); }
+/* Six words in two halves of three beats each, so the short ones still get big letters */
+.words.six { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 1.2cqi; }
+.six .word { height: 19cqi; padding-bottom: 3cqi; font-size: 10cqi; }
+.six [data-word="0"], .six [data-word="5"] { grid-column: span 3; }
+.six [data-word="2"], .six [data-word="3"] { grid-column: span 2; }
+/* Eight words under the circle, a row for each beat of the four. With the pads up, two beats share a row to save height. */
+.words.eight { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 1.2cqi; margin: 0; }
+.eight .word { height: 13.5cqi; padding-bottom: 1.8cqi; font-size: 9.2cqi; }
+body:not([data-step="say"]) .eight { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+body:not([data-step="say"]) .eight .word { height: 12cqi; padding-bottom: 2.4cqi; padding-left: 0.9cqi; font-size: 5cqi; }
+.eight [data-word="0"], .eight [data-word="7"] { grid-column: span 4; }
+.eight [data-word="2"], .eight [data-word="5"] { grid-column: span 3; }
+.eight [data-word="3"], .eight [data-word="4"] { grid-column: span 2; }
+
+/* Which rhythm */
+[data-rhythm="3v2"] [data-for]:not([data-for="3v2"]),
+[data-rhythm="4v3"] [data-for]:not([data-for="4v3"]),
+[data-rhythm="5v4"] [data-for]:not([data-for="5v4"]) { display: none; }
+.which { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; border: 4px solid var(--black); }
+.which button { min-height: 56px; padding: 0 2px; font-size: clamp(14px, 4.1vw, 16px); }
+.which button[aria-pressed="true"] { background: var(--black); color: var(--bone); }
+.lead { max-width: 34em; text-wrap: pretty; }
+
+.steps { display: flex; gap: 0; border-bottom: 6px solid var(--black); }
+.steps button { flex: 1 1 auto; padding: 0 4px; font-size: 16px; }
+.steps button[aria-pressed="true"] { background: var(--black); color: var(--bone); }
+.whole { white-space: nowrap; }
+.intro, .stage { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.how { margin-top: 14px; max-width: 34em; text-wrap: pretty; }
+
+/* The picture: one trip round is one "Not dif-fi-cult" */
+.picture { display: block; width: 100%; max-height: max(240px, 37svh); overflow: visible; scroll-margin-top: 12px; }
+body:not([data-step="say"]) .picture { max-height: 35svh; }
+.arm-edge { fill: var(--black); stroke: var(--black); stroke-linecap: round; stroke-linejoin: round; }
+.arm { fill: var(--bone); stroke: var(--bone); stroke-linecap: round; stroke-linejoin: round; }
+.spot { transform-box: fill-box; transform-origin: center; }
+.calls { font: 800 32px/1 var(--display); font-stretch: condensed; fill: var(--black); }
+
+/* Pads, with an early/late lane over each */
+[data-step="say"] .hands { display: none; }
+[data-step="say"] .coach { min-height: 1.25em; }
+.hands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hand[data-part="three"], .hand[data-part="five"] { --part: var(--mustard); }
+.hand[data-part="two"], .hand[data-part="four"] { --part: var(--vermilion); }
+.mute { width: 100%; min-height: 46px; margin-bottom: 8px; border: 4px solid var(--black); font-size: 16px; }
+.hand.muted .mute { background: var(--black); color: var(--bone); }
+/* The hand the page is playing for you */
+.hand.theirs .lane, .hand.theirs .ends { visibility: hidden; }
+.hand.theirs .pad:not(.down) { background: none; box-shadow: inset 0 0 0 10px var(--part); padding: 20px; }
+.lane { position: relative; height: 26px; background: var(--black); overflow: hidden; }
+.lane .mid { position: absolute; inset: 0 auto 0 50%; width: 22%; margin-left: -11%; background: rgb(235 224 200 / 0.3); }
+.lane .mark {
+  position: absolute;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: var(--part);
+  transition: opacity 0.2s;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  height: 26px;
+  font-size: 14px;
+}
+.verdict { font-size: 16px; font-weight: 800; }
+.pad {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  position: relative;
+  width: 100%;
+  height: clamp(124px, 20svh, 180px);
+  padding: 12px;
+  background: var(--part);
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pad.down { background: var(--black); color: var(--part); }
+.pad-hand { font: 800 40px/0.95 var(--display); font-stretch: condensed; }
+.pad-part { font-size: 16px; margin-top: 10px; }
+.pad kbd { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pad kbd {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    border: 3px solid currentColor;
+    font: 700 18px/1 var(--text);
+  }
+  .hand.theirs .pad kbd { top: 20px; right: 20px; }
+}
+
+/* Controls */
+.controls { display: grid; gap: 14px; align-content: start; }
+.coach { min-height: 2.5em; font-weight: 700; font-size: 19px; line-height: 1.25; text-wrap: balance; }
+.transport { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
+.play { min-height: 72px; background: var(--black); color: var(--bone); font: 800 32px/1 var(--display); font-stretch: condensed; }
+.tempo { display: grid; grid-template-columns: 52px 1fr 52px; align-items: stretch; border: 4px solid var(--black); }
+.tempo button { padding: 0; font-size: 18px; font-weight: 800; }
+.tempo button.go { background: var(--vermilion); }
+.tempo p { display: grid; place-content: center; text-align: center; font-size: 14px; line-height: 1.1; }
+.tempo b { font: 800 32px/1 var(--display); font-stretch: condensed; }
+
+.run { display: grid; gap: 8px; }
+.run p { font-size: 16px; }
+.run-dots { display: grid; grid-template-columns: repeat(8, 1fr); max-width: 360px; gap: 6px; }
+.run-dots i { aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--black); }
+.run-dots i.on { background: var(--black); }
+
+.next { min-height: 56px; background: var(--vermilion); font-size: 18px; }
+.extras { display: grid; gap: 4px; justify-items: start; }
+[data-step="say"] .extras { display: none; }
+.plain { padding: 0; margin-right: 20px; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+details p { padding: 4px 0 8px; max-width: 34em; }
+summary { display: list-item; padding: 11px 0; min-height: 44px; font-weight: 700; cursor: pointer; }
+
+/* Below the sleeve */
+.panels { display: grid; }
+.panel { padding: 40px var(--gutter) 44px; display: grid; gap: 16px; align-content: start; }
+.panel > * { max-width: 34em; }
+.panel h2 { font: 800 44px/0.95 var(--display); font-stretch: condensed; text-wrap: balance; }
+.trouble { background: var(--vermilion); font-size: 18px; }
+.trouble b { font-weight: 800; }
+.week { background: var(--black); color: var(--bone); }
+.minutes { list-style: none; padding: 0; display: grid; gap: 14px; }
+.minutes li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: baseline; }
+.minutes b { font: 800 28px/1 var(--display); font-stretch: condensed; color: var(--mustard); white-space: nowrap; }
+.bring { font-weight: 700; }
+.best:empty { display: none; }
+.best { color: var(--mustard); font-weight: 700; }
+
+/* The path: three rhythms, and what counts as ready between them */
+.path { background: var(--mustard); padding: 40px var(--gutter) 48px; }
+.path h2 { font: 800 44px/0.95 var(--display); font-stretch: condensed; }
+.path ol { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 32px; }
+.path li { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; }
+.path li > svg { display: block; width: 100%; }
+.path h3 { margin: 0 0 6px; font: 800 28px/1 var(--display); font-stretch: condensed; }
+.path p { max-width: 30em; text-wrap: pretty; }
+.path .ready { margin-top: 12px; padding-top: 10px; border-top: 6px solid var(--black); }
+.ready b { display: block; font-weight: 800; }
+
+@media (min-width: 900px) {
+  :root { --gutter: 48px; }
+  .cover { display: flex; align-items: flex-start; gap: 2.6%; padding: 28px 24px 12px; }
+  .cover .line { width: auto; min-width: 0; margin: 0; }
+  .line.three { flex: 367 1 0; }
+  .line.against { flex: 466 1 0; }
+  .line.two { flex: 286 1 0; }
+  .sleeve {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: 64px;
+    grid-template-rows: auto 1fr;
+    row-gap: 28px;
+    padding-top: 36px;
+    padding-bottom: 56px;
+  }
+  .intro { gap: 28px; }
+  .stage { grid-column: 2; grid-row: 1 / 3; }
+  .picture { max-height: 520px; }
+  body:not([data-step="say"]) .picture { max-height: 380px; }
+  [data-rhythm="5v4"][data-step="say"] .picture { max-height: 440px; }
+  [data-step="say"] .eight .word { height: 10.5cqi; padding-bottom: 1.2cqi; font-size: 8cqi; }
+  .pad { height: 170px; padding: 16px; }
+  .pad-hand { font-size: 56px; }
+  .how { min-height: 3em; }
+  .panels { grid-template-columns: 1fr 1fr; }
+  .panel { padding-top: 64px; padding-bottom: 72px; }
+  .trouble { padding-left: max(var(--gutter), calc((100vw - 1240px) / 2 + var(--gutter))); }
+  .panel h2, .path h2 { font-size: 64px; }
+  .path { padding: 64px max(var(--gutter), calc((100vw - 1240px) / 2 + var(--gutter))) 80px; }
+  .path ol { grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 36px; }
+  .path li { grid-template-columns: 1fr; gap: 20px; align-content: start; }
+  .path li > svg { width: 200px; }
+  .path h3 { font-size: 36px; }
+}

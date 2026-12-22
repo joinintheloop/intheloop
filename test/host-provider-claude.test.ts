@@ -5,6 +5,7 @@ import { ConfigSchema } from '../src/core/config.js';
 import type { Captured, Channel, UserTurn } from '../src/core/meeting/channels.js';
 import { prepareMeeting } from '../src/core/meeting/prepare.js';
 import { runMeeting } from '../src/core/meeting/session.js';
+import { allTasks } from '../src/core/project/plan.js';
 import { createProject } from '../src/core/project/scaffold.js';
 import type { TraceEvent } from '../src/core/trace/events.js';
 import { tmp } from './helpers.js';
@@ -432,5 +433,18 @@ describe('the Claude host provider', () => {
     // again, not a regular one with nothing to show.
     expect(store.meetings().at(-1)).toMatchObject({ status: 'held', kickoff_unfinished: true });
     expect((await prepareMeeting(store, 'mtg_again')).kind).toBe('onboarding');
+  }, 30_000);
+
+  it('leaves a first version to build when they say goodbye before the plan', async () => {
+    sdk.scripts = [
+      [assistant(text('Welcome. What are we making?')), result(0.01)],
+      [assistant(text('Lovely. See you tomorrow.')), result(0.01)],
+    ];
+    const store = await createProject('early-bye', process.env.INLOOP_HOME!);
+    store.saveCharter({ what: 'A page for a sauna on a raft.' });
+    const person = new Recorder(['Four skies, please. Bye!']);
+    await runMeeting(store, ConfigSchema.parse({}), person, { liveEdits: false, jobs: null });
+    expect(store.meetings().at(-1)?.kickoff_unfinished).toBeUndefined();
+    expect(allTasks(store.readPlan())[0]?.text).toContain('A page for a sauna on a raft.');
   }, 30_000);
 });

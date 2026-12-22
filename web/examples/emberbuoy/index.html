@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en" data-sky="dusk">
+  <head>
+    <meta name="robots" content="noindex">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Emberbuoy: a wood-fired sauna on a raft in Skerry Harbour</title>
+    <meta name="description" content="A small wood-fired sauna on a floating raft in Skerry Harbour. 75 minutes, eight places. Get very hot, jump in the sea." />
+    <meta name="theme-color" content="#edf2f5" />
+    <script>
+      // A linked sky is set before the first paint, so the poster never flashes another one
+      (function (asked) {
+        const sky = asked.get("sky");
+        if (/^(dawn|noon|dusk|night)$/.test(sky)) document.documentElement.dataset.sky = sky;
+        // ?sheet shows only the poster, as it prints; harbour-poster.html frames it
+        if (asked.has("sheet")) document.documentElement.classList.add("sheet");
+      })(new URLSearchParams(location.search));
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+<a href="/#made" class="inloop-sample" style="all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 16px;background:#0b0f0e;color:#f4efe6;font:500 13px/1.4 system-ui,sans-serif;text-align:center;cursor:pointer">Made in In the Loop, a sample. <span style="text-decoration:underline">Back to the site</span></a>
+<style>.inloop-sample:focus-visible{outline:2px solid #f0a63a!important;outline-offset:-3px!important}@media print{.inloop-sample{display:none!important}}</style>
+    <!-- Shared ink: rough cut edges, and flecks where the paper shows through -->
+    <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="ink" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4" result="wobble" />
+          <feDisplacementMap in="SourceGraphic" in2="wobble" scale="5" xChannelSelector="R" yChannelSelector="G" result="cut" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.32" numOctaves="3" seed="9" result="grain" />
+          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  13 0 0 0 -2.2" result="flecks" />
+          <feComposite in="cut" in2="flecks" operator="in" />
+        </filter>
+        <symbol id="hat" viewBox="0 0 48 44">
+          <circle cx="24" cy="7" r="6.5" />
+          <path d="M7 30C7 17 14 12 24 12s17 5 17 18z" />
+          <path d="M4 33h40v9H4z" />
+        </symbol>
+
+        <!-- One gouge mark; the sea and the clouds are cut with it -->
+        <path id="cut" d="M0 0Q50-13 100 0Q50-3 0 0Z" />
+        <path id="slip" d="M0 0Q50-7 100 0Q50 7 0 0Z" />
+
+        <!-- Hand-cut letters, 220 high -->
+        <path id="l-e" d="M0 0H92V42H42V88H84V130H42V178H92V220H0Z" />
+        <path id="l-m" d="M0 0H48L75 96L102 0H150V220H110V92L86 180H64L40 92V220H0Z" />
+        <path id="l-b" fill-rule="evenodd" d="M0 0H78L104 22V86L88 108L108 130V196L82 220H0ZM42 40V88H58L64 82V46L58 40ZM42 130V180H60L66 174V136L60 130Z" />
+        <path id="l-r" fill-rule="evenodd" d="M0 0H80L106 24V98L88 122L110 220H66L50 132H42V220H0ZM42 40V92H58L64 86V46L58 40Z" />
+        <path id="l-u" d="M0 0H42V170L48 178H60L66 170V0H108V192L80 220H28L0 192Z" />
+        <path id="l-o" fill-rule="evenodd" d="M28 0H80L108 28V192L80 220H28L0 192V28ZM48 40L42 48V172L48 180H60L66 172V48L60 40Z" />
+        <path id="l-y" d="M0 0H44L58 74L72 0H116L79 126V220H37V126Z" />
+
+        <g id="skerries" class="b halo">
+          <path d="M-20 1010V958L60 936L130 950L200 916L262 946L340 958L430 1010Z" />
+          <path d="M1226 1010L1300 964L1380 956L1432 924L1500 942L1620 910V1010Z" />
+        </g>
+        <g id="rings" fill="none">
+          <circle cx="1105" cy="745" r="185" stroke-width="13" stroke-dasharray="44 26" />
+          <circle cx="1105" cy="745" r="245" stroke-width="12" stroke-dasharray="58 30" />
+          <circle cx="1105" cy="745" r="310" stroke-width="11" stroke-dasharray="50 34" />
+          <circle cx="1105" cy="745" r="380" stroke-width="10" stroke-dasharray="66 38" />
+          <circle cx="1105" cy="745" r="455" stroke-width="9" stroke-dasharray="54 44" />
+          <circle cx="1105" cy="745" r="535" stroke-width="8" stroke-dasharray="70 48" />
+          <circle cx="1105" cy="745" r="620" stroke-width="7" stroke-dasharray="58 56" />
+          <circle cx="1105" cy="745" r="710" stroke-width="6" stroke-dasharray="76 60" />
+          <circle cx="1105" cy="745" r="805" stroke-width="6" stroke-dasharray="60 70" />
+          <circle cx="1105" cy="745" r="905" stroke-width="5" stroke-dasharray="80 76" />
+          <circle cx="1105" cy="745" r="1010" stroke-width="5" stroke-dasharray="64 84" />
+          <circle cx="1105" cy="745" r="1120" stroke-width="5" stroke-dasharray="80 90" />
+        </g>
+
+        <!-- Four skies, 1600 by 1000, horizon at the bottom -->
+        <g id="sky-dawn">
+          <g class="e">
+            <path d="M-20 968L1620 960V1010H-20Z" />
+            <path d="M-20 926L1620 912V944L-20 950Z" />
+            <path d="M-20 872L1620 884V902L-20 906Z" />
+            <path d="M-20 838L1620 826V846L-20 852Z" />
+            <path d="M-20 790L1620 796V808L-20 806Z" />
+            <path d="M-20 758L1620 748V756L-20 768Z" />
+            <path d="M-20 712L1620 716V722L-20 720Z" />
+            <path d="M-20 672L1620 666V670L-20 678Z" />
+            <path d="M-20 620L1620 624V627L-20 625Z" />
+          </g>
+          <circle class="e" cx="1090" cy="950" r="185" stroke="#edf2f5" stroke-width="20" />
+          <use href="#skerries" />
+        </g>
+        <g id="sky-noon">
+          <use href="#rings" stroke="#f25c1f" />
+          <circle class="e" cx="1105" cy="745" r="138" />
+          <use href="#skerries" />
+        </g>
+        <g id="sky-dusk">
+          <path class="e" d="M-20-20H1620V1010H-20Z" />
+          <circle class="p" cx="1090" cy="880" r="190" />
+          <g class="e">
+            <path d="M880 856L1300 850V858L880 862Z" />
+            <path d="M880 896L1300 902V914L880 910Z" />
+            <path d="M880 944L1300 938V956L880 960Z" />
+          </g>
+          <g class="b">
+            <use href="#slip" transform="translate(-60 700) scale(6 2.6)" />
+            <use href="#slip" transform="translate(120 770) scale(5 2)" />
+            <use href="#slip" transform="translate(-20 838) scale(4.4 2.4)" />
+            <use href="#slip" transform="translate(1180 690) scale(5 2.4)" />
+            <use href="#slip" transform="translate(1290 776) scale(4 2)" />
+            <use href="#slip" transform="translate(1200 850) scale(3.4 1.6)" />
+          </g>
+          <g class="p">
+            <use href="#slip" transform="translate(300 640) scale(4 1)" />
+            <use href="#slip" transform="translate(60 735) scale(3 .8)" />
+            <use href="#slip" transform="translate(420 820) scale(2.4 .8)" />
+            <use href="#slip" transform="translate(1240 735) scale(3 .8)" />
+            <use href="#slip" transform="translate(900 640) scale(4 1)" />
+            <use href="#slip" transform="translate(1330 890) scale(2.6 .8)" />
+          </g>
+          <use href="#skerries" />
+        </g>
+        <g id="sky-night">
+          <path class="b" d="M-20-20H1620V1010H-20Z" />
+          <use href="#rings" stroke="#edf2f5" />
+          <circle class="b" cx="1105" cy="745" r="130" />
+          <path class="p" d="M1128 640A108 108 0 1 0 1210 772A88 88 0 1 1 1128 640Z" />
+          <use href="#skerries" />
+        </g>
+
+        <!-- The sea, horizon at 0 -->
+        <g id="sea">
+          <path class="b" d="M-20 0H1620V520H-20Z" />
+          <g class="p">
+            <path d="M-20-4H380L420 2H-20ZM470-4H1010L1060 2H430ZM1120-4H1620V2H1080Z" />
+            <use href="#cut" transform="translate(30 34) scale(1.1 .5)" /><use href="#cut" transform="translate(210 26) scale(1.3 .5)" /><use href="#cut" transform="translate(390 38) scale(.9 .5)" /><use href="#cut" transform="translate(1240 30) scale(1.2 .5)" /><use href="#cut" transform="translate(1420 38) scale(1.4 .5)" />
+            <use href="#cut" transform="translate(-30 74) scale(1.7 .8)" /><use href="#cut" transform="translate(180 66) scale(1.5 .8)" /><use href="#cut" transform="translate(1300 74) scale(1.8 .8)" /><use href="#cut" transform="translate(1520 68) scale(1.3 .8)" />
+            <use href="#cut" transform="translate(70 124) scale(2 1.1)" /><use href="#cut" transform="translate(330 112) scale(1.8 1.1)" /><use href="#cut" transform="translate(620 134) scale(1.7 1)" /><use href="#cut" transform="translate(1210 120) scale(2 1.1)" /><use href="#cut" transform="translate(1450 130) scale(2 1.1)" />
+            <use href="#cut" transform="translate(-60 190) scale(2.6 1.5)" /><use href="#cut" transform="translate(250 180) scale(2.4 1.4)" /><use href="#cut" transform="translate(540 196) scale(2.4 1.4)" /><use href="#cut" transform="translate(850 182) scale(2.2 1.4)" /><use href="#cut" transform="translate(1320 192) scale(2.7 1.5)" />
+            <use href="#cut" transform="translate(80 270) scale(3.2 1.9)" /><use href="#cut" transform="translate(460 262) scale(2.8 1.7)" /><use href="#cut" transform="translate(790 280) scale(3 1.8)" /><use href="#cut" transform="translate(1180 266) scale(3.2 1.9)" />
+            <use href="#cut" transform="translate(-60 372) scale(3.8 2.2)" /><use href="#cut" transform="translate(370 360) scale(3.6 2.1)" /><use href="#cut" transform="translate(780 384) scale(3.6 2.1)" /><use href="#cut" transform="translate(1240 366) scale(3.8 2.2)" />
+            <use href="#cut" transform="translate(140 470) scale(4.2 2.4)" /><use href="#cut" transform="translate(620 466) scale(4 2.3)" /><use href="#cut" transform="translate(1080 474) scale(4.2 2.4)" />
+          </g>
+          <g class="glint">
+            <use href="#slip" transform="translate(1010 60) scale(1.6 .8)" /><use href="#slip" transform="translate(980 88) scale(2.2 .9)" /><use href="#slip" transform="translate(1030 116) scale(1.5 1)" /><use href="#slip" transform="translate(970 150) scale(2 1.1)" /><use href="#slip" transform="translate(1080 180) scale(1.6 1.1)" /><use href="#slip" transform="translate(1000 226) scale(1.7 1.2)" />
+            <use href="#slip" transform="translate(640 82) scale(1.5 .9)" /><use href="#slip" transform="translate(690 108) scale(1.3 .9)" /><use href="#slip" transform="translate(600 160) scale(1.4 1)" />
+          </g>
+        </g>
+
+        <!-- The raft, waterline at 350 -->
+        <g id="raft">
+          <path class="smoke" d="M428 38C410 4 448-14 472-8C500-2 508-28 540-32C582-38 602-6 642-16C684-26 700-48 764-44C722-32 706 8 654 14C612 18 596-2 566 4C540 10 530 28 500 24C474 20 458 14 452 38Z" />
+          <path class="ground-line" d="M470 6C500 14 516-6 544-10M590 0C626 10 652-2 684-16" />
+          <g class="b halo">
+            <rect x="44" y="346" width="106" height="44" rx="14" /><rect x="170" y="346" width="106" height="44" rx="14" /><rect x="296" y="346" width="106" height="44" rx="14" /><rect x="422" y="346" width="106" height="44" rx="14" /><rect x="548" y="346" width="72" height="44" rx="14" />
+            <path d="M424 44H456V130H424Z" /><path d="M412 34H468V52H412Z" />
+            <path d="M190 138L514 106V326H190Z" />
+            <path d="M160 126L546 84L550 114L164 158Z" />
+            <path d="M584 256H597V326H584Z" />
+            <path d="M20 322H704V354H20Z" />
+          </g>
+          <!-- Windows: each sky lights them differently -->
+          <g>
+            <path class="pane-top" d="M218 184H370V226H218Z" />
+            <path class="pane-low" d="M218 224H370V266H218Z" />
+            <circle class="pane-top" cx="437" cy="212" r="17" />
+            <g class="b">
+              <path id="sitter" d="M234 268C234 246 244 238 258 238S282 246 282 268ZM246 224A12 12 0 1 0 270 224ZM244 220C244 206 250 201 258 201S272 206 272 220ZM253 198A5 5 0 1 0 263 198A5 5 0 1 0 253 198Z" />
+              <use href="#sitter" x="72" y="3" />
+              <path d="M290 182H299V268H290Z" />
+            </g>
+            <g class="spill">
+              <path d="M206 192L186 184L206 200ZM206 226L180 226L206 233ZM206 258L186 268L206 266ZM230 278L222 300L238 278ZM290 278L288 306L298 278ZM350 278L358 300L358 278Z" />
+            </g>
+          </g>
+          <!-- Carved planks and door -->
+          <g class="p">
+            <path d="M202 164L204 312L207 164ZM386 150L389 316L392 150ZM250 292L252 318L255 292ZM318 290L320 318L323 290ZM282 158L284 176L287 158ZM340 152L342 176L345 152Z" />
+            <path d="M406 176H410V320H406ZM464 174H468V320H464ZM406 174H468V178H406ZM452 252H458V270H452Z" />
+            <path d="M190 146L536 108L190 150Z" />
+            <path d="M40 334H150L40 338ZM190 332H330L190 336ZM370 336H500L370 340ZM540 332H680L540 336Z" />
+            <path d="M58 360H120L58 364ZM184 360H246L184 364ZM310 360H372L310 364ZM436 360H498L436 364Z" />
+          </g>
+          <g fill="none" stroke-width="9">
+            <circle cx="491" cy="222" r="14" stroke="#f25c1f" />
+            <path d="M491 204V214M491 230V240M473 222H483M499 222H509" stroke="#edf2f5" stroke-width="5" />
+          </g>
+          <!-- Firewood -->
+          <g class="e logs">
+            <circle cx="54" cy="306" r="14" /><circle cx="84" cy="306" r="14" /><circle cx="114" cy="306" r="14" /><circle cx="144" cy="306" r="14" />
+            <circle cx="69" cy="281" r="14" /><circle cx="99" cy="281" r="14" /><circle cx="129" cy="281" r="14" />
+            <circle cx="84" cy="256" r="14" /><circle cx="114" cy="256" r="14" />
+          </g>
+          <!-- The next one in -->
+          <g id="bather">
+          <g class="b halo thin">
+            <path d="M540 238H564L573 284H565L561 262V324H554V290H550V324H543V262L539 284H531Z" />
+            <circle cx="552" cy="224" r="11" />
+          </g>
+          <path class="e" d="M541 266H563L567 298H537Z" />
+          <path class="e halo thin" d="M540 220C540 206 545 202 552 202S564 206 564 220ZM547 198A5 5 0 1 0 557 198A5 5 0 1 0 547 198Z" />
+          </g>
+          <!-- Ladder, rope, and the one already in -->
+          <g fill="none" stroke-linecap="round">
+            <path d="M632 322V272Q632 256 645 258M672 322V272Q672 256 685 258M632 292H672" stroke="#edf2f5" stroke-width="17" />
+            <path d="M632 322V272Q632 256 645 258M672 322V272Q672 256 685 258M632 292H672" stroke="#0c1b4d" stroke-width="9" />
+            <path d="M632 356V424M672 356V424M632 374H672M632 398H672" stroke="#edf2f5" stroke-width="8" />
+            <path d="M590 262C612 330 660 318 700 340S716 380 708 404" stroke="#edf2f5" stroke-width="13" />
+            <path d="M590 262C612 330 660 318 700 340S716 380 708 404" stroke="#f25c1f" stroke-width="7" />
+          </g>
+          <path class="p" d="M696 398L706 394L712 420L700 424ZM670 428C680 416 712 416 722 428C730 434 742 434 752 430C738 446 654 446 640 430C650 434 662 434 670 428Z" />
+          <circle class="p" cx="690" cy="408" r="12" />
+          <path class="e" d="M676 404C676 388 682 383 690 383S704 388 704 404ZM685 380A5 5 0 1 0 695 380A5 5 0 1 0 685 380Z" />
+        </g>
+
+        <!-- One round is a hot block and a cold block -->
+        <g id="hot">
+          <path class="e" d="M0 0H94V120H0Z" />
+          <path class="b" d="M47 14C60 38 78 50 78 77A31 31 0 0 1 16 77C16 60 27 54 31 38C37 46 40 50 42 54C46 42 47 28 47 14Z" />
+          <path class="e" d="M47 62C54 72 61 78 61 89A14 14 0 0 1 33 89C33 78 42 74 47 62Z" />
+        </g>
+        <g id="cold">
+          <path class="p" d="M0 0H94V70H0Z" />
+          <circle class="b" cx="47" cy="50" r="14" />
+          <path class="e" d="M31 46C31 28 38 23 47 23S63 28 63 46ZM41 18A6 6 0 1 0 53 18A6 6 0 1 0 41 18Z" />
+          <path class="b" d="M0 62Q12 54 24 62T47 62T71 62T94 62V120H0Z" />
+          <path class="p" d="M8 80Q20 70 34 80Q20 76 8 80ZM48 84Q64 72 82 84Q64 79 48 84ZM16 102Q36 90 56 102Q36 97 16 102Z" />
+        </g>
+        <g id="broth">
+          <path class="p" d="M14 52H68V104L60 112H22L14 104Z" />
+          <path d="M68 64H84V92H68" fill="none" stroke="#edf2f5" stroke-width="8" />
+          <path d="M28 42C20 32 36 26 28 12M46 42C38 32 54 26 46 12M64 42C56 32 72 26 64 12" fill="none" stroke="#f25c1f" stroke-width="6" />
+        </g>
+
+        <g id="afloat">
+          <use href="#sea" y="1000" />
+          <use href="#raft" transform="translate(368 580) scale(1.2)" />
+        </g>
+      </defs>
+    </svg>
+
+    <header class="poster" id="poster">
+      <div class="print">
+        <svg class="sky-art dawn" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#sky-dawn" filter="url(#ink)" /></svg>
+        <svg class="sky-art noon" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#sky-noon" filter="url(#ink)" /></svg>
+        <svg class="sky-art dusk" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#sky-dusk" filter="url(#ink)" /></svg>
+        <svg class="sky-art night" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#sky-night" filter="url(#ink)" /></svg>
+
+        <h1 class="name" data-anchor="name">
+          <span class="sr">Emberbuoy</span>
+          <svg class="ember" viewBox="0 0 592 220" aria-hidden="true"><g filter="url(#ink)"><use href="#l-e" /><use href="#l-m" x="102" /><use href="#l-b" x="262" /><use href="#l-e" x="380" /><use href="#l-r" x="482" /></g></svg>
+          <svg class="buoy" viewBox="0 0 466 220" aria-hidden="true"><g filter="url(#ink)"><use href="#l-b" /><use href="#l-u" x="118" /><use href="#l-o" x="236" /><use href="#l-y" x="350" /></g></svg>
+        </h1>
+
+        <svg class="sea-art" viewBox="0 0 1600 500" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><use href="#sea" filter="url(#ink)" /></svg>
+        <svg class="raft-art" viewBox="0 -60 720 520" role="img" aria-label="A deep blue sauna cabin smoking on a wooden raft, with one bather on deck and another in the sea holding the rope" data-anchor="raft"><use href="#raft" filter="url(#ink)" /></svg>
+
+        <div class="sea-words">
+          <p class="sea-temp" data-anchor="sea-temperature"><span class="degrees">6°</span> <span>the sea in January</span></p>
+          <p class="what" data-anchor="tagline"><span>A wood-fired sauna on a raft in Skerry Harbour.</span> <span>Get very hot. Jump in the sea.</span></p>
+          <a class="go" href="#book">Book the raft</a>
+        </div>
+      </div>
+
+      <div class="proofs" role="group" aria-label="See the raft at another time of day" data-anchor="skies">
+        <button type="button" data-sky="dawn" aria-pressed="false"><svg viewBox="330 480 960 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#sky-dawn" /><use href="#afloat" /></svg><span>Dawn</span></button>
+        <button type="button" data-sky="noon" aria-pressed="false"><svg viewBox="330 480 960 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#sky-noon" /><use href="#afloat" /></svg><span>Noon</span></button>
+        <button type="button" data-sky="dusk" aria-pressed="true"><svg viewBox="330 480 960 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#sky-dusk" /><use href="#afloat" /></svg><span>Dusk</span></button>
+        <button type="button" data-sky="night" aria-pressed="false"><svg viewBox="330 480 960 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#sky-night" /><use href="#afloat" /></svg><span>Night</span></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="book" id="book" aria-labelledby="book-title">
+        <div class="book-intro">
+          <h2 id="book-title" data-anchor="booking">Book the raft</h2>
+          <p>75 minutes on the water. A place is $32. The whole raft, all eight places, is $210.</p>
+          <p class="plain" data-anchor="nothing-sent"><strong>This form sends nothing.</strong> There is no booking system yet. Pick a session and see the price, but nobody is told and no place is held. Bookings open in January.</p>
+        </div>
+
+        <form class="book-form" id="book-form" novalidate>
+          <fieldset class="field">
+            <legend>Pick a day</legend>
+            <div class="cal" data-anchor="day">
+              <div class="cal-head">
+                <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2 5 12l12 10z" /></svg></button>
+                <p class="cal-month" id="cal-month" aria-live="polite"></p>
+                <button type="button" class="cal-nav" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 2 12 10L7 22z" /></svg></button>
+              </div>
+              <div class="cal-week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+              <div class="cal-days" id="cal-days"></div>
+            </div>
+            <noscript><p>The day picker needs JavaScript switched on.</p></noscript>
+            <p class="hint">The first session is on Saturday 6 February 2027.</p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>Pick a sky</legend>
+            <div class="skies" data-anchor="sky">
+              <label class="sky-pick" data-sky="dawn"><input type="radio" name="sky" value="dawn" /><span>Dawn</span> <time datetime="06:30">6:30 am</time></label>
+              <label class="sky-pick" data-sky="noon"><input type="radio" name="sky" value="noon" /><span>Noon</span> <time datetime="12:00">12:00</time></label>
+              <label class="sky-pick" data-sky="dusk"><input type="radio" name="sky" value="dusk" checked /><span>Dusk</span> <time datetime="17:30">5:30 pm</time></label>
+              <label class="sky-pick" data-sky="night"><input type="radio" name="sky" value="night" /><span>Night</span> <time datetime="20:30">8:30 pm</time></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>How many of you?</legend>
+            <div class="hats" id="hats" data-anchor="places">
+              <label class="hat"><input type="radio" name="places" value="1" checked aria-label="1 place" /><svg aria-hidden="true"><use href="#hat" /></svg><span>1</span></label>
+              <label class="hat"><input type="radio" name="places" value="2" aria-label="2 places" /><svg aria-hidden="true"><use href="#hat" /></svg><span>2</span></label>
+              <label class="hat"><input type="radio" name="places" value="3" aria-label="3 places" /><svg aria-hidden="true"><use href="#hat" /></svg><span>3</span></label>
+              <label class="hat"><input type="radio" name="places" value="4" aria-label="4 places" /><svg aria-hidden="true"><use href="#hat" /></svg><span>4</span></label>
+              <label class="hat"><input type="radio" name="places" value="5" aria-label="5 places" /><svg aria-hidden="true"><use href="#hat" /></svg><span>5</span></label>
+              <label class="hat"><input type="radio" name="places" value="6" aria-label="6 places" /><svg aria-hidden="true"><use href="#hat" /></svg><span>6</span></label>
+              <label class="hat"><input type="radio" name="places" value="7" aria-label="7 places" /><svg aria-hidden="true"><use href="#hat" /></svg><span>7</span></label>
+              <label class="hat"><input type="radio" name="places" value="8" aria-label="8 places" /><svg aria-hidden="true"><use href="#hat" /></svg><span>8</span></label>
+              <label class="whole"><input type="radio" name="places" value="whole" /><span>Take the whole raft</span><span>$210</span></label>
+            </div>
+            <p class="hint" id="saving" aria-live="polite"></p>
+          </fieldset>
+        </form>
+
+        <aside class="ticket" aria-label="Your session" data-anchor="price">
+          <svg class="ticket-art" viewBox="330 520 960 660" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <use class="dawn" href="#sky-dawn" /><use class="noon" href="#sky-noon" /><use class="dusk" href="#sky-dusk" /><use class="night" href="#sky-night" />
+            <use href="#afloat" />
+          </svg>
+          <div class="ticket-text">
+            <p class="ticket-when"><span id="t-sky">Dusk</span><span id="t-day">Pick a day</span></p>
+            <p class="ticket-price" id="t-price" aria-live="polite">$32</p>
+            <p class="ticket-sum" id="t-sum">1 place at $32</p>
+            <p class="ticket-start">Starts at <span id="t-start">5:30 pm</span></p>
+            <p class="ticket-note" data-anchor="opens"><strong>Nothing is sent.</strong> Bookings open in January.</p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="session" aria-labelledby="session-title">
+        <h2 id="session-title" data-anchor="session">Hot, then cold, three times</h2>
+        <svg class="rounds" viewBox="0 0 694 120" role="img" aria-label="Fire, sea, fire, sea, fire, sea, then a mug of broth">
+          <g filter="url(#ink)">
+            <use href="#hot" /><use href="#cold" x="100" />
+            <use href="#hot" x="200" /><use href="#cold" x="300" />
+            <use href="#hot" x="400" /><use href="#cold" x="500" />
+            <use href="#broth" x="600" />
+          </g>
+        </svg>
+        <div class="session-steps">
+          <div>
+            <h3>Get very hot</h3>
+            <p>The stove burns wood and sits at about 85°C.</p>
+          </div>
+          <div>
+            <h3>Get in the sea</h3>
+            <p>Go down the ladder and hold the rope. Climb out, warm up, go again.</p>
+          </div>
+          <div>
+            <h3>Drink your broth</h3>
+            <p>After the third round, everyone gets a mug.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="kit" aria-labelledby="kit-title">
+        <h2 id="kit-title" data-anchor="bring">Bring two things, leave one</h2>
+        <ul>
+          <li>
+            <svg viewBox="0 0 160 160" aria-hidden="true"><g filter="url(#ink)"><path class="b" d="M12 14H148V28H12Z" /><path class="e" d="M34 22H126V136H34Z" /><path class="b" d="M34 92H126V104H34ZM34 112H126V118H34Z" /><path class="e" d="M36 140H44V154H36ZM52 140H60V154H52ZM68 140H76V154H68ZM84 140H92V154H84ZM100 140H108V154H100ZM116 140H124V154H116Z" /></g></svg>
+            <h3>A towel</h3>
+          </li>
+          <li>
+            <svg viewBox="0 0 160 160" aria-hidden="true"><g filter="url(#ink)"><circle class="b" cx="80" cy="28" r="20" /><path class="e" d="M22 114C22 68 46 48 80 48S138 68 138 114Z" /><path class="b" d="M14 112H146V146H14Z" /><path class="p" d="M34 118L36 140L39 118ZM56 118L58 140L61 118ZM78 118L80 140L83 118ZM100 118L102 140L105 118ZM122 118L124 140L127 118Z" /></g></svg>
+            <h3>A wool hat</h3>
+          </li>
+          <li>
+            <svg viewBox="0 0 160 160" aria-hidden="true"><g filter="url(#ink)"><rect class="b" x="42" y="8" width="76" height="144" rx="12" /><path class="p" d="M52 26H108V128H52Z" /><path class="b" d="M70 136H90V142H70Z" /><path d="M14 134L146 26" stroke="#edf2f5" stroke-width="30" /><path d="M14 134L146 26" stroke="#f25c1f" stroke-width="18" /></g></svg>
+            <h3>No phones on the raft</h3>
+          </li>
+        </ul>
+      </section>
+
+      <section class="find" aria-labelledby="find-title">
+        <div class="find-words">
+          <h2 id="find-title" data-anchor="find">Walk to the end of the east pontoon</h2>
+          <p>That is us, in Skerry Harbour. Look for the smoke.</p>
+        </div>
+        <svg class="find-art" data-sky="noon" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A bather walking along the pontoon to the raft moored at its end">
+          <g filter="url(#ink)">
+            <use href="#skerries" transform="translate(0 -745)" />
+            <use href="#sea" y="255" />
+            <g class="b halo">
+              <path d="M96 196H112V330H96ZM256 196H272V330H256ZM416 196H432V330H416ZM576 196H592V330H576Z" />
+              <path d="M-20 232H700V256H-20Z" />
+            </g>
+            <path class="p" d="M20 240H180L20 244ZM220 240H380L220 244ZM440 240H560L440 244ZM600 240H684L600 244Z" />
+            <use href="#bather" transform="translate(236 71) scale(.5)" />
+            <use href="#raft" transform="translate(696 82) scale(.5)" />
+          </g>
+        </svg>
+      </section>
+    </main>
+
+    <script src="lettering.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

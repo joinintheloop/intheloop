@@ -9,6 +9,8 @@
  *   npm run app:build && npx tsx scripts/ui-shots.ts [out-dir]
  *   UISHOTS_ONLY=meeting-point npx tsx scripts/ui-shots.ts   (only the steps whose name has it;
  *   a,b for either)
+ *   UISHOTS_LOOP=<file.json> …   (meeting-decision on a real loop's work: its site folder, title and
+ *   the decision Claude asked, as in web/README.md, "The pictures of work")
  *   UISHOTS_NOW=2026-12-01T17:40 …   (the page's clock stopped at that local time: the calendar
  *   at a given time of day, e.g. its now label late in the day, B16)
  */
@@ -81,9 +83,42 @@ body { font-family: system-ui, sans-serif; display: grid; place-items: center; m
     '# The plan for the day\n\nSaturday 21 November, in the back garden.\n\n## Timeline\n\n- **10:00** Set up tables, chairs and lights\n- **14:30** Food arrives\n- **15:00** Guests arrive\n- **17:00** Cake and a toast\n\n## Rain plan\n\nIf the forecast on Thursday shows rain, we book the tent and move the food inside.',
   ),
 };
+/** A real loop to show in place of the bakery (UISHOTS_LOOP). `site` is its folder of work. */
+interface RealLoop {
+  site: string;
+  page: string;
+  person: string;
+  title: string;
+  segment: string;
+  say: string;
+  question: string;
+  options: { id: string; label: string; detail?: string }[];
+}
+const LOOP: RealLoop | undefined = process.env.UISHOTS_LOOP
+  ? JSON.parse(readFileSync(resolve(process.env.UISHOTS_LOOP), 'utf8'))
+  : undefined;
 const siteServer = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const path = url.pathname.slice(1) || 'index.html';
+  if (LOOP && !path.startsWith('__inloop/')) {
+    const file = join(resolve(LOOP.site), path);
+    if (!file.startsWith(resolve(LOOP.site)) || !existsSync(file)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    const body = readFileSync(file);
+    res
+      .writeHead(200, { 'content-type': type })
+      .end(
+        type === 'text/html'
+          ? body
+              .toString('utf8')
+              .replace('</body>', '<script src="/__inloop/client.js"></script></body>')
+          : body,
+      );
+    return;
+  }
   // `?slow`: a page that takes as long as a real one to come up, so a page change can be seen.
   if (url.searchParams.has('slow') && WORK[path]) await new Promise((r) => setTimeout(r, 450));
   if (path === '__inloop/client.js') {
@@ -127,6 +162,15 @@ function mockBridge(args: {
   /** The kickoff's role card, as the core builds it. */
   roleAsk: { question: string; options: unknown[] };
   site: string;
+  /** A real loop's title and decision, in place of the bakery's (UISHOTS_LOOP). */
+  loop?: {
+    person: string;
+    title: string;
+    segment: string;
+    say: string;
+    question: string;
+    options: unknown[];
+  };
   cards: Record<string, { promise?: string; after?: string }>;
   /** Starting points (ADR-065), reviewed for real by the core before the run. */
   sp: {
@@ -337,7 +381,7 @@ function mockBridge(args: {
   (window as unknown as { __charter: typeof charterView }).__charter = charterView;
   const crumb = {
     name: 'crumb',
-    title: 'Crumb and Co website',
+    title: args.loop?.title ?? 'Crumb and Co website',
     goal: 'A warm one-page site for a sourdough bakery.',
     openTasks: 0,
     doneTasks: 6,
@@ -710,11 +754,17 @@ function mockBridge(args: {
       },
       { id: 'change-b', title: 'Preorder button', section: 'What changed', kind: 'before_after' },
       { id: 'change-c', title: 'Hours on phones', section: 'What changed', kind: 'before_after' },
-      { id: 'logo', title: 'Your logo', section: 'Your call', kind: 'decision' },
+      {
+        id: 'logo',
+        title: args.loop?.segment ?? 'Your logo',
+        section: 'Your call',
+        kind: 'decision',
+      },
       { id: 'next', title: 'Next steps', section: 'Next', kind: 'slide' },
     ],
   };
   const say =
+    args.loop?.say ??
     'The bakery name is now the first thing you see, and it scales down cleanly on phones. You said it felt timid, so it is about twice the size. Does this feel right?';
 
   const meeting = () => {
@@ -1143,7 +1193,7 @@ function mockBridge(args: {
       ) {
         emit({
           type: 'stage',
-          item: { kind: 'decision', question: 'Your logo', options: [] },
+          item: { kind: 'decision', question: args.loop?.segment ?? 'Your logo', options: [] },
           segment: 'logo',
         });
         emit({
@@ -1151,8 +1201,10 @@ function mockBridge(args: {
           ask: {
             id: 'ask_1',
             kind: 'choice',
-            question: 'Do you want to use your Instagram logo, or keep the drawn emblem?',
-            options: [
+            question:
+              args.loop?.question ??
+              'Do you want to use your Instagram logo, or keep the drawn emblem?',
+            options: args.loop?.options ?? [
               {
                 id: 'A',
                 label: 'Use my Instagram logo',
@@ -2840,7 +2892,15 @@ function mockBridge(args: {
             },
       look: async () => {
         if (scenario === 'folder-looking') await new Promise(() => {});
-        const none = { files: 0, more: false, kinds: [], willRead: 0, cloud: 0, kept: 0 };
+        const none = {
+          files: 0,
+          more: false,
+          kinds: [],
+          willRead: 0,
+          reads: [],
+          cloud: 0,
+          kept: 0,
+        };
         if (scenario === 'folder-empty') return { ...none, denied: false };
         if (scenario === 'folder-denied') return { ...none, denied: true };
         return {
@@ -2854,6 +2914,7 @@ function mockBridge(args: {
             { kind: 'page', n: 2 },
           ],
           willRead: scenario === 'folder-wide' ? 24 : 18,
+          reads: ['Opening plan.docx', 'Price list.xlsx', 'Pitch to the landlord.pptx'],
           cloud: 3,
           kept: 1,
           denied: false,
@@ -2984,7 +3045,7 @@ function mockBridge(args: {
     },
     dropOnCharter: async () => ({ id: 'mb_1' }),
     // Your look (#23): the default, or a saved one in the look-* scenarios.
-    getMe: async () => ({ name: 'Jack Smith', appearance: look }),
+    getMe: async () => ({ name: args.loop?.person ?? 'Jack Smith', appearance: look }),
     setMe: async (p: { appearance: { style: string; color: string } }) => {
       look = { ...look, ...p.appearance };
       return { name: 'Jack Smith', appearance: look };
@@ -5415,7 +5476,8 @@ for (const size of SIZES.filter(
     await page.addInitScript(mockBridge, {
       scenario: step.scenario,
       roleAsk: { question: ROLE_CARD_QUESTION, options: roleOptions('collaborator') },
-      site: `${siteOrigin}/`,
+      site: `${siteOrigin}/${LOOP?.page ?? ''}`,
+      ...(LOOP && { loop: LOOP }),
       cards: CARDS,
       sp: SP,
       visuals: VISUALS,

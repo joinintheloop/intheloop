@@ -104,6 +104,100 @@ describe('checking a drafted meeting plan', () => {
     expect(r.errors.join('\n')).toMatch(/q_1.*missing/);
   });
 
+  it('takes an open question asked as a decision under its own id', () => {
+    const d = good();
+    const [hero] = d.segments.splice(3, 1);
+    // A card about something else would close the logo question with an answer to another one.
+    d.segments[2] = { ...hero!, id: 'q_1' };
+    const other = checkDraft(base, d);
+    expect(other.ok ? '' : other.errors.join('\n')).toMatch(/q_1: that open question asks "Logo/);
+    if (hero!.stage?.kind !== 'decision') throw new Error('not a decision');
+    d.segments[2] = {
+      ...hero!,
+      id: 'q_1',
+      stage: {
+        ...hero!.stage,
+        question: 'Do you have your logo, or should I set the name in type?',
+      },
+    };
+    const r = checkDraft(base, d);
+    if (!r.ok) throw new Error(r.errors.join('\n'));
+    expect(r.script.segments.find((s) => s.id === 'q_1')?.stage.kind).toBe('decision');
+  });
+
+  describe('changes shown together', () => {
+    const many: MeetingScript = {
+      ...base,
+      segments: [
+        {
+          ...base.segments[0]!,
+          stage: {
+            kind: 'changes',
+            items: [
+              { segment: 'change-abc1234', title: 'Bigger name', sha: 'abc1234' },
+              { segment: 'change-0000001', title: 'Fix 1', sha: '0000001' },
+            ],
+          },
+        },
+        base.segments[1]!,
+        ...Array.from({ length: 13 }, (_, i) => {
+          const sha = String(i + 1).padStart(7, '0');
+          return {
+            id: `change-${sha}`,
+            title: `Fix ${i + 1}`,
+            built: `Fixed part ${i + 1}.`,
+            say: 'x',
+            stage: { kind: 'before_after' as const, before: `${sha}^`, after: sha },
+          };
+        }),
+        ...base.segments.slice(2),
+      ],
+    };
+    const fixes = many.segments.map((s) => s.id).filter((id) => id.startsWith('change-0'));
+
+    it('lets a build of more changes than a plan has room for still have a plan', () => {
+      const d = good();
+      d.segments[1]!.also = fixes;
+      const r = checkDraft(many, d);
+      if (!r.ok) throw new Error(r.errors.join('\n'));
+      // The overview's card for a grouped change opens the segment that covers it.
+      const top = r.script.segments[0]!.stage;
+      expect(top.kind === 'changes' && top.items.map((i) => i.segment)).toEqual([
+        'change-abc1234',
+        'change-abc1234',
+      ]);
+      // Shown live, so all of them are there; the before/after would be only the first.
+      expect(r.script.segments[1]!.stage).toMatchObject({ kind: 'site', page: 'index.html' });
+      // The host can speak to each one.
+      expect(r.script.segments[1]!.say).toContain('Fixed part 13.');
+      // The prepared script isn't changed by it.
+      const was = many.segments[0]!.stage;
+      expect(was.kind === 'changes' && was.items[1]!.segment).toBe('change-0000001');
+    });
+
+    it('keeps a group to one page, so what it lists is on screen', () => {
+      const d = good();
+      d.segments[1]!.also = fixes;
+      const two = structuredClone(many);
+      const last = two.segments.find((s) => s.id === fixes[12])!;
+      if (last.stage.kind === 'before_after') last.stage.page = 'prices.html';
+      const r = checkDraft(two, d);
+      expect(r.ok ? '' : r.errors.join('\n')).toMatch(/change-0000013" is on another page/);
+    });
+
+    it('says which change a group left out, lists twice or made up', () => {
+      const d = good();
+      d.segments[1]!.also = [...fixes.slice(1), fixes[1]!, 'change-fffffff'];
+      d.segments[2]!.also = [fixes[2]!];
+      const r = checkDraft(many, d);
+      const said = r.ok ? '' : r.errors.join('\n');
+      expect(said).toMatch(/change-0000001.*missing/);
+      expect(said).toMatch(/change-0000002" is already covered/);
+      expect(said).toMatch(/change-fffffff", which isn't a prepared change/);
+      expect(said).toMatch(/logo: .also. goes with/);
+    });
+  });
+
   it('rejects a decision with an unplanned option or a branch to nowhere', () => {
     const d = good();
     const hero = d.segments[3]!;

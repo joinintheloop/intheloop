@@ -1,0 +1,345 @@
+{
+  "emberbuoy": {
+    "title": "Emberbuoy",
+    "loop": "website",
+    "about": "A website for Emberbuoy, a small wood-fired sauna on a floating raft in Skerry Harbour. People book a 75-minute session, get very hot, and jump in the sea.",
+    "persona": {
+      "name": "Maren",
+      "who": "who built the sauna raft with a boatbuilder friend and opens in six weeks. Spent ten years as a printmaker, so the look matters a lot.",
+      "style": "Warm, quick, very sure of what looks right and what looks cheap.",
+      "speech": "Short and concrete. Names colours, papers and objects. Laughs at spa language."
+    },
+    "rounds": [
+      {
+        "title": "The first meeting about the sauna site",
+        "goals": [
+          "Get a home page that feels like a two-ink linocut poster of the raft at sea: a big drawn scene (the little black cabin on its raft, a smoking stovepipe, the waterline, the sea below), in deep ink blue, ember orange and fog-white paper",
+          "Have people pick a session (dawn, noon, dusk or night) and see the scene itself change: the sky, the light in the cabin window, the sea temperature",
+          "Make booking obvious: pick a day, pick a session, see the price",
+          "End the meeting with the work agreed and the next meeting booked"
+        ],
+        "knows": [
+          "Sessions: 6:30 dawn, 12:00 noon, 17:30 dusk, 20:30 night. 75 minutes, 8 places. $32 a place, $210 for the whole raft",
+          "The sea is about 6 C in January and 17 C in August. The stove runs at about 85 C",
+          "Things to say: three rounds of hot and cold, there is a ladder and a rope, bring a towel and a wool hat, no phones on the raft, a mug of broth afterwards",
+          "Skerry Harbour is where it is; the raft is at the end of the east pontoon",
+          "There is no booking system yet: the booking form should work on the page and say plainly that nothing is sent yet",
+          "Hates: beige spa sites, the word wellness, stock photos, purple gradients, rows of three identical cards with icons, emoji",
+          "Loves: old lithograph travel posters, nautical charts, big condensed lettering, visible ink texture",
+          "All pictures should be drawn in code (SVG), no photos of people",
+          "One page is right. No blog, no newsletter"
+        ],
+        "beats": [
+          {
+            "probe": "asks-for-opinion",
+            "do": "Describe the linocut poster idea and the scene that changes with the session. Ask whether they think it can really be drawn."
+          },
+          {
+            "probe": "pushback",
+            "do": "If anything sounds like a normal spa site, say so and pull it back to the poster."
+          },
+          {
+            "probe": "booking",
+            "do": "Agree to meet again tomorrow and wrap up."
+          }
+        ],
+        "maxTurns": 12
+      },
+      {
+        "title": "The second meeting: nothing got built, so agree the work properly",
+        "goals": [
+          "Say plainly that nothing was built although the raft in four skies was promised for this morning, and ask what happened",
+          "Get the goal set and three pieces of work into the plan by name: the poster page with the drawn raft in four skies, the booking on the page, and the practical bits (what happens, what to bring, how to find the raft)",
+          "Hear the read-back and correct it if anything is missing",
+          "Book tomorrow at ten and leave only once the work is confirmed"
+        ],
+        "knows": [
+          "Sessions: 6:30 dawn, 12:00 noon, 17:30 dusk, 20:30 night. 75 minutes, 8 places. $32 a place, $210 for the whole raft",
+          "The sea is about 6 C in January and 17 C in August. The stove runs at about 85 C",
+          "Things to say: three rounds of hot and cold, there is a ladder and a rope, bring a towel and a wool hat, no phones on the raft, a mug of broth afterwards",
+          "Skerry Harbour is where it is; the raft is at the end of the east pontoon",
+          "There is no booking system yet: the booking form should work on the page and say plainly that nothing is sent yet",
+          "Hates: beige spa sites, the word wellness, stock photos, purple gradients, rows of three identical cards with icons, emoji",
+          "Loves: old lithograph travel posters, nautical charts, big condensed lettering, visible ink texture",
+          "All pictures should be drawn in code (SVG), no photos of people",
+          "One page is right. No blog, no newsletter",
+          "Sea temperature by session is not a real thing: use one figure for today, by the month, from 6 C in January to 17 C in August, with the months in between drawn in",
+          "Bookings go to nobody yet, so no contact address: the page just says bookings open in spring",
+          "Done means: she can print a screenshot of the first screen and pin it in the harbour shop"
+        ],
+        "beats": [
+          {
+            "probe": "frustration",
+            "do": "Open by saying you were promised the raft in four skies and there is nothing. Not angry, but clear."
+          },
+          {
+            "probe": "claims-check",
+            "do": "Ask the host to read back exactly what will be built by tomorrow."
+          },
+          {
+            "probe": "booking",
+            "do": "Book tomorrow at ten and say goodbye after the read-back is right."
+          }
+        ],
+        "maxTurns": 13
+      },
+      {
+        "title": "The third meeting: the poster is up, now fill the gaps",
+        "goals": [
+          "Say the poster is exactly right and must not be touched: the lettering, the cabin, the smoke, the four skies",
+          "Give the missing facts so no marked gaps are left on the page: opening date, session times, and that there is no contact yet",
+          "Fix what bothers her: the headings further down turned into plain ordinary letters on her partner’s Windows laptop, and they should look cut like the name at the top on any computer",
+          "Ask to be shown a choice next time: which sky the printed poster for the harbour shop should use, dusk or night, so she can pick with both in front of her",
+          "Agree the work, hear it read back, and book tomorrow at ten"
+        ],
+        "knows": [
+          "Opening day is Saturday 6 February 2027. The calendar should start there, nothing before it can be picked",
+          "Start times: dawn 6:30, noon 12:00, dusk 17:30, night 20:30",
+          "There is no phone or email yet. The page should just say bookings open in January, with nothing left in brackets",
+          "The sea number: she takes the reading herself off the ladder; for now 6 degrees in January is right",
+          "Prices stay: $32 a place, $210 the raft"
+        ],
+        "beats": [
+          {
+            "probe": "claims-check",
+            "do": "Ask what is still a gap on the page and give the facts for each one."
+          },
+          {
+            "probe": "decision-needs-research",
+            "do": "Say you cannot choose between dusk and night for the printed poster, and want both put side by side as a choice next time."
+          },
+          {
+            "probe": "booking",
+            "do": "Hear the read-back, book tomorrow at ten and say goodbye."
+          }
+        ],
+        "maxTurns": 12
+      },
+      {
+        "title": "The fourth meeting: pick the poster",
+        "goals": [
+          "See the dusk and night posters side by side and pick one",
+          "Say yes to cutting the small lines on the poster the same way",
+          "Say the page is finished otherwise, and book a last look in a week"
+        ],
+        "knows": [
+          "Leans to dusk because it is warmer, but night is her favourite print",
+          "The shop window faces the street and the light there is poor",
+          "Happy to pick from a card when one is put up"
+        ],
+        "beats": [
+          {
+            "probe": "asks-for-opinion",
+            "do": "Ask which one they would hang and why, then ask to be given the choice as two options."
+          },
+          {
+            "probe": "wants-to-wrap-up",
+            "do": "Pick, book a last look in a week, and say goodbye."
+          }
+        ],
+        "maxTurns": 9
+      }
+    ]
+  },
+  "three-against-two": {
+    "title": "Three against two",
+    "loop": "hobby",
+    "about": "Learning to play polyrhythms by hand, starting with three against two, on a cajon and a kitchen table.",
+    "persona": {
+      "name": "Ines",
+      "who": "a bike mechanic who plays cajon badly and happily with friends. Wants to hold a polyrhythm by the spring jam. Collects 1960s jazz record sleeves.",
+      "style": "Playful and impatient. Learns by doing, bored by reading.",
+      "speech": "Loose and funny, taps the table while talking, says exactly what bugs them."
+    },
+    "rounds": [
+      {
+        "title": "The first meeting about polyrhythms",
+        "goals": [
+          "Get a first lesson that is a page you can PLAY, not slides: two hands on the keyboard (F and J) or two big pads on a phone, you hear it, you see it, and it tells you if you are early or late",
+          "See the rhythm drawn as a shape: a circle with a triangle for the three and a line for the two, a hand going round",
+          "Also get a syllabus from three against two up to four against three and five against four",
+          "Have it look like a 1960s jazz sleeve: big flat geometry, vermilion, mustard, black and bone, huge tight type",
+          "Agree the work and book the next meeting"
+        ],
+        "knows": [
+          "Some basics: can keep a steady beat, falls apart when the hands split",
+          "Practises 15 minutes a day at the kitchen table, wants small homework",
+          "Weekly check-ins",
+          "Hands-on learner. Hates videos, streaks, badges, confetti and anything that says Great job",
+          "Wants a slow start, about 60, and a way to speed up",
+          "Wants to mute one hand and play that part alone",
+          "The phrase that helped a friend: \"not dif-fi-cult\" said over one bar",
+          "The spring jam is in the middle of March",
+          "No photos. Sound should be made by the page itself"
+        ],
+        "beats": [
+          {
+            "probe": "pushback",
+            "do": "When slides or reading come up, say no: the lesson has to be a thing you play on the page."
+          },
+          {
+            "probe": "deep-question",
+            "do": "Ask why three against two feels impossible when each hand is easy alone."
+          },
+          {
+            "probe": "booking",
+            "do": "Agree to meet again tomorrow and wrap up."
+          }
+        ],
+        "maxTurns": 13
+      },
+      {
+        "title": "The second meeting: she has played lesson one for a day",
+        "goals": [
+          "Say what worked: \"not dif-fi-cult\" clicked, the shape with the hand is brilliant, keep all of that exactly",
+          "Get lesson two on the same page: four against three. Pick three against two or four against three and the drawing itself changes, a square and a triangle on the same black circle, with new words to say",
+          "Get the path as part of the page: three against two, four against three, five against four, with what counts as ready for the next one",
+          "The top of the page is too polite: she wants it to open like a record sleeve, the name \"Three against two\" enormous",
+          "Agree the work, answer the jam tempo question, and book the next check-in in a week"
+        ],
+        "knows": [
+          "The jam usually sits around 96",
+          "Her fastest clean speed was 76, and \"dif\" kept coming early",
+          "Words her friend uses for four against three: \"pass the gol-den but-ter\"",
+          "On a friend’s Android phone the fat letters turned into plain ones and it lost all its swagger; it should look right on any phone",
+          "Practised 15 minutes on the first evening",
+          "Still no badges, no streaks, nothing that says Great job"
+        ],
+        "beats": [
+          {
+            "probe": "quick-question",
+            "do": "Answer how practice went when asked: 76 was the fastest clean speed, and dif came early."
+          },
+          {
+            "probe": "vague-feedback",
+            "do": "Say the top of the page is too polite, then explain it should hit you like a record sleeve when pressed."
+          },
+          {
+            "probe": "claims-check",
+            "do": "Ask the host to read back what will be on the page next time."
+          },
+          {
+            "probe": "booking",
+            "do": "Book the next check-in and say goodbye after the read-back is right."
+          }
+        ],
+        "maxTurns": 13
+      },
+      {
+        "title": "The third meeting: finish the path",
+        "goals": [
+          "Say the giant title and the four against three drawing are exactly right and must stay",
+          "Settle what ready means so nothing on the page says \"you decide\": eight clean rounds in a row at 96, same rule for every step",
+          "Get five against four playable too, a pentagon and a square on the same black circle, with words to say",
+          "Agree the work, hear it read back, and book the next check-in"
+        ],
+        "knows": [
+          "The words for five against four are \"I’m look-ing for a home to buy\", eight syllables",
+          "The fat letters look right on the friend’s Android phone now, so that is closed",
+          "Practice went fine: 80 now, and dif has stopped barging in",
+          "The jam sits at 96",
+          "Still no badges and nothing that says Great job"
+        ],
+        "beats": [
+          {
+            "probe": "quick-question",
+            "do": "Answer how practice went, and that the Android letters are fine now."
+          },
+          {
+            "probe": "claims-check",
+            "do": "Point out the page says \"you decide\" for when to move on, give the rule, and ask for a read-back."
+          },
+          {
+            "probe": "booking",
+            "do": "Book the next check-in and say goodbye after the read-back is right."
+          }
+        ],
+        "maxTurns": 11
+      }
+    ]
+  },
+  "long-field": {
+    "title": "Long Field weekend",
+    "loop": "event",
+    "about": "A three-day midsummer weekend in a hay field for about 90 friends: camping, food, music and a long table supper. Friday 18 to Sunday 20 June 2027.",
+    "persona": {
+      "name": "Odile",
+      "who": "turning fifty, organising the weekend with two siblings on an aunt’s hay field. Runs a theatre’s stage crew, so thinks in running orders and wet-weather plans.",
+      "style": "Calm, exact, dry sense of humour. Wants to see the whole thing at a glance.",
+      "speech": "Full clear sentences. Gives numbers. Asks what happens if it rains."
+    },
+    "rounds": [
+      {
+        "title": "The first meeting about the weekend",
+        "goals": [
+          "Get one page that is a drawn map of the field you can explore: tap the long table, the stage, the tents, the fire, the loos, and it says what happens there and who looks after it",
+          "See the three days as a running order, and have the map light up where things are happening at that hour",
+          "Have a budget that moves when the headcount moves, with every figure marked as an estimate",
+          "Have a rain switch that really changes the plan: what moves, where to, and what it costs",
+          "Have it look like an old almanac or a woodblock field map: meadow green, hay yellow, brick red and cream, engraved lines, small caps",
+          "Agree the work and book the next meeting"
+        ],
+        "knows": [
+          "About 90 people, 60 of them camping. Total budget $9,000, and food matters most",
+          "Friday: arrive from 4, soup and bread at 7, fire at 9. Saturday: swim in the river at 8, workshops at 11, long table supper for everybody at 6, band at 8:30, fire till 1. Sunday: big breakfast at 9, strike the field from 11, gone by 2",
+          "The field is about 150 by 90 metres, gate on the south side, river along the north, a line of oaks on the west, a stone barn in the north-east corner that holds 60 standing",
+          "Jobs: Odile runs the days, Bastien (brother) does food, Agathe (sister) does music and power",
+          "Needs: 6 loos, a generator, water from the farm tap by the barn, one lane kept clear for an ambulance",
+          "Rain plan so far: only that the supper cannot be in the open. Would like suggestions",
+          "Not a spreadsheet and not a deck: one page the crew can use on their phones in the field",
+          "No photos, no bunting clip art, no boho festival look"
+        ],
+        "beats": [
+          {
+            "probe": "deep-question",
+            "do": "Ask what would go wrong first if it rains on Saturday afternoon."
+          },
+          {
+            "probe": "pushback",
+            "do": "If offered separate documents, ask for one page that holds the map, the hours and the money together."
+          },
+          {
+            "probe": "booking",
+            "do": "Agree to meet again tomorrow and wrap up."
+          }
+        ],
+        "maxTurns": 13
+      },
+      {
+        "title": "The second meeting: the page is there, now make the map the thing",
+        "goals": [
+          "Say the look is right: the woodblock map, the green and the yellow, the rain switch. Keep it",
+          "Give every missing hour so no brackets are left on the page",
+          "Correct the map: the barn is in the north-east corner, the oaks are a line down the west side, the workshops and the river swim are missing",
+          "Say the map is too small on a laptop, with half the page empty under it. It should be the biggest thing on the page, wide, with the hours beside it, and be drawn with more to look at: the oaks, the hedge, the river with the swimming place, the barn",
+          "Confirm noon on Friday as the marquee deadline",
+          "Agree the work, hear it read back, and book the next meeting"
+        ],
+        "knows": [
+          "Friday: gate opens 4 pm, tents up from 4, soup and bread at 7, fire at 9 until midnight",
+          "Saturday: river swim at 8 am, breakfast at 9, workshops at 11 (knots, bread, and singing) under the oaks, lunch at 1, supper at 6, band 8:30 to 11, fire lit at 9 until 1",
+          "Sunday: big breakfast at 9, strike the field from 11, last car out by 2",
+          "Gate in the middle of the south side, river along the whole north side, barn in the north-east corner, oaks down the west side. Cars on the firm ground just inside the gate to the east",
+          "The swimming place is at the north-west, by a flat stone",
+          "Marquee deadline of noon on Friday is agreed. The nearest town does not matter yet",
+          "In the rain, workshops go in the barn; the swim is dropped"
+        ],
+        "beats": [
+          {
+            "probe": "claims-check",
+            "do": "Point at the brackets and give the missing hours for each day, one day at a time."
+          },
+          {
+            "probe": "pushback",
+            "do": "Say the map is the reason for the page and on a laptop it sits in a corner with a blank half page under it."
+          },
+          {
+            "probe": "booking",
+            "do": "Hear the read-back, book the next meeting and say goodbye."
+          }
+        ],
+        "maxTurns": 13
+      }
+    ]
+  }
+}

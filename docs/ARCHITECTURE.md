@@ -350,7 +350,7 @@ The loop around every loop: the person, and how they use In the Loop. One per ac
 
 A fourth role, the **worker**, looks things up in the background while a meeting goes on (ADR-093, below).
 
-A third role, **prep**, writes the meeting plan after each build: `claude-sonnet-5-5`, `prompts/presenter.md`, no built-in tools and one custom tool (`submit_meeting_plan`), up to 6 turns (ADR-016).
+A third role, **prep**, writes the meeting plan after each build: `claude-sonnet-5-5`, `prompts/presenter.md`, no built-in tools and one custom tool (`submit_meeting_plan`), up to 6 turns (ADR-016). Every change is covered, by its own part or in the `also` of a related one on the same page, shown live; an open question is a part under its own id, as a card to tap or left open, and a pick on that card answers it.
 
 ## The host and its background workers (ADR-093 to ADR-096)
 
@@ -417,7 +417,7 @@ Layered, and every layer is one the SDK always runs:
 `canUseTool` isn't used: it never runs for pre-approved tools, and never at all in `dontAsk` mode.
 
 ## When something goes wrong (ADR-109)
-One rule: a failure reaches the person as one plain line with a next step, and work that was cut off picks up again.
+One rule: a failure reaches the person as one plain line with a next step, and work that was cut off picks up again. A first meeting that ends normally before the plan is made leaves a first version to build from the charter (`planFirstVersion`); one left without a word is the first meeting again.
 - **Builds survive a restart.** `src/service/build-ledger.ts` keeps each loop's build in `~/InTheLoop/.builds.json`: building, paused, failed (with why) or done. At launch `Service.resumeBuilds()` restarts the ones left at building or paused, one at a time; a meeting that stopped early (Claude dropped out, or the app was force-quit) owes a build too, for what was agreed before it stopped (`src/core/meeting/unfinished.ts`); a failed one shows "Build stopped" and Try again on Home's hero (`home-logic.ts`), and a finished step is never restarted. A build the plan's usage limit stopped (B6, subscription only) also keeps `retryAt`, the reset of the used-up window from the last plan report (`limitResetAt` in `usage.ts`): its line says when it tries again, Home shows "Waiting for the limit" without Try again, and `Service.scheduleLimitRetries()` (at launch, and when the build stops) starts it once, a minute after the reset, unless something else started it first. A meeting that fails to start restarts the build it paused.
 - **The host failing ends the meeting, in words.** Claude Code's own error message (an assistant message with `error`) is mapped to a host `error` event (`providers/claude.ts`), never said. `runMeeting` returns `hostFailed`, and the service sends the window's `error` event, which the stage shows as "The meeting stopped" with Try again. The Mac shell stops the mic and Claude's voice on that event.
 - **Cards always come down.** An ask that ends without a pick, or a click for an ask that has moved on, sends `answered` with no text (`app-channel.ts`).

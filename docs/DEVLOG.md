@@ -1287,3 +1287,31 @@ The lobby's **Audio & voice** reopens the voice step. Automated runs use a throw
 **Numbers:** 3 of 3 new builds pass on Opus 5.6 at medium effort, 9 out of 10 each, 386k to 726k tokens and about four minutes a build (`run_01mafyscbev52djjw9y200mqv8`, `run_01mafyscbe6n3npwf2q9326cjq`, `run_01mafyscbe1dmzc5m3db7b6jkd`).
 
 **Next:** a zero in a money column should read `$0` (#313).
+
+
+## 2026-12-22: Version 0.2.0, four gaps a new person would hit
+
+The owner asked for big things that keep the core and make it work better. Walking every screen as a newcomer gave the list.
+
+**Built:**
+- **A sample meeting** to play before connecting anything, in the real meeting room (#307, ADR-147).
+- **Start from a folder:** pick one, see what would be read, correct the draft, meet (#309, ADR-146).
+- **Send a copy:** a page, deck or document as one file that opens anywhere, through the Mac's share menu (#308, ADR-150). Before this, work could be made and presented but not sent to anyone.
+- **Archive or delete a loop, move or cancel a meeting,** without finding a folder or asking Claude (#306, ADR-145).
+- What a stopped meeting agreed now gets built, and a Claude Code too old to build is caught during setup (#308, ADR-148).
+
+**Broke:** a second model reviewed each change and found 19 problems before they merged. The ones worth remembering:
+- A page from an unreviewed link could shed its network rule in a copy, by writing `<head>` inside a script. Searching a page's text for a tag isn't parsing it, so the rule now goes first.
+- A password spreadsheet with its heading on row six would have been read, because only the first four rows were checked.
+- "Nobody else is using this loop" was a look, not a lock.
+
+**Then, running real loops for the site's samples** (nine meetings, ten builds) found what tests hadn't:
+- A first meeting where the person said goodbye early left nothing to build. It now leaves a first version, from the charter.
+- After a build of 13 changes, no meeting plan could pass its own check: every change needed its own part, and there's room for 14. Related changes now share one. On that same project it went from failing to planning three times out of three.
+- Open questions mostly stayed open instead of becoming a card to tap, because the rules made that awkward. The eval went from 1 in 5 to 5 in 5 (19k to 29k tokens a run, from 28k to 40k).
+- A decision card greyed out the two posters being chosen between.
+
+**Learned:** when a model keeps breaking a rule, check whether the rules can all be met at once. Both planner faults were ours. Also, the site's roles section used names the app had dropped. Words on the site that name things in the app need checking against it at each release.
+
+**Next:** five people through a first meeting, and a first plan that asks for what's in the person's head (#314).
+||||||| bbb8bfa8

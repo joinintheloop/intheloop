@@ -1,0 +1,183 @@
+{
+  "at": "2026-12-22T22:58:48.562Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "ba9ba15497b2c053",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "b27d2a52beb0cda1",
+    "git_sha": "57eda208",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-6",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "medium",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "prepare-points-at-anchors",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_segments min=3 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_beats min=2",
+          "type": "plan_beats",
+          "pass": true,
+          "detail": "8 beats point at anchors"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.07 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.065177,
+      "tokens": 23427,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 19935,
+      "runIds": [
+        "run_01mafzjvsm53hed9zjjjg67ytx"
+      ]
+    },
+    {
+      "name": "prepare-points-at-anchors",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "7 segments"
+        },
+        {
+          "label": "plan_segments min=3 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "7 segments"
+        },
+        {
+          "label": "plan_beats min=2",
+          "type": "plan_beats",
+          "pass": true,
+          "detail": "7 beats point at anchors"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.07 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0670517,
+      "tokens": 36239,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 26230,
+      "runIds": [
+        "run_01mafzkf3w9y1zxthrqd2tzkma"
+      ]
+    },
+    {
+      "name": "prepare-points-at-anchors",
+      "pass": true,
+      "passed": 5,
+      "total": 5,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_segments min=3 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "8 segments"
+        },
+        {
+          "label": "plan_beats min=2",
+          "type": "plan_beats",
+          "pass": true,
+          "detail": "8 beats point at anchors"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.07 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.072967,
+      "tokens": 37278,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 29147,
+      "runIds": [
+        "run_01mafzm8nj3kqncmwbszka7vst"
+      ]
+    }
+  ]
+}

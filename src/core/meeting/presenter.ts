@@ -82,6 +82,13 @@ const SegmentDraftSchema = z.object({
     ),
   say: z.string().max(300).optional().describe('A note to the host on how to present it'),
   use: z.string().optional().describe('A prepared segment id whose stage to show'),
+  also: z
+    .array(z.string())
+    .max(20)
+    .optional()
+    .describe(
+      'With `use` of a change: other prepared change ids this one segment covers too, when they belong together',
+    ),
   live: z
     .boolean()
     .optional()
@@ -99,9 +106,50 @@ type SegmentDraft = z.infer<typeof SegmentDraftSchema>;
 
 export const PlanDraftSchema = z.object({
   story: z.string().min(10).max(300).describe('One line: how this meeting should go'),
-  segments: z.array(SegmentDraftSchema).min(2).max(14),
+  segments: z.array(SegmentDraftSchema).min(2).max(24),
 });
 export type PlanDraft = z.infer<typeof PlanDraftSchema>;
+
+/**
+ * An open question asked as a choice to tap: the question's own id with a decision on stage. It
+ * used to need a second segment beside the question's, so the planner mostly left it open.
+ */
+const asDecision = (d: SegmentDraft, prepared: ScriptSegment) =>
+  prepared.stage.kind === 'question' && !d.use && d.stage?.kind === 'decision';
+
+const COMMON = new Set(
+  'about could does from have into like more should that them then there these they this want were what when where which will with would your'.split(
+    ' ',
+  ),
+);
+/** The words that say what a question is about, by their first five letters ("prices", "pricing"). */
+const topic = (t: string) =>
+  new Set(
+    (t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])
+      .filter(
+        (w) =>
+          !COMMON.has(w) &&
+          !(
+            w.length === 3 &&
+            /^(the|and|for|you|are|can|how|who|why|did|was|has|our|any|not|but|its)$/.test(w)
+          ),
+      )
+      .map((w) => w.slice(0, 5)),
+  );
+/** The card asks what the question asked: a pick on it closes the question for good. */
+function sameTopic(asked: string, card: Extract<StageItem, { kind: 'decision' }>): boolean {
+  const a = topic(asked);
+  const b = topic([card.question, ...card.options.map((o) => o.label)].join(' '));
+  return !a.size || [...a].some((w) => b.has(w));
+}
+
+/** The page a change is seen on, whichever way its stage shows it. */
+const changePage = (s: ScriptSegment | undefined) =>
+  s?.stage.kind === 'before_after'
+    ? pageKey(s.stage.page ?? 'index.html')
+    : s?.stage.kind === 'site'
+      ? pageKey(s.stage.page)
+      : undefined;
 
 /**
  * Checks a drafted plan against the code-built script and turns it into the meeting script.
@@ -129,6 +177,26 @@ export function checkDraft(
     if (seg.stage.kind === 'changes')
       for (const i of seg.stage.items) changeSha.set(i.segment, i.sha);
   }
+  // Changes shown together (`also`): each is covered by the segment that says so. Without this a
+  // build of more than about ten changes had no plan that passed: every change needed its own
+  // segment, and there were at most 14 (the Long Field sample, 2026-12-22).
+  const coveredBy = new Map<string, string>();
+  const shown = new Set(draft.segments.map((d) => d.use).filter(Boolean));
+  for (const d of draft.segments) {
+    if (d.also?.length && !d.use?.startsWith('change-'))
+      errors.push(`${d.id}: \`also\` goes with \`use\` of a change.`);
+    for (const c of d.also ?? []) {
+      if (!c.startsWith('change-') || !prepared.has(c))
+        errors.push(`${d.id}: \`also\` lists "${c}", which isn't a prepared change.`);
+      else if (shown.has(c) || coveredBy.has(c))
+        errors.push(`${d.id}: "${c}" is already covered; list each change once.`);
+      else if (changePage(prepared.get(c)) !== changePage(prepared.get(d.use ?? '')))
+        errors.push(
+          `${d.id}: "${c}" is on another page, so give it a segment of its own (or group it with changes to that page).`,
+        );
+      else coveredBy.set(c, d.id);
+    }
+  }
   for (const d of draft.segments) {
     if (ids.has(d.id)) errors.push(`Segment id "${d.id}" is used twice.`);
     ids.add(d.id);
@@ -137,7 +205,8 @@ export function checkDraft(
     if (
       preparedId &&
       (preparedId.id.startsWith('change-') || preparedId.stage.kind === 'question') &&
-      d.use !== d.id
+      d.use !== d.id &&
+      !asDecision(d, preparedId)
     )
       errors.push(
         `${d.id}: that id belongs to a prepared segment, so give \`use: "${d.id}"\` or pick another id.`,
@@ -147,7 +216,9 @@ export function checkDraft(
     if (d.use) {
       stage = prepared.get(d.use)?.stage;
       if (!stage) errors.push(`${d.id}: there is no prepared segment "${d.use}".`);
-      else if (d.live) {
+      else if (d.live || (d.also?.length && stage.kind === 'before_after')) {
+        // A group is always shown live: a before/after is one change's pictures, and widening it
+        // would make "put it back" undo whatever was built in between.
         // A page change shown on the live page, so the orb can point at what changed. The page
         // is the change's own, and it remembers the commit for "Why this changed".
         if (stage.kind === 'before_after')
@@ -166,6 +237,14 @@ export function checkDraft(
       errors.push(`${d.id}: \`live\` goes with \`use\` of a page change.`);
     } else if (d.stage) {
       stage = d.stage;
+      if (
+        preparedId?.stage.kind === 'question' &&
+        stage.kind === 'decision' &&
+        !sameTopic(preparedId.stage.text, stage)
+      )
+        errors.push(
+          `${d.id}: that open question asks "${preparedId.stage.text}". Ask that, in its words, or give your decision an id of its own.`,
+        );
       // Before/afters show real work, so they only come from prepared change segments.
       if (stage.kind === 'before_after')
         errors.push(
@@ -187,17 +266,36 @@ export function checkDraft(
     }
     errors.push(...checkBeats(d, stage, anchors));
     if (stage && (d.script || d.beats?.length))
-      segments.push(toSegment(d, stage, anchors, d.use ? prepared.get(d.use) : undefined));
+      segments.push(
+        toSegment(
+          d,
+          stage,
+          anchors,
+          d.use ? prepared.get(d.use) : undefined,
+          (d.also ?? []).flatMap((c) => prepared.get(c) ?? []),
+        ),
+      );
   }
+  // The overview's card for a change shown with others goes to the segment that covers it.
+  for (const s of segments)
+    if (s.stage.kind === 'changes')
+      s.stage = {
+        ...s.stage,
+        items: s.stage.items.map((i) => ({
+          ...i,
+          segment: coveredBy.get(i.segment) ?? i.segment,
+        })),
+      };
 
   if (!ids.has('opening')) errors.push('The first segment must have id "opening".');
   else if (draft.segments[0]?.id !== 'opening') errors.push('Put "opening" first.');
   const used = new Set(draft.segments.map((d) => d.use).filter(Boolean));
   for (const s of base.segments) {
     const mustCover = s.id.startsWith('change-') || s.stage.kind === 'question';
-    if (mustCover && !used.has(s.id))
+    const decided = draft.segments.some((d) => d.id === s.id && asDecision(d, s));
+    if (mustCover && !used.has(s.id) && !coveredBy.has(s.id) && !decided)
       errors.push(
-        `"${s.id}" (${s.title}) is missing. Every change and open question needs a segment that uses it.`,
+        `"${s.id}" (${s.title}) is missing. Every open question needs a segment that uses it, or a decision with its id; a change needs one too, or a place in the \`also\` of a related change.`,
       );
   }
   // Overview cards jump to their segment, so every one must exist in this plan.
@@ -286,6 +384,7 @@ function toSegment(
   stage: StageItem,
   anchors: AnchorInventory,
   from?: ScriptSegment,
+  also: ScriptSegment[] = [],
 ): ScriptSegment {
   let beats = d.beats?.map((b) => ({ ...b, say: b.say.trim() }));
   // The spotlight walk: a page's parts in reading order, where the words allow it.
@@ -300,7 +399,8 @@ function toSegment(
     ...(from?.sha && { sha: from.sha }),
     id: d.id,
     title: d.title,
-    say: d.say ?? script,
+    // The host can speak to every change here, not only the one on stage.
+    say: [d.say ?? script, ...also.map((a) => `Also here: ${a.built ?? a.title}`)].join(' '),
     stage,
     section: d.section,
     script,

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ROLE_INFO } from '../src/core/project/role-info.js';
 
 // The public site's pages (web/*.html): what must stay true until launch, and the launch switch
 // (ADR-116, web/README.md "Launch day").
@@ -91,6 +92,35 @@ describe('the public site', () => {
     expect(read('robots.txt')).not.toContain('Disallow');
   });
 
+  it('shows samples that open: unlisted, self-contained, and marked as samples', () => {
+    const home = read('index.html');
+    const samples = readdirSync(join(web, 'examples'));
+    expect(samples.length).toBe(3);
+    for (const name of samples) {
+      expect(home).toContain(`<a class="sample-shot" href="examples/${name}/">`);
+      expect(read('sitemap.xml')).not.toContain(name);
+      const files = readdirSync(join(web, 'examples', name), { recursive: true }) as string[];
+      expect(files).toContain('index.html');
+      for (const f of files) {
+        const at = `examples/${name}/${f}`;
+        const text = read(at);
+        // Nothing loads from, or posts to, anywhere else; the SVG namespace is a name, not a load.
+        expect(text.replaceAll('http://www.w3.org/2000/svg', ''), at).not.toMatch(/https?:\/\//i);
+        expect(text, at).not.toMatch(/\bfetch\(|XMLHttpRequest|sendBeacon|<form[^>]*\baction=/i);
+        if (!f.endsWith('.html')) continue;
+        expect(text, at).toContain('<meta name="robots" content="noindex">');
+        expect(text, at).toContain('Made in In the Loop, a sample.');
+        // web/_headers refuses every frame, the site's own pages too: it would show blank.
+        expect(text, at).not.toMatch(/<iframe\b/i);
+        if (/<form\b/i.test(text)) expect(text, at).toContain('Nothing is sent.');
+      }
+    }
+    // The owner: the picture of a meeting isn't a link; the examples are.
+    const figure = home.match(/<figure class="real-meeting">[\s\S]*?<\/figure>/)?.[0];
+    expect(figure).toContain('meeting-decision.jpg');
+    expect(figure).not.toContain('<a ');
+  });
+
   it('downloads the app itself, not a page of release files', () => {
     expect(read('index.html')).toContain(
       'href="https://github.com/joinintheloop/intheloop/releases/latest/download/InTheLoop-arm64.dmg"',
@@ -146,6 +176,24 @@ describe('the public site', () => {
       /isn’t out yet\. Leave|open source at launch|goes public with|when it’s out, you can download|setup without Terminal/i;
     for (const page of pages) expect(shownText(read(page)), page).not.toMatch(stale);
     expect(shownText('<div class="mac-soon">a</div><p class="mac-out">b</p>')).toBe('b');
+  });
+
+  it('names the roles as the app does', () => {
+    // The page kept names the app had dropped (2026-12-22). In the app's order, so a name can't
+    // sit beside another role's line unnoticed.
+    const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
+    const onPage = [...html.matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1]);
+    const order = ['ceo', 'employee', 'intern', 'collaborator', 'board', 'manager'] as const;
+    expect(onPage).toEqual(order.map((r) => ROLE_INFO[r].you.title));
+    expect(order).toHaveLength(Object.keys(ROLE_INFO).length);
+  });
+
+  it('gives a locally built Mac app the same version as the package', () => {
+    const repo = join(import.meta.dirname, '..');
+    const { version } = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
+    expect(readFileSync(join(repo, 'mac/Info.plist'), 'utf8')).toContain(
+      `<key>CFBundleShortVersionString</key><string>${version}</string>`,
+    );
   });
 
   it('keeps the counts on the built page true and close to the repo', () => {

@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Field, 18 to 20 June 2027</title>
+<meta name="description" content="Map, running order and budget for the Long Field weekend, with the wet-weather plan.">
+<!-- One self-contained file on purpose: it can be saved to a phone and opened in the field without signal. -->
+<style>
+:root {
+  --cream: #f5e9c4;
+  --cream-deep: #ead9a6;
+  --meadow: #3b6a35;
+  --meadow-cut: #7fa24c;
+  --ink: #1c3821;
+  --hay: #e5b139;
+  --brick: #9c3220;
+  --rule: 2px solid var(--ink);
+  --serif: "Hoefler Text", "Baskerville", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 18px/1.45 var(--serif);
+}
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
+h1, h2, h3, .sc { font-variant-caps: small-caps; letter-spacing: 0.02em; }
+h1, h2, h3 { font-weight: 900; line-height: 1; }
+h2 { font-size: 36px; }
+h3 { font-size: 25px; }
+.lining { font-variant-numeric: lining-nums tabular-nums; }
+
+/* Masthead and the rain switch */
+.mast { background: var(--hay); border-bottom: 6px double var(--ink); transition: background-color .5s, color .5s; }
+.mast-in { padding: 13px 16px 11px; display: grid; gap: 10px; }
+.name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+h1 { font-size: clamp(42px, 13.4vw, 60px); line-height: .82; letter-spacing: -0.005em; white-space: nowrap; }
+.dates { font-size: 17px; line-height: 1.2; }
+.dates span { white-space: nowrap; }
+.rain .mast { background: var(--ink); color: var(--cream); border-bottom-color: var(--cream); }
+.switch {
+  display: grid; grid-template-columns: 1fr 1fr; width: 100%; min-height: 54px; padding: 0;
+  background: var(--cream); color: var(--ink); border: var(--rule); border-radius: 0; overflow: hidden;
+}
+.switch span {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  font-size: 23px; font-weight: 900; font-variant-caps: small-caps; line-height: 1;
+  transition: background-color .3s, color .3s;
+}
+.switch svg { width: 34px; height: 34px; }
+.switch .s-dry { background: var(--ink); color: var(--hay); }
+.rain .switch { border-color: var(--cream); }
+.rain .switch .s-dry { background: var(--cream); color: var(--ink); }
+.rain .switch .s-rain { background: var(--brick); color: var(--cream); }
+
+/* Map */
+/* The box sets the size; the script draws the field to fill it, upright on a phone and wide on a laptop */
+.mapbox { position: relative; height: max(500px, calc(100svh - 338px)); background: var(--meadow); overflow: hidden; }
+.map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
+.map text {
+  font: 900 16px var(--serif); font-variant-caps: small-caps; text-anchor: middle; fill: var(--cream);
+  paint-order: stroke; stroke: var(--meadow); stroke-width: 5px; stroke-linejoin: round;
+}
+/* A place can be drawn larger or smaller; its label stays the same size */
+.map .place text { font-size: calc(16px / var(--s, 1)); stroke-width: calc(5px / var(--s, 1)); }
+.map .on-cream { fill: var(--ink); stroke: var(--cream); }
+.map .lane-text { fill: var(--brick); stroke: none; letter-spacing: .06em; }
+.ground { fill: var(--meadow); transition: fill .6s; }
+.rain .ground { fill: #2d5430; }
+.rain .map text:not(.on-cream):not(.lane-text) { stroke: #2d5430; }
+.cuts { fill: var(--meadow-cut); }
+.rain .cuts { fill: #5f8545; }
+.wet { opacity: 0; transition: opacity .6s; }
+.rain .wet { opacity: 1; }
+.place { cursor: pointer; transition: transform .8s cubic-bezier(.6,0,.2,1), opacity .4s, visibility .4s; }
+.still * { transition: none !important; }
+.place:focus { outline: none; }
+.place:focus-visible .ring, .place.sel .ring { opacity: 1; }
+.ring { fill: none; stroke: var(--cream); stroke-width: 2.5; stroke-dasharray: 6 4; opacity: 0; }
+.halo { fill: var(--hay); opacity: 0; transform: scale(.6); transform-box: fill-box; transform-origin: center; transition: opacity .35s, transform .45s cubic-bezier(.2,1.4,.5,1); }
+.lit .halo { opacity: 1; transform: none; }
+.c { fill: var(--cream); } .i { fill: var(--ink); } .b { fill: var(--brick); } .h { fill: var(--hay); }
+.ln { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.edge { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.p-marquee, .rain .if-dry { opacity: 0; visibility: hidden; }
+.rain .p-marquee { opacity: 1; visibility: visible; }
+.rain .flame { opacity: 0; }
+.arrow { fill: none; stroke: var(--hay); stroke-width: 3; stroke-dasharray: 7 5; }
+
+/* Hour picker and what it says */
+.hour { padding: 12px 16px 0; }
+.days { display: grid; grid-template-columns: repeat(3, 1fr); border: var(--rule); }
+.days button { min-height: 46px; background: none; border: 0; font-size: 20px; font-variant-caps: small-caps; border-radius: 0; }
+.days button + button { border-left: var(--rule); }
+.days [aria-pressed="true"] { background: var(--ink); color: var(--cream); font-weight: 900; }
+input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 46px; margin: 2px 0 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-block: var(--rule); }
+input[type=range]::-moz-range-track { height: 10px; border-block: var(--rule); box-sizing: border-box; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -14px; border-radius: 50%; background: var(--hay); border: 3px solid var(--ink); }
+input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--hay); border: 3px solid var(--ink); }
+.ticks { position: relative; height: 22px; margin: -6px 17px 0; font-size: 15px; }
+.ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.says { padding: 12px 16px 0; min-height: 118px; }
+.says h2 { font-size: 27px; }
+.says p { margin-top: 5px; text-wrap: pretty; }
+.guess { padding: 8px 16px 0; font-size: 16px; font-style: italic; text-wrap: pretty; }
+
+/* Sections */
+section.part { margin: 34px 16px 0; padding-top: 16px; border-top: 6px double var(--ink); }
+.part > p { margin-top: 10px; max-width: 36em; text-wrap: pretty; }
+.only-rain { display: none; }
+.rain .only-rain { display: block; }
+.rain .only-dry { display: none; }
+.big-call { font-size: 33px; line-height: 1.04; font-weight: 900; color: var(--brick); margin-top: 0; text-wrap: balance; }
+.part > .big-call { margin-top: 0; }
+.show { margin-top: 14px; min-height: 48px; padding: 8px 18px; background: var(--ink); color: var(--cream); border: 0; border-radius: 0; font-size: 19px; }
+.part h3 { margin-top: 30px; text-wrap: balance; }
+.big-call + div > p { margin-top: 10px; text-wrap: pretty; }
+.back { margin-top: 10px; }
+.back li { display: grid; grid-template-columns: 6.1em 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--ink); }
+.back b { font-weight: 900; }
+.back li:last-child { background: var(--brick); color: var(--cream); margin: 0 -16px; padding: 12px 16px; border: 0; }
+.moves { margin-top: 10px; }
+.moves li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--ink); }
+.moves b { font-size: 21px; font-weight: 900; font-variant-caps: small-caps; line-height: 1.2; }
+.moves p { grid-column: 1 / -1; text-wrap: pretty; }
+.moves .sum { border-bottom: 0; border-top: var(--rule); margin-top: -1px; color: var(--brick); }
+
+/* Running order */
+.day { margin-top: 24px; }
+.day h3 { margin: 0 0 6px; }
+.day h3 small { font-size: 19px; font-weight: 400; }
+.row {
+  display: grid; grid-template-columns: 5.2em 1fr; gap: 12px; width: 100%; min-height: 48px; padding: 10px 8px; margin: 0 -8px; width: calc(100% + 16px);
+  text-align: left; background: none; border: 0; border-top: 1px solid var(--ink); border-radius: 0; line-height: 1.32;
+}
+.row .t { font-weight: 900; }
+.row .n { display: block; font-size: 17px; }
+.row .title { font-weight: 900; }
+.row[aria-current="true"] { background: var(--hay); }
+.row.chg .t { color: var(--brick); }
+@media (hover: hover) { .row:hover { background: var(--cream-deep); } .row[aria-current="true"]:hover { background: var(--hay); } }
+
+/* Budget */
+.heads { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin-top: 16px; border: var(--rule); }
+.heads button { height: 56px; background: var(--ink); color: var(--cream); border: 0; border-radius: 0; font-size: 30px; line-height: 1; }
+.heads output { text-align: center; font-size: 23px; font-weight: 900; font-variant-caps: small-caps; }
+table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 0; border-bottom: 1px solid var(--ink); font-weight: 400; }
+thead th { border-bottom: var(--rule); font-variant-caps: small-caps; font-size: 19px; padding-top: 0; }
+tbody th b { font-weight: 900; }
+tbody th span { display: block; font-size: 16px; }
+td, thead th:last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+.est { font-style: italic; font-size: 16px; }
+tr.sub th, tr.sub td { border-bottom: var(--rule); font-weight: 900; }
+tr.wetrow th, tr.wetrow td { color: var(--brick); }
+tr.grand th, tr.grand td { font-weight: 900; font-size: 23px; border-bottom: 0; border-top: 6px double var(--ink); }
+.verdict { padding: 14px 16px; margin: 6px -16px 0; background: var(--ink); color: var(--cream); text-wrap: pretty; }
+.verdict.over { background: var(--brick); }
+.sums table { margin-top: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.wet-word { display: none; color: var(--brick); white-space: nowrap; }
+.only-rain > p { margin-top: 10px; }
+.rain .wet-word { display: inline; }
+footer { margin: 34px 16px 0; padding: 14px 0 34px; border-top: 6px double var(--ink); font-size: 16px; }
+
+@media (min-width: 900px) {
+  .mast-in { grid-template-columns: 1fr 300px; align-items: center; padding: 14px 24px 12px; }
+  .name { justify-content: flex-start; gap: 20px; }
+  .dates span { display: block; }
+  .show { justify-self: start; margin-top: 0; }
+  /* Map and hours share the first screen. If the hours run longer, the map grows to meet them, so no gap opens under it */
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 480px); min-height: calc(100svh - 82px); }
+  .stage { display: flex; flex-direction: column; }
+  .mapbox { flex: 1; height: auto; min-height: 440px; }
+  section.hours { margin: 0; padding: 14px 20px 12px 22px; border-top: 0; border-left: 6px double var(--ink); }
+  .hours h2 { font-size: 29px; }
+  .rain .hours h2 { font-size: 26px; }
+  .rain .hours .row { padding-block: 3px 4px; }
+  .moves li { grid-template-columns: 7.2em 1fr auto; }
+  .moves p { grid-column: 2; grid-row: 1; }
+  .moves .sum b:first-child { grid-column: 1 / 3; }
+  .hours > p { display: none; }
+  .hours .day { margin-top: 13px; }
+  .hours .day h3 { font-size: 22px; margin-bottom: 4px; }
+  .hours .row { grid-template-columns: 4.5em 1fr; gap: 8px; min-height: 0; padding-block: 4px 5px; font-size: 17px; line-height: 1.22; }
+  .hours .n { display: inline; font-size: 16px; margin-left: .3em; }
+  .deck { display: grid; grid-template-columns: minmax(300px, 1.1fr) minmax(0, 1fr); gap: 0 28px; padding: 10px 24px 10px; }
+  .hour, .says, .guess { padding: 0; }
+  .says { height: 118px; min-height: 0; overflow: auto; }
+  .guess { grid-column: 1 / -1; }
+  .papers { padding: 0 24px; border-top: 6px double var(--ink); }
+  .papers section.part { margin: 34px auto 0; max-width: 1232px; }
+  .papers section.part:first-child { margin-top: 0; padding-top: 26px; border-top: 0; }
+  .two, .money { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; align-items: start; }
+  .two { grid-template-columns: 4fr 6fr; }
+  .only-dry { display: grid; grid-template-columns: minmax(0, 36em) auto; gap: 40px; align-items: center; margin-top: 10px; }
+  .money { grid-template-rows: auto 1fr; margin-top: 16px; }
+  .base { grid-row: 1 / 3; margin-top: 0; }
+  .base tbody th span { display: inline; margin-left: .45em; }
+  .who, .sums { grid-column: 2; }
+  .who { grid-row: 1; }
+  .heads { margin-top: 0; }
+  .back li:last-child, .verdict { margin-left: 0; margin-right: 0; }
+  footer { max-width: 1232px; margin: 34px auto 0; }
+}
+@media (min-width: 900px) and (pointer: coarse) { .hours .row { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<a href="/#made" class="inloop-sample" style="all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 16px;background:#0b0f0e;color:#f4efe6;font:500 13px/1.4 system-ui,sans-serif;text-align:center;cursor:pointer">Made in In the Loop, a sample. <span style="text-decoration:underline">Back to the site</span></a>
+<style>.inloop-sample:focus-visible{outline:2px solid #f0a63a!important;outline-offset:-3px!important}@media print{.inloop-sample{display:none!important}}</style>
+
+<header class="mast">
+  <div class="mast-in">
+    <div class="name">
+      <h1>Long Field</h1>
+      <p class="dates"><span>Fri 18 to Sun 20</span> <span>June 2027</span></p>
+    </div>
+    <button class="switch" id="rain" role="switch" aria-checked="false" aria-label="Rain plan" data-anchor="rain-switch">
+      <span class="s-dry"><svg viewBox="-20 -20 40 40" aria-hidden="true"><g id="sun" fill="currentColor"></g></svg>Dry</span>
+      <span class="s-rain"><svg viewBox="-20 -20 40 40" aria-hidden="true" fill="currentColor"><path d="M-13 3a7 7 0 0 1 1-13 9 9 0 0 1 16-2 7.500 7.500 0 0 1 9 15z"/><path d="M-9 6l-4 10 6-9zM-1 6l-4 12 6-11zM7 6L3 16l6-9z"/></svg>Rain</span>
+    </button>
+  </div>
+</header>
+
+<main>
+<div class="cols">
+  <div class="stage" id="stage">
+    <div class="mapbox" id="mapbox">
+    <svg class="map still" id="map" role="group" aria-label="Map of the field, north at the top. Tap a place." data-anchor="map">
+      <rect class="ground" width="100%" height="100%"/>
+      <path class="cuts" id="mow"/>
+      <path class="c wet" id="floodbank"/>
+      <path class="c" id="bank"/>
+      <path class="i wet" id="flood"/>
+      <path class="i" id="water"/>
+      <text class="on-cream" id="river-name" y="33">River</text>
+      <g id="north"><path class="b" d="M0 -20L6 2 0 -2-6 2Z"/><path class="i" d="M0 20L4 2 0 -2-4 2Z"/><text class="on-cream" x="-17" y="0">N</text></g>
+      <path class="c" id="verge"/>
+      <path class="i" id="track"/>
+      <g id="hedge"></g>
+      <text class="on-cream" id="track-name" x="66">Farm track</text>
+
+      <g id="oaks"></g>
+      <text id="oaks-name">Oaks</text>
+
+      <g class="place" data-p="lane" id="lane" tabindex="0" role="button" aria-label="Ambulance lane"></g>
+      <g class="wet" id="arrows" aria-hidden="true"></g>
+
+      <g class="place p-tents" data-p="tents" tabindex="0" role="button" aria-label="Tents"><g data-halo="76 46"></g><g id="tents"></g><text y="49">Tents</text><rect x="-70" y="-42" width="140" height="104" fill="transparent"/></g>
+      <g class="place p-cars" data-p="cars" tabindex="0" role="button" aria-label="Cars"><g transform="translate(0 18)"><g data-halo="122 46"></g></g><g id="cars"></g><text y="-15"><tspan id="car-count"></tspan> cars est.</text><rect x="-122" y="-30" width="244" height="92" fill="transparent"/></g>
+
+      <g class="place if-dry" data-p="swim" tabindex="0" role="button" aria-label="River swim">
+        <path class="c" d="M-52 -4C-44 14 -20 13 0 13S44 14 52 -4Z"/><g data-halo="54 25"></g>
+        <path class="i" d="M-46 -2Q-38 -5 -30 -2 -38 -1 -46 -2ZM-38 5Q-26 1 -12 5 -26 7 -38 5ZM-8 -9Q0 -12 8 -9 0 -8 -8 -9ZM-30 -11Q-22 -14 -14 -11 -22 -10 -30 -11Z"/>
+        <path d="M-17 2C-13 -8 -7 -10 -2 -2" fill="none" stroke="#1c3821" stroke-width="5.500" stroke-linecap="round"/><path d="M-17 2C-13 -8 -7 -10 -2 -2" fill="none" stroke="#f5e9c4" stroke-width="2.500" stroke-linecap="round"/>
+        <circle class="b edge" cx="-21" cy="-2" r="5"/>
+        <path class="i" d="M6 5L10 14H42L49 5Z"/><path class="edge" fill="#ead9a6" d="M6 5L15 -3H41L49 4 42 9H11Z"/><path class="ln" d="M17 2H27M31 1H40M20 5.500H34"/>
+        <text y="32">River swim</text><rect x="-52" y="-20" width="104" height="58" fill="transparent"/>
+      </g>
+
+      <g class="place" data-p="workshops" tabindex="0" role="button" aria-label="Workshops">
+        <g data-halo="54 25"></g>
+        <path d="M-42 9C-24 8 -22 -10 -31 -10S-38 8 -20 9" fill="none" stroke="#1c3821" stroke-width="7.500" stroke-linecap="round"/><path d="M-42 9C-24 8 -22 -10 -31 -10S-38 8 -20 9" fill="none" stroke="#f5e9c4" stroke-width="4" stroke-linecap="round"/>
+        <path class="h edge" d="M-12 9C-17 -4 -8 -8 1 -8S19 -4 14 9Z"/><path class="ln" d="M-7 -4L-4 2M0 -6L3 1M7 -5L10 2"/>
+        <path class="c edge" d="M28 7V-13L43 -16V4H40V-10L31 -8V7Z"/><ellipse class="c edge" cx="27" cy="7" rx="5" ry="3.800"/><ellipse class="c edge" cx="39" cy="4" rx="5" ry="3.800"/>
+        <text y="30">Workshops</text><text y="46" class="wet">in the barn</text><rect x="-46" y="-18" width="92" height="54" fill="transparent"/>
+      </g>
+
+      <g class="place" data-p="fire" tabindex="0" role="button" aria-label="Fire">
+        <g data-halo="34 34"></g>
+        <path class="flame b edge" d="M0 -26C4 -14 18 -10 14 8 12 15 -12 15 -14 6-17 -6-6 -8 0 -26Z"/>
+        <path class="flame c" d="M1 -9C2 -2 8 0 6 8 4 13 -6 13 -7 7-8 1-1 0 1 -9Z"/>
+        <path class="c edge" d="M-18 10L16 18 15 22-19 15ZM18 10L-16 18-15 22 19 15Z"/>
+        <text y="44">Fire</text><rect x="-28" y="-30" width="56" height="80" fill="transparent"/>
+      </g>
+
+      <g class="place if-dry" data-p="table" tabindex="0" role="button" aria-label="Long table">
+        <g data-halo="62 28"></g>
+        <path class="c edge" d="M-46 -12H46V-9H-46ZM-48 -5H48V5H-48ZM-46 9H46V12H-46Z"/><g id="plates" class="b"></g>
+        <text y="34">Long table</text><rect x="-52" y="-22" width="104" height="62" fill="transparent"/>
+      </g>
+
+      <g class="place if-dry" data-p="band" tabindex="0" role="button" aria-label="Band">
+        <g data-halo="40 34"></g>
+        <path class="c edge" d="M-20 -8V12C-14 21 14 21 20 12V-8Z"/><path d="M-19 -1L-12 15-5 1 2 17 9 1 15 14 19 -1" fill="none" stroke="#9c3220" stroke-width="2.500"/>
+        <ellipse class="c edge" cy="-8" rx="20" ry="7"/><path class="ln" d="M-24 -24L-2 -9M24 -24L4 -9" style="stroke-width:3.500;stroke:#f5e9c4"/><path class="ln" d="M-24 -24L-2 -9M24 -24L4 -9"/>
+        <text y="40">Band</text><rect x="-28" y="-28" width="56" height="74" fill="transparent"/>
+      </g>
+
+      <g class="place p-marquee" data-p="marquee" tabindex="0" role="button" aria-label="Marquee">
+        <g data-halo="60 36"></g>
+        <path class="i edge" d="M-45 -2H45V17H-45Z"/>
+        <path class="c edge" d="M-50 -1L-40 -21H40L50 -1Z"/>
+        <path class="b" d="M-33 -20H-25L-30 -2H-40ZM-13 -20H-5L-6 -2H-16ZM7 -20H15L18 -2H8ZM27 -20H35L42 -2H32Z"/>
+        <path class="c" d="M-40 7H40V10H-40ZM-46 -1H-43V18H-46ZM43 -1H46V18H43ZM-16 -1H-14V18H-16ZM14 -1H16V18H14Z"/>
+        <text y="35">Marquee</text><rect x="-50" y="-24" width="100" height="62" fill="transparent"/>
+      </g>
+
+      <g class="place" data-p="barn" tabindex="0" role="button" aria-label="Barn">
+        <g data-halo="50 40"></g>
+        <path class="c edge" d="M-32 24V-5L-18 -23-4 -5V24ZM-4 24V-5H33V24Z"/>
+        <path class="b edge" d="M-20 -26H22L37 -4H-3L-18 -23-31 -5-36 -5Z"/>
+        <path d="M-10 -22L2 -8M0 -22L12 -8M10 -22L22 -8M19 -22L31 -8" stroke="#f5e9c4" stroke-width="1.600"/>
+        <path class="i" d="M-25 24V7Q-18 0-11 7V24ZM9 24V8H22V24Z"/><path class="ln" d="M0 2H5M8 2H13M24 13H29M1 13H5M26 3H30M1 19H4"/>
+        <text x="4" y="40">Barn</text><rect x="-34" y="-28" width="74" height="74" fill="transparent"/>
+      </g>
+
+      <g class="place" data-p="kitchen" tabindex="0" role="button" aria-label="Kitchen">
+        <g data-halo="28 24"></g>
+        <path class="c edge" d="M-13 -5H13C14 6 8 12 0 12S-14 6-13 -5ZM-16 -8H16V-5H-16Z"/><path class="ln" d="M-8 11L-11 16M8 11L11 16"/>
+        <text y="30">Kitchen</text><rect x="-24" y="-14" width="48" height="46" fill="transparent"/>
+      </g>
+      <g class="place" data-p="tap" tabindex="0" role="button" aria-label="Farm tap">
+        <g data-halo="24 24"></g>
+        <path class="c edge" d="M-4 14V-7H-10V-11H-2V-14H-8V-17H8V-14H2V-11H12V0H7V-6H3V14Z"/><path class="h" d="M9.500 2C12 7 13 9 9.500 11 6 9 7 7 9.500 2Z"/>
+        <text y="30">Farm tap</text><rect x="-24" y="-22" width="48" height="54" fill="transparent"/>
+      </g>
+      <g class="place" data-p="loos" data-k="loosWest" tabindex="0" role="button" aria-label="Loos, three on the west side"><g data-halo="32 24"></g><g data-loos></g><text y="30">3 loos</text><rect x="-26" y="-16" width="52" height="50" fill="transparent"/></g>
+      <g class="place" data-p="loos" data-k="loosLane" tabindex="0" role="button" aria-label="Loos, three by the ambulance lane"><g data-halo="32 24"></g><g data-loos></g><text y="30">3 loos</text><rect x="-26" y="-16" width="50" height="50" fill="transparent"/></g>
+
+      <path class="c wet" id="drops" style="pointer-events:none"/>
+      <g id="frame" fill="none" style="pointer-events:none"></g>
+    </svg>
+    </div>
+
+    <div class="deck">
+    <div class="hour">
+      <div class="days" id="days" role="group" aria-label="Day"></div>
+      <input type="range" id="hour" min="8" max="26" step="0.5" value="18" aria-label="Hour">
+      <div class="ticks" aria-hidden="true"><span style="left:3%">8 am</span><span style="left:22.200%">noon</span><span style="left:44.400%">4 pm</span><span style="left:66.700%">8 pm</span><span style="left:88.900%">midnight</span></div>
+    </div>
+    <div class="says" id="says" aria-live="polite"></div>
+    <p class="guess">Not to scale. The loos, kitchen, fire, band, table and hedge line are placed by guess until someone walks the field.</p>
+    </div>
+  </div>
+
+  <section class="part hours" aria-labelledby="order-h">
+    <h2 id="order-h" data-anchor="running-order">Running order<span class="wet-word"> if it rains</span></h2>
+    <p>Tap a line to see where it happens.</p>
+    <div id="order"></div>
+  </section>
+</div>
+
+  <div class="papers">
+    <section class="part" aria-labelledby="call">
+      <h2 class="big-call" id="call" data-anchor="decide-by">Marquee held on call. Decided by noon, <span style="white-space:nowrap">Friday 18 June</span></h2>
+      <div class="only-dry">
+        <p>The plan is a marquee held on call, <span class="lining" data-marquee></span>, kept inside the $9,000. If Saturday looks wet by noon on Friday, it is called in. Any later and it can’t be sure of standing before supper.</p>
+        <button class="show" id="show">Show the rain plan</button>
+      </div>
+      <div class="only-rain">
+        <p>The barn holds 60, so <span data-short></span> people would have no cover on Saturday afternoon. The marquee held on call fixes that, if it is called in by noon on Friday.</p>
+        <div class="two"><div>
+        <h3>Counting back from supper</h3>
+        <ol class="back">
+          <li><b>Sat, 6 pm</b><span>All <span data-n></span> sit down.</span></li>
+          <li><b>Sat, 4 pm</b><span>Trestles go in and the table is laid: two hours.</span></li>
+          <li><b>Sat, 2 pm</b><span>Marquee standing, with two hours in hand for wind or soft ground.</span></li>
+          <li><b>Sat, 9 am</b><span>Hire crew starts: about five hours’ work.</span></li>
+          <li><b>Fri, noon</b><span>You decide. The firm has the afternoon to load, and campers can be sent to the right ground as they arrive.</span></li>
+        </ol>
+        <p style="margin-top:10px">These times are estimates. A hire firm has to confirm its notice and its build time.</p>
+
+        </div><div>
+        <h3>What moves, and what it costs</h3>
+        <ul class="moves" id="moves"></ul>
+        <p>The cars, loos, farm tap, kitchen and ambulance lane stay where they are.</p>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="part" aria-labelledby="budget-h">
+      <h2 id="budget-h" data-anchor="budget">Budget</h2>
+      <p>$9,000 in all, with the rain money kept inside it. Every figure is an estimate and moves with the headcount.</p>
+      <div class="money">
+      <div class="who">
+      <div class="heads">
+        <button id="less" aria-label="One guest fewer">−</button>
+        <output id="count" aria-live="polite"></output>
+        <button id="more" aria-label="One guest more">+</button>
+      </div>
+      <input type="range" id="heads" min="50" max="120" step="1" value="90" aria-label="Headcount">
+      </div>
+      <table class="lining base">
+        <thead><tr><th scope="col">What</th><th scope="col">Estimate</th></tr></thead>
+        <tbody id="lines"></tbody>
+      </table>
+      <div class="sums">
+        <table class="lining">
+          <thead class="sr"><tr><th scope="col">Rain money and total</th><th scope="col">Estimate</th></tr></thead>
+          <tbody id="wet-lines"></tbody>
+        </table>
+        <p class="verdict lining" id="verdict" role="status"></p>
+      </div>
+      </div>
+    </section>
+  </div>
+<footer>Questions on the days themselves go to whoever is running them. Food is Bastien. Music and power are Agathe.</footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+/* ---- Woodblock engraving: every line is a cut that swells and tapers ---- */
+let seed = 7;
+const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
+const f = n => n.toFixed(1);
+function cut(x1, y1, x2, y2, w) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, l = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const nx = -(y2 - y1) / l * w, ny = (x2 - x1) / l * w;
+  return `M${f(x1)} ${f(y1)}Q${f(mx + nx)} ${f(my + ny)} ${f(x2)} ${f(y2)}Q${f(mx - nx)} ${f(my - ny)} ${f(x1)} ${f(y1)}Z`;
+}
+function lines(y0, y1, step, lo, hi, gap, w, wave) {
+  let d = '';
+  for (let y = y0; y < y1; y += step)
+    for (let x = rnd(-20, 8); x < W - 2;) {
+      const e = Math.min(x + rnd(lo, hi), W), v = X => y + wave * Math.sin(X / 46 + y / 38);
+      d += cut(x, v(x), e, v(e), rnd(w * .6, w)); x = e + rnd(gap * .4, gap);
+    }
+  return d;
+}
+
+/* ---- The field, drawn to fill its box. Two plates: upright for a phone, wide for a laptop.
+   Each place is [x, y, size] on the plate; "rain" lists only what moves ---- */
+const PLATES = {
+  tall: { w: 400, h: 540, lane: 270, cars: 9, oaks: { x: 33, y: [142, 434], n: 5, s: 1 },
+    dry: { swim: [66, 56], workshops: [111, 190], tents: [212, 116, .85], fire: [200, 206], table: [116, 286], band: [262, 258, .9], marquee: [326, 302, .95], barn: [345, 118, 1.05],
+      tap: [284, 186], kitchen: [350, 216], loosWest: [98, 366], loosLane: [246, 342], cars: [304, 424, .84] },
+    rain: { workshops: [250, 102], tents: [124, 442, .85], table: [326, 302], band: [340, 302, .9] } },
+  wide: { w: 720, h: 480, lane: 240, cars: 12, oaks: { x: 46, y: [146, 378], n: 4, s: 1.32 },
+    dry: { swim: [92, 56, 1.15], workshops: [130, 206, 1.1], tents: [240, 132, 1.05], fire: [360, 172, 1.15], table: [262, 254, 1.2], band: [468, 158, 1.15], marquee: [510, 282, 1.15], barn: [645, 124, 1.45],
+      tap: [568, 190, 1.1], kitchen: [642, 226, 1.1], loosWest: [118, 322], loosLane: [410, 322], cars: [556, 384, 1.08] },
+    rain: { workshops: [534, 108, 1.1], tents: [232, 368, 1.05], table: [510, 282, 1.15], band: [560, 282] } }
+};
+let W = 400, H = 540, plate = PLATES.tall, rain = /rain/.test(location.hash + location.search);
+const spot = (k, wet) => { const [x, y, s = 1] = wet && plate.rain[k] || plate.dry[k]; return [x * W / plate.w, y * H / plate.h, s]; };
+const bank = (y, a) => { let d = `M0 0H${f(W)}`; for (let x = W; x > 0; x -= 10) d += `L${f(x)} ${f(y + a * Math.sin(x / 41))}`; return `${d}L0 ${y}Z`; };
+function arrow(from, to, bend, off, short) {
+  const [ax, ay] = spot(from), [bx, by] = spot(to[0], to[1]), l = Math.hypot(bx - ax, by - ay);
+  const cx = (ax + bx) / 2 - (by - ay) / l * bend, cy = (ay + by) / 2 + (bx - ax) / l * bend;
+  const unit = (x, y) => { const m = Math.hypot(x, y); return [x / m, y / m]; };
+  const [ux, uy] = unit(cx - ax, cy - ay), [vx, vy] = unit(bx - cx, by - cy), ex = bx - vx * short, ey = by - vy * short;
+  return `<path class="arrow" d="M${f(ax + ux * off)} ${f(ay + uy * off)}Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}"/><path class="h" d="M${f(ex + vx * 14)} ${f(ey + vy * 14)}L${f(ex - vy * 8.5)} ${f(ey + vx * 8.5)} ${f(ex + vy * 8.5)} ${f(ey - vx * 8.5)}Z"/>`;
+}
+function oak(x, y, s) {
+  const lobes = [[0, -21, 11], [-13, -13, 10], [13, -13, 10], [-15, 0, 9], [15, 0, 9], [-5, 4, 9], [6, 4, 9], [0, -8, 13]].map(([a, b, r]) => [a + rnd(-1.5, 1.5), b + rnd(-1.5, 1.5), r + rnd(-1, 1)]);
+  const blob = (grow, c) => lobes.map(([a, b, r]) => `<circle class="${c}" cx="${f(a)}" cy="${f(b)}" r="${f(r + grow)}"/>`).join('');
+  let shade = '', shine = '';
+  for (let i = 0; i < 9; i++) { const a = -1 + i * .28, R = 9 + (i % 3) * 5; shade += cut(Math.cos(a) * R, -6 + Math.sin(a) * R, Math.cos(a + .55) * (R + 3), -6 + Math.sin(a + .55) * (R + 3), 1.7); }
+  for (let i = 0; i < 6; i++) { const a = 3 + i * .3, R = 10 + (i % 2) * 6; shine += cut(Math.cos(a) * R, -7 + Math.sin(a) * R, Math.cos(a + .4) * R, -7 + Math.sin(a + .4) * R, 1.3); }
+  return `<g transform="translate(${f(x)} ${f(y)}) scale(${s})"><path class="i" d="M-16 27Q4 20 26 28 4 32 -16 27Z"/><path class="c edge" d="M-3.500 8Q-3 20 -7 27H8Q4 20 4 8Z"/><path class="ln" d="M1.500 14Q1 21 3 25"/>${blob(2, 'i')}${blob(0, 'cuts')}<path class="i" d="${shade}"/><path class="h" d="${shine}"/></g>`;
+}
+function place() {
+  $$('.place:not(#lane)').forEach(g => {
+    const [x, y, s] = spot(g.dataset.k || g.dataset.p, rain);
+    g.style.setProperty('--s', s); g.style.transform = `translate(${f(x)}px, ${f(y)}px) scale(${s})`;
+  });
+}
+function drawField() {
+  const box = $('#mapbox'), bw = box.clientWidth, bh = box.clientHeight;
+  if (!bw || !bh) return;
+  plate = bw / bh > (innerWidth < 900 ? 1.15 : .95) ? PLATES.wide : PLATES.tall;
+  const k = Math.min(bw / plate.w, bh / plate.h);
+  W = bw / k; H = bh / k; seed = 7;
+  const set = (id, d) => $(id).setAttribute('d', d), edge = H - 28, mid = W / 2, top = plate.lane * H / plate.h;
+  $('#map').setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`);
+  set('#mow', lines(84, edge - 8, 7.5, 16, 58, 12, 1.7, 3));
+  set('#bank', bank(56, 4)); set('#floodbank', bank(76, 4));
+  set('#water', lines(12, 50, 6, 24, 90, 16, 1.5, 2));
+  set('#flood', lines(60, 72, 5, 24, 90, 12, 1.8, 2));
+  set('#verge', `M0 ${f(edge)}H${f(W)}V${f(H)}H0Z`);
+  set('#track', lines(edge + 7, H - 6, 6, 14, 40, 26, 1.1, 1));
+  /* Hedge: dark mass, lit crowns, shade cuts, and a dog rose here and there. The gate stands open against it */
+  let mass = '', crown = '', shade = '', rose = '';
+  const dot = (x, y, r) => `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+  for (let x = 12, i = 0; x < W - 8; x += 10.5, i++) {
+    if (Math.abs(x - mid) < 27) continue;
+    const r = rnd(7.5, 9.5), y = edge - 7 + rnd(-1.5, 1.5);
+    mass += dot(x, y, r) + dot(x + 5, edge - 2, 6); crown += dot(x - .5, y - 1.5, r - 2.4);
+    shade += cut(x - 3, y + 4, x + 5, y + 1, 1.6) + cut(x + 1, y - 1, x + 5.5, y - 4, 1.3);
+    if (i % 5 === 2) rose += dot(x + rnd(-3, 3), y - rnd(1, 5), 1.9);
+  }
+  const post = x => `<rect class="c edge" x="${f(x - 2.5)}" y="${f(edge - 17)}" width="5" height="21"/>`, g0 = mid - 21, gy = edge - 13;
+  const bars = `M${f(g0)} ${f(gy)}h-30M${f(g0)} ${f(gy + 5)}h-30M${f(g0)} ${f(gy + 10)}h-30M${f(g0 - 30)} ${f(gy - 1)}v12M${f(g0)} ${f(gy + 10)}l-28 -10`;
+  $('#hedge').innerHTML = `<path class="i" d="${mass}"/><path class="cuts" d="${crown}"/><path class="i" d="${shade}"/><path class="c" d="${rose}"/>
+    <path d="${bars}" fill="none" stroke="#1c3821" stroke-width="5"/><path d="${bars}" fill="none" stroke="#f5e9c4" stroke-width="2"/>${post(mid - 19)}${post(mid + 19)}
+    <text x="${f(W * .76)}" y="${f(edge - 1)}" style="stroke:#1c3821;stroke-width:6px">Hedge</text>`;
+  let drops = '';
+  for (let i = 0; i < W * H / 1900; i++) { const x = rnd(8, W + 10), y = rnd(80, edge - 12), l = rnd(12, 26); drops += cut(x, y, x - l * .38, y + l, .9); }
+  set('#drops', drops);
+  $('#river-name').setAttribute('x', f(W * .3));
+  $('#north').setAttribute('transform', `translate(${f(W - 34)} 30)`);
+  $('#track-name').setAttribute('y', f(H - 12));
+  const o = plate.oaks, oy = i => (o.y[0] + (o.y[1] - o.y[0]) * i / (o.n - 1)) * H / plate.h;
+  $('#oaks').innerHTML = Array.from({ length: o.n }, (_, i) => oak(o.x + rnd(-3, 3), oy(i), o.s)).join('');
+  $('#oaks-name').setAttribute('x', o.x); $('#oaks-name').setAttribute('y', f(oy(o.n - 1) + 27 * o.s + 14));
+  const l = f(mid - 14), r = f(mid + 14), y = f(edge + 3), t = f(top + 10);
+  $('#lane').innerHTML = `<path class="halo" d="M${f(mid - 21)} ${y}V${t}Q${f(mid)} ${f(top - 18)} ${f(mid + 21)} ${t}V${y}Z"/>
+    <path class="c" d="M${l} ${y}V${t}Q${f(mid)} ${f(top - 6)} ${r} ${t}V${y}Z"/>
+    <path d="M${l} ${y}V${t}Q${f(mid)} ${f(top - 6)} ${r} ${t}V${y}" fill="none" stroke="#9c3220" stroke-width="3" stroke-dasharray="11 5"/>
+    <text class="lane-text" transform="translate(${f(mid + 5.5)} ${f((top + edge) / 2)}) rotate(-90)">Ambulance lane</text>
+    <text class="on-cream" x="${f(mid)}" y="${f(H - 12)}">Gate</text>
+    <rect x="${f(mid - 23)}" y="${f(top)}" width="46" height="${f(H - top)}" fill="transparent"/>`;
+  $('#arrows').innerHTML = arrow('workshops', ['workshops', 1], -36, 20, 70) + arrow('tents', ['tents', 1], 34, 58, 74) + arrow('table', ['marquee'], -34, 20, 70) + (plate === PLATES.wide ? arrow('band', ['marquee'], 8, 16, 46) : '');
+  const rect = (i, w, c, dash = '') => `<rect x="${i}" y="${i}" width="${f(W - 2 * i)}" height="${f(H - 2 * i)}" stroke="${c}" stroke-width="${w}"${dash}/>`;
+  $('#frame').innerHTML = rect(3, 6, '#f5e9c4') + rect(3, 6, '#1c3821', ' stroke-dasharray="13 13"') + rect(7, 1.5, '#1c3821');
+  /* Only the rain switch glides; a first draw or a resize sets places straight down */
+  const map = $('#map'); map.classList.add('still'); drawCars(); place(); map.getBoundingClientRect(); getComputedStyle($('.place.if-dry')).transform; map.classList.remove('still');
+}
+$('#drops').style.fillOpacity = .5;
+
+function burst(rx, ry) {
+  const n = 2 * Math.round((rx + ry) / 4); let d = '';
+  for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n, k = i % 2 ? .84 : 1 + rnd(0, .08); d += `${i ? 'L' : 'M'}${f(Math.cos(a) * rx * k)} ${f(Math.sin(a) * ry * k)}`; }
+  return d + 'Z';
+}
+$$('[data-halo]').forEach(g => {
+  const [rx, ry] = g.dataset.halo.split(' ').map(Number);
+  g.innerHTML = `<path class="halo" d="${burst(rx, ry)}"/><ellipse class="ring" rx="${rx - 3}" ry="${ry - 3}"/>`;
+});
+let sun = '<circle r="8"/>';
+for (let i = 0; i < 12; i++) { const a = Math.PI * i / 6, c = Math.cos(a), s = Math.sin(a), r = i % 2 ? 16 : 19; sun += `<path d="${cut(c * 9.5, s * 9.5, c * r, s * r, 2.6)}"/>`; }
+$('#sun').innerHTML = sun;
+
+$('#tents').innerHTML = [[-50, -20], [-15, -25], [19, -20], [52, -24], [-56, 14], [-22, 10], [12, 16], [46, 12]].map(([x, y]) =>
+  `<g transform="translate(${x} ${y})"><path class="c edge" d="M-15 11L-3 -12 15 11Z"/><path class="i" d="M-3 -12L15 11H5Z"/><path class="b" d="M-9 11L-4 0 0 11Z"/></g>`).join('');
+/* One drawn car for every car expected, so the block grows with the headcount */
+const carsFor = n => Math.ceil(n / 2.5);
+function drawCars() {
+  const many = carsFor(n), per = plate.cars;
+  $('#car-count').textContent = many;
+  $('#cars').innerHTML = Array.from({ length: many }, (_, i) => {
+    const r = Math.floor(i / per), x = (i % per - (per - 1) / 2) * 20 + (r % 2 ? 3 : -3);
+    return `<g transform="translate(${x} ${r * 15})"><path class="${i % 7 === 3 ? 'b' : i % 5 === 1 ? 'h' : 'c'} edge" d="M-8.500 4V-1L-5 -2-2 -7H4L6.500 -2 8.500 -1V4Z"/><path class="i" d="M-3 -2L-1 -5H3L5 -2Z"/><circle class="i" cx="-5" cy="4.500" r="2.400"/><circle class="i" cx="5" cy="4.500" r="2.400"/></g>`;
+  }).join('');
+}
+$('#plates').innerHTML = Array.from({ length: 12 }, (_, i) => `<circle cx="${-42 + i * 7.6}" cy="-1.800" r="1.500"/><circle cx="${-42 + i * 7.6}" cy="2.200" r="1.500"/>`).join('');
+$$('[data-loos]').forEach(g => g.innerHTML = [-15, 0, 15].map(x =>
+  `<g transform="translate(${x} 0)"><path class="c edge" d="M-6 13V-9L6 -12V13Z"/><path class="b edge" d="M-8 -8L8 -12V-15L-8 -11Z"/><path class="i" d="M1.500 -5A3.500 3.500 0 1 0 1.500 2 4.500 4.500 0 0 1 1.500 -5Z"/></g>`).join(''));
+
+/* ---- Facts and estimates. Change a rate here and every figure follows ---- */
+const CAP = 9000, BARN = 60, CAMPING = 60;
+const RATE = { food: 40, drink: 6, seats: 5, loo: 110, marqueeM2: 11, mat: 20 };
+const FIXED = { loos: 6, mats: 12, band: 600, power: 300, wood: 120, aid: 200, bins: 150 };
+const SEAT_M = 0.6, END_M = 1, BAY_M = 3, WIDE_M = 6;
+const marqueeLong = n => Math.ceil((Math.ceil(n / 2) * SEAT_M + 2 * END_M) / BAY_M - 1e-9) * BAY_M;
+const money = v => (v < 0 ? '−' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US');
+const est = v => `${money(v)} <span class="est">est.</span>`;
+function budget(n) {
+  const long = marqueeLong(n);
+  const base = [
+    ['Food, all three days', `${n} people at $${RATE.food}`, n * RATE.food],
+    ['Drink with supper', `${n} people at $${RATE.drink}`, n * RATE.drink],
+    ['Trestles and benches', `${n} places at $${RATE.seats}`, n * RATE.seats],
+    ['Loos', `${FIXED.loos} at $${RATE.loo}`, FIXED.loos * RATE.loo],
+    ['Band', 'one night', FIXED.band],
+    ['Power and lights', 'whole weekend', FIXED.power],
+    ['First aid and insurance', 'whole weekend', FIXED.aid],
+    ['Bins and clear-up', 'whole weekend', FIXED.bins],
+    ['Firewood', 'until 1 am', FIXED.wood]
+  ];
+  const wet = [
+    ['Marquee, held on call', `${WIDE_M} by ${long} m at $${RATE.marqueeM2} per sq m`, WIDE_M * long * RATE.marqueeM2],
+    ['Mats for the gateway', `${FIXED.mats} at $${RATE.mat}`, FIXED.mats * RATE.mat]
+  ];
+  const add = a => a.reduce((s, r) => s + r[2], 0);
+  return { base, wet, long, dry: add(base), rain: add(wet), total: add(base) + add(wet) };
+}
+
+/* ---- Places: [name, dry, rain] ---- */
+let n = 90;
+const PLACES = {
+  tents: ['Tents', () => `Ground for the ${CAMPING} who are camping, on the river side.`, () => `All ${CAMPING} campers pitch on the south-west ground, well back from the river.`],
+  cars: ['Cars', () => `On the firm ground just inside the gate, to the east. Turn right as you come in. About ${carsFor(n)} cars, an estimate.`, () => `On the firm ground just inside the gate, to the east, over mats. About ${carsFor(n)} cars, an estimate.`],
+  swim: ['River swim', () => 'North-west corner, in by the flat stone. Saturday at 8 am.'],
+  workshops: ['Workshops', () => 'Knots, bread and singing, under the oaks. Saturday at 11 am.', () => `Moved from the oaks into the barn, Saturday at 11 am. Knots, bread and singing. Room for ${BARN} at most.`],
+  fire: ['Fire', () => 'Friday, 9 pm to midnight. Saturday, 9 pm to 1 am.', () => 'Not lit in the rain. If it has stopped by 10 pm on Saturday, light it here.'],
+  table: ['Long table', () => `One table for all ${n}. Saturday supper is at 6 pm.`],
+  band: ['Band', () => 'Saturday, 8:30 to 11 pm. Ask Agathe about sound and power.'],
+  marquee: ['Marquee', null, () => `${WIDE_M} by ${budget(n).long} metres, long enough for one table of ${n}. Supper at 6 pm, then the band at the far end from 8:30.`],
+  barn: ['Barn', () => `Stone barn, in the north-east corner. Room for ${BARN} standing, no more.`, () => `First shelter on Saturday, and the late room from 10 pm. Room for ${BARN} standing, no more.`],
+  kitchen: ['Kitchen', () => 'Bastien’s cooking, close to the farm tap.', () => 'Bastien’s cooking stays here, a few steps from the marquee.'],
+  tap: ['Farm tap', () => 'The water tap, by the barn.'],
+  loos: ['Loos', () => 'Six in all: three on the west side, three by the ambulance lane.'],
+  lane: ['Ambulance lane', () => 'Kept clear from the gate to the middle of the field, all weekend. No cars, no tents, no trailers.', () => 'Kept clear from the gate to the middle of the field, all weekend. The marquee truck unloads on the firm ground by the cars, never here.']
+};
+const about = p => { const [, d, r] = PLACES[p]; return (rain && r || d || r)(); };
+
+/* ---- Running order. from/to are hours, past midnight counts on from 24 ---- */
+const DAYS = [
+  { name: 'Friday', date: '18 June',
+    dry: [
+      { from: 11, to: 12.5, label: 'by noon', title: 'Marquee decision', note: 'Held on call. Call it in if Saturday looks wet.' },
+      { from: 16, to: 19, place: 'cars', title: 'Gate opens', note: 'Cars turn right, onto the firm ground.' },
+      { from: 16, to: 19, place: 'tents', title: 'Tents up', note: 'On the river side.' },
+      { from: 19, to: 21, place: 'kitchen', title: 'Soup and bread', note: 'Bastien.' },
+      { from: 21, to: 24, place: 'fire', title: 'Fire', note: 'Until midnight.' }],
+    rain: [
+      { from: 11, to: 12.5, label: 'by noon', place: 'marquee', title: 'Marquee called in', note: 'Hire crew here for 9 am Saturday.', chg: 1 },
+      { from: 16, to: 19, place: 'cars', title: 'Gate opens', note: 'Cars turn right, over the mats.', chg: 1 },
+      { from: 16, to: 19, place: 'tents', title: 'Tents up', note: 'On the south-west ground.', chg: 1 },
+      { from: 19, to: 21, place: 'kitchen', title: 'Soup and bread', note: 'Bastien.' },
+      { from: 21, to: 24, place: 'fire', title: 'Fire', note: 'Until midnight, if it is dry.', chg: 1 }] },
+  { name: 'Saturday', date: '19 June',
+    dry: [
+      { from: 8, to: 9, place: 'swim', title: 'River swim', note: 'North-west corner, by the flat stone.' },
+      { from: 9, to: 11, place: 'kitchen', title: 'Breakfast', note: 'Bastien.' },
+      { from: 11, to: 13, place: 'workshops', title: 'Workshops', note: 'Knots, bread and singing, under the oaks.' },
+      { from: 13, to: 14.5, place: 'kitchen', title: 'Lunch', note: 'Bastien.' },
+      { from: 18, to: 20.5, place: 'table', title: () => `Supper for all ${n}`, note: 'One long table.' },
+      { from: 20.5, to: 23, place: 'band', title: 'Band', note: 'Until 11 pm. Agathe.' },
+      { from: 21, to: 25, place: 'fire', title: 'Fire', note: 'Until 1 am.' }],
+    rain: [
+      { from: 9, to: 11, place: 'kitchen', title: 'Breakfast', note: 'Shelter in the barn.', chg: 1 },
+      { from: 9, to: 14, place: 'marquee', title: 'Marquee goes up', note: 'Truck unloads by the cars.', chg: 1 },
+      { from: 11, to: 13, place: ['workshops', 'barn'], title: 'Workshops', note: `In the barn, ${BARN} at most.`, chg: 1 },
+      { from: 13, to: 14, place: ['kitchen', 'barn'], title: 'Lunch', note: 'Two sittings in the barn.', chg: 1 },
+      { from: 14, to: 16, place: ['marquee', 'barn'], title: () => `Cover for all ${n}`, note: 'Barn and marquee.', chg: 1 },
+      { from: 16, to: 18, place: 'marquee', title: 'Table laid', note: 'Trestles in, end to end.', chg: 1 },
+      { from: 18, to: 20, place: 'marquee', title: () => `Supper for all ${n}`, note: 'In the marquee.', chg: 1 },
+      { from: 20, to: 20.5, place: 'marquee', title: 'Far trestles folded', note: 'Room to dance.', chg: 1 },
+      { from: 20.5, to: 23, place: 'marquee', title: 'Band', note: 'Until 11 pm, in the marquee.', chg: 1 },
+      { from: 22, to: 25, place: 'barn', title: 'Barn opens', note: `Until 1 am, ${BARN} at most.`, chg: 1 }] },
+  { name: 'Sunday', date: '20 June',
+    dry: [
+      { from: 9, to: 11, place: 'kitchen', title: 'Big breakfast', note: 'Bastien.' },
+      { from: 11, to: 14, place: 'tents', title: 'Strike the field', note: 'Tents down, everything packed.' },
+      { from: 13, to: 14.5, label: 'by 2 pm', place: 'cars', title: 'Last car out' }],
+    rain: [
+      { from: 9, to: 11, place: 'marquee', title: 'Big breakfast', note: 'In the marquee.', chg: 1 },
+      { from: 11, to: 14, place: ['tents', 'marquee'], title: 'Strike the field', note: 'Hire crew takes the marquee.', chg: 1 },
+      { from: 13, to: 14.5, label: 'by 2 pm', place: 'cars', title: 'Last car out', note: 'One at a time over the mats.', chg: 1 }] }
+];
+const say = v => typeof v === 'function' ? v() : v || '';
+const clock = t => {
+  if (t === 12) return 'noon'; if (t === 24) return 'midnight';
+  const h = Math.floor(t) % 24, m = t % 1 ? ':30' : '';
+  return `${h % 12 || 12}${m} ${h < 12 ? 'am' : 'pm'}`;
+};
+
+/* ---- State and drawing ---- */
+let day = 1, hour = 18, picked = null;
+const rows = d => DAYS[d][rain ? 'rain' : 'dry'];
+const places = e => [].concat(e.place || []);
+const live = () => rows(day).filter(e => e.from != null && hour >= e.from && hour < e.to);
+const nextUp = () => {
+  const e = rows(day).filter(e => e.from > hour).sort((a, b) => a.from - b.from)[0];
+  return e ? `A free hour. Next is <b>${say(e.title)}</b> at ${clock(e.from)}.` : `That is all for ${DAYS[day].name}.`;
+};
+
+function light(list) { $$('.place').forEach(g => g.classList.toggle('lit', list.includes(g.dataset.p))); }
+function sel(p) { $$('.place').forEach(g => g.classList.toggle('sel', g.dataset.p === p)); }
+
+function drawHour() {
+  $$('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day));
+  $('#hour').value = hour;
+  const when = hour >= 24 ? `${DAYS[day].name} night, ${clock(hour)}` : `${DAYS[day].name}, ${clock(hour)}`;
+  $('#hour').setAttribute('aria-valuetext', when);
+  const on = live();
+  if (picked) {
+    light(on.flatMap(places)); sel(picked.place);
+    $('#says').innerHTML = `<h2>${PLACES[picked.place][0]}</h2><p>${about(picked.place)}</p>`;
+  } else {
+    light(on.flatMap(places)); sel(null);
+    $('#says').innerHTML = `<h2>${when}</h2>` + (on.length
+      ? on.map(e => `<p><b>${say(e.title)}.</b> ${say(e.note)}</p>`).join('')
+      : `<p>${nextUp()}</p>`);
+  }
+  $$('.row').forEach(r => {
+    const e = rows(+r.dataset.d)[+r.dataset.i];
+    r.setAttribute('aria-current', +r.dataset.d === day && on.includes(e));
+  });
+}
+function drawOrder() {
+  $('#order').innerHTML = DAYS.map((d, di) => `<div class="day"><h3>${d.name} <small>${d.date}</small></h3>` + rows(di).map((e, i) =>
+    `<button class="row${e.chg ? ' chg' : ''}" data-d="${di}" data-i="${i}"><span class="t">${e.label || clock(e.from)}</span><span><span class="title">${say(e.title)}</span>${e.note ? `<span class="n">${say(e.note)}</span>` : ''}</span></button>`).join('') + '</div>').join('');
+}
+function drawMoney() {
+  const b = budget(n), left = CAP - b.total;
+  $('#count').textContent = `${n} people`;
+  $('#heads').value = n;
+  const line = (r, c = '') => `<tr class="${c}"><th scope="row"><b>${r[0]}</b><span>${r[1]}${r[1].includes('$') ? ' <i>est.</i>' : ''}</span></th><td>${est(r[2])}</td></tr>`;
+  const sum = (t, v, c) => `<tr class="${c}"><th scope="row">${t}</th><td>${est(v)}</td></tr>`;
+  $('#lines').innerHTML = b.base.map(r => line(r)).join('') + sum('Weekend, dry', b.dry, 'sub');
+  $('#wet-lines').innerHTML = b.wet.map(r => line(r, 'wetrow')).join('') + sum(rain ? 'Rain plan' : 'Held back for rain', b.rain, 'sub wetrow') + sum('Total', b.total, 'grand');
+  let most = 50; while (most < 120 && budget(most + 1).total <= CAP) most++;
+  const v = $('#verdict'); v.classList.toggle('over', left < 0);
+  v.innerHTML = left < 0
+    ? `Over the $9,000 by ${est(-left)} Food comes first, so the cut has to come from somewhere else. The most this budget carries is ${most} people.`
+    : `${est(left)} left of the $9,000, rain or shine. A marquee quote above ${est(b.wet[0][2] + left)} would break it.`;
+  $('#moves').innerHTML = [
+    ['Supper', b.wet[0][2], `Off the open grass, into a ${WIDE_M} by ${b.long} metre marquee between the kitchen and the cars. That length keeps all ${n} at one table.`],
+    ['Gateway', b.wet[1][2], 'Mats go down across it. The cars stay where they always are, on the firm ground just inside to the east.'],
+    ['Tents', 0, 'Back from the river, onto the south-west ground.'],
+    ['Workshops', 0, `From under the oaks into the barn, for ${BARN} at most.${n > BARN ? ` The other ${n - BARN} have no cover until the marquee is up at 2 pm.` : ''}`],
+    ['River swim', 0, 'Dropped.'],
+    ['Band', 0, 'Into the far end of the marquee, once those trestles are folded.'],
+    ['Fire', 0, `Stays put and stays unlit unless the rain has stopped by 10 pm. The barn opens instead, for ${BARN} at most.`]
+  ].map(r => `<li><b>${r[0]}</b><span class="lining">${est(r[1])}</span><p>${r[2]}</p></li>`).join('') +
+    `<li class="sum"><b>Rain plan in all</b><b class="lining">${est(b.rain)}</b></li>`;
+  $('[data-marquee]').innerHTML = est(b.wet[0][2]);
+  $$('[data-n]').forEach(e => e.textContent = n);
+  $$('[data-short]').forEach(e => e.textContent = Math.max(0, n - BARN));
+}
+function drawAll() {
+  document.body.classList.toggle('rain', rain);
+  $('#rain').setAttribute('aria-checked', rain);
+  $$('.place.if-dry').forEach(g => g.setAttribute('tabindex', rain ? -1 : 0));
+  $('.p-marquee').setAttribute('tabindex', rain ? 0 : -1);
+  place(); drawMoney(); drawOrder(); drawHour();
+}
+function setRain(v) {
+  rain = v; picked = null;
+  try { history.replaceState(null, '', rain ? '#rain' : location.pathname + location.search.replace(/\??rain/, '')); } catch (e) {}
+  drawAll();
+}
+
+/* During the weekend itself, open at the present hour */
+const now = new Date(), first = new Date(2027, 5, 18);
+const since = (now - first) / 36e5;
+if (since >= 8 && since < 74) {
+  day = Math.min(2, Math.max(0, Math.floor((since - 2) / 24)));
+  hour = Math.min(26, Math.max(8, Math.floor((since - day * 24) * 2) / 2));
+}
+
+$('#days').innerHTML = DAYS.map(d => `<button type="button">${d.name}</button>`).join('');
+$$('#days button').forEach((b, i) => b.onclick = () => { day = i; picked = null; drawHour(); });
+$('#hour').oninput = e => { hour = +e.target.value; picked = null; drawHour(); };
+$('#rain').onclick = () => setRain(!rain);
+$('#show').onclick = () => { setRain(true); $('#call').scrollIntoView(); };
+$$('.place').forEach(g => {
+  const go = () => { picked = { place: g.dataset.p }; drawHour(); };
+  g.onclick = go;
+  g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+});
+$('#order').onclick = e => {
+  const r = e.target.closest('.row'); if (!r) return;
+  const ev = rows(+r.dataset.d)[+r.dataset.i];
+  day = +r.dataset.d; hour = ev.from; picked = null;
+  drawHour();
+  if (innerWidth < 900) $('#stage').scrollIntoView();
+};
+const setN = v => { n = Math.min(120, Math.max(50, v)); drawCars(); drawMoney(); drawOrder(); drawHour(); };
+$('#less').onclick = () => setN(n - 1);
+$('#more').onclick = () => setN(n + 1);
+$('#heads').oninput = e => setN(+e.target.value);
+
+drawAll(); drawField();
+new ResizeObserver(drawField).observe($('#mapbox'));
+</script>
+</body>
+</html>

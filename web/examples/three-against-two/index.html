@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="robots" content="noindex">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#15110d" />
+    <title>Lesson 1: Three against two</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-step="say" data-rhythm="3v2">
+<a href="/#made" class="inloop-sample" style="all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 16px;background:#0b0f0e;color:#f4efe6;font:500 13px/1.4 system-ui,sans-serif;text-align:center;cursor:pointer">Made in In the Loop, a sample. <span style="text-decoration:underline">Back to the site</span></a>
+<style>.inloop-sample:focus-visible{outline:2px solid #f0a63a!important;outline-offset:-3px!important}@media print{.inloop-sample{display:none!important}}</style>
+    <!-- Drawn letters, not a font, so they're the same on every phone. x-height 0 to 100, capitals from -40. -->
+    <svg class="letters" width="0" height="0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="30">
+      <defs>
+        <path id="l-o" d="M15 36 a21 21 0 0 1 42 0 V64 a21 21 0 0 1 -42 0 Z" />
+        <circle id="l-O" cx="50" cy="50" r="35" />
+        <path id="l-a" d="M15 36 a21 21 0 0 1 42 0 V64 a21 21 0 0 1 -42 0 Z M57 0 V100" />
+        <g id="l-g">
+          <use href="#l-a" />
+          <path d="M72 95 V108 a24 24 0 0 1 -24 24 H8 V109 H38 a4 4 0 0 0 4 -4 V95 Z" fill="currentColor" stroke="none" />
+        </g>
+        <g id="l-e">
+          <path d="M57 58 V36 a21 21 0 0 0 -42 0 V64 a21 21 0 0 0 41.3 5.4" />
+          <path d="M20 51 H70" stroke-width="14" />
+        </g>
+        <g id="l-i">
+          <path d="M15 0 V100" />
+          <circle cx="15" cy="-24" r="16" fill="currentColor" stroke="none" />
+        </g>
+        <path id="l-n" d="M15 0 V100 M15 40 V36 a21 21 0 0 1 42 0 V100" />
+        <path id="l-h" d="M15 -40 V100 M15 40 V36 a21 21 0 0 1 42 0 V100" />
+        <path id="l-r" d="M15 0 V100 M15 45 V40 a25 25 0 0 1 25 -25 H52" />
+        <path id="l-s" d="M60 13 H31.5 a18.5 18.5 0 0 0 0 37 H34.5 a18.5 18.5 0 0 1 0 37 H6" stroke-width="26" />
+        <g id="l-t">
+          <path d="M24 -32 V70 a15 15 0 0 0 15 15 H48" />
+          <path d="M0 12 H48" stroke-width="24" />
+        </g>
+        <path id="l-T" d="M0 -25 H76 M38 -25 V100" />
+        <path id="l-w" d="M0 0 H29 L37 58 L46 0 H66 L75 58 L83 0 H112 L94 100 H64 L56 52 L48 100 H18 Z" fill="currentColor" stroke="none" />
+        <path id="l-d" d="M15 36 a21 21 0 0 1 42 0 V64 a21 21 0 0 1 -42 0 Z M57 -40 V100" />
+        <path id="l-b" d="M15 36 a21 21 0 0 1 42 0 V64 a21 21 0 0 1 -42 0 Z M15 -40 V100" />
+        <path id="l-p" d="M15 36 a21 21 0 0 1 42 0 V64 a21 21 0 0 1 -42 0 Z M15 0 V132" />
+        <path id="l-u" d="M15 0 V64 a21 21 0 0 0 42 0 V0 M57 0 V100" />
+        <path id="l-l" d="M15 -40 V100" />
+        <path id="l-c" d="M56.3 30.6 A21 21 0 0 0 15 36 V64 a21 21 0 0 0 41.3 5.4" />
+        <g id="l-f">
+          <path d="M24 100 V-10 a15 15 0 0 1 15 -15 H50" />
+          <path d="M0 12 H48" stroke-width="24" />
+        </g>
+        <path id="l-m" d="M15 0 V100 M15 40 V34 a19 19 0 0 1 38 0 V100 M53 40 V34 a19 19 0 0 1 38 0 V100" />
+        <path id="l-v" d="M0 0 H30 L41 56 L52 0 H82 L58 100 H24 Z" fill="currentColor" stroke="none" />
+        <path id="l-y" d="M0 0 H30 L41 54 L50 0 H80 L52 132 H22 L27 104 Z" fill="currentColor" stroke="none" />
+        <g id="l-k">
+          <path d="M15 -40 V100" />
+          <path d="M28 40 L44 0 H77 L58 47 L80 100 H47 L28 58 Z" fill="currentColor" stroke="none" />
+        </g>
+        <path id="l-apos" d="M0 -40 H30 V-14 L16 12 H0 L6 -10 H0 Z" fill="currentColor" stroke="none" />
+        <path id="l-I" d="M15 -40 V100" />
+        <path id="l-N" d="M0 -40 H30 L52 30 V-40 H80 V100 H50 L28 30 V100 H0 Z" fill="currentColor" stroke="none" />
+        <path id="l-W" d="M0 -40 H32 L42 44 L52 -40 H76 L86 44 L96 -40 H128 L108 100 H74 L64 24 L54 100 H20 Z" fill="currentColor" stroke="none" />
+        <path id="l-F" d="M15 -40 V100 M15 -25 H66 M15 30 H58" />
+        <path id="l-L" d="M15 -40 V85 H64" />
+        <path id="l-P" d="M15 -40 V100 M15 -25 H42 a24 24 0 0 1 0 48 H15" />
+        <g id="l-R">
+          <path d="M15 -40 V100 M15 -25 H42 a21.5 21.5 0 0 1 0 43 H15" />
+          <path d="M28 25 H58 L80 100 H48 Z" fill="currentColor" stroke="none" />
+        </g>
+        <path id="l-S" d="M68 -25 H42.5 a27.5 27.5 0 0 0 0 55 H37.5 a27.5 27.5 0 0 1 0 55 H8" />
+        <path id="l-0" d="M15 -4 a21 21 0 0 1 42 0 V64 a21 21 0 0 1 -42 0 Z" />
+        <path id="l-1" d="M29 -40 V100 M0 -25 H29" />
+        <path id="l-2" d="M6 -25 H36 a21 21 0 0 1 21 21 V9 a21 21 0 0 1 -21 21 a21 21 0 0 0 -21 21 V85 H72" />
+        <path id="l-3" d="M6 -25 H36 a21 21 0 0 1 21 21 V9 a21 21 0 0 1 -21 21 H20 M36 30 a21 21 0 0 1 21 21 V64 a21 21 0 0 1 -21 21 H6" />
+        <g id="l-4">
+          <path d="M55 -40 V100" />
+          <path d="M28 -40 H58 L32 42 H80 V70 H0 V42 Z" fill="currentColor" stroke="none" />
+        </g>
+        <path id="l-5" d="M66 -25 H15 V30 H36 a21 21 0 0 1 21 21 V64 a21 21 0 0 1 -21 21 H6" />
+        <path id="l-6" d="M62 -25 H42 a27 27 0 0 0 -27 27 V64 a21 21 0 0 0 42 0 V46 a21 21 0 0 0 -42 0" />
+        <path id="l-7" d="M0 -40 H72 V-14 L42 100 H10 L38 -10 H0 Z" fill="currentColor" stroke="none" />
+        <path id="l-8" d="M15 -4 a21 21 0 0 1 42 0 V9 a21 21 0 0 1 -42 0 Z M15 51 a21 21 0 0 1 42 0 V64 a21 21 0 0 1 -42 0 Z" />
+        <path id="l-9" d="M62 -25 H42 a27 27 0 0 0 -27 27 V64 a21 21 0 0 0 42 0 V46 a21 21 0 0 0 -42 0" transform="rotate(180 36 30)" />
+      </defs>
+    </svg>
+
+    <main>
+      <h1 class="cover" data-anchor="title">
+        <span class="spoken">Three against two</span>
+        <svg class="line three" viewBox="0 -40 367 140" aria-hidden="true">
+          <use href="#l-T" /><use href="#l-h" x="82" /><use href="#l-r" x="160" /><use href="#l-e" x="217" /><use href="#l-e" x="295" />
+        </svg>
+        <svg class="line against" viewBox="0 -40 466 172" aria-hidden="true">
+          <use href="#l-a" /><use href="#l-g" x="78" /><use href="#l-a" x="156" /><use href="#l-i" x="234" /><use href="#l-n" x="271" /><use href="#l-s" x="348" /><use href="#l-t" x="418" />
+        </svg>
+        <svg class="line two" viewBox="0 -40 286 140" aria-hidden="true">
+          <use href="#l-t" /><use href="#l-w" transform="translate(52) scale(1.16 1)" /><use href="#l-O" x="186" />
+        </svg>
+      </h1>
+      <section class="sleeve">
+        <div class="intro">
+        <header class="title">
+          <div class="which" role="group" aria-label="Which rhythm" data-anchor="which">
+            <button type="button" data-rhythm-go="3v2" aria-pressed="true">Three <span class="whole">against two</span></button>
+            <button type="button" data-rhythm-go="4v3" aria-pressed="false">Four <span class="whole">against three</span></button>
+            <button type="button" data-rhythm-go="5v4" aria-pressed="false">Five <span class="whole">against four</span></button>
+          </div>
+          <p class="words" data-for="3v2" role="img" aria-label="Not difficult" data-anchor="words">
+            <span class="word both" data-word="0">Not</span
+            ><span class="word three" data-word="1">dif</span
+            ><span class="word two" data-word="2">fi</span
+            ><span class="word three" data-word="3">cult</span>
+          </p>
+          <p class="words six" data-for="4v3" role="img" aria-label="pass the golden butter" data-anchor="butter">
+            <span class="word both" data-word="0">pass</span
+            ><span class="word four" data-word="1">the</span
+            ><span class="word three" data-word="2">gol</span
+            ><span class="word four" data-word="3">den</span
+            ><span class="word three" data-word="4">but</span
+            ><span class="word four" data-word="5">ter</span>
+          </p>
+          <p class="lead" data-for="3v2">Say it out loud. That’s the rhythm. Wide block, long word.</p>
+          <p class="lead" data-for="4v3">Say it out loud. That’s the rhythm. Wide block, long word.</p>
+          <p class="lead" data-for="5v4">Say the words under the circle out loud. Wide block, long word.</p>
+        </header>
+
+        <div class="lesson-steps">
+          <div class="steps" role="group" aria-label="Steps in this lesson" data-anchor="steps">
+            <button type="button" data-go="say" aria-pressed="true">1. Say it</button>
+            <button type="button" data-go="hand" aria-pressed="false">2. One hand</button>
+            <button type="button" data-go="play" aria-pressed="false">3. Both hands</button>
+          </div>
+          <p id="how" class="how"></p>
+        </div>
+        </div>
+
+        <div class="stage">
+        <svg
+          class="picture"
+          data-anchor="picture"
+          viewBox="0 -10 400 420"
+          role="img"
+          aria-label="A black circle. A mustard triangle touches it at Not, dif and cult. A vermilion line runs from Not straight down to fi. A hand goes round, once each time you say the words."
+        >
+          <circle cx="200" cy="200" r="150" fill="#15110d" />
+          <path data-for="3v2" d="M200 50 L329.9 275 H70.1 Z" fill="#e9ae1f" />
+          <path data-for="4v3" d="M200 50 L329.9 275 H70.1 Z" fill="#e9ae1f" />
+          <path data-for="3v2" d="M200 50 V350" stroke="#e8401c" stroke-width="32" />
+          <path data-for="4v3" d="M200 50 L350 200 L200 350 L50 200 Z" fill="none" stroke="#e8401c" stroke-width="30" />
+          <g data-for="5v4" fill="none">
+            <path d="M200 50 L342.7 153.6 L288.2 321.4 H111.8 L57.3 153.6 Z" fill="#e9ae1f" />
+            <path d="M200 67 L333 200 L200 333 L67 200 Z" stroke="#15110d" stroke-width="36" />
+            <path d="M200 67 L333 200 L200 333 L67 200 Z" stroke="#e8401c" stroke-width="24" />
+          </g>
+          <g id="sweep"><g transform="translate(200 200) scale(1.14) translate(-200 -200)">
+            <g class="arm-edge">
+              <path d="M200 226 V124" stroke-width="35" />
+              <path d="M180 112 h40 v18 q0 16 -20 16 q-20 0 -20 -16 Z" stroke-width="14" />
+              <path d="M181 114 V78 M194 112 V66 M207 112 V68 M220 114 V80 M183 132 L163 108" stroke-width="22" />
+            </g>
+            <g class="arm">
+              <path d="M200 226 V124" stroke-width="24" />
+              <path d="M180 112 h40 v18 q0 16 -20 16 q-20 0 -20 -16 Z" stroke-width="2" />
+              <path d="M181 114 V78 M194 112 V66 M207 112 V68 M220 114 V80 M183 132 L163 108" stroke-width="10.5" />
+            </g>
+          </g></g>
+          <circle cx="200" cy="200" r="9" fill="#15110d" />
+          <g data-for="3v2">
+            <g class="spot" data-word="0">
+              <path d="M200 26 a24 24 0 0 0 0 48 Z" fill="#e8401c" />
+              <path d="M200 26 a24 24 0 0 1 0 48 Z" fill="#e9ae1f" />
+            </g>
+            <circle class="spot" data-word="1" cx="329.9" cy="275" r="24" fill="#e9ae1f" />
+            <circle class="spot" data-word="2" cx="200" cy="350" r="24" fill="#e8401c" />
+            <circle class="spot" data-word="3" cx="70.1" cy="275" r="24" fill="#e9ae1f" />
+            <g class="calls" text-anchor="middle">
+              <text x="200" y="16">Not</text>
+              <text x="374" y="320">dif</text>
+              <text x="200" y="406">fi</text>
+              <text x="26" y="320">cult</text>
+            </g>
+          </g>
+          <g data-for="4v3">
+            <g class="spot" data-word="0">
+              <path d="M200 26 a24 24 0 0 0 0 48 Z" fill="#e9ae1f" />
+              <path d="M200 26 a24 24 0 0 1 0 48 Z" fill="#e8401c" />
+            </g>
+            <circle class="spot" data-word="1" cx="350" cy="200" r="24" fill="#e8401c" />
+            <circle class="spot" data-word="2" cx="329.9" cy="275" r="24" fill="#e9ae1f" />
+            <circle class="spot" data-word="3" cx="200" cy="350" r="24" fill="#e8401c" />
+            <circle class="spot" data-word="4" cx="70.1" cy="275" r="24" fill="#e9ae1f" />
+            <circle class="spot" data-word="5" cx="50" cy="200" r="24" fill="#e8401c" />
+            <g class="calls" text-anchor="middle">
+              <text x="200" y="12">pass</text>
+              <text x="378" y="168">the</text>
+              <text x="374" y="320">gol</text>
+              <text x="200" y="406">den</text>
+              <text x="26" y="320">but</text>
+              <text x="22" y="168">ter</text>
+            </g>
+          </g>
+          <g data-for="5v4">
+            <g class="spot" data-word="0">
+              <path d="M200 26 a24 24 0 0 0 0 48 Z" fill="#e8401c" />
+              <path d="M200 26 a24 24 0 0 1 0 48 Z" fill="#e9ae1f" />
+            </g>
+            <circle class="spot" data-word="1" cx="342.7" cy="153.6" r="24" fill="#e9ae1f" />
+            <circle class="spot" data-word="2" cx="350" cy="200" r="24" fill="#e8401c" />
+            <circle class="spot" data-word="3" cx="288.2" cy="321.4" r="24" fill="#e9ae1f" />
+            <circle class="spot" data-word="4" cx="200" cy="350" r="24" fill="#e8401c" />
+            <circle class="spot" data-word="5" cx="111.8" cy="321.4" r="24" fill="#e9ae1f" />
+            <circle class="spot" data-word="6" cx="50" cy="200" r="24" fill="#e8401c" />
+            <circle class="spot" data-word="7" cx="57.3" cy="153.6" r="24" fill="#e9ae1f" />
+            <g class="calls" text-anchor="middle">
+              <text x="200" y="14">I’m</text>
+              <text x="394" y="140">look</text>
+              <text x="402" y="218">ing</text>
+              <text x="334" y="364">for</text>
+              <text x="200" y="400">a</text>
+              <text x="56" y="364">home</text>
+              <text x="4" y="218">to</text>
+              <text x="8" y="140">buy</text>
+            </g>
+          </g>
+        </svg>
+        <div class="under" data-for="5v4">
+          <p class="words eight" role="img" aria-label="I’m looking for a home to buy" data-anchor="home">
+            <span class="word both" data-word="0">I’m</span
+            ><span class="word five" data-word="1">look</span
+            ><span class="word four" data-word="2">ing</span
+            ><span class="word five" data-word="3">for</span
+            ><span class="word four" data-word="4">a</span
+            ><span class="word five" data-word="5">home</span
+            ><span class="word four" data-word="6">to</span
+            ><span class="word five" data-word="7">buy</span>
+          </p>
+        </div>
+        <p id="coach" class="coach" role="status"></p>
+        <div class="hands" data-anchor="pads">
+          <div class="hand" data-side="left">
+            <button type="button" class="mute" data-anchor="mute">Mute left</button>
+            <div class="lane" aria-hidden="true"><i class="mid"></i></div>
+            <p class="ends" aria-hidden="true"><span>early</span><b class="verdict"></b><span>late</span></p>
+            <button type="button" class="pad">
+              <span class="pad-hand">Left</span>
+              <span class="pad-part"></span>
+              <kbd>F</kbd>
+            </button>
+          </div>
+          <div class="hand" data-side="right">
+            <button type="button" class="mute">Mute right</button>
+            <div class="lane" aria-hidden="true"><i class="mid"></i></div>
+            <p class="ends" aria-hidden="true"><span>early</span><b class="verdict"></b><span>late</span></p>
+            <button type="button" class="pad">
+              <span class="pad-hand">Right</span>
+              <span class="pad-part"></span>
+              <kbd>J</kbd>
+            </button>
+          </div>
+        </div>
+        </div>
+
+        <div class="controls">
+          <div class="transport">
+            <button type="button" id="start" class="play" data-anchor="play">Play</button>
+            <div class="tempo" role="group" aria-label="Speed" data-anchor="speed">
+              <button type="button" id="slower" aria-label="Slower by 4">&minus;4</button>
+              <p><b id="bpm">60</b><span>beats a minute</span></p>
+              <button type="button" id="faster" aria-label="Faster by 4">+4</button>
+            </div>
+          </div>
+          <div class="run">
+            <p id="run-label"></p>
+            <div class="run-dots" id="dots" aria-hidden="true"></div>
+          </div>
+          <button type="button" id="next" class="next" hidden></button>
+          <div class="extras">
+            <button type="button" id="swap" class="plain">Swap hands</button>
+            <details>
+              <summary>Everything reading late?</summary>
+              <p>
+                Some phones and most Bluetooth speakers add a delay. Play a few steady rounds, then
+                press this and the page will count your usual timing as on time.
+              </p>
+              <button type="button" id="calibrate" class="plain">Set my timing</button>
+              <button type="button" id="uncalibrate" class="plain">Undo</button>
+              <p id="calibrated" role="status"></p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <div class="panels">
+        <section class="panel trouble">
+          <h2>When it falls apart</h2>
+          <p data-for="4v3">
+            Two pairs sit close together: <b class="whole">the gol</b> and
+            <b class="whole">but ter</b>. The gaps after <b>pass</b> and after <b>ter</b> are three
+            times as long, so wait.
+          </p>
+          <p data-for="4v3">
+            If it all goes, stop your hands, keep saying the words, and come back in on <b>pass</b>.
+          </p>
+          <details class="check" data-for="4v3">
+            <summary>Quick check: which words does the three take?</summary>
+            <p>
+              <b>pass</b>, <b>gol</b> and <b>but</b>, evenly spaced. The four takes <b>pass</b>,
+              <b>the</b>, <b>den</b> and <b>ter</b>. They only meet on <b>pass</b>.
+            </p>
+          </details>
+          <p data-for="5v4">
+            Two pairs sit close together: <b class="whole">look ing</b> and
+            <b class="whole">to buy</b>. The gaps after <b>I’m</b> and after <b>buy</b> are four
+            times as long, so wait.
+          </p>
+          <p data-for="5v4">
+            If it all goes, stop your hands, keep saying the words, and come back in on <b>I’m</b>.
+          </p>
+          <details class="check" data-for="5v4">
+            <summary>Quick check: which words does the four take?</summary>
+            <p>
+              <b>I’m</b>, <b>ing</b>, <b>a</b> and <b>to</b>, evenly spaced. The five takes
+              <b>I’m</b>, <b>look</b>, <b>for</b>, <b>home</b> and <b>buy</b>. They only meet on
+              <b>I’m</b>.
+            </p>
+          </details>
+          <p data-for="3v2" data-anchor="early">
+            It’s usually <b>dif</b>, early, because your hand gets there before your voice does.
+            Say <b>dif</b> first and let the hand land on it.
+          </p>
+          <p data-for="3v2">
+            Still early? For four rounds, say all four words but don’t tap <b>dif</b>. Hear how long
+            the gap after <b>Not</b> is: twice the gaps inside <b class="whole">dif-fi-cult</b>. Then
+            put the tap back.
+          </p>
+          <p data-for="3v2">If it all goes, stop your hands, keep saying the words, and come back in on <b>Not</b>.</p>
+          <details class="check" data-for="3v2">
+            <summary>Quick check: which word do both hands share?</summary>
+            <p>
+              <b>Not</b>. It’s the only place they meet. After that the three takes <b>dif</b> and
+              <b>cult</b>, and the two drops <b>fi</b> exactly between them.
+            </p>
+          </details>
+        </section>
+
+        <section class="panel week" data-anchor="homework">
+          <h2>Fifteen minutes a day</h2>
+          <p>At the kitchen table, hands only.</p>
+          <ol class="minutes">
+            <li><b>3 min</b><span>Say it, out loud, with the page.</span></li>
+            <li><b>4 min</b><span>One hand muted, and you play it. Two minutes each side.</span></li>
+            <li><b>5 min</b><span>Both hands. Eight clean rounds in a row, then go up by four. If it goes, drop back four.</span></li>
+            <li><b>3 min</b><span>Page off. Table or cajon, still saying it.</span></li>
+          </ol>
+          <p class="bring">
+            Bring to our next check-in: the fastest speed you held for eight clean rounds, and the word
+            that kept slipping.
+          </p>
+          <p id="best" class="best"></p>
+        </section>
+      </div>
+
+      <section class="path" data-anchor="path">
+        <h2>The whole path</h2>
+        <ol>
+          <li>
+            <svg viewBox="26 26 348 348" aria-hidden="true">
+              <circle cx="200" cy="200" r="174" fill="#15110d" />
+              <path d="M200 50 L329.9 275 H70.1 Z" fill="#e9ae1f" />
+              <path d="M200 50 V350" stroke="#e8401c" stroke-width="36" />
+            </svg>
+            <div>
+              <h3>Three against two</h3>
+              <p>You’re here. Fastest clean so far is 80 beats a minute. The spring jam plays around 96.</p>
+              <p class="ready" data-anchor="ready">Ready for four against three when: <b>eight clean rounds in a row at 96.</b></p>
+            </div>
+          </li>
+          <li>
+            <svg viewBox="26 26 348 348" aria-hidden="true">
+              <circle cx="200" cy="200" r="174" fill="#15110d" />
+              <path d="M200 50 L329.9 275 H70.1 Z" fill="#e9ae1f" />
+              <path d="M200 50 L350 200 L200 350 L50 200 Z" fill="none" stroke="#e8401c" stroke-width="30" />
+            </svg>
+            <div>
+              <h3>Four against three</h3>
+              <p>Say “pass the <span class="whole">gol-den</span> <span class="whole">but-ter</span>”. It’s at the top of this page, starting at 60.</p>
+              <p class="ready">Ready for five against four when: <b>eight clean rounds in a row at 96.</b></p>
+            </div>
+          </li>
+          <li>
+            <svg viewBox="26 26 348 348" aria-hidden="true">
+              <circle cx="200" cy="200" r="174" fill="#15110d" />
+              <path d="M200 50 L342.7 153.6 L288.2 321.4 H111.8 L57.3 153.6 Z" fill="#e9ae1f" />
+              <path d="M200 67 L333 200 L200 333 L67 200 Z" fill="none" stroke="#15110d" stroke-width="36" />
+              <path d="M200 67 L333 200 L200 333 L67 200 Z" fill="none" stroke="#e8401c" stroke-width="24" />
+            </svg>
+            <div>
+              <h3>Five against four</h3>
+              <p>Say “I’m <span class="whole">look-ing</span> for a home to buy”. It’s at the top of this page, starting at 60.</p>
+              <p class="ready">You’ve got it when: <b>eight clean rounds in a row at 96.</b></p>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </main>
+    <script src="rhythm.js"></script>
+  </body>
+</html>

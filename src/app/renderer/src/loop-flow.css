@@ -2248,6 +2248,26 @@ p.sf-say {
   align-items: flex-start;
   gap: 10px;
 }
+.sf-which {
+  margin-top: 6px;
+}
+.sf-which summary {
+  width: fit-content;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sf-which ul {
+  max-height: 168px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font:
+    var(--t-meta) / 1.7 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
 .sf-promises {
   display: grid;
   gap: 14px;

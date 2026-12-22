@@ -188,6 +188,8 @@ describe('looking: names only', () => {
       ['code', 'document', 'other', 'page', 'picture', 'sheet'].sort(),
     );
     expect(l.willRead).toBe(3);
+    expect(l.reads).toHaveLength(3);
+    expect(l.reads.some((f) => /pem|env/.test(f))).toBe(false);
     expect(l).toMatchObject({ more: false, denied: false, cloud: 0 });
     expect(asked).toHaveLength(0);
     expect(readLog(m.inloopHome)).toEqual([]);

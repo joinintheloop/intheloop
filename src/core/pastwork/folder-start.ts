@@ -320,6 +320,7 @@ export class FolderStart {
       more: false,
       kinds: [],
       willRead: 0,
+      reads: [],
       cloud: 0,
       kept: 0,
       denied: false,
@@ -408,7 +409,9 @@ export class FolderStart {
     const kinds = new Map<FolderKind, number>();
     for (const f of found) kinds.set(f.kind, (kinds.get(f.kind) ?? 0) + 1);
     view.kinds = [...kinds].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n);
-    view.willRead = choose(found, caps.files).length;
+    // The same choice reading makes, so the list shown is the list read.
+    view.reads = choose(found, caps.files).map((f) => f.rel);
+    view.willRead = view.reads.length;
     return { view, found };
   }
 

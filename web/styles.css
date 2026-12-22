@@ -1301,12 +1301,6 @@ blockquote {
 .sample:first-child {
   grid-column: 1 / -1;
 }
-.sample:first-child .sample-shot {
-  aspect-ratio: 21 / 9;
-}
-.sample:first-child .sample-shot img {
-  object-position: center;
-}
 .real-meeting {
   margin-top: clamp(40px, 5vw, 64px);
 }
@@ -1322,6 +1316,7 @@ blockquote {
   color: var(--ink-3);
 }
 .sample-shot {
+  display: block;
   aspect-ratio: 16 / 10;
   border-radius: 16px;
   overflow: hidden;
@@ -1346,6 +1341,12 @@ blockquote {
 .sample figcaption span {
   color: var(--ink-2);
   font-size: 16px;
+}
+.sample figcaption a {
+  justify-self: start;
+  padding: 6px 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .cx-soon {
@@ -1767,7 +1768,6 @@ blockquote {
     flex-direction: column-reverse;
     gap: 14px;
   }
-  .sample:first-child .sample-shot,
   .sample-shot {
     width: 66%;
     aspect-ratio: 3 / 5;
@@ -2048,13 +2048,9 @@ blockquote {
 @media (max-width: 760px) {
   /* The sample loops at the width of the phone they were made for, so their words read at
      about their real size. */
-  .sample:first-child .sample-shot,
   .sample-shot {
     width: 100%;
     aspect-ratio: 4 / 5;
-  }
-  .sample:first-child .sample-shot img {
-    object-position: 50% 78%;
   }
   /* The moodboard in three rows of two on a phone. */
   .board {
@@ -2078,7 +2074,6 @@ blockquote {
   /* Shorter on a phone, nothing taken away: square sample windows (the words stay at their
      real size), the drawn iPhone left out (it repeats the hero's farm stand), and the larger
      type of two blocks brought down a step. */
-  .sample:first-child .sample-shot,
   .sample-shot {
     aspect-ratio: 1 / 1;
   }

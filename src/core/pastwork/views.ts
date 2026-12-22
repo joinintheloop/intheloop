@@ -130,6 +130,8 @@ export interface FolderLook {
   kinds: { kind: FolderKind; n: number }[];
   /** How many Claude would open if they say yes. */
   willRead: number;
+  /** Which ones, by their path in the folder, so the person sees them before saying yes. */
+  reads: string[];
   /** Files that are only in iCloud or another cloud drive: left there, not downloaded. */
   cloud: number;
   /** Files and folders whose names say passwords or keys: left alone. */

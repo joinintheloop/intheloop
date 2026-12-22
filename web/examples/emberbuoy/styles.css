@@ -1,0 +1,395 @@
+/* Emberbuoy: two inks on fog-white paper. Any tint is carved, never mixed. */
+:root {
+  --blue: #0c1b4d;
+  --ember: #f25c1f;
+  --paper: #edf2f5;
+
+  --display: "HelveticaNeue-CondensedBlack", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Impact, sans-serif;
+  --text: "Avenir Next", Avenir, "Segoe UI", Roboto, sans-serif;
+
+  --edge: clamp(12px, 1.6vw, 24px);
+  --gutter: clamp(20px, 5vw, 80px);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--blue);
+  font: 500 1.0625rem/1.5 var(--text);
+}
+
+h1, h2, h3, p, fieldset, legend, ul, ol { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+svg { display: block; }
+.defs { position: absolute; }
+
+h1, h2, h3, legend {
+  font-family: var(--display);
+  font-weight: 900;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+h2 { font-size: clamp(3.25rem, 8vw, 6.5rem); letter-spacing: -0.015em; }
+legend, h3 { font-size: clamp(1.75rem, 3vw, 2.25rem); }
+
+:focus-visible { outline: 4px solid var(--ember); outline-offset: 3px; }
+
+.sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The four skies: what each one does to the lettering, windows, smoke and water */
+[data-sky="dawn"] { --ground: var(--paper); --letter: var(--blue); --pane-top: var(--paper); --pane-low: var(--ember); --spill: transparent; --smoke: var(--blue); --glint: var(--ember); }
+[data-sky="noon"] { --ground: var(--paper); --letter: var(--blue); --pane-top: var(--paper); --pane-low: var(--blue); --spill: transparent; --smoke: var(--blue); --glint: var(--paper); }
+[data-sky="dusk"] { --ground: var(--ember); --letter: var(--blue); --pane-top: var(--paper); --pane-low: var(--paper); --spill: var(--paper); --smoke: var(--paper); --glint: var(--ember); }
+[data-sky="night"] { --ground: var(--blue); --letter: var(--ember); --pane-top: var(--ember); --pane-low: var(--ember); --spill: var(--ember); --smoke: var(--paper); --glint: var(--ember); }
+
+.b { fill: var(--blue); }
+.e { fill: var(--ember); }
+.p { fill: var(--paper); }
+.halo { stroke: var(--paper); stroke-width: 8; stroke-linejoin: round; paint-order: stroke; }
+.halo.thin { stroke-width: 6; }
+.logs { stroke: var(--blue); stroke-width: 6; }
+.pane-top { fill: var(--pane-top); }
+.pane-low { fill: var(--pane-low); }
+.spill { fill: var(--spill); }
+.smoke { fill: var(--smoke); }
+.ground-line { fill: none; stroke: var(--ground); stroke-width: 5; stroke-linecap: round; }
+.glint { fill: var(--glint); }
+
+/* The poster: one screen, a paper margin, the big print and its four proofs */
+.poster {
+  --horizon: 65%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--edge);
+  height: 100svh;
+  min-height: 800px;
+  padding: var(--edge);
+}
+
+.print { position: relative; overflow: hidden; background: var(--paper); }
+.print > svg { position: absolute; left: 0; width: 100%; }
+
+/* A new sky rolls on from the top, over the old one */
+.sky-art { top: 0; height: calc(var(--horizon) + 2px); clip-path: inset(0 0 100% 0); transition: clip-path 0s 0.6s; }
+[data-sky="dawn"] .sky-art.dawn, [data-sky="noon"] .sky-art.noon, [data-sky="dusk"] .sky-art.dusk, [data-sky="night"] .sky-art.night {
+  z-index: 1;
+  clip-path: inset(0);
+  transition: clip-path 0.6s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.name { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.name svg { width: 100%; fill: var(--letter); stroke: var(--ground); stroke-width: 26; stroke-linejoin: round; paint-order: stroke; overflow: visible; }
+
+.print > .sea-art { z-index: 3; top: var(--horizon); height: calc(100% - var(--horizon)); }
+.print > .raft-art { z-index: 4; top: var(--horizon); left: 48.5%; width: 95%; transform: translate(-50%, -78%); overflow: visible; }
+
+.sea-words {
+  position: absolute;
+  z-index: 5;
+  inset: auto 12px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: end;
+  color: var(--paper);
+}
+.sea-temp { font: 900 1.125rem/1 var(--display); }
+.sea-temp > span { display: block; }
+.sea-temp .degrees { margin-bottom: 10px; font-size: 6.5rem; line-height: 0.78; letter-spacing: -0.03em; }
+.sea-temp .degrees .word { display: block; }
+.what { font: 900 1.25rem/1.08 var(--display); }
+.what > span { display: block; text-wrap: balance; }
+.sea-temp, .what { position: relative; }
+.sea-temp::before, .what::before { content: ""; position: absolute; z-index: -1; inset: -8px -10px -16px; background: var(--blue); filter: url(#ink); }
+.sea-temp::before { left: -40px; }
+.what::before { right: -40px; }
+.go {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.26em;
+  min-height: 52px;
+  padding: 8px 24px;
+  background: var(--ember);
+  color: var(--blue);
+  font: 900 1.625rem/1 var(--display);
+  text-decoration: none;
+}
+.go:hover { background: var(--paper); }
+
+.proofs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.proofs button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: 900 1.125rem/1 var(--display);
+  text-align: left;
+  cursor: pointer;
+}
+.proofs button > svg { width: 100%; height: 64px; background: var(--paper); outline: 3px solid var(--blue); outline-offset: -3px; }
+.proofs button > span { align-self: flex-start; }
+.proofs [aria-pressed="true"] > span { box-shadow: 0 5px var(--ember); }
+.proofs button:hover > svg { outline-color: var(--ember); }
+
+.ticket-art { width: 100%; aspect-ratio: 16 / 11; background: var(--paper); border: 8px solid var(--blue); }
+.ticket-art > [class] { display: none; }
+[data-sky="dawn"] .ticket-art .dawn, [data-sky="noon"] .ticket-art .noon, [data-sky="dusk"] .ticket-art .dusk, [data-sky="night"] .ticket-art .night { display: inline; }
+
+@media (min-width: 600px) {
+  .name { flex-direction: row; gap: 1%; padding: 1.6%; }
+  .name .ember { flex: 592 1 0; min-width: 0; }
+  .name .buoy { flex: 466 1 0; min-width: 0; }
+  .print > .raft-art { width: min(80%, 74svh); }
+  .proofs button > svg { height: 110px; }
+  .proofs button { font-size: 1.5rem; }
+  .sea-temp { font-size: 1.375rem; }
+  .sea-temp .degrees { font-size: 9rem; }
+  .what { font-size: 1.875rem; }
+}
+
+@media (min-width: 960px) {
+  .print > .raft-art { left: 40%; width: min(80%, 70svh); }
+  .poster { --horizon: 66%; min-height: 640px; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(150px, 14vw, 220px); }
+  .proofs { grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); }
+  .proofs button > svg { flex: 1; height: auto; min-height: 0; }
+  .proofs button { font-size: 1.375rem; }
+  .sea-words { inset: auto 24px 24px; grid-template-columns: 1fr minmax(0, 19rem); }
+  .sea-temp { grid-row: 1 / 3; justify-self: start; font-size: 1.375rem; }
+  .sea-temp .degrees { font-size: clamp(8rem, 13vw, 13rem); }
+  .what { font-size: 1.5rem; }
+  .go { grid-column: 2; }
+}
+
+/* Printed, it is only the poster, one sheet, full ink */
+@page { margin: 8mm; }
+@media print {
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  main, footer, .go { display: none !important; }
+  .poster { height: 98vh; min-height: 0; padding: 0; break-inside: avoid; }
+}
+
+/* The same sheet on screen, framed by harbour-poster.html */
+.sheet { overflow: hidden; }
+.sheet main, .sheet .go { display: none; }
+.sheet .poster { height: 100vh; min-height: 0; padding: 30px; }
+
+.hang { display: grid; gap: 32px; max-width: 1360px; margin: 0 auto; padding: 32px 16px 48px; }
+.hang h1 { margin-bottom: 18px; font-size: clamp(3.75rem, 8vw, 6.5rem); }
+.hang h1 .word g { filter: url(#ink); }
+.hang-words p { max-width: 26em; font-size: 1.1875rem; text-wrap: balance; }
+.hang-words p + p { margin-top: 12px; }
+.hang .go { width: 100%; max-width: 360px; margin-top: 24px; border: 0; cursor: pointer; }
+.hang .go:hover { background: var(--blue); color: var(--paper); }
+.frame { position: relative; overflow: hidden; aspect-ratio: 794 / 1123; background: var(--paper); box-shadow: 0 0 0 3px var(--blue); }
+.frame iframe { position: absolute; top: 0; left: 0; width: 794px; height: 1123px; border: 0; transform-origin: 0 0; pointer-events: none; }
+
+@media (min-width: 960px) {
+  .hang { grid-template-columns: minmax(0, 1fr) clamp(420px, (100svh - 80px) * 0.707, 794px); gap: 56px; align-items: center; padding: 40px var(--gutter); }
+}
+
+/* Printed from there, the sheet fills one A4 page; a hair short, so it never spills onto a second */
+@media print {
+  .hang { display: block !important; max-width: none; padding: 0; }
+  .hang-words { display: none; }
+  .frame { width: 210mm; height: 296.5mm; aspect-ratio: auto; box-shadow: none; break-inside: avoid; }
+  .frame iframe { transform: none !important; }
+}
+
+/* Booking */
+.book {
+  display: grid;
+  gap: 48px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(56px, 9vw, 120px) var(--gutter);
+}
+
+.book-intro { display: grid; gap: 16px; }
+.book-intro p { max-width: 34em; font-size: 1.1875rem; }
+.book-intro .plain { padding: 16px 18px; background: var(--ember); }
+.plain strong {
+  display: block;
+  margin-bottom: 4px;
+  font: 900 1.75rem/1 var(--display);
+}
+
+.book-form { display: grid; gap: 48px; }
+.field legend { margin-bottom: 16px; }
+.hint { margin-top: 12px; }
+.hint, .ticket-note { text-wrap: balance; }
+.hint:empty { display: none; }
+
+.cal { max-width: 560px; }
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--blue);
+  color: var(--paper);
+}
+.cal-month { font: 900 1.5rem/1 var(--display); }
+.cal-nav {
+  width: 52px; height: 52px;
+  padding: 16px;
+  border: 0;
+  background: none;
+  color: var(--ember);
+  cursor: pointer;
+}
+.cal-nav svg { width: 20px; height: 20px; fill: currentColor; }
+.cal-nav:disabled { opacity: 0.25; cursor: default; }
+.cal-week, .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.cal-week { padding: 10px 0 6px; font-size: 0.9375rem; font-weight: 600; }
+.cal-day {
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--blue);
+  font: 900 1.375rem/1 var(--display);
+  cursor: pointer;
+}
+.cal-day:disabled { font-family: var(--text); font-weight: 500; font-size: 1.0625rem; opacity: 0.5; cursor: default; }
+.cal-day:not(:disabled):hover { box-shadow: inset 0 -5px var(--ember); }
+.cal-day[aria-pressed="true"] { background: var(--ember); box-shadow: none; }
+
+/* Each sky is a small swatch of its own print */
+.skies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 560px; padding-bottom: 40px; }
+.sky-pick time { position: absolute; top: calc(100% + 14px); left: -4px; color: var(--blue); font: 600 1rem/1.4 var(--text); white-space: nowrap; }
+.sky-pick {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 112px;
+  padding: 10px;
+  border: 4px solid var(--blue);
+  font: 900 clamp(1.375rem, 6vw, 1.75rem)/1 var(--display);
+  cursor: pointer;
+}
+.sky-pick input, .hat input, .whole input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sky-pick[data-sky="dawn"] {
+  background:
+    linear-gradient(var(--ember) 0 0) 0 100% / 100% 42px no-repeat,
+    linear-gradient(var(--ember) 0 0) 0 calc(100% - 48px) / 100% 7px no-repeat,
+    linear-gradient(var(--ember) 0 0) 0 calc(100% - 62px) / 100% 3px no-repeat;
+}
+.sky-pick[data-sky="noon"] { background: radial-gradient(circle at 50% 34px, var(--ember) 0 20px, transparent 21px); }
+.sky-pick[data-sky="dusk"] { background: radial-gradient(circle at 70% 50px, var(--paper) 0 17px, transparent 18px) var(--ember); }
+.sky-pick[data-sky="night"] {
+  color: var(--ember);
+  background:
+    radial-gradient(circle at 62% 26px, var(--blue) 0 14px, transparent 15px),
+    radial-gradient(circle at 50% 32px, var(--paper) 0 16px, transparent 17px) var(--blue);
+}
+.sky-pick:has(:checked) { box-shadow: 0 0 0 3px var(--paper), 0 0 0 8px var(--blue); }
+.sky-pick:has(:focus-visible), .hat:has(:focus-visible), .whole:has(:focus-visible) { outline: 4px solid var(--ember); outline-offset: 12px; }
+.hat:has(:focus-visible), .whole:has(:focus-visible) { outline-offset: 2px; }
+
+/* Eight places, eight wool hats */
+.hats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 560px; }
+.hat { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 0 6px; cursor: pointer; }
+.hat svg { width: 48px; height: 44px; fill: none; stroke: var(--blue); stroke-width: 2.5; overflow: visible; }
+.hat span { font: 900 1.25rem/1.1 var(--display); }
+.hat.on svg { fill: var(--ember); }
+.whole {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 18px;
+  border: 4px solid var(--blue);
+  font: 900 1.5rem/1 var(--display);
+  cursor: pointer;
+}
+.whole:has(:checked) { background: var(--blue); color: var(--paper); }
+.whole:has(:checked) span:last-of-type { color: var(--ember); }
+
+.ticket { background: var(--blue); color: var(--paper); align-self: start; }
+.ticket-text { padding: 24px 22px 26px; }
+.ticket-when { font: 900 clamp(2rem, 8vw, 2.75rem)/1 var(--display); }
+.ticket-when span { display: block; }
+.ticket-price { margin: 34px 0 6px; color: var(--ember); font: 900 clamp(7rem, 34vw, 11rem)/0.8 var(--display); letter-spacing: -0.03em; }
+.ticket-sum { margin-top: 18px; font-size: 1.1875rem; font-weight: 600; }
+.ticket-start { font-size: 1.1875rem; font-weight: 600; }
+.ticket-note { margin-top: 18px; padding-top: 16px; border-top: 4px solid var(--ember); }
+
+@media (min-width: 700px) {
+  .hats { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+@media (min-width: 960px) {
+  .book {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    column-gap: clamp(48px, 7vw, 120px);
+  }
+  .book-intro { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: inherit; align-items: start; }
+  .book-intro h2 { grid-column: 1 / -1; }
+  .ticket { position: sticky; top: 24px; }
+}
+
+/* The practical part: what happens, what to bring, where to walk */
+.session { padding: clamp(56px, 8vw, 112px) var(--gutter); background: var(--blue); color: var(--paper); }
+.session > *, .kit > *, .find-words { max-width: calc(1360px - 2 * var(--gutter)); margin-inline: auto; }
+.rounds { width: 100%; height: auto; margin-block: clamp(28px, 4vw, 48px); }
+.session-steps { display: grid; gap: 28px; }
+.session-steps h3 { margin-bottom: 8px; color: var(--ember); }
+.session-steps p { max-width: 26em; font-size: 1.1875rem; text-wrap: balance; }
+
+.kit { padding: clamp(56px, 8vw, 112px) var(--gutter); }
+.kit ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: clamp(28px, 4vw, 48px); list-style: none; }
+.kit svg { width: 100%; max-width: 220px; height: auto; margin-bottom: 14px; }
+.kit h3 { font-size: clamp(1.375rem, 3vw, 2.25rem); }
+
+.find-words { padding-inline: var(--gutter); }
+.find-words { max-width: 1360px; }
+.find-words h2 { max-width: 11em; }
+.find-words p { margin-top: 16px; font-size: 1.1875rem; text-wrap: balance; }
+.find-art { width: 100%; height: clamp(230px, 27vw, 480px); }
+
+@media (min-width: 700px) {
+  .session-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+}
+
+/* Cut lettering: lettering.js swaps each word for its drawn shape, so no font is needed */
+svg.word {
+  --cap: 0.74em;
+  display: inline-block;
+  width: calc(var(--w) * var(--cap));
+  max-width: none;
+  height: var(--cap);
+  margin: 0;
+  overflow: visible;
+  fill: currentColor;
+  fill-rule: evenodd;
+  vertical-align: baseline;
+}
+h3 .word, legend .word, .plain .word { --cap: 0.84em; }
+h2 .word g, .ticket-price .word g, .degrees .word g { filter: url(#ink); }
+
+/* Below the poster, the small bold words fall back to a heavy condensed face before a plain one */
+main { --display: "HelveticaNeue-CondensedBlack", "Avenir Next Condensed", "Roboto Condensed", Impact, "Arial Narrow", sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}

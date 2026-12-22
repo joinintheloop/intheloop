@@ -341,6 +341,16 @@ export function StartFolder({
               </strong>
               , and the names of others, to see what this is. Those words go to Claude on your
               account.
+              {l && l.reads.length > 0 && (
+                <details className="sf-which">
+                  <summary>See which files</summary>
+                  <ul>
+                    {l.reads.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </li>
             <li>
               <strong>Passwords and keys are left out.</strong> Files named like them are never

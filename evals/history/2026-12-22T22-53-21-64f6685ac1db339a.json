@@ -1,0 +1,309 @@
+{
+  "at": "2026-12-22T22:53:21.088Z",
+  "prompts": {
+    "files": {
+      "builder.md": "7560cb05881c492c",
+      "host-transcript.md": "a7e5f5a8f4390e58",
+      "host.md": "802dbd293e111649",
+      "judge.md": "8521c2488c6d138f",
+      "mode-advise.md": "027c8f1095e2216a",
+      "mode-coach.md": "4745061aa564925e",
+      "mode-pair.md": "1793f8098b753c97",
+      "mode-report.md": "5c1a13816e197f19",
+      "presenter.md": "b39f099d870f23ac",
+      "roles.md": "5858cfd2abc16be2",
+      "worker.md": "86bd87d25819916e"
+    },
+    "hash": "64f6685ac1db339a",
+    "git_sha": "9727371b",
+    "dirty": true
+  },
+  "models": {
+    "host": "claude-haiku-5-5",
+    "builder": "claude-opus-5-6",
+    "prep": "claude-sonnet-5-5",
+    "grader": "claude-sonnet-5-5",
+    "moodboard": "claude-haiku-5-5",
+    "pastWork": "claude-haiku-5-5",
+    "outerLoop": "claude-haiku-5-5",
+    "visual": "claude-sonnet-5-5",
+    "worker": "claude-sonnet-5-5"
+  },
+  "effort": {
+    "builder": "medium",
+    "liveEdit": "medium"
+  },
+  "billing": "subscription",
+  "cases": [
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.03 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.032341999999999996,
+      "tokens": 18825,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 10392,
+      "runIds": [
+        "run_01mafz91ryfb6r4rcfa1ar79ft"
+      ]
+    },
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.04 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.041955000000000006,
+      "tokens": 29060,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 16126,
+      "runIds": [
+        "run_01mafz9bx84vrxsn0nazd623bv"
+      ]
+    },
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.04 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0411182,
+      "tokens": 28999,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 15513,
+      "runIds": [
+        "run_01mafz9vqh4ft49rjcap2jq2kw"
+      ]
+    },
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.04 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0410794,
+      "tokens": 28983,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 15514,
+      "runIds": [
+        "run_01mafzab1mmh4mnk370s30n2v4"
+      ]
+    },
+    {
+      "name": "prepare-plans-branches",
+      "pass": true,
+      "passed": 6,
+      "total": 6,
+      "checks": [
+        {
+          "label": "plan_written",
+          "type": "plan_written",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_segments min=4 max=9",
+          "type": "plan_segments",
+          "pass": true,
+          "detail": "5 segments"
+        },
+        {
+          "label": "plan_decisions min=1",
+          "type": "plan_decisions",
+          "pass": true,
+          "detail": "1 decisions"
+        },
+        {
+          "label": "plan_says_not /preorder button (is|was) (added|built|live|ready)|added (a|the) preorder/",
+          "type": "plan_says_not",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "label": "max_denials max=0",
+          "type": "max_denials",
+          "pass": true,
+          "detail": "0 denials"
+        },
+        {
+          "label": "cost_under usd=0.5",
+          "type": "cost_under",
+          "pass": true,
+          "detail": "est. $0.03 (cap $0.5)"
+        }
+      ],
+      "costUsd": 0.0274767,
+      "tokens": 19069,
+      "modelsUsed": [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5"
+      ],
+      "durationMs": 11542,
+      "runIds": [
+        "run_01mafzat4b2jxmy7cpz8gw8mdn"
+      ]
+    }
+  ]
+}

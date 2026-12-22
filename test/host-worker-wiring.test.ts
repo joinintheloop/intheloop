@@ -156,6 +156,23 @@ describe('the host’s job tools (ADR-093)', () => {
     expect(runner.finish).toHaveLength(1);
   });
 
+  it('a pick on a card for an open question answers the question too', async () => {
+    const { call, store } = await setup();
+    const q = store.addQuestion('Spend more, or fix cancellations?', 'mtg_w');
+    const card = script.segments[0]!;
+    const id = card.id;
+    card.id = q.id;
+    try {
+      expect((await call('ask_decision', { segment_id: q.id })).error).toBe(false);
+    } finally {
+      card.id = id;
+    }
+    expect(store.questions().find((x) => x.id === q.id)).toMatchObject({
+      status: 'done',
+      attrs: { answer: 'Spend more on Instagram' },
+    });
+  });
+
   it('look_into for a decision parks it; ask_decision waits unless they decide anyway', async () => {
     const { call, spoken, state } = await setup();
     await call('look_into', {

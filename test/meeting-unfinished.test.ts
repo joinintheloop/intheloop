@@ -1,7 +1,13 @@
 import { dirname } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { repairInterrupted } from '../src/core/meeting/repair.js';
-import { CUT_OFF_PHASE, planCutOffNotes, saveCutOffWork } from '../src/core/meeting/unfinished.js';
+import {
+  askedToWait,
+  CUT_OFF_PHASE,
+  planCutOffNotes,
+  planFirstVersion,
+  saveCutOffWork,
+} from '../src/core/meeting/unfinished.js';
 import { discardChanges } from '../src/core/project/git.js';
 import { allTasks } from '../src/core/project/plan.js';
 import { createProject } from '../src/core/project/scaffold.js';
@@ -52,6 +58,52 @@ describe('a meeting that stopped part way', () => {
     fresh.addFeedback({ text: 'Something green', meetingId: 'mtg_k' });
     expect(await saveCutOffWork(fresh, 'mtg_k')).toBe(false);
     expect(allTasks(fresh.readPlan()).map((t) => t.text)).not.toContain('Something green');
+  });
+});
+
+describe('a first meeting that ended before the plan', () => {
+  const bare = async () => {
+    const s = await createProject('bare', tmp('inloop-cutoff-'));
+    s.write('plan.md', '# Plan: Bare\n\n## Goal\n_Not set yet._\n');
+    return s;
+  };
+
+  it('builds a first version from the charter when nothing else was written down', async () => {
+    const s = await bare();
+    s.saveCharter({ what: 'A website for a sauna on a raft.' });
+    expect(planFirstVersion(s, 'mtg_k')).toHaveLength(1);
+    expect(allTasks(s.readPlan())[0]?.text).toContain('A website for a sauna on a raft.');
+    // Once: a plan is there now.
+    expect(planFirstVersion(s, 'mtg_k')).toEqual([]);
+  });
+
+  it('uses what they asked for when it was noted down', async () => {
+    const s = await bare();
+    s.saveCharter({ what: 'A website.' });
+    s.addFeedback({ text: 'Four skies', meetingId: 'mtg_k' });
+    planFirstVersion(s, 'mtg_k');
+    expect(allTasks(s.readPlan()).map((t) => t.text)).toEqual(['Four skies']);
+  });
+
+  it('hears someone who does not want work started yet', () => {
+    for (const s of [
+      "Don't start building yet, I'm only talking it through.",
+      'Please hold off until Monday.',
+      'I’m just thinking out loud. Bye.',
+      'Do not make anything yet',
+    ])
+      expect(askedToWait(s), s).toBe(true);
+    for (const s of [
+      'Four skies, please. See you tomorrow!',
+      'Start with the raft.',
+      "Don't make it beige.",
+      'It should not look like a spa.',
+    ])
+      expect(askedToWait(s), s).toBe(false);
+  });
+
+  it('makes nothing up when it was never said what the thing is', async () => {
+    expect(planFirstVersion(await bare(), 'mtg_k')).toEqual([]);
   });
 });
 

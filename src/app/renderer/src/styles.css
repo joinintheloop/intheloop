@@ -2482,15 +2482,20 @@ button.small {
   color: var(--ink);
   color-scheme: light;
 }
-/* A decision is up: the work dims behind the card, so covering it reads as intended (M11). */
+/* A decision is up: the work dims behind the card, so covering it reads as intended (M11). Only
+   there: the rest is often what's being chosen between, and grey over two posters makes the
+   choice harder (the Emberbuoy sample, 2026-12-22). */
 .stage.asking .stage-body::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: var(--scrim);
+  background: linear-gradient(to bottom, transparent 45%, var(--scrim) 85%);
   animation: fade-in var(--dur) var(--ease);
   pointer-events: none;
+}
+.stage.asking .orb-spot {
+  box-shadow: none;
 }
 /* The card keeps out of the floating tiles' corner, so it can be as tall as the frame. */
 .room.call.tiles-right .stage.asking .ask {

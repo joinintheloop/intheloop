@@ -806,6 +806,14 @@ export function hostTools(ctx: HostContext) {
           ...(r.quote && { quote: r.quote }),
           ...(args.line_id && { lineId: args.line_id }),
         });
+        // An open question asked as a card is answered by the pick, so it isn't asked next time.
+        // Asked once more after Claude's answer came back: the later pick is the answer.
+        const openQuestion = store
+          .questions()
+          .find(
+            (q) => q.id === seg?.id && (q.status === 'todo' || (reopened && q.status === 'done')),
+          );
+        if (openQuestion) store.answerQuestion(openQuestion.id, option.label);
         // The kickoff's role and step cards: the person's own pick sets them (ADR-055).
         if (
           ctx.script?.kind === 'onboarding' &&
